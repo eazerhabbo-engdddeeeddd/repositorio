@@ -1,0 +1,95 @@
+import fastify from 'fastify';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import { env } from './config/env.js';
+import { prisma } from './config/database.js';
+
+// Modulos
+import { authRoutes } from './modules/auth/auth.routes.js';
+import { usuariosRoutes } from './modules/usuarios/usuarios.routes.js';
+import { eventosRoutes } from './modules/eventos/eventos.routes.js';
+
+export const app = fastify({
+  logger: env.NODE_ENV === 'development',
+});
+
+// Middlewares globais
+app.register(cors, {
+  origin: env.FRONTEND_URL,
+  credentials: true,
+});
+
+app.register(helmet);
+
+app.register(rateLimit, {
+  max: 100,
+  timeWindow: '15 minutes',
+});
+
+// Health check
+app.get('/health', async () => {
+  return {
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    environment: env.NODE_ENV,
+  };
+});
+
+// Testar conexao com banco
+app.get('/health/db', async () => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return {
+      status: 'ok',
+      database: 'connected',
+      timestamp: new Date().toISOString(),
+    };
+  } catch (error) {
+    return {
+      status: 'error',
+      database: 'disconnected',
+      timestamp: new Date().toISOString(),
+    };
+  }
+});
+
+// Rotas da API
+app.register(authRoutes, { prefix: '/api/auth' });
+app.register(usuariosRoutes, { prefix: '/api/usuarios' });
+app.register(eventosRoutes, { prefix: '/api/eventos' });
+
+// Error handler global
+app.setErrorHandler((error, request, reply) => {
+  app.log.error(error);
+
+  // Erros de validacao Zod
+  if (error.name === 'ZodError') {
+    return reply.status(400).send({
+      error: 'Dados invalidos',
+      statusCode: 400,
+      details: error,
+    });
+  }
+
+  // Erros do Prisma
+  if (error.name === 'PrismaClientKnownRequestError') {
+    return reply.status(400).send({
+      error: 'Erro no banco de dados',
+      statusCode: 400,
+    });
+  }
+
+  reply.status(error.statusCode || 500).send({
+    error: error.message || 'Erro interno do servidor',
+    statusCode: error.statusCode || 500,
+  });
+});
+
+// 404 handler
+app.setNotFoundHandler((request, reply) => {
+  reply.status(404).send({
+    error: 'Rota nao encontrada',
+    statusCode: 404,
+  });
+});

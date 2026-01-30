@@ -1,0 +1,472 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum TipoUsuario {
+  ATLETA
+  ADMIN
+}
+
+enum StatusUsuario {
+  ATIVO
+  INATIVO
+  BLOQUEADO
+}
+
+enum StatusEvento {
+  RASCUNHO
+  PUBLICADO
+  INSCRICOES_ABERTAS
+  INSCRICOES_ENCERRADAS
+  REALIZADO
+  CANCELADO
+}
+
+enum StatusLote {
+  ATIVO
+  ESGOTADO
+  EXPIRADO
+  INATIVO
+}
+
+enum TipoCupom {
+  PORCENTAGEM
+  VALOR_FIXO
+}
+
+enum StatusInscricao {
+  PENDENTE_PAGAMENTO
+  AGUARDANDO_CONFIRMACAO
+  CONFIRMADA
+  CANCELADA
+  REEMBOLSADA
+}
+
+enum StatusPagamento {
+  PENDENTE
+  PROCESSANDO
+  APROVADO
+  RECUSADO
+  CANCELADO
+  REEMBOLSADO
+  ESTORNADO
+  EXPIRADO
+}
+
+enum MetodoPagamento {
+  PIX
+  CARTAO_CREDITO
+  CARTAO_DEBITO
+  BOLETO
+}
+
+enum TipoAcao {
+  CRIAR
+  EDITAR
+  DELETAR
+  LOGIN
+  LOGOUT
+  PAGAMENTO
+  REEMBOLSO
+  OUTRO
+}
+
+// ============================================
+// MODELS
+// ============================================
+
+model Usuario {
+  id       String @id @default(cuid())
+  email    String @unique
+  senha    String
+  nome     String
+  cpf      String @unique
+  telefone String?
+
+  tipo   TipoUsuario   @default(ATLETA)
+  status StatusUsuario @default(ATIVO)
+
+  dataNascimento DateTime? @map("data_nascimento")
+  sexo           String?
+
+  cep         String?
+  logradouro  String?
+  numero      String?
+  complemento String?
+  bairro      String?
+  cidade      String?
+  estado      String?
+
+  equipe  String?
+  pcd     Boolean @default(false)
+  tipoPcd String? @map("tipo_pcd")
+
+  avatar     String?
+  newsletter Boolean @default(true)
+
+  criadoEm     DateTime  @default(now()) @map("criado_em")
+  atualizadoEm DateTime  @updatedAt @map("atualizado_em")
+  ultimoAcesso DateTime? @map("ultimo_acesso")
+
+  sessoes         Sessao[]
+  eventosEditados Evento[]    @relation("EventoEditor")
+  inscricoes      Inscricao[]
+
+  @@map("usuarios")
+}
+
+model Sessao {
+  id          String   @id @default(cuid())
+  usuarioId   String   @map("usuario_id")
+  token       String   @unique
+  dispositivo String?
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+  expiresEm   DateTime @map("expires_em")
+  criadoEm    DateTime @default(now()) @map("criado_em")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([usuarioId])
+  @@map("sessoes")
+}
+
+model Evento {
+  id          String @id @default(cuid())
+  criadoPorId String @map("criado_por_id")
+
+  titulo      String
+  slug        String @unique
+  descricao   String
+  regulamento String
+
+  dataEvento      DateTime @map("data_evento")
+  horarioLargada  String?  @map("horario_largada")
+  localNome       String   @map("local_nome")
+  endereco        String
+  cidade          String
+  estado          String
+  cep             String?
+  coordenadas     String?
+
+  imagemCapa   String?  @map("imagem_capa")
+  imagemBanner String?  @map("imagem_banner")
+  galeria      String[]
+
+  limiteInscricoes Int?    @map("limite_inscricoes")
+  permitePcd       Boolean @default(true) @map("permite_pcd")
+  permiteIdoso     Boolean @default(true) @map("permite_idoso")
+  idadeMinima      Int     @default(16) @map("idade_minima")
+  idadeMaxima      Int?    @map("idade_maxima")
+
+  possuiKit           Boolean  @default(true) @map("possui_kit")
+  descricaoKit        String?  @map("descricao_kit")
+  tamanhosDisponiveis String[] @map("tamanhos_disponiveis")
+
+  localRetirada      String?   @map("local_retirada")
+  dataRetiradaInicio DateTime? @map("data_retirada_inicio")
+  dataRetiradaFim    DateTime? @map("data_retirada_fim")
+  horarioRetirada    String?   @map("horario_retirada")
+
+  emiteCertificado Boolean @default(true) @map("emite_certificado")
+
+  mapaPercurso String? @map("mapa_percurso")
+  altimetria   String?
+
+  observacoes   String?
+  contatoEvento String? @map("contato_evento")
+
+  status   StatusEvento @default(RASCUNHO)
+  destaque Boolean      @default(false)
+  ordem    Int          @default(0)
+
+  metaTitle       String? @map("meta_title")
+  metaDescription String? @map("meta_description")
+  metaKeywords    String? @map("meta_keywords")
+
+  criadoEm    DateTime  @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+  publicadoEm DateTime? @map("publicado_em")
+
+  criadoPor  Usuario     @relation("EventoEditor", fields: [criadoPorId], references: [id])
+  categorias Categoria[]
+  lotes      Lote[]
+  inscricoes Inscricao[]
+  cupons     Cupom[]
+
+  @@index([slug])
+  @@index([status])
+  @@index([dataEvento])
+  @@map("eventos")
+}
+
+model Categoria {
+  id       String @id @default(cuid())
+  eventoId String @map("evento_id")
+
+  nome      String
+  descricao String?
+  distancia String
+  genero    String
+
+  idadeMinima Int? @map("idade_minima")
+  idadeMaxima Int? @map("idade_maxima")
+
+  vagasTotal    Int? @map("vagas_total")
+  vagasOcupadas Int  @default(0) @map("vagas_ocupadas")
+
+  ordem Int @default(0)
+
+  ativo    Boolean  @default(true)
+  criadoEm DateTime @default(now()) @map("criado_em")
+
+  evento     Evento      @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  inscricoes Inscricao[]
+
+  @@index([eventoId])
+  @@map("categorias")
+}
+
+model Lote {
+  id       String @id @default(cuid())
+  eventoId String @map("evento_id")
+
+  nome      String
+  descricao String?
+
+  valor      Int
+  valorPcd   Int? @map("valor_pcd")
+  valorIdoso Int? @map("valor_idoso")
+
+  quantidadeTotal   Int? @map("quantidade_total")
+  quantidadeVendida Int  @default(0) @map("quantidade_vendida")
+
+  dataInicio DateTime @map("data_inicio")
+  dataFim    DateTime @map("data_fim")
+
+  status StatusLote @default(ATIVO)
+  ordem  Int        @default(0)
+
+  criadoEm     DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  evento     Evento      @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  inscricoes Inscricao[]
+
+  @@index([eventoId])
+  @@index([status])
+  @@map("lotes")
+}
+
+model Cupom {
+  id       String  @id @default(cuid())
+  eventoId String? @map("evento_id")
+
+  codigo    String @unique
+  descricao String?
+
+  tipo  TipoCupom
+  valor Int
+
+  quantidadeTotal Int? @map("quantidade_total")
+  quantidadeUsada Int  @default(0) @map("quantidade_usada")
+
+  dataInicio DateTime @map("data_inicio")
+  dataFim    DateTime @map("data_fim")
+
+  valorMinimo    Int?    @map("valor_minimo")
+  primeiraCompra Boolean @default(false) @map("primeira_compra")
+
+  ativo    Boolean  @default(true)
+  criadoEm DateTime @default(now()) @map("criado_em")
+
+  evento     Evento?     @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  inscricoes Inscricao[]
+
+  @@index([codigo])
+  @@index([eventoId])
+  @@map("cupons")
+}
+
+model Inscricao {
+  id     String @id @default(cuid())
+  numero Int    @unique @default(autoincrement())
+
+  usuarioId   String  @map("usuario_id")
+  eventoId    String  @map("evento_id")
+  categoriaId String  @map("categoria_id")
+  loteId      String  @map("lote_id")
+  cupomId     String? @map("cupom_id")
+
+  nomeAtleta     String   @map("nome_atleta")
+  cpf            String
+  email          String
+  telefone       String
+  dataNascimento DateTime @map("data_nascimento")
+  sexo           String
+
+  cidade String
+  estado String
+
+  equipe        String?
+  pcd           Boolean @default(false)
+  tipoPcd       String? @map("tipo_pcd")
+  tempoEstimado String? @map("tempo_estimado")
+
+  tamanhoKit      String?   @map("tamanho_kit")
+  kitRetirado     Boolean   @default(false) @map("kit_retirado")
+  dataRetiradaKit DateTime? @map("data_retirada_kit")
+  retiradoPor     String?   @map("retirado_por")
+
+  valorInscricao Int @map("valor_inscricao")
+  valorDesconto  Int @default(0) @map("valor_desconto")
+  valorFinal     Int @map("valor_final")
+
+  status StatusInscricao @default(PENDENTE_PAGAMENTO)
+
+  certificadoGerado    Boolean   @default(false) @map("certificado_gerado")
+  certificadoUrl       String?   @map("certificado_url")
+  certificadoEmitidoEm DateTime? @map("certificado_emitido_em")
+
+  tempoOficial       String? @map("tempo_oficial")
+  colocacaoGeral     Int?    @map("colocacao_geral")
+  colocacaoCategoria Int?    @map("colocacao_categoria")
+  pace               String?
+
+  observacoes String?
+
+  criadoEm     DateTime  @default(now()) @map("criado_em")
+  atualizadoEm DateTime  @updatedAt @map("atualizado_em")
+  confirmadaEm DateTime? @map("confirmada_em")
+  canceladaEm  DateTime? @map("cancelada_em")
+
+  usuario   Usuario    @relation(fields: [usuarioId], references: [id])
+  evento    Evento     @relation(fields: [eventoId], references: [id])
+  categoria Categoria  @relation(fields: [categoriaId], references: [id])
+  lote      Lote       @relation(fields: [loteId], references: [id])
+  cupom     Cupom?     @relation(fields: [cupomId], references: [id])
+  pagamento Pagamento?
+
+  @@index([usuarioId])
+  @@index([eventoId])
+  @@index([status])
+  @@index([numero])
+  @@map("inscricoes")
+}
+
+model Pagamento {
+  id          String @id @default(cuid())
+  inscricaoId String @unique @map("inscricao_id")
+
+  gatewayId     String? @map("gateway_id")
+  gatewayStatus String? @map("gateway_status")
+
+  valor        Int
+  taxaGateway  Int @default(0) @map("taxa_gateway")
+  valorLiquido Int @map("valor_liquido")
+
+  metodoPagamento MetodoPagamento @map("metodo_pagamento")
+
+  pixQrCode      String?   @map("pix_qr_code")
+  pixCopiaECola  String?   @map("pix_copia_e_cola")
+  pixExpiresEm   DateTime? @map("pix_expires_em")
+
+  boletoUrl            String?   @map("boleto_url")
+  boletoLinhaDigitavel String?   @map("boleto_linha_digitavel")
+  boletoVencimento     DateTime? @map("boleto_vencimento")
+
+  cartaoBandeira       String? @map("cartao_bandeira")
+  cartaoUltimosDigitos String? @map("cartao_ultimos_digitos")
+  cartaoNome           String? @map("cartao_nome")
+
+  status StatusPagamento @default(PENDENTE)
+
+  pagamentoEm DateTime? @map("pagamento_em")
+  expiresEm   DateTime? @map("expires_em")
+
+  reembolsoMotivo String?   @map("reembolso_motivo")
+  reembolsoEm     DateTime? @map("reembolso_em")
+
+  webhookRecebido     Json?     @map("webhook_recebido")
+  webhookProcessadoEm DateTime? @map("webhook_processado_em")
+
+  criadoEm     DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  inscricao Inscricao @relation(fields: [inscricaoId], references: [id], onDelete: Cascade)
+
+  @@index([gatewayId])
+  @@index([status])
+  @@index([metodoPagamento])
+  @@map("pagamentos")
+}
+
+model Configuracao {
+  id String @id @default(cuid())
+
+  nomeEmpresa     String @default("Conta Passos") @map("nome_empresa")
+  emailContato    String @map("email_contato")
+  telefoneContato String @map("telefone_contato")
+  whatsapp        String?
+
+  instagram String?
+  facebook  String?
+  twitter   String?
+  youtube   String?
+
+  endereco String?
+  cidade   String?
+  estado   String?
+  cep      String?
+
+  logoUrl    String? @map("logo_url")
+  faviconUrl String? @map("favicon_url")
+
+  emailRemetente String @map("email_remetente")
+  emailSuporte   String @map("email_suporte")
+
+  termosUso           String? @map("termos_uso")
+  politicaPrivacidade String? @map("politica_privacidade")
+
+  taxaConveniencia Int @default(0) @map("taxa_conveniencia")
+
+  notificarNovaInscricao Boolean @default(true) @map("notificar_nova_inscricao")
+  notificarPagamento     Boolean @default(true) @map("notificar_pagamento")
+
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  @@map("configuracoes")
+}
+
+model LogAuditoria {
+  id        String  @id @default(cuid())
+  usuarioId String? @map("usuario_id")
+
+  tipo       TipoAcao
+  entidade   String
+  entidadeId String?  @map("entidade_id")
+
+  descricao   String
+  dadosAntes  Json?  @map("dados_antes")
+  dadosDepois Json?  @map("dados_depois")
+
+  ipAddress String? @map("ip_address")
+  userAgent String? @map("user_agent")
+
+  criadoEm DateTime @default(now()) @map("criado_em")
+
+  @@index([usuarioId])
+  @@index([tipo])
+  @@index([criadoEm])
+  @@map("logs_auditoria")
+}

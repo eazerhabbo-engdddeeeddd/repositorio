@@ -107,46 +107,35 @@ export default function SearchFilter() {
               </div>
             </div>
 
-            {/* Data Início */}
+            {/* Data início */}
             <div className="lg:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-3 text-center">
                 Data início
               </label>
-              <div className="relative h-12 flex items-center">
-                <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
-                  <Calendar className="h-5 w-5 text-gray-500" />
-                </div>
-                <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none">
-                  <Calendar className="h-5 w-5 text-gray-400" />
-                </div>
+              <div className="relative">
+                <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500 pointer-events-none" />
                 <input
-                  type="date"
-                  name="dataInicio"
-                  value={filters.dataInicio}
-                  onChange={handleChange}
-                  className="date-input w-full h-12 py-0 pl-11 pr-11 bg-white border border-gray-200 rounded-xl text-center text-gray-900 leading-none hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#ed7424] focus:border-[#ed7424] transition-all duration-200"
+                  type="text"
+                  placeholder="dd/mm/aaaa"
+                  className="w-full h-12 pl-11 pr-4 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-400 text-center leading-normal hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#ed7424] focus:border-[#ed7424] transition-all duration-200"
                 />
               </div>
             </div>
 
-            {/* Data Fim */}
+            {/* Data fim */}
             <div className="lg:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-3 text-center">
                 Data fim
               </label>
-              <div className="relative h-12 flex items-center">
-                <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
-                  <Calendar className="h-5 w-5 text-gray-500" />
-                </div>
-                <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none">
-                  <Calendar className="h-5 w-5 text-gray-400" />
-                </div>
+              <div className="relative">
+                <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500 pointer-events-none" />
                 <input
-                  type="date"
+                  type="text"
+                  placeholder="dd/mm/aaaa"
                   name="dataFim"
                   value={filters.dataFim}
                   onChange={handleChange}
-                  className="date-input w-full h-12 py-0 pl-11 pr-11 bg-white border border-gray-200 rounded-xl text-center text-gray-900 leading-none hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#ed7424] focus:border-[#ed7424] transition-all duration-200"
+                  className="w-full h-12 pl-11 pr-4 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-400 text-center leading-normal hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#ed7424] focus:border-[#ed7424] transition-all duration-200"
                 />
               </div>
             </div>

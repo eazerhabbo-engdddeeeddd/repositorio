@@ -176,32 +176,16 @@ export default function EventList() {
     <section className="py-12 bg-slate-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
-          <div>
-            <h2
-              className="text-2xl sm:text-3xl font-bold text-slate-900"
-              style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}
-            >
-              Eventos disponíveis
-            </h2>
-            <p className="text-slate-500 mt-1">
-              {eventos.length} {eventos.length === 1 ? 'corrida encontrada' : 'corridas encontradas'}
-            </p>
-          </div>
-
-          {/* View toggle - future feature placeholder */}
-          <div className="flex items-center gap-2">
-            <button className="p-2.5 bg-slate-900 text-white rounded-lg">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-              </svg>
-            </button>
-            <button className="p-2.5 bg-white text-slate-400 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
-          </div>
+        <div className="mb-10">
+          <h2
+            className="text-2xl sm:text-3xl font-bold text-slate-900"
+            style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}
+          >
+            Eventos disponíveis
+          </h2>
+          <p className="text-slate-500 mt-1">
+            {eventos.length} {eventos.length === 1 ? 'corrida encontrada' : 'corridas encontradas'}
+          </p>
         </div>
 
         {/* Events Grid */}

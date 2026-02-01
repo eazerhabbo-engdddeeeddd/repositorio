@@ -122,11 +122,21 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
       <aside
         className={`
           fixed inset-y-0 left-0 z-50 bg-white border-r border-slate-200
-          transform transition-all duration-300 ease-out
-          ${sidebarCollapsed ? "lg:w-20" : "lg:w-72"} w-72
-          ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0
+          transform transition-all duration-300 ease-out w-72
+          ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
+          ${sidebarCollapsed ? "lg:-translate-x-full" : "lg:translate-x-0"}
         `}
       >
+        {/* Toggle button - floating on the right edge */}
+        <button
+          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+          className="hidden lg:flex absolute -right-3 top-24 z-50 w-6 h-6 bg-white border border-slate-200 rounded-full shadow-md items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors"
+          title={sidebarCollapsed ? "Expandir menu" : "Minimizar menu"}
+        >
+          <svg className={`w-4 h-4 transition-transform duration-300 ${sidebarCollapsed ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
         <div className="flex flex-col h-full">
           {/* Logo */}
           <div className={`flex items-center h-20 border-b border-slate-100 ${sidebarCollapsed ? "justify-center px-2" : "justify-between px-6"}`}>
@@ -245,8 +255,19 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
         />
       )}
 
+      {/* Toggle button when sidebar is hidden */}
+      <button
+        onClick={() => setSidebarCollapsed(false)}
+        className={`hidden lg:flex fixed left-4 top-24 z-40 w-10 h-10 bg-white border border-slate-200 rounded-xl shadow-lg items-center justify-center text-slate-500 hover:text-slate-700 hover:bg-slate-50 transition-all duration-300 ${sidebarCollapsed ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+        title="Abrir menu"
+      >
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+
       {/* Main content */}
-      <div className={`min-h-screen flex flex-col transition-all duration-300 ${sidebarCollapsed ? "lg:pl-20" : "lg:pl-72"}`}>
+      <div className={`min-h-screen flex flex-col transition-all duration-300 ${sidebarCollapsed ? "lg:pl-0" : "lg:pl-72"}`}>
         {/* Top bar */}
         <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200">
           <div className="flex items-center justify-between h-16 px-4 lg:px-8 max-w-full">

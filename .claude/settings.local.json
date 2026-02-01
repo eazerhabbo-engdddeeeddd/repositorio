@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Remove-Item -Recurse -Force frontEnd/node_modules -ErrorAction SilentlyContinue)",
+      "Bash(Remove-Item -Recurse -Force frontEnd/.next -ErrorAction SilentlyContinue)",
+      "Bash(Remove-Item -Recurse -Force BackEnd/node_modules -ErrorAction SilentlyContinue)",
+      "Bash(Remove-Item -Recurse -Force BackEnd/dist -ErrorAction SilentlyContinue)",
+      "Bash(npm install)",
+      "Bash(ls:*)",
+      "Bash(npx prisma generate)",
+      "Bash(pg_isready:*)",
+      "Bash(docker compose:*)",
+      "Bash(docker exec:*)",
+      "Bash(npx prisma migrate:*)",
+      "Bash(npx prisma:*)",
+      "Bash(netstat:*)",
+      "Bash(taskkill:*)",
+      "Bash(npm run dev:*)"
+    ]
+  }
+}

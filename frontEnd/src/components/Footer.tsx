@@ -18,14 +18,14 @@ export default function Footer() {
           <div className="lg:col-span-4">
             <Link href="/" className="inline-block mb-6">
               <Image
-                src="/logo.png"
+                src="/CP_Horizontal.png"
                 alt="Conta Passos"
-                width={160}
-                height={45}
-                className="h-10 w-auto brightness-0 invert"
+                width={180}
+                height={50}
+                className="h-12 w-auto brightness-0 invert"
               />
             </Link>
-            <p className="text-slate-400 text-base leading-relaxed mb-8 max-w-sm">
+            <p className="text-white/90 text-base leading-relaxed mb-8 max-w-sm">
               A plataforma oficial para inscrições em corridas de rua em Brasília.
               Conectando atletas aos melhores eventos.
             </p>
@@ -66,7 +66,7 @@ export default function Footer() {
                   href={social.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 text-slate-400 hover:bg-[#ed7424] hover:text-white transition-all duration-300"
+                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/10 text-white hover:bg-[#ed7424] hover:text-white transition-all duration-300"
                   aria-label={social.name}
                 >
                   {social.icon}
@@ -80,55 +80,65 @@ export default function Footer() {
             <div className="grid grid-cols-2 md:grid-cols-3 gap-8">
               {/* Plataforma */}
               <div>
-                <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-5" style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}>
+                <h4 className="font-bold text-sm uppercase tracking-wider mb-5" style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif", color: "#ffffff" }}>
                   Plataforma
                 </h4>
                 <ul className="space-y-3">
-                  {[
-                    { href: "/", label: "Eventos" },
-                    { href: "/como-funciona", label: "Como Funciona" },
-                    { href: "/cadastro", label: "Criar Conta" },
-                    { href: "/login", label: "Entrar" },
-                  ].map((link) => (
-                    <li key={link.href}>
-                      <Link
-                        href={link.href}
-                        className="text-slate-400 hover:text-[#ed7424] transition-colors duration-200 text-sm"
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
+                  <li>
+                    <Link href="/" className="hover:text-[#ed7424] transition-colors duration-200 text-sm" style={{ color: "#ffffff" }}>
+                      Eventos
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/como-funciona" className="hover:text-[#ed7424] transition-colors duration-200 text-sm" style={{ color: "#ffffff" }}>
+                      Como Funciona
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/cadastro" className="hover:text-[#ed7424] transition-colors duration-200 text-sm" style={{ color: "#ffffff" }}>
+                      Criar Conta
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/login" className="hover:text-[#ed7424] transition-colors duration-200 text-sm" style={{ color: "#ffffff" }}>
+                      Entrar
+                    </Link>
+                  </li>
                 </ul>
               </div>
 
               {/* Suporte */}
               <div>
-                <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-5" style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}>
+                <h4 className="font-bold text-sm uppercase tracking-wider mb-5" style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif", color: "#ffffff" }}>
                   Suporte
                 </h4>
                 <ul className="space-y-3">
-                  {[
-                    { href: "/faq", label: "FAQ" },
-                    { href: "/contato", label: "Contato" },
-                    { href: "/termos", label: "Termos de Uso" },
-                    { href: "/privacidade", label: "Privacidade" },
-                  ].map((link) => (
-                    <li key={link.href}>
-                      <Link
-                        href={link.href}
-                        className="text-slate-400 hover:text-[#ed7424] transition-colors duration-200 text-sm"
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
+                  <li>
+                    <Link href="/faq" className="hover:text-[#ed7424] transition-colors duration-200 text-sm" style={{ color: "#ffffff" }}>
+                      FAQ
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/contato" className="hover:text-[#ed7424] transition-colors duration-200 text-sm" style={{ color: "#ffffff" }}>
+                      Contato
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/termos" className="hover:text-[#ed7424] transition-colors duration-200 text-sm" style={{ color: "#ffffff" }}>
+                      Termos de Uso
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/privacidade" className="hover:text-[#ed7424] transition-colors duration-200 text-sm" style={{ color: "#ffffff" }}>
+                      Privacidade
+                    </Link>
+                  </li>
                 </ul>
               </div>
 
               {/* Contato */}
               <div>
-                <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-5" style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}>
+                <h4 className="font-bold text-sm uppercase tracking-wider mb-5" style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif", color: "#ffffff" }}>
                   Contato
                 </h4>
                 <ul className="space-y-4">
@@ -136,20 +146,20 @@ export default function Footer() {
                     <svg className="w-5 h-5 text-[#ed7424] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                     </svg>
-                    <span className="text-slate-400 text-sm">contato@contapassos.com.br</span>
+                    <span className="text-sm" style={{ color: "#ffffff" }}>contato@contapassos.com.br</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <svg className="w-5 h-5 text-[#ed7424] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                     </svg>
-                    <span className="text-slate-400 text-sm">(61) 99999-9999</span>
+                    <span className="text-sm" style={{ color: "#ffffff" }}>(61) 99999-9999</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <svg className="w-5 h-5 text-[#ed7424] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
-                    <span className="text-slate-400 text-sm">Brasília - DF</span>
+                    <span className="text-sm" style={{ color: "#ffffff" }}>Brasília - DF</span>
                   </li>
                 </ul>
               </div>
@@ -159,17 +169,17 @@ export default function Footer() {
 
         {/* Bottom section */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-8">
-          <p className="text-slate-500 text-sm">
+          <p className="text-white/70 text-sm">
             &copy; {currentYear} Conta Passos. Todos os direitos reservados.
           </p>
           <div className="flex items-center gap-6">
-            <Link href="/termos" className="text-slate-500 hover:text-slate-300 text-sm transition-colors">
+            <Link href="/termos" className="text-white/70 hover:text-white text-sm transition-colors">
               Termos
             </Link>
-            <Link href="/privacidade" className="text-slate-500 hover:text-slate-300 text-sm transition-colors">
+            <Link href="/privacidade" className="text-white/70 hover:text-white text-sm transition-colors">
               Privacidade
             </Link>
-            <Link href="/cookies" className="text-slate-500 hover:text-slate-300 text-sm transition-colors">
+            <Link href="/cookies" className="text-white/70 hover:text-white text-sm transition-colors">
               Cookies
             </Link>
           </div>

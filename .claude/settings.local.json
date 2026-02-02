@@ -17,7 +17,8 @@
       "Bash(taskkill:*)",
       "Bash(npm run dev:*)",
       "Bash(npm install:*)",
-      "Bash(curl:*)"
+      "Bash(curl:*)",
+      "Bash(git restore:*)"
     ]
   }
 }

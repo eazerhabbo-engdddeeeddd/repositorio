@@ -4,12 +4,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { Menu, X, ArrowRight } from "lucide-react";
+
+const navLinks = [
+  { href: "#events", label: "Eventos" },
+  { href: "#how-it-works", label: "Como Funciona" },
+  { href: "#organizers", label: "Organizadores" },
+  { href: "#contact", label: "Contato" },
+];
 
 export default function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
-
   const isHome = pathname === "/";
 
   useEffect(() => {
@@ -17,116 +24,72 @@ export default function Header() {
       setScrolled(window.scrollY > 20);
     };
     window.addEventListener("scroll", handleScroll);
-    handleScroll();
+    handleScroll(); // Set initial state
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   const headerClasses = `
-    fixed top-0 left-0 right-0 z-50 transition-all duration-500
+    fixed top-0 left-0 right-0 z-50 transition-all duration-300
     ${scrolled || !isHome
-      ? "bg-white/95 backdrop-blur-xl shadow-[0_1px_3px_rgba(0,0,0,0.05),0_20px_25px_-5px_rgba(0,0,0,0.05)]"
+      ? "bg-navy-medium/80 backdrop-blur-lg border-b border-navy-light/50"
       : "bg-transparent"
     }
   `;
-
-  // Logo branca por padrão, fica azul escuro quando scrolled (mesmo azul da logo original)
-  const logoStyle = scrolled || !isHome
-    ? { filter: "brightness(0) saturate(100%) invert(15%) sepia(50%) saturate(1000%) hue-rotate(201deg) brightness(95%) contrast(95%)" }
-    : {};
-  const textColor = scrolled || !isHome ? "text-slate-700" : "text-white/90";
-  const textHover = scrolled || !isHome ? "hover:text-[#ed7424]" : "hover:text-white";
 
   return (
     <>
       <header className={headerClasses}>
         <div className="container-custom">
-          <div className="relative flex items-center h-20">
-            {/* Logo - centralizada no mobile, com espaço harmônico no desktop */}
-            <div className="flex-1 flex justify-center lg:justify-start lg:flex-none">
-              <Link href="/" className="relative z-10 flex items-center lg:ml-20">
-                <Image
-                  src="/CP_Horizontal.png"
-                  alt="Conta Passos"
-                  width={160}
-                  height={44}
-                  className="h-12 w-auto transition-all duration-300"
-                  style={logoStyle}
-                  priority
-                />
-              </Link>
-            </div>
+          <div className="flex items-center justify-between h-24">
+            {/* Logo */}
+            <Link href="/" className="flex-shrink-0">
+              <Image
+                src="/logo.png"
+                alt="Conta Passos"
+                width={150}
+                height={40}
+                className="h-9 w-auto brightness-0 invert"
+                priority
+              />
+            </Link>
 
             {/* Desktop Navigation */}
-            <nav className={`hidden lg:flex flex-1 items-center justify-center gap-10 transition-all duration-300 ${scrolled || !isHome ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2 pointer-events-none"}`}>
-              <Link
-                href="/"
-                className={`px-4 py-2 text-[15px] font-medium ${textColor} ${textHover} transition-colors duration-200 rounded-lg`}
-              >
-                Eventos
-              </Link>
-              <Link
-                href="/como-funciona"
-                className={`px-4 py-2 text-[15px] font-medium ${textColor} ${textHover} transition-colors duration-200 rounded-lg`}
-              >
-                Como Funciona
-              </Link>
-              <Link
-                href="/sobre"
-                className={`px-4 py-2 text-[15px] font-medium ${textColor} ${textHover} transition-colors duration-200 rounded-lg`}
-              >
-                Sobre
-              </Link>
-              <Link
-                href="/contato"
-                className={`px-4 py-2 text-[15px] font-medium ${textColor} ${textHover} transition-colors duration-200 rounded-lg`}
-              >
-                Contato
-              </Link>
+            <nav className="hidden lg:flex items-center gap-2">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="px-4 py-2 text-sm font-medium text-white hover:brightness-125 transition-all rounded-lg"
+                >
+                  {link.label}
+                </Link>
+              ))}
             </nav>
 
             {/* Desktop Actions */}
-            <div className="hidden lg:flex items-center gap-4 lg:mr-20">
+            <div className="hidden lg:flex items-center gap-4">
               <Link
                 href="/login"
-                className="h-10 px-6 flex items-center justify-center text-[15px] font-semibold transition-all duration-200 rounded-lg"
-                style={{ color: scrolled || !isHome ? '#334155' : '#ed7424' }}
+                className="px-5 py-2.5 text-sm font-semibold text-white hover:text-off-white transition-colors"
               >
                 Entrar
               </Link>
               <Link
                 href="/cadastro"
-                className={`
-                  h-10 px-8 flex items-center justify-center text-[15px] font-semibold rounded-lg transition-all duration-300 min-w-[140px] whitespace-nowrap
-                  ${scrolled || !isHome
-                    ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white shadow-[0_8px_30px_-6px_rgba(237,116,36,0.5)] hover:shadow-[0_12px_35px_-6px_rgba(237,116,36,0.6)] hover:-translate-y-0.5"
-                    : "bg-white text-slate-900 hover:bg-white/90 shadow-lg"
-                  }
-                `}
+                className="group relative inline-flex items-center justify-center gap-2 px-6 py-2.5 overflow-hidden rounded-md bg-orange text-white font-semibold text-sm shadow-lg shadow-orange/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-orange/30"
               >
-                Criar Conta
+                <span>Criar Conta</span>
+                <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
             </div>
 
             {/* Mobile Menu Button */}
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className={`lg:hidden absolute right-4 z-10 p-2 rounded-xl transition-colors ${
-                scrolled || !isHome ? "text-slate-700 hover:bg-slate-100" : "text-white hover:bg-white/10"
-              }`}
-              aria-label="Menu"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden p-2 text-slate-light hover:text-off-white transition-colors"
+              aria-label="Abrir menu"
             >
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                {mobileMenuOpen ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                )}
-              </svg>
+              <Menu className="w-6 h-6" />
             </button>
           </div>
         </div>
@@ -134,80 +97,69 @@ export default function Header() {
 
       {/* Mobile Menu */}
       <div
-        className={`
-          fixed inset-0 z-40 lg:hidden transition-all duration-300
-          ${mobileMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}
-        `}
+        className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-300 ${
+          mobileMenuOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
       >
         {/* Backdrop */}
         <div
-          className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+          className="absolute inset-0 bg-navy-dark/60 backdrop-blur-sm"
           onClick={() => setMobileMenuOpen(false)}
         />
 
-        {/* Menu Panel */}
+        {/* Panel */}
         <div
-          className={`
-            absolute top-0 right-0 w-full max-w-sm h-full bg-white shadow-2xl
-            transform transition-transform duration-300 ease-out
-            ${mobileMenuOpen ? "translate-x-0" : "translate-x-full"}
-          `}
+          className={`absolute top-0 right-0 h-full w-full max-w-xs bg-navy-medium shadow-2xl transition-transform duration-300 ${
+            mobileMenuOpen ? "translate-x-0" : "translate-x-full"
+          }`}
         >
           <div className="flex flex-col h-full">
-            {/* Mobile Header */}
-            <div className="flex items-center justify-between p-6 border-b border-slate-100">
-              <Image
-                src="/CP_Horizontal.png"
-                alt="Conta Passos"
-                width={208}
-                height={64}
-                className="h-14 w-auto"
-                style={{ filter: "brightness(0) saturate(100%) invert(15%) sepia(50%) saturate(1000%) hue-rotate(201deg) brightness(95%) contrast(95%)" }}
-              />
+            <div className="flex items-center justify-between p-6 border-b border-navy-light">
+              <Link href="/" onClick={() => setMobileMenuOpen(false)}>
+                <Image
+                  src="/logo.png"
+                  alt="Conta Passos"
+                  width={140}
+                  height={38}
+                  className="h-8 w-auto brightness-0 invert"
+                />
+              </Link>
               <button
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
+                className="p-2 text-slate-light hover:text-off-white transition-colors"
+                aria-label="Fechar menu"
               >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <X className="w-6 h-6" />
               </button>
             </div>
 
-            {/* Mobile Links */}
-            <nav className="flex-1 p-6 space-y-1 overflow-y-auto">
-              {[
-                { href: "/", label: "Eventos" },
-                { href: "/como-funciona", label: "Como Funciona" },
-                { href: "/sobre", label: "Sobre" },
-                { href: "/contato", label: "Contato" },
-              ].map((link) => (
+            <nav className="flex-1 p-6 space-y-2">
+              {navLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center px-4 py-3.5 text-slate-700 font-medium rounded-xl hover:bg-slate-50 hover:text-[#ed7424] transition-colors"
+                  className="block px-4 py-3 text-base font-semibold text-slate-light hover:bg-navy-light hover:text-off-white rounded-lg transition-colors"
                 >
                   {link.label}
                 </Link>
               ))}
             </nav>
 
-            {/* Mobile Actions */}
-            <div className="p-6 space-y-3 border-t border-slate-100 bg-slate-50">
-              <Link
-                href="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center w-full px-6 py-3.5 text-slate-700 font-semibold border-2 border-slate-200 rounded-xl hover:border-[#ed7424] hover:text-[#ed7424] transition-all"
-              >
-                Entrar
-              </Link>
+            <div className="p-6 space-y-3 border-t border-navy-light">
               <Link
                 href="/cadastro"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center w-full px-6 py-3.5 text-white font-semibold bg-gradient-to-r from-[#ed7424] to-[#de5a1a] rounded-xl shadow-lg shadow-orange-500/30 hover:shadow-xl hover:shadow-orange-500/40 transition-all"
+                className="w-full flex items-center justify-center gap-2 px-6 py-4 bg-orange text-off-white font-semibold rounded-lg"
               >
                 Criar Conta Gratuita
+              </Link>
+              <Link
+                href="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full flex items-center justify-center px-6 py-4 bg-navy-light text-off-white font-semibold rounded-lg"
+              >
+                Entrar
               </Link>
             </div>
           </div>

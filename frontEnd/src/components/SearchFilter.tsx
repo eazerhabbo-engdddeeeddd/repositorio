@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Search, MapPin, Calendar, ChevronDown } from "lucide-react";
+import { Search, MapPin, ChevronDown } from "lucide-react";
+import CustomDatePicker from "./ui/DatePicker";
 
 export default function SearchFilter() {
   const [filters, setFilters] = useState({
     busca: "",
     estado: "",
-    dataInicio: "",
-    dataFim: "",
   });
+  const [dataInicio, setDataInicio] = useState<Date | null>(null);
+  const [dataFim, setDataFim] = useState<Date | null>(null);
   const [inscricoesAbertas, setInscricoesAbertas] = useState(true);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -18,7 +19,9 @@ export default function SearchFilter() {
   };
 
   const handleClear = () => {
-    setFilters({ busca: "", estado: "", dataInicio: "", dataFim: "" });
+    setFilters({ busca: "", estado: "" });
+    setDataInicio(null);
+    setDataFim(null);
     setInscricoesAbertas(true);
   };
 
@@ -112,14 +115,12 @@ export default function SearchFilter() {
               <label className="block text-sm font-medium text-gray-700 mb-3 text-center">
                 Data início
               </label>
-              <div className="relative">
-                <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500 pointer-events-none" />
-                <input
-                  type="text"
-                  placeholder="dd/mm/aaaa"
-                  className="w-full h-12 pl-11 pr-4 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-400 text-center leading-normal hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#ed7424] focus:border-[#ed7424] transition-all duration-200"
-                />
-              </div>
+              <CustomDatePicker
+                selected={dataInicio}
+                onChange={(date) => setDataInicio(date)}
+                placeholder="dd/mm/aaaa"
+                maxDate={dataFim}
+              />
             </div>
 
             {/* Data fim */}
@@ -127,17 +128,12 @@ export default function SearchFilter() {
               <label className="block text-sm font-medium text-gray-700 mb-3 text-center">
                 Data fim
               </label>
-              <div className="relative">
-                <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500 pointer-events-none" />
-                <input
-                  type="text"
-                  placeholder="dd/mm/aaaa"
-                  name="dataFim"
-                  value={filters.dataFim}
-                  onChange={handleChange}
-                  className="w-full h-12 pl-11 pr-4 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-400 text-center leading-normal hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#ed7424] focus:border-[#ed7424] transition-all duration-200"
-                />
-              </div>
+              <CustomDatePicker
+                selected={dataFim}
+                onChange={(date) => setDataFim(date)}
+                placeholder="dd/mm/aaaa"
+                minDate={dataInicio}
+              />
             </div>
           </div>
 

@@ -33,111 +33,105 @@
 }
 
 /* ==========================================================================
-   Base Styles & Resets
+   Base Styles & Resets (dentro de @layer base para não sobrescrever utilities)
    ========================================================================== */
 
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
 
-html {
-  scroll-behavior: smooth;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-body {
-  font-family: var(--font-inter);
-  background-color: var(--color-navy-dark);
-  color: var(--color-slate-light);
-  overflow-x: hidden;
+  body {
+    font-family: var(--font-inter);
+    background-color: var(--color-navy-dark);
+    color: var(--color-slate-light);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-jakarta);
+    font-weight: 800;
+    color: var(--color-off-white);
+    text-wrap: balance;
+    letter-spacing: -0.025em;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-navy-medium);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-navy-light);
+    border-radius: 10px;
+    border: 2px solid var(--color-navy-medium);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-orange);
+  }
+
+  ::selection {
+    background-color: var(--color-orange);
+    color: var(--color-off-white);
+  }
 }
 
 /* ==========================================================================
-   Typography
+   Components
    ========================================================================== */
 
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-jakarta);
-  font-weight: 800;
-  color: var(--color-off-white);
-  text-wrap: balance;
-  letter-spacing: -0.025em;
-}
+@layer components {
+  .text-gradient {
+    background: linear-gradient(90deg, var(--color-orange) 0%, #ff9853 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
 
-.text-gradient {
-  background: linear-gradient(90deg, var(--color-orange) 0%, #ff9853 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
+  .container-custom {
+    width: 100%;
+    max-width: var(--container-width);
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
 
-/* ==========================================================================
-   Custom Scrollbar
-   ========================================================================== */
+  .section-padding {
+    padding-top: var(--section-padding);
+    padding-bottom: var(--section-padding);
+  }
 
-::-webkit-scrollbar {
-  width: 10px;
-}
-::-webkit-scrollbar-track {
-  background: var(--color-navy-medium);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--color-navy-light);
-  border-radius: 10px;
-  border: 2px solid var(--color-navy-medium);
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-orange);
-}
-
-/* ==========================================================================
-   Selection
-   ========================================================================== */
-
-::selection {
-  background-color: var(--color-orange);
-  color: var(--color-off-white);
+  .animate-enter {
+    animation: enter var(--transition-slow) both;
+    animation-delay: var(--delay, 0ms);
+  }
 }
 
 /* ==========================================================================
    Animations
    ========================================================================== */
 
-@keyframes-declarations {
-  @keyframes enter {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-.animate-enter {
-  animation: enter var(--transition-slow) both;
-  animation-delay: var(--delay, 0ms);
-}
-
-/* ==========================================================================
-   Layout Utilities
-   ========================================================================== */
-
-.container-custom {
-  width: 100%;
-  max-width: var(--container-width);
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: 1.5rem;
-  padding-right: 1.5rem;
-}
-
-.section-padding {
-  padding-top: var(--section-padding);
-  padding-bottom: var(--section-padding);
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
 }

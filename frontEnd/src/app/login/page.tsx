@@ -47,9 +47,9 @@ export default function LoginPage() {
           {/* Logo */}
           <Link href="/" className="inline-block mb-12">
             <Image
-              src="/logo.png"
+              src="/CP_Horizontal.png"
               alt="Conta Passos"
-              width={150}
+              width={180}
               height={45}
               className="h-10 w-auto"
             />

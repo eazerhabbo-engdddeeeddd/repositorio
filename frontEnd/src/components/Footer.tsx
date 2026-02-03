@@ -36,11 +36,11 @@ export default function Footer() {
           <div className="md:col-span-4 lg:col-span-5">
             <Link href="/" className="inline-block mb-6">
               <Image
-                src="/logo.png"
+                src="/CP_Horizontal.png"
                 alt="Conta Passos"
-                width={180}
-                height={48}
-                className="h-12 w-auto brightness-0 invert"
+                width={200}
+                height={50}
+                className="h-20 w-auto"
               />
             </Link>
             <p className="text-slate-light max-w-sm leading-relaxed">
@@ -92,7 +92,7 @@ export default function Footer() {
                 ))}
               </ul>
             </div>
-            <div className="col-span-2 lg:col-span-1">
+            <div className="col-span-2 lg:col-span-1 flex flex-col items-center">
                 <h4 className="font-bold text-lg text-off-white mb-4">
                     Social
                 </h4>

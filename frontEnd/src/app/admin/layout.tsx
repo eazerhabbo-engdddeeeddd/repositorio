@@ -143,7 +143,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {/* Logo */}
           <div className="flex items-center justify-between h-20 px-6 border-b border-slate-800">
             <Link href="/" className="flex items-center gap-2">
-              <Image src="/logo.png" alt="Conta Passos" width={140} height={40} className="h-9 w-auto brightness-0 invert" />
+              <Image src="/CP_Horizontal.png" alt="Conta Passos" width={140} height={40} className="h-9 w-auto" />
             </Link>
             <button
               onClick={() => setSidebarOpen(false)}

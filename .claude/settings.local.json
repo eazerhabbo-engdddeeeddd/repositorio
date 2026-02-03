@@ -15,7 +15,18 @@
       "Bash(npx prisma:*)",
       "Bash(netstat:*)",
       "Bash(taskkill:*)",
-      "Bash(npm run dev:*)"
+      "Bash(npm run dev:*)",
+      "Bash(npx next dev -p 3000)",
+      "Bash(del \"C:\\\\Users\\\\pedro\\\\Documents\\\\GitHub\\\\ContaPassos\\\\frontEnd\\\\next.config.ts\")",
+      "Bash(findstr:*)",
+      "Bash(npx next dev:*)",
+      "Bash(cmd //c \"taskkill /PID 46612 /F\")",
+      "Bash(cmd //c \"netstat -ano | findstr :3001 | findstr LISTENING\")",
+      "Bash(cmd //c \"taskkill /PID 57716 /F & taskkill /PID 70052 /F\")",
+      "Bash(git -C \"C:\\\\Users\\\\pedro\\\\Documents\\\\GitHub\\\\ContaPassos\" status)",
+      "Bash(git -C \"C:\\\\Users\\\\pedro\\\\Documents\\\\GitHub\\\\ContaPassos\" diff)",
+      "Bash(git -C \"C:\\\\Users\\\\pedro\\\\Documents\\\\GitHub\\\\ContaPassos\" checkout -- frontEnd/next.config.ts frontEnd/package-lock.json frontEnd/src/app/login/page.tsx frontEnd/src/components/Header.tsx frontEnd/src/components/SearchFilter.tsx frontEnd/tsconfig.json)",
+      "Bash(git -C \"C:\\\\Users\\\\pedro\\\\Documents\\\\GitHub\\\\ContaPassos\" status --short)"
     ]
   }
 }

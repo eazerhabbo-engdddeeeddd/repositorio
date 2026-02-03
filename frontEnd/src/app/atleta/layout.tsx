@@ -136,7 +136,7 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
                   <span className="text-white font-bold text-sm">CP</span>
                 </div>
               ) : (
-                <Image src="/logo.png" alt="Conta Passos" width={140} height={40} className="h-9 w-auto" />
+                <Image src="/CP_Horizontal.png" alt="Conta Passos" width={140} height={40} className="h-9 w-auto" />
               )}
             </Link>
             <button

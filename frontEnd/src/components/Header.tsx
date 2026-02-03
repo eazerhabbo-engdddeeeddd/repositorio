@@ -44,11 +44,11 @@ export default function Header() {
             {/* Logo */}
             <Link href="/" className="flex-shrink-0">
               <Image
-                src="/logo.png"
+                src="/CP_Horizontal.png"
                 alt="Conta Passos"
-                width={150}
-                height={40}
-                className="h-9 w-auto brightness-0 invert"
+                width={160}
+                height={45}
+                className="h-16 w-auto"
                 priority
               />
             </Link>
@@ -117,11 +117,11 @@ export default function Header() {
             <div className="flex items-center justify-between p-6 border-b border-navy-light">
               <Link href="/" onClick={() => setMobileMenuOpen(false)}>
                 <Image
-                  src="/logo.png"
+                  src="/CP_Horizontal.png"
                   alt="Conta Passos"
-                  width={140}
-                  height={38}
-                  className="h-8 w-auto brightness-0 invert"
+                  width={160}
+                  height={40}
+                  className="h-10 w-auto"
                 />
               </Link>
               <button

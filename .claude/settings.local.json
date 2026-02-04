@@ -26,7 +26,10 @@
       "Bash(git -C \"C:\\\\Users\\\\pedro\\\\Documents\\\\GitHub\\\\ContaPassos\" status)",
       "Bash(git -C \"C:\\\\Users\\\\pedro\\\\Documents\\\\GitHub\\\\ContaPassos\" diff)",
       "Bash(git -C \"C:\\\\Users\\\\pedro\\\\Documents\\\\GitHub\\\\ContaPassos\" checkout -- frontEnd/next.config.ts frontEnd/package-lock.json frontEnd/src/app/login/page.tsx frontEnd/src/components/Header.tsx frontEnd/src/components/SearchFilter.tsx frontEnd/tsconfig.json)",
-      "Bash(git -C \"C:\\\\Users\\\\pedro\\\\Documents\\\\GitHub\\\\ContaPassos\" status --short)"
+      "Bash(git -C \"C:\\\\Users\\\\pedro\\\\Documents\\\\GitHub\\\\ContaPassos\" status --short)",
+      "Bash(git checkout:*)",
+      "Bash(powershell -Command:*)",
+      "Bash(python:*)"
     ]
   }
 }

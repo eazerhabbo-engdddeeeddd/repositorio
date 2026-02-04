@@ -70,7 +70,8 @@ export default function Hero() {
           >
             <Link
               href="#events"
-              className="group relative h-14 inline-flex items-center justify-center gap-2.5 px-8 overflow-hidden rounded-md bg-orange text-white font-semibold text-base shadow-lg shadow-orange/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-orange/30"
+              className="group relative h-14 inline-flex items-center justify-center gap-2.5 px-8 overflow-hidden rounded-md text-white font-semibold text-base shadow-lg shadow-orange/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-orange/30 animate-pulse-light"
+              style={{ backgroundColor: 'var(--color-orange)' }}
             >
               <span>Explorar Eventos</span>
               <ArrowRight className="w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" />

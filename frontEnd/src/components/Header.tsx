@@ -76,7 +76,7 @@ export default function Header() {
               </Link>
               <Link
                 href="/cadastro"
-                className="group relative inline-flex items-center justify-center gap-2 px-6 py-2.5 overflow-hidden rounded-md bg-orange text-white font-semibold text-sm shadow-lg shadow-orange/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-orange/30"
+                className="group relative inline-flex items-center justify-center gap-2 px-6 py-2.5 overflow-hidden rounded-md bg-orange-500 text-white font-semibold text-sm shadow-lg shadow-orange/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-orange/30"
               >
                 <span>Criar Conta</span>
                 <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />

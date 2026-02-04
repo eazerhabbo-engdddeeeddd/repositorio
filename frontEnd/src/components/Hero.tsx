@@ -8,7 +8,7 @@ export default function Hero() {
   const [searchTerm, setSearchTerm] = useState("");
 
   return (
-    <section className="relative h-screen min-h-[700px] flex flex-col items-center justify-center text-center overflow-hidden pb-8">
+    <section className="relative h-screen min-h-[700px] flex flex-col overflow-hidden">
       {/* Background Video */}
       <div className="absolute inset-0 z-0">
         <video
@@ -24,11 +24,12 @@ export default function Hero() {
         <div className="absolute inset-0 bg-navy-dark/80" />
       </div>
 
-      {/* Content Container */}
-      <div className="relative z-10 container-custom flex flex-col items-center justify-center flex-1 w-full px-4">
+      {/* Header Spacer - Reserva espaço para o header fixo */}
+      <div className="h-20 flex-shrink-0" />
 
-        {/* Conteúdo Superior */}
-        <div className="flex-1 flex flex-col items-center justify-center">
+      {/* Conteúdo Centralizado */}
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 w-full">
+        <div className="flex flex-col items-center justify-center text-center max-w-4xl mx-auto">
           {/* Badge */}
           <Link
             href="#events"
@@ -65,7 +66,7 @@ export default function Hero() {
 
           {/* CTA Buttons */}
           <div
-            className="flex flex-col sm:flex-row gap-4 mb-20 animate-enter"
+            className="flex flex-col sm:flex-row gap-4 mb-8 animate-enter"
             style={{ "--delay": "400ms" } as React.CSSProperties}
           >
             <Link
@@ -78,11 +79,13 @@ export default function Hero() {
             </Link>
           </div>
         </div>
+      </div>
 
-        {/* Search Filter - Com espaço embaixo */}
-        <div className="w-full max-w-2xl h-40 animate-enter"
-          style={{ "--delay": "500ms" } as React.CSSProperties}>
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-navy-dark/95 backdrop-blur-xl shadow-2xl ring-1 ring-white/5">
+      {/* Search Filter - Fixo na parte inferior */}
+      <div className="relative z-10 flex-shrink-0 w-full flex justify-center pb-8 md:pb-12 px-4 animate-enter"
+        style={{ "--delay": "500ms" } as React.CSSProperties}>
+        <div className="w-full max-w-2xl">
+          <div className="overflow-hidden rounded-2xl bg-white shadow-lg">
             <form
               onSubmit={(e) => e.preventDefault()}
               className="flex flex-col md:flex-row md:h-20"
@@ -97,19 +100,19 @@ export default function Hero() {
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Buscar evento..."
-                  className="h-full w-full bg-transparent pl-14 pr-4 text-white placeholder-white focus:outline-none"
+                  className="h-full w-full bg-transparent pl-14 pr-4 text-gray-900 placeholder:text-gray-500 focus:outline-none"
                 />
               </div>
 
               {/* Divisória Vertical */}
-              <div className="hidden h-10 w-px bg-white/10 md:block self-center" />
+              <div className="hidden h-10 w-px bg-gray-200 md:block self-center" />
 
               {/* Select de Localização */}
-              <div className="relative flex h-16 w-full items-center border-t border-white/10 md:h-full md:w-64 md:border-t-0">
+              <div className="relative flex h-16 w-full items-center border-t border-gray-100 md:h-full md:w-64 md:border-t-0">
                 <div className="absolute  flex items-center justify-center pointer-events-none">
                   <MapPin className="h-5 w-5 text-orange-500" />
                 </div>
-                <select className="h-full w-full cursor-pointer appearance-none bg-transparent pl-14 pr-8 text-white focus:outline-none [&>option]:text-black">
+                <select className="h-full w-full cursor-pointer appearance-none bg-transparent pl-14 pr-8 text-gray-900 focus:outline-none [&>option]:text-black">
                   <option value="">Toda Brasília</option>
                   <option value="plano-piloto">Plano Piloto</option>
                   <option value="aguas-claras">Águas Claras</option>
@@ -121,7 +124,7 @@ export default function Hero() {
               <div className="flex items-stretch p-2">
                 <button
                   type="submit"
-                  className="flex items-center justify-center gap-2.5 rounded-xl bg-orange px-12 font-bold text-white transition-all duration-300 hover:scale-105 hover:bg-orange-600 active:scale-95"
+                  className="flex items-center justify-center gap-2.5 rounded-xl bg-orange-500 px-12 font-bold text-white transition-all duration-300 hover:scale-105 hover:bg-orange-600 active:scale-95"
                 >
                   <span>Buscar</span>
                   <ArrowRight className="h-5 w-5" />

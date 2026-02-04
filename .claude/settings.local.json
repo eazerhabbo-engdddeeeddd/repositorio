@@ -29,7 +29,8 @@
       "Bash(git -C \"C:\\\\Users\\\\pedro\\\\Documents\\\\GitHub\\\\ContaPassos\" status --short)",
       "Bash(git checkout:*)",
       "Bash(powershell -Command:*)",
-      "Bash(python:*)"
+      "Bash(python:*)",
+      "Bash(tree:*)"
     ]
   }
 }

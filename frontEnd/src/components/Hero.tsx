@@ -21,7 +21,7 @@ export default function Hero() {
         >
           <source src="https://videos.pexels.com/video-files/7579422/7579422-hd_1920_1080_25fps.mp4" type="video/mp4" />
         </video>
-        <div className="absolute inset-0 bg-navy-dark/80" />
+        {/* <div className="absolute inset-0 bg-navy-dark/80" /> */}
       </div>
 
       {/* Header Spacer - Reserva espaço para o header fixo */}
@@ -33,7 +33,7 @@ export default function Hero() {
           {/* Badge */}
           <Link
             href="#events"
-            className="group inline-flex items-center gap-2 mb-6 bg-navy-light/50 backdrop-blur-sm px-4 py-2 rounded-full border border-orange-600 animate-enter"
+            className="group inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-full border border-orange-600 animate-enter"
             style={{ "--delay": "100ms" } as React.CSSProperties}
           >
             <span className="relative flex h-2 w-2">
@@ -82,7 +82,7 @@ export default function Hero() {
       </div>
 
       {/* Search Filter - Fixo na parte inferior */}
-      <div className="relative z-10 flex-shrink-0 w-full flex justify-center pb-8 md:pb-12 px-4 animate-enter"
+      <div className="relative z-20 flex-shrink-0 w-full flex justify-center pb-8 md:pb-12 px-4 animate-enter"
         style={{ "--delay": "500ms" } as React.CSSProperties}>
         <div className="w-full max-w-2xl">
           <div className="overflow-hidden rounded-2xl bg-white shadow-lg">
@@ -134,6 +134,9 @@ export default function Hero() {
           </div>
         </div>
       </div>
+
+      {/* DEGRADÊ DE TRANSIÇÃO */}
+      <div className="absolute bottom-0 left-0 right-0 h-48 bg-gradient-to-b from-transparent to-gray-50 z-10 pointer-events-none"></div>
     </section>
   );
 }

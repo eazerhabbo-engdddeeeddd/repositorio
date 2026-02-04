@@ -31,7 +31,7 @@ export default function Header() {
   const headerClasses = `
     fixed top-0 left-0 right-0 z-50 transition-all duration-300
     ${scrolled || !isHome
-      ? "bg-navy-medium/80 backdrop-blur-lg border-b border-navy-light/50"
+      ? "backdrop-blur-md border-b border-white/5"
       : "bg-transparent"
     }
   `;
@@ -97,21 +97,19 @@ export default function Header() {
 
       {/* Mobile Menu */}
       <div
-        className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-300 ${
-          mobileMenuOpen ? "opacity-100" : "opacity-0 pointer-events-none"
-        }`}
+        className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-300 ${mobileMenuOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+          }`}
       >
         {/* Backdrop */}
         <div
-          className="absolute inset-0 bg-navy-dark/60 backdrop-blur-sm"
+          className="absolute inset-0 bg-black/60 backdrop-blur-sm"
           onClick={() => setMobileMenuOpen(false)}
         />
 
         {/* Panel */}
         <div
-          className={`absolute top-0 right-0 h-full w-full max-w-xs bg-navy-medium shadow-2xl transition-transform duration-300 ${
-            mobileMenuOpen ? "translate-x-0" : "translate-x-full"
-          }`}
+          className={`absolute top-0 right-0 h-full w-full max-w-xs bg-navy-medium shadow-2xl transition-transform duration-300 ${mobileMenuOpen ? "translate-x-0" : "translate-x-full"
+            }`}
         >
           <div className="flex flex-col h-full">
             <div className="flex items-center justify-between p-6 border-b border-navy-light">

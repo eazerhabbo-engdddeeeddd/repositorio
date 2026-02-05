@@ -1,5 +1,64 @@
 import { FastifyInstance } from 'fastify';
+import { z } from 'zod';
 import { prisma } from '../../config/database.js';
+import { adminMiddleware } from '../../middlewares/auth.middleware.js';
+
+// Schema de validação para criar evento
+const criarEventoSchema = z.object({
+  titulo: z.string().min(3, 'Título deve ter pelo menos 3 caracteres'),
+  slug: z.string().optional(),
+  descricao: z.string().min(10, 'Descrição deve ter pelo menos 10 caracteres'),
+  regulamento: z.string().min(10, 'Regulamento deve ter pelo menos 10 caracteres'),
+  dataEvento: z.string().transform((str) => new Date(str)),
+  horarioLargada: z.string().optional(),
+  localNome: z.string().min(3, 'Nome do local deve ter pelo menos 3 caracteres'),
+  endereco: z.string().min(5, 'Endereço deve ter pelo menos 5 caracteres'),
+  cidade: z.string().min(2, 'Cidade deve ter pelo menos 2 caracteres'),
+  estado: z.string().length(2, 'Estado deve ter 2 caracteres (ex: SP)'),
+  cep: z.string().optional(),
+  coordenadas: z.string().optional(),
+  imagemCapa: z.string().optional(),
+  imagemBanner: z.string().optional(),
+  galeria: z.array(z.string()).optional(),
+  limiteInscricoes: z.number().int().positive().optional(),
+  permitePcd: z.boolean().optional(),
+  permiteIdoso: z.boolean().optional(),
+  idadeMinima: z.number().int().min(0).optional(),
+  idadeMaxima: z.number().int().positive().optional(),
+  possuiKit: z.boolean().optional(),
+  descricaoKit: z.string().optional(),
+  tamanhosDisponiveis: z.array(z.string()).optional(),
+  localRetirada: z.string().optional(),
+  dataRetiradaInicio: z.string().transform((str) => new Date(str)).optional(),
+  dataRetiradaFim: z.string().transform((str) => new Date(str)).optional(),
+  horarioRetirada: z.string().optional(),
+  emiteCertificado: z.boolean().optional(),
+  mapaPercurso: z.string().optional(),
+  altimetria: z.string().optional(),
+  observacoes: z.string().optional(),
+  contatoEvento: z.string().optional(),
+  status: z.enum(['RASCUNHO', 'PUBLICADO', 'INSCRICOES_ABERTAS', 'INSCRICOES_ENCERRADAS', 'REALIZADO', 'CANCELADO']).optional(),
+  destaque: z.boolean().optional(),
+  ordem: z.number().int().optional(),
+  metaTitle: z.string().optional(),
+  metaDescription: z.string().optional(),
+  metaKeywords: z.string().optional(),
+});
+
+// Schema de validação para atualizar evento (todos campos opcionais)
+const atualizarEventoSchema = criarEventoSchema.partial();
+
+// Função para gerar slug a partir do título
+function gerarSlug(titulo: string): string {
+  return titulo
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // Remove acentos
+    .replace(/[^a-z0-9\s-]/g, '') // Remove caracteres especiais
+    .replace(/\s+/g, '-') // Substitui espaços por hífens
+    .replace(/-+/g, '-') // Remove hífens duplicados
+    .trim();
+}
 
 export async function eventosRoutes(app: FastifyInstance) {
   // GET /api/eventos - Listar eventos publicos
@@ -89,26 +148,249 @@ export async function eventosRoutes(app: FastifyInstance) {
   });
 
   // POST /api/eventos - Criar evento (admin)
-  app.post('/', async (request, reply) => {
-    // TODO: Implementar criacao de evento
-    return reply.status(501).send({
-      message: 'Criar evento - Em desenvolvimento',
-    });
+  app.post('/', { preHandler: [adminMiddleware] }, async (request, reply) => {
+    try {
+      const body = criarEventoSchema.parse(request.body);
+
+      // Gerar slug se não fornecido
+      let slug = body.slug || gerarSlug(body.titulo);
+
+      // Verificar se slug já existe
+      const slugExiste = await prisma.evento.findUnique({
+        where: { slug },
+      });
+
+      if (slugExiste) {
+        // Adicionar timestamp para tornar único
+        slug = `${slug}-${Date.now()}`;
+      }
+
+      // Criar evento
+      const evento = await prisma.evento.create({
+        data: {
+          criadoPorId: request.usuario!.id,
+          titulo: body.titulo,
+          slug,
+          descricao: body.descricao,
+          regulamento: body.regulamento,
+          dataEvento: body.dataEvento,
+          horarioLargada: body.horarioLargada,
+          localNome: body.localNome,
+          endereco: body.endereco,
+          cidade: body.cidade,
+          estado: body.estado.toUpperCase(),
+          cep: body.cep,
+          coordenadas: body.coordenadas,
+          imagemCapa: body.imagemCapa,
+          imagemBanner: body.imagemBanner,
+          galeria: body.galeria || [],
+          limiteInscricoes: body.limiteInscricoes,
+          permitePcd: body.permitePcd ?? true,
+          permiteIdoso: body.permiteIdoso ?? true,
+          idadeMinima: body.idadeMinima ?? 16,
+          idadeMaxima: body.idadeMaxima,
+          possuiKit: body.possuiKit ?? true,
+          descricaoKit: body.descricaoKit,
+          tamanhosDisponiveis: body.tamanhosDisponiveis || [],
+          localRetirada: body.localRetirada,
+          dataRetiradaInicio: body.dataRetiradaInicio,
+          dataRetiradaFim: body.dataRetiradaFim,
+          horarioRetirada: body.horarioRetirada,
+          emiteCertificado: body.emiteCertificado ?? true,
+          mapaPercurso: body.mapaPercurso,
+          altimetria: body.altimetria,
+          observacoes: body.observacoes,
+          contatoEvento: body.contatoEvento,
+          status: body.status || 'RASCUNHO',
+          destaque: body.destaque ?? false,
+          ordem: body.ordem ?? 0,
+          metaTitle: body.metaTitle,
+          metaDescription: body.metaDescription,
+          metaKeywords: body.metaKeywords,
+        },
+        include: {
+          categorias: true,
+          lotes: true,
+        },
+      });
+
+      return reply.status(201).send({
+        message: 'Evento criado com sucesso',
+        evento,
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return reply.status(400).send({
+          error: 'Dados inválidos',
+          details: error.errors,
+          statusCode: 400,
+        });
+      }
+      console.error('Erro ao criar evento:', error);
+      return reply.status(500).send({
+        error: 'Erro interno do servidor',
+        statusCode: 500,
+      });
+    }
   });
 
   // PUT /api/eventos/:id - Atualizar evento (admin)
-  app.put<{ Params: { id: string } }>('/:id', async (request, reply) => {
-    // TODO: Implementar atualizacao de evento
-    return reply.status(501).send({
-      message: 'Atualizar evento - Em desenvolvimento',
-    });
+  app.put<{ Params: { id: string } }>('/:id', { preHandler: [adminMiddleware] }, async (request, reply) => {
+    try {
+      const { id } = request.params;
+      const body = atualizarEventoSchema.parse(request.body);
+
+      // Verificar se evento existe
+      const eventoExistente = await prisma.evento.findUnique({
+        where: { id },
+      });
+
+      if (!eventoExistente) {
+        return reply.status(404).send({
+          error: 'Evento não encontrado',
+          statusCode: 404,
+        });
+      }
+
+      // Se slug for alterado, verificar unicidade
+      if (body.slug && body.slug !== eventoExistente.slug) {
+        const slugExiste = await prisma.evento.findUnique({
+          where: { slug: body.slug },
+        });
+
+        if (slugExiste) {
+          return reply.status(400).send({
+            error: 'Slug já está em uso por outro evento',
+            statusCode: 400,
+          });
+        }
+      }
+
+      // Preparar dados para atualização
+      const dadosAtualizacao: any = { ...body };
+      if (body.estado) {
+        dadosAtualizacao.estado = body.estado.toUpperCase();
+      }
+
+      // Se status mudar para PUBLICADO, definir publicadoEm
+      if (body.status === 'PUBLICADO' && eventoExistente.status === 'RASCUNHO') {
+        dadosAtualizacao.publicadoEm = new Date();
+      }
+
+      // Atualizar evento
+      const evento = await prisma.evento.update({
+        where: { id },
+        data: dadosAtualizacao,
+        include: {
+          categorias: true,
+          lotes: true,
+        },
+      });
+
+      return reply.send({
+        message: 'Evento atualizado com sucesso',
+        evento,
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return reply.status(400).send({
+          error: 'Dados inválidos',
+          details: error.errors,
+          statusCode: 400,
+        });
+      }
+      console.error('Erro ao atualizar evento:', error);
+      return reply.status(500).send({
+        error: 'Erro interno do servidor',
+        statusCode: 500,
+      });
+    }
   });
 
   // DELETE /api/eventos/:id - Deletar evento (admin)
-  app.delete<{ Params: { id: string } }>('/:id', async (request, reply) => {
-    // TODO: Implementar delecao de evento
-    return reply.status(501).send({
-      message: 'Deletar evento - Em desenvolvimento',
-    });
+  app.delete<{ Params: { id: string } }>('/:id', { preHandler: [adminMiddleware] }, async (request, reply) => {
+    try {
+      const { id } = request.params;
+
+      // Verificar se evento existe
+      const evento = await prisma.evento.findUnique({
+        where: { id },
+        include: {
+          inscricoes: {
+            where: {
+              status: {
+                in: ['CONFIRMADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO'],
+              },
+            },
+          },
+        },
+      });
+
+      if (!evento) {
+        return reply.status(404).send({
+          error: 'Evento não encontrado',
+          statusCode: 404,
+        });
+      }
+
+      // Verificar se há inscrições ativas
+      if (evento.inscricoes.length > 0) {
+        return reply.status(400).send({
+          error: 'Não é possível deletar evento com inscrições ativas',
+          statusCode: 400,
+        });
+      }
+
+      // Deletar evento (cascade deleta categorias, lotes, cupons, etc.)
+      await prisma.evento.delete({
+        where: { id },
+      });
+
+      return reply.send({
+        message: 'Evento deletado com sucesso',
+      });
+    } catch (error) {
+      console.error('Erro ao deletar evento:', error);
+      return reply.status(500).send({
+        error: 'Erro interno do servidor',
+        statusCode: 500,
+      });
+    }
+  });
+
+  // GET /api/eventos/admin/todos - Listar TODOS eventos (admin) - incluindo rascunhos
+  app.get('/admin/todos', { preHandler: [adminMiddleware] }, async (request, reply) => {
+    try {
+      const eventos = await prisma.evento.findMany({
+        select: {
+          id: true,
+          titulo: true,
+          slug: true,
+          dataEvento: true,
+          cidade: true,
+          estado: true,
+          status: true,
+          destaque: true,
+          criadoEm: true,
+          _count: {
+            select: {
+              inscricoes: true,
+              categorias: true,
+            },
+          },
+        },
+        orderBy: [
+          { criadoEm: 'desc' },
+        ],
+      });
+
+      return { eventos };
+    } catch (error) {
+      console.error('Erro ao listar eventos:', error);
+      return reply.status(500).send({
+        error: 'Erro interno do servidor',
+        statusCode: 500,
+      });
+    }
   });
 }

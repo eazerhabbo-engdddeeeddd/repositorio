@@ -1,5 +1,26 @@
 import { FastifyInstance } from 'fastify';
+import { z } from 'zod';
 import { prisma } from '../../config/database.js';
+import { authMiddleware } from '../../middlewares/auth.middleware.js';
+
+// Schema para atualização de perfil
+const atualizarPerfilSchema = z.object({
+  nome: z.string().min(3, 'Nome deve ter pelo menos 3 caracteres').optional(),
+  telefone: z.string().optional().nullable(),
+  dataNascimento: z.string().optional().nullable(),
+  sexo: z.enum(['M', 'F']).optional().nullable(),
+  cep: z.string().optional().nullable(),
+  logradouro: z.string().optional().nullable(),
+  numero: z.string().optional().nullable(),
+  complemento: z.string().optional().nullable(),
+  bairro: z.string().optional().nullable(),
+  cidade: z.string().optional().nullable(),
+  estado: z.string().max(2).optional().nullable(),
+  equipe: z.string().optional().nullable(),
+  pcd: z.boolean().optional(),
+  tipoPcd: z.string().optional().nullable(),
+  newsletter: z.boolean().optional(),
+});
 
 export async function usuariosRoutes(app: FastifyInstance) {
   // GET /api/usuarios - Listar usuarios (admin)
@@ -34,11 +55,91 @@ export async function usuariosRoutes(app: FastifyInstance) {
   });
 
   // PUT /api/usuarios/me - Atualizar perfil
-  app.put('/me', async (request, reply) => {
-    // TODO: Implementar com autenticacao
-    return reply.status(501).send({
-      message: 'Atualizar perfil - Em desenvolvimento',
-    });
+  app.put('/me', { preHandler: [authMiddleware] }, async (request, reply) => {
+    try {
+      const body = atualizarPerfilSchema.parse(request.body);
+      const usuarioId = request.usuario!.id;
+
+      // Preparar dados para atualização
+      const dadosAtualizacao: Record<string, unknown> = {};
+
+      // Campos de texto
+      if (body.nome !== undefined) dadosAtualizacao.nome = body.nome;
+      if (body.telefone !== undefined) dadosAtualizacao.telefone = body.telefone || null;
+      if (body.sexo !== undefined) dadosAtualizacao.sexo = body.sexo || null;
+      if (body.cep !== undefined) dadosAtualizacao.cep = body.cep || null;
+      if (body.logradouro !== undefined) dadosAtualizacao.logradouro = body.logradouro || null;
+      if (body.numero !== undefined) dadosAtualizacao.numero = body.numero || null;
+      if (body.complemento !== undefined) dadosAtualizacao.complemento = body.complemento || null;
+      if (body.bairro !== undefined) dadosAtualizacao.bairro = body.bairro || null;
+      if (body.cidade !== undefined) dadosAtualizacao.cidade = body.cidade || null;
+      if (body.estado !== undefined) dadosAtualizacao.estado = body.estado || null;
+      if (body.equipe !== undefined) dadosAtualizacao.equipe = body.equipe || null;
+      if (body.newsletter !== undefined) dadosAtualizacao.newsletter = body.newsletter;
+
+      // Data de nascimento
+      if (body.dataNascimento !== undefined) {
+        dadosAtualizacao.dataNascimento = body.dataNascimento ? new Date(body.dataNascimento) : null;
+      }
+
+      // PCD - se false, limpar tipoPcd
+      if (body.pcd !== undefined) {
+        dadosAtualizacao.pcd = body.pcd;
+        if (!body.pcd) {
+          dadosAtualizacao.tipoPcd = null;
+        }
+      }
+      if (body.tipoPcd !== undefined && body.pcd !== false) {
+        dadosAtualizacao.tipoPcd = body.tipoPcd || null;
+      }
+
+      const usuario = await prisma.usuario.update({
+        where: { id: usuarioId },
+        data: dadosAtualizacao,
+        select: {
+          id: true,
+          nome: true,
+          email: true,
+          cpf: true,
+          telefone: true,
+          tipo: true,
+          status: true,
+          avatar: true,
+          dataNascimento: true,
+          sexo: true,
+          cep: true,
+          logradouro: true,
+          numero: true,
+          complemento: true,
+          bairro: true,
+          cidade: true,
+          estado: true,
+          equipe: true,
+          pcd: true,
+          tipoPcd: true,
+          newsletter: true,
+          criadoEm: true,
+        },
+      });
+
+      return reply.send({
+        message: 'Perfil atualizado com sucesso',
+        usuario,
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return reply.status(400).send({
+          error: 'Dados inválidos',
+          details: error.errors,
+          statusCode: 400,
+        });
+      }
+      console.error('Erro ao atualizar perfil:', error);
+      return reply.status(500).send({
+        error: 'Erro interno do servidor',
+        statusCode: 500,
+      });
+    }
   });
 
   // GET /api/usuarios/:id - Buscar usuario por ID (admin)

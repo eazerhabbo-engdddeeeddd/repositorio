@@ -9,6 +9,9 @@ import { prisma } from './config/database.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { usuariosRoutes } from './modules/usuarios/usuarios.routes.js';
 import { eventosRoutes } from './modules/eventos/eventos.routes.js';
+import { inscricoesRoutes } from './modules/inscricoes/inscricoes.routes.js';
+import { lotesRoutes } from './modules/lotes/lotes.routes.js';
+import { categoriasRoutes } from './modules/categorias/categorias.routes.js';
 
 export const app = fastify({
   logger: env.NODE_ENV === 'development',
@@ -59,6 +62,9 @@ app.get('/health/db', async () => {
 app.register(authRoutes, { prefix: '/api/auth' });
 app.register(usuariosRoutes, { prefix: '/api/usuarios' });
 app.register(eventosRoutes, { prefix: '/api/eventos' });
+app.register(inscricoesRoutes, { prefix: '/api/inscricoes' });
+app.register(lotesRoutes, { prefix: '/api' });
+app.register(categoriasRoutes, { prefix: '/api' });
 
 // Error handler global
 app.setErrorHandler((error, request, reply) => {

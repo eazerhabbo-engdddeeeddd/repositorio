@@ -18,6 +18,7 @@ export const app = fastify({
 app.register(cors, {
   origin: env.FRONTEND_URL,
   credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
 });
 
 app.register(helmet);

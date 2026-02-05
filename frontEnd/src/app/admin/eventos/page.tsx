@@ -32,9 +32,18 @@ interface Evento {
 }
 
 const statusLabels: Record<string, { label: string; color: string }> = {
+  // Rascunho
   RASCUNHO: { label: "Rascunho", color: "bg-gray-500" },
-  PUBLICADO: { label: "Publicado", color: "bg-blue-500" },
+  // Inscrições Abertas (verde)
+  PRE_VENDA: { label: "Pré-Venda", color: "bg-emerald-500" },
   INSCRICOES_ABERTAS: { label: "Inscrições Abertas", color: "bg-green-500" },
+  ULTIMAS_UNIDADES: { label: "Últimas Unidades", color: "bg-orange-500" },
+  // Inscrições Fechadas (vermelho/amarelo)
+  EM_BREVE: { label: "Em Breve", color: "bg-blue-500" },
+  INSCRICOES_ESGOTADAS: { label: "Esgotado", color: "bg-red-500" },
+  INSCRICOES_CANCELADAS: { label: "Cancelado", color: "bg-red-700" },
+  // Legado
+  PUBLICADO: { label: "Publicado", color: "bg-blue-500" },
   INSCRICOES_ENCERRADAS: { label: "Inscrições Encerradas", color: "bg-yellow-500" },
   REALIZADO: { label: "Realizado", color: "bg-purple-500" },
   CANCELADO: { label: "Cancelado", color: "bg-red-500" },

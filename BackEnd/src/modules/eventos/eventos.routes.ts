@@ -37,7 +37,22 @@ const criarEventoSchema = z.object({
   altimetria: z.string().optional(),
   observacoes: z.string().optional(),
   contatoEvento: z.string().optional(),
-  status: z.enum(['RASCUNHO', 'PUBLICADO', 'INSCRICOES_ABERTAS', 'INSCRICOES_ENCERRADAS', 'REALIZADO', 'CANCELADO']).optional(),
+  status: z.enum([
+    'RASCUNHO',
+    // Inscrições Abertas
+    'PRE_VENDA',
+    'INSCRICOES_ABERTAS',
+    'ULTIMAS_UNIDADES',
+    // Inscrições Fechadas
+    'EM_BREVE',
+    'INSCRICOES_ESGOTADAS',
+    'INSCRICOES_CANCELADAS',
+    // Legado
+    'PUBLICADO',
+    'INSCRICOES_ENCERRADAS',
+    'REALIZADO',
+    'CANCELADO'
+  ]).optional(),
   destaque: z.boolean().optional(),
   ordem: z.number().int().optional(),
   metaTitle: z.string().optional(),
@@ -66,7 +81,17 @@ export async function eventosRoutes(app: FastifyInstance) {
     const eventos = await prisma.evento.findMany({
       where: {
         status: {
-          in: ['PUBLICADO', 'INSCRICOES_ABERTAS'],
+          in: [
+            // Inscrições Abertas
+            'PRE_VENDA',
+            'INSCRICOES_ABERTAS',
+            'ULTIMAS_UNIDADES',
+            // Inscrições Fechadas (visíveis mas não permitem inscrição)
+            'EM_BREVE',
+            'INSCRICOES_ESGOTADAS',
+            // Legado
+            'PUBLICADO',
+          ],
         },
       },
       select: {

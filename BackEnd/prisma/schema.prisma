@@ -23,9 +23,18 @@ enum StatusUsuario {
 }
 
 enum StatusEvento {
+  // Rascunho (não publicado)
   RASCUNHO
-  PUBLICADO
+  // Inscrições Abertas
+  PRE_VENDA
   INSCRICOES_ABERTAS
+  ULTIMAS_UNIDADES
+  // Inscrições Fechadas
+  EM_BREVE
+  INSCRICOES_ESGOTADAS
+  INSCRICOES_CANCELADAS
+  // Legado (manter compatibilidade)
+  PUBLICADO
   INSCRICOES_ENCERRADAS
   REALIZADO
   CANCELADO

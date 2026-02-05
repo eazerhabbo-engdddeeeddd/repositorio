@@ -3,6 +3,46 @@ import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { authMiddleware, adminMiddleware } from '../../middlewares/auth.middleware.js';
 
+// Validação matemática do CPF
+function validarCPF(cpf: string): boolean {
+  const cpfLimpo = cpf.replace(/\D/g, '');
+
+  if (cpfLimpo.length !== 11) return false;
+  if (/^(\d)\1+$/.test(cpfLimpo)) return false;
+
+  let soma = 0;
+  for (let i = 0; i < 9; i++) {
+    soma += parseInt(cpfLimpo.charAt(i)) * (10 - i);
+  }
+  let resto = (soma * 10) % 11;
+  if (resto === 10 || resto === 11) resto = 0;
+  if (resto !== parseInt(cpfLimpo.charAt(9))) return false;
+
+  soma = 0;
+  for (let i = 0; i < 10; i++) {
+    soma += parseInt(cpfLimpo.charAt(i)) * (11 - i);
+  }
+  resto = (soma * 10) % 11;
+  if (resto === 10 || resto === 11) resto = 0;
+  if (resto !== parseInt(cpfLimpo.charAt(10))) return false;
+
+  return true;
+}
+
+// Calcula idade a partir da data de nascimento
+function calcularIdade(dataNascimento: Date): number {
+  const hoje = new Date();
+  let idade = hoje.getFullYear() - dataNascimento.getFullYear();
+  const mesAtual = hoje.getMonth();
+  const mesNascimento = dataNascimento.getMonth();
+
+  if (mesAtual < mesNascimento || (mesAtual === mesNascimento && hoje.getDate() < dataNascimento.getDate())) {
+    idade--;
+  }
+
+  return idade;
+}
+
 // Schema de validação para criar inscrição
 const criarInscricaoSchema = z.object({
   eventoId: z.string().min(1, 'ID do evento é obrigatório'),
@@ -54,6 +94,33 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         });
       }
 
+      // Validar CPF matematicamente
+      if (!validarCPF(body.cpf)) {
+        return reply.status(400).send({
+          error: 'CPF inválido',
+          statusCode: 400,
+        });
+      }
+
+      // Calcular e validar idade
+      const idade = calcularIdade(body.dataNascimento);
+
+      // Validar idade mínima do evento
+      if (evento.idadeMinima && idade < evento.idadeMinima) {
+        return reply.status(400).send({
+          error: `Idade mínima para este evento é ${evento.idadeMinima} anos. Sua idade: ${idade} anos.`,
+          statusCode: 400,
+        });
+      }
+
+      // Validar menor de idade (18 anos)
+      if (idade < 18) {
+        return reply.status(400).send({
+          error: 'É necessário ter pelo menos 18 anos para se inscrever.',
+          statusCode: 400,
+        });
+      }
+
       // Verificar se categoria existe e pertence ao evento
       const categoria = await prisma.categoria.findFirst({
         where: {
@@ -74,6 +141,31 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       if (categoria.vagasTotal && categoria.vagasOcupadas >= categoria.vagasTotal) {
         return reply.status(400).send({
           error: 'Categoria sem vagas disponíveis',
+          statusCode: 400,
+        });
+      }
+
+      // Validar idade mínima da categoria
+      if (categoria.idadeMinima && idade < categoria.idadeMinima) {
+        return reply.status(400).send({
+          error: `Esta categoria exige idade mínima de ${categoria.idadeMinima} anos. Sua idade: ${idade} anos.`,
+          statusCode: 400,
+        });
+      }
+
+      // Validar idade máxima da categoria
+      if (categoria.idadeMaxima && idade > categoria.idadeMaxima) {
+        return reply.status(400).send({
+          error: `Esta categoria exige idade máxima de ${categoria.idadeMaxima} anos. Sua idade: ${idade} anos.`,
+          statusCode: 400,
+        });
+      }
+
+      // Validar categorias de idoso (60+ anos)
+      const nomeCategoria = categoria.nome.toLowerCase();
+      if ((nomeCategoria.includes('idoso') || nomeCategoria.includes('60+') || nomeCategoria.includes('melhor idade')) && idade < 60) {
+        return reply.status(400).send({
+          error: `Esta categoria é exclusiva para idosos (60+ anos). Sua idade: ${idade} anos.`,
           statusCode: 400,
         });
       }

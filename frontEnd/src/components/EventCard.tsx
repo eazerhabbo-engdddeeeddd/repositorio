@@ -94,7 +94,7 @@ export default function EventCard({ evento }: EventCardProps) {
   const precoMinimo = getPrecoMinimo();
 
   const handleCardClick = () => {
-    router.push(`/evento/${evento.slug}`);
+    router.push(`/eventos/${evento.slug}`);
   };
 
   return (

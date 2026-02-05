@@ -403,6 +403,11 @@ export async function eventosRoutes(app: FastifyInstance) {
               categorias: true,
             },
           },
+          inscricoes: {
+            select: {
+              status: true,
+            },
+          },
         },
         orderBy: [
           { criadoEm: 'desc' },
@@ -412,6 +417,45 @@ export async function eventosRoutes(app: FastifyInstance) {
       return { eventos };
     } catch (error) {
       console.error('Erro ao listar eventos:', error);
+      return reply.status(500).send({
+        error: 'Erro interno do servidor',
+        statusCode: 500,
+      });
+    }
+  });
+
+  // GET /api/eventos/admin/:id - Buscar evento por ID (admin)
+  app.get<{ Params: { id: string } }>('/admin/:id', { preHandler: [adminMiddleware] }, async (request, reply) => {
+    try {
+      const { id } = request.params;
+
+      const evento = await prisma.evento.findUnique({
+        where: { id },
+        include: {
+          categorias: {
+            orderBy: { ordem: 'asc' },
+          },
+          lotes: {
+            orderBy: { ordem: 'asc' },
+          },
+          _count: {
+            select: {
+              inscricoes: true,
+            },
+          },
+        },
+      });
+
+      if (!evento) {
+        return reply.status(404).send({
+          error: 'Evento não encontrado',
+          statusCode: 404,
+        });
+      }
+
+      return { evento };
+    } catch (error) {
+      console.error('Erro ao buscar evento:', error);
       return reply.status(500).send({
         error: 'Erro interno do servidor',
         statusCode: 500,

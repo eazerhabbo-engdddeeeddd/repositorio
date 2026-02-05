@@ -13,6 +13,7 @@ import {
   Edit,
   Trash2,
   MoreVertical,
+  UserCheck,
 } from "lucide-react";
 
 interface Evento {
@@ -227,6 +228,13 @@ export default function EventosAdminPage() {
                     </td>
                     <td className="py-4 px-6">
                       <div className="flex items-center justify-end gap-2 relative">
+                        <Link
+                          href={`/admin/eventos/${evento.id}/inscritos`}
+                          className="p-2 text-gray-400 hover:text-emerald-400 hover:bg-[#2d2d44] rounded-lg transition-colors"
+                          title="Ver Inscritos"
+                        >
+                          <UserCheck className="w-4 h-4" />
+                        </Link>
                         <Link
                           href={`/eventos/${evento.slug}`}
                           target="_blank"

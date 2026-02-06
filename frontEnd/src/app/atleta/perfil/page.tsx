@@ -13,8 +13,6 @@ import {
   ArrowLeft,
   CheckCircle,
   AlertCircle,
-  Users,
-  Heart,
   Bell,
   Lock,
   Home,
@@ -55,9 +53,6 @@ interface FormData {
   bairro: string;
   cidade: string;
   estado: string;
-  equipe: string;
-  pcd: boolean;
-  tipoPcd: string;
   newsletter: boolean;
 }
 
@@ -91,14 +86,6 @@ const estadosBrasileiros = [
   { sigla: "TO", nome: "Tocantins" },
 ];
 
-const tiposPcd = [
-  { value: "FISICA", label: "Deficiência Física" },
-  { value: "VISUAL", label: "Deficiência Visual" },
-  { value: "AUDITIVA", label: "Deficiência Auditiva" },
-  { value: "INTELECTUAL", label: "Deficiência Intelectual" },
-  { value: "MULTIPLA", label: "Deficiência Múltipla" },
-];
-
 export default function PerfilPage() {
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -117,9 +104,6 @@ export default function PerfilPage() {
     bairro: "",
     cidade: "",
     estado: "",
-    equipe: "",
-    pcd: false,
-    tipoPcd: "",
     newsletter: true,
   });
 
@@ -183,9 +167,6 @@ export default function PerfilPage() {
             bairro: data.usuario.bairro || "",
             cidade: data.usuario.cidade || "",
             estado: data.usuario.estado || "",
-            equipe: data.usuario.equipe || "",
-            pcd: data.usuario.pcd || false,
-            tipoPcd: data.usuario.tipoPcd || "",
             newsletter: data.usuario.newsletter ?? true,
           });
         }
@@ -281,9 +262,6 @@ export default function PerfilPage() {
           bairro: formData.bairro || null,
           cidade: formData.cidade || null,
           estado: formData.estado || null,
-          equipe: formData.equipe || null,
-          pcd: formData.pcd,
-          tipoPcd: formData.pcd ? formData.tipoPcd || null : null,
           newsletter: formData.newsletter,
         }),
       });
@@ -626,76 +604,6 @@ export default function PerfilPage() {
                 ))}
               </select>
             </div>
-          </div>
-        </div>
-
-        {/* Card: Dados de Atleta */}
-        <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-            <div className="w-10 h-10 bg-purple-50 rounded-xl flex items-center justify-center">
-              <Users className="w-5 h-5 text-purple-600" />
-            </div>
-            <div>
-              <h2 className="font-semibold text-slate-900">Dados de Atleta</h2>
-              <p className="text-sm text-slate-500">Informações para competições</p>
-            </div>
-          </div>
-          <div className="p-6 space-y-6">
-            {/* Equipe */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Equipe / Assessoria
-              </label>
-              <input
-                type="text"
-                name="equipe"
-                value={formData.equipe}
-                onChange={handleInputChange}
-                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
-                placeholder="Nome da sua equipe ou assessoria (opcional)"
-              />
-            </div>
-
-            {/* PCD */}
-            <div className="flex flex-col sm:flex-row sm:items-start gap-4">
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  name="pcd"
-                  checked={formData.pcd}
-                  onChange={handleInputChange}
-                  className="w-5 h-5 rounded border-slate-300 text-[#ed7424] focus:ring-[#ed7424] cursor-pointer"
-                />
-                <div className="flex items-center gap-2">
-                  <Heart className="w-5 h-5 text-rose-500" />
-                  <span className="text-sm font-medium text-slate-700">
-                    Sou pessoa com deficiência (PCD)
-                  </span>
-                </div>
-              </label>
-            </div>
-
-            {/* Tipo PCD */}
-            {formData.pcd && (
-              <div className="pl-8 animate-in slide-in-from-top-2 duration-200">
-                <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Tipo de Deficiência
-                </label>
-                <select
-                  name="tipoPcd"
-                  value={formData.tipoPcd}
-                  onChange={handleInputChange}
-                  className="w-full md:w-1/2 px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all appearance-none cursor-pointer"
-                >
-                  <option value="">Selecione o tipo...</option>
-                  {tiposPcd.map((tipo) => (
-                    <option key={tipo.value} value={tipo.value}>
-                      {tipo.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
           </div>
         </div>
 

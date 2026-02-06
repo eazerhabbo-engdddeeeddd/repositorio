@@ -25,6 +25,7 @@ import {
   Pencil,
   Percent,
   DollarSign,
+  Layers,
 } from "lucide-react";
 
 export default function NovoEventoPage() {
@@ -57,11 +58,25 @@ export default function NovoEventoPage() {
     ativo: boolean;
   }
 
-  // Modalidades padrão (fixas, apenas selecionáveis)
+  // Interface para lotes
+  interface Lote {
+    id: string;
+    nome: string;
+    descricao: string;
+    valor: number; // em centavos
+    valorPcd: number | null;
+    valorIdoso: number | null;
+    quantidadeTotal: number | null;
+    dataInicio: string;
+    dataFim: string;
+    status: "ATIVO" | "INATIVO" | "ESGOTADO" | "EXPIRADO";
+  }
+
+  // Modalidades padrão (fixas, apenas selecionáveis) - Unissex (MISTO)
   const [modalidades, setModalidades] = useState<Modalidade[]>([
-    { id: "1", nome: "Corrida 5KM", distancia: "5KM", ativo: false, fixo: true },
-    { id: "2", nome: "Corrida 10KM", distancia: "10KM", ativo: false, fixo: true },
-    { id: "3", nome: "Corrida 21KM", distancia: "21KM", ativo: false, fixo: true },
+    { id: "1", nome: "5KM Unissex", distancia: "5KM", ativo: false, fixo: true },
+    { id: "2", nome: "10KM Unissex", distancia: "10KM", ativo: false, fixo: true },
+    { id: "3", nome: "21KM Unissex", distancia: "21KM", ativo: false, fixo: true },
   ]);
 
   // Estado para cupons
@@ -81,6 +96,25 @@ export default function NovoEventoPage() {
     dataFim: "",
     valorMinimo: null,
     ativo: true,
+  });
+
+  // Estado para lotes
+  const [lotes, setLotes] = useState<Lote[]>([]);
+  const [modalLote, setModalLote] = useState<{ open: boolean; lote: Lote | null }>({
+    open: false,
+    lote: null,
+  });
+  const [loteForm, setLoteForm] = useState<Lote>({
+    id: "",
+    nome: "",
+    descricao: "",
+    valor: 0,
+    valorPcd: null,
+    valorIdoso: null,
+    quantidadeTotal: null,
+    dataInicio: "",
+    dataFim: "",
+    status: "ATIVO",
   });
 
   // Dados do formulário
@@ -219,6 +253,61 @@ export default function NovoEventoPage() {
     setCupomForm((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
+    }));
+  }
+
+  // Funções para gerenciar lotes
+  function abrirModalLote(lote?: Lote) {
+    if (lote) {
+      setLoteForm(lote);
+      setModalLote({ open: true, lote });
+    } else {
+      setLoteForm({
+        id: Date.now().toString(),
+        nome: "",
+        descricao: "",
+        valor: 0,
+        valorPcd: null,
+        valorIdoso: null,
+        quantidadeTotal: null,
+        dataInicio: "",
+        dataFim: "",
+        status: "ATIVO",
+      });
+      setModalLote({ open: true, lote: null });
+    }
+  }
+
+  function fecharModalLote() {
+    setModalLote({ open: false, lote: null });
+  }
+
+  function salvarLote() {
+    if (!loteForm.nome || !loteForm.dataInicio || !loteForm.dataFim || !loteForm.valor) {
+      return;
+    }
+
+    if (modalLote.lote) {
+      // Editando lote existente
+      setLotes((prev) =>
+        prev.map((l) => (l.id === loteForm.id ? loteForm : l))
+      );
+    } else {
+      // Criando novo lote
+      setLotes((prev) => [...prev, loteForm]);
+    }
+    fecharModalLote();
+  }
+
+  function removerLote(id: string) {
+    setLotes((prev) => prev.filter((l) => l.id !== id));
+  }
+
+  function handleLoteFormChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
+    const { name, value } = e.target;
+    setLoteForm((prev) => ({
+      ...prev,
+      [name]: value,
     }));
   }
 
@@ -365,6 +454,28 @@ export default function NovoEventoPage() {
       if (response.ok) {
         const eventoId = data.evento.id;
 
+        // Criar categorias (modalidades selecionadas)
+        const modalidadesSelecionadas = modalidades.filter((m) => m.ativo);
+        for (const modalidade of modalidadesSelecionadas) {
+          try {
+            await fetch(`http://localhost:4000/api/eventos/${eventoId}/categorias`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({
+                nome: modalidade.nome,
+                distancia: modalidade.distancia,
+                genero: "MISTO", // Unissex
+                ativo: true,
+              }),
+            });
+          } catch (error) {
+            console.error("Erro ao criar categoria:", error);
+          }
+        }
+
         // Criar cupons associados ao evento
         if (cupons.length > 0) {
           for (const cupom of cupons) {
@@ -394,6 +505,34 @@ export default function NovoEventoPage() {
           }
         }
 
+        // Criar lotes associados ao evento
+        if (lotes.length > 0) {
+          for (const lote of lotes) {
+            try {
+              await fetch(`http://localhost:4000/api/eventos/${eventoId}/lotes`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  nome: lote.nome,
+                  descricao: lote.descricao || undefined,
+                  valor: lote.valor,
+                  valorPcd: lote.valorPcd || undefined,
+                  valorIdoso: lote.valorIdoso || undefined,
+                  quantidadeTotal: lote.quantidadeTotal || undefined,
+                  dataInicio: new Date(lote.dataInicio).toISOString(),
+                  dataFim: new Date(lote.dataFim).toISOString(),
+                  status: lote.status,
+                }),
+              });
+            } catch (error) {
+              console.error("Erro ao criar lote:", error);
+            }
+          }
+        }
+
         router.push("/admin/eventos");
       } else {
         setErro(data.error || "Erro ao criar evento");
@@ -411,6 +550,7 @@ export default function NovoEventoPage() {
     { numero: 2, titulo: "Inscrições", icon: Users },
     { numero: 3, titulo: "Configurações", icon: Settings },
     { numero: 4, titulo: "Cupons", icon: Ticket },
+    { numero: 5, titulo: "Lotes", icon: Layers },
   ];
 
   return (
@@ -429,27 +569,29 @@ export default function NovoEventoPage() {
       </div>
 
       {/* Indicador de etapas */}
-      <div className="flex items-center justify-center mb-8 bg-[#1a1a2e] rounded-2xl p-4">
-        {etapas.map((e, index) => (
-          <div key={e.numero} className="flex items-center">
-            <button
-              onClick={() => setEtapa(e.numero)}
-              className={`flex items-center gap-3 px-4 py-2 rounded-xl transition-colors ${
-                etapa === e.numero
-                  ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white"
-                  : etapa > e.numero
-                  ? "bg-green-500/20 text-green-400"
-                  : "text-gray-400 hover:text-white"
-              }`}
-            >
-              <e.icon className="w-5 h-5" />
-              <span className="hidden sm:inline font-medium">{e.titulo}</span>
-            </button>
-            {index < etapas.length - 1 && (
-              <div className={`w-8 sm:w-16 h-0.5 mx-2 ${etapa > e.numero ? "bg-green-500" : "bg-[#2d2d44]"}`} />
-            )}
-          </div>
-        ))}
+      <div className="mb-8 bg-[#1a1a2e] rounded-2xl p-4 overflow-x-auto">
+        <div className="flex items-center justify-between min-w-max">
+          {etapas.map((e, index) => (
+            <div key={e.numero} className="flex items-center">
+              <button
+                onClick={() => setEtapa(e.numero)}
+                className={`flex items-center gap-2 px-3 py-2 rounded-xl transition-colors whitespace-nowrap ${
+                  etapa === e.numero
+                    ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white"
+                    : etapa > e.numero
+                    ? "bg-green-500/20 text-green-400"
+                    : "text-gray-400 hover:text-white"
+                }`}
+              >
+                <e.icon className="w-5 h-5" />
+                <span className="hidden sm:inline font-medium text-sm">{e.titulo}</span>
+              </button>
+              {index < etapas.length - 1 && (
+                <div className={`w-6 sm:w-10 h-0.5 mx-1 ${etapa > e.numero ? "bg-green-500" : "bg-[#2d2d44]"}`} />
+              )}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Erro */}
@@ -1516,6 +1658,117 @@ export default function NovoEventoPage() {
                 Voltar
               </button>
               <button
+                type="button"
+                onClick={() => setEtapa(5)}
+                className="px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity"
+              >
+                Próximo
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Etapa 5: Lotes */}
+        {etapa === 5 && (
+          <div className="space-y-6">
+            <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-[#ed7424]" />
+                  Lotes de Inscrição
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => abrirModalLote()}
+                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white rounded-xl hover:opacity-90 transition-opacity"
+                >
+                  <Plus className="w-4 h-4" />
+                  Novo Lote
+                </button>
+              </div>
+
+              <p className="text-sm text-gray-400">
+                Configure os lotes de inscrição com valores e períodos diferentes.
+              </p>
+
+              {/* Lista de lotes */}
+              {lotes.length === 0 ? (
+                <div className="text-center py-12 bg-[#0f0f1a] rounded-xl">
+                  <Layers className="w-12 h-12 text-gray-600 mx-auto mb-4" />
+                  <p className="text-gray-400">Nenhum lote cadastrado</p>
+                  <p className="text-sm text-gray-500 mt-1">
+                    Clique em &quot;Novo Lote&quot; para adicionar
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {lotes.map((lote, index) => (
+                    <div
+                      key={lote.id}
+                      className="p-4 rounded-xl border bg-[#0f0f1a] border-[#2d2d44]"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 rounded-xl bg-[#ed7424]/20 text-[#ed7424] flex items-center justify-center font-bold text-lg">
+                            {index + 1}º
+                          </div>
+                          <div>
+                            <p className="font-semibold text-white">{lote.nome}</p>
+                            <p className="text-sm text-green-400 font-medium">
+                              R$ {(lote.valor / 100).toFixed(2)}
+                            </p>
+                            {lote.descricao && (
+                              <p className="text-xs text-gray-500 mt-1">{lote.descricao}</p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => abrirModalLote(lote)}
+                            className="p-2 text-gray-400 hover:text-white hover:bg-[#2d2d44] rounded-lg transition-colors"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removerLote(lote.id)}
+                            className="p-2 text-gray-400 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="mt-3 pt-3 border-t border-[#2d2d44] flex items-center gap-4 text-xs text-gray-500">
+                        <span>
+                          Período: {new Date(lote.dataInicio).toLocaleDateString("pt-BR")} até{" "}
+                          {new Date(lote.dataFim).toLocaleDateString("pt-BR")}
+                        </span>
+                        {lote.quantidadeTotal && (
+                          <span>Vagas: {lote.quantidadeTotal}</span>
+                        )}
+                        {lote.valorPcd && (
+                          <span>PCD: R$ {(lote.valorPcd / 100).toFixed(2)}</span>
+                        )}
+                        {lote.valorIdoso && (
+                          <span>Idoso: R$ {(lote.valorIdoso / 100).toFixed(2)}</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-between">
+              <button
+                type="button"
+                onClick={() => setEtapa(4)}
+                className="px-6 py-3 bg-[#2d2d44] text-white font-semibold rounded-xl hover:bg-[#3d3d54] transition-colors"
+              >
+                Voltar
+              </button>
+              <button
                 type="submit"
                 disabled={loading}
                 className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
@@ -1725,6 +1978,191 @@ export default function NovoEventoPage() {
                 className="px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
               >
                 {modalCupom.cupom ? "Salvar" : "Adicionar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Lote */}
+      {modalLote.open && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+          <div className="bg-[#1a1a2e] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-[#2d2d44] flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-white">
+                {modalLote.lote ? "Editar Lote" : "Novo Lote"}
+              </h3>
+              <button
+                type="button"
+                onClick={fecharModalLote}
+                className="p-2 text-gray-400 hover:text-white hover:bg-[#2d2d44] rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              {/* Nome */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Nome do Lote *
+                </label>
+                <input
+                  type="text"
+                  name="nome"
+                  value={loteForm.nome}
+                  onChange={handleLoteFormChange}
+                  placeholder="Ex: 1º Lote - Promocional"
+                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                />
+              </div>
+
+              {/* Descrição */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Descrição
+                </label>
+                <input
+                  type="text"
+                  name="descricao"
+                  value={loteForm.descricao}
+                  onChange={handleLoteFormChange}
+                  placeholder="Ex: Lote com desconto especial de lançamento"
+                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                />
+              </div>
+
+              {/* Valor Principal */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Valor da Inscrição (R$) *
+                </label>
+                <input
+                  type="number"
+                  name="valor"
+                  value={loteForm.valor ? loteForm.valor / 100 : ""}
+                  onChange={(e) =>
+                    setLoteForm((prev) => ({
+                      ...prev,
+                      valor: Math.round(parseFloat(e.target.value) * 100) || 0,
+                    }))
+                  }
+                  placeholder="80.00"
+                  step="0.01"
+                  min="0"
+                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                />
+              </div>
+
+              {/* Valores Especiais */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    Valor PCD (R$)
+                  </label>
+                  <input
+                    type="number"
+                    name="valorPcd"
+                    value={loteForm.valorPcd ? loteForm.valorPcd / 100 : ""}
+                    onChange={(e) =>
+                      setLoteForm((prev) => ({
+                        ...prev,
+                        valorPcd: e.target.value ? Math.round(parseFloat(e.target.value) * 100) : null,
+                      }))
+                    }
+                    placeholder="40.00"
+                    step="0.01"
+                    min="0"
+                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    Valor Idoso (R$)
+                  </label>
+                  <input
+                    type="number"
+                    name="valorIdoso"
+                    value={loteForm.valorIdoso ? loteForm.valorIdoso / 100 : ""}
+                    onChange={(e) =>
+                      setLoteForm((prev) => ({
+                        ...prev,
+                        valorIdoso: e.target.value ? Math.round(parseFloat(e.target.value) * 100) : null,
+                      }))
+                    }
+                    placeholder="40.00"
+                    step="0.01"
+                    min="0"
+                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+              </div>
+
+              {/* Datas */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    Data Início *
+                  </label>
+                  <input
+                    type="date"
+                    name="dataInicio"
+                    value={loteForm.dataInicio}
+                    onChange={handleLoteFormChange}
+                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    Data Fim *
+                  </label>
+                  <input
+                    type="date"
+                    name="dataFim"
+                    value={loteForm.dataFim}
+                    onChange={handleLoteFormChange}
+                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+              </div>
+
+              {/* Quantidade */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Quantidade de Vagas
+                </label>
+                <input
+                  type="number"
+                  name="quantidadeTotal"
+                  value={loteForm.quantidadeTotal || ""}
+                  onChange={(e) =>
+                    setLoteForm((prev) => ({
+                      ...prev,
+                      quantidadeTotal: e.target.value ? parseInt(e.target.value) : null,
+                    }))
+                  }
+                  placeholder="Ilimitado"
+                  min="1"
+                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                />
+              </div>
+            </div>
+
+            <div className="p-6 border-t border-[#2d2d44] flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={fecharModalLote}
+                className="px-4 py-2 bg-[#2d2d44] text-white rounded-xl hover:bg-[#3d3d54] transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={salvarLote}
+                disabled={!loteForm.nome || !loteForm.dataInicio || !loteForm.dataFim || !loteForm.valor}
+                className="px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
+              >
+                {modalLote.lote ? "Salvar" : "Adicionar"}
               </button>
             </div>
           </div>

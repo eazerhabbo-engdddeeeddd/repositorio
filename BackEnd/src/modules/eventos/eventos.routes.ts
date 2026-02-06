@@ -438,6 +438,9 @@ export async function eventosRoutes(app: FastifyInstance) {
           lotes: {
             orderBy: { ordem: 'asc' },
           },
+          cupons: {
+            orderBy: { criadoEm: 'desc' },
+          },
           _count: {
             select: {
               inscricoes: true,

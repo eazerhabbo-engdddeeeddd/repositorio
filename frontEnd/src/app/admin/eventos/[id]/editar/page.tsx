@@ -20,6 +20,11 @@ import {
   Plus,
   Trash2,
   Check,
+  Ticket,
+  X,
+  Pencil,
+  Percent,
+  DollarSign,
 } from "lucide-react";
 
 export default function EditarEventoPage() {
@@ -42,12 +47,49 @@ export default function EditarEventoPage() {
     fixo: boolean;
   }
 
+  // Interface para cupons
+  interface Cupom {
+    id: string;
+    codigo: string;
+    descricao: string;
+    tipo: "PORCENTAGEM" | "VALOR_FIXO";
+    valor: number;
+    quantidadeTotal: number | null;
+    quantidadeUsada?: number;
+    dataInicio: string;
+    dataFim: string;
+    valorMinimo: number | null;
+    ativo: boolean;
+    isNew?: boolean; // Para identificar cupons novos vs existentes
+  }
+
   // Modalidades padrão (fixas, apenas selecionáveis)
   const [modalidades, setModalidades] = useState<Modalidade[]>([
     { id: "1", nome: "Corrida 5KM", distancia: "5KM", ativo: false, fixo: true },
     { id: "2", nome: "Corrida 10KM", distancia: "10KM", ativo: false, fixo: true },
     { id: "3", nome: "Corrida 21KM", distancia: "21KM", ativo: false, fixo: true },
   ]);
+
+  // Estado para cupons
+  const [cupons, setCupons] = useState<Cupom[]>([]);
+  const [cuponsParaDeletar, setCuponsParaDeletar] = useState<string[]>([]);
+  const [modalCupom, setModalCupom] = useState<{ open: boolean; cupom: Cupom | null }>({
+    open: false,
+    cupom: null,
+  });
+  const [cupomForm, setCupomForm] = useState<Cupom>({
+    id: "",
+    codigo: "",
+    descricao: "",
+    tipo: "PORCENTAGEM",
+    valor: 0,
+    quantidadeTotal: null,
+    dataInicio: "",
+    dataFim: "",
+    valorMinimo: null,
+    ativo: true,
+    isNew: true,
+  });
 
   // Dados do formulário
   const [formData, setFormData] = useState({
@@ -165,6 +207,26 @@ export default function EditarEventoPage() {
           destaque: evento.destaque ?? false,
         });
 
+        // Carregar cupons do evento
+        if (evento.cupons && evento.cupons.length > 0) {
+          setCupons(
+            evento.cupons.map((c: any) => ({
+              id: c.id,
+              codigo: c.codigo,
+              descricao: c.descricao || "",
+              tipo: c.tipo,
+              valor: c.valor,
+              quantidadeTotal: c.quantidadeTotal,
+              quantidadeUsada: c.quantidadeUsada || 0,
+              dataInicio: c.dataInicio,
+              dataFim: c.dataFim,
+              valorMinimo: c.valorMinimo,
+              ativo: c.ativo,
+              isNew: false,
+            }))
+          );
+        }
+
         setLoading(false);
       } catch (error) {
         console.error("Erro ao carregar evento:", error);
@@ -208,6 +270,72 @@ export default function EditarEventoPage() {
         return { ...m, [campo]: valor };
       })
     );
+  }
+
+  // Funções para gerenciar cupons
+  function abrirModalCupom(cupom?: Cupom) {
+    if (cupom) {
+      setCupomForm({
+        ...cupom,
+        dataInicio: cupom.dataInicio.split("T")[0],
+        dataFim: cupom.dataFim.split("T")[0],
+      });
+      setModalCupom({ open: true, cupom });
+    } else {
+      setCupomForm({
+        id: Date.now().toString(),
+        codigo: "",
+        descricao: "",
+        tipo: "PORCENTAGEM",
+        valor: 0,
+        quantidadeTotal: null,
+        dataInicio: "",
+        dataFim: "",
+        valorMinimo: null,
+        ativo: true,
+        isNew: true,
+      });
+      setModalCupom({ open: true, cupom: null });
+    }
+  }
+
+  function fecharModalCupom() {
+    setModalCupom({ open: false, cupom: null });
+  }
+
+  function salvarCupom() {
+    if (!cupomForm.codigo || !cupomForm.dataInicio || !cupomForm.dataFim) {
+      return;
+    }
+
+    if (modalCupom.cupom) {
+      // Editando cupom existente
+      setCupons((prev) =>
+        prev.map((c) => (c.id === cupomForm.id ? { ...cupomForm, codigo: cupomForm.codigo.toUpperCase() } : c))
+      );
+    } else {
+      // Criando novo cupom
+      setCupons((prev) => [...prev, { ...cupomForm, codigo: cupomForm.codigo.toUpperCase(), isNew: true }]);
+    }
+    fecharModalCupom();
+  }
+
+  function removerCupom(cupom: Cupom) {
+    if (!cupom.isNew) {
+      // Marcar para deletar no servidor
+      setCuponsParaDeletar((prev) => [...prev, cupom.id]);
+    }
+    setCupons((prev) => prev.filter((c) => c.id !== cupom.id));
+  }
+
+  function handleCupomFormChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
+    const { name, value, type } = e.target;
+    const checked = (e.target as HTMLInputElement).checked;
+
+    setCupomForm((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
   }
 
   const estados = [
@@ -331,6 +459,70 @@ export default function EditarEventoPage() {
       const data = await response.json();
 
       if (response.ok) {
+        // Deletar cupons marcados para deleção
+        for (const cupomId of cuponsParaDeletar) {
+          try {
+            await fetch(`http://localhost:4000/api/cupons/${cupomId}`, {
+              method: "DELETE",
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            });
+          } catch (error) {
+            console.error("Erro ao deletar cupom:", error);
+          }
+        }
+
+        // Criar novos cupons e atualizar existentes
+        for (const cupom of cupons) {
+          try {
+            if (cupom.isNew) {
+              // Criar novo cupom
+              await fetch("http://localhost:4000/api/cupons", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  codigo: cupom.codigo,
+                  descricao: cupom.descricao || undefined,
+                  tipo: cupom.tipo,
+                  valor: cupom.valor,
+                  eventoId: eventoId,
+                  quantidadeTotal: cupom.quantidadeTotal || undefined,
+                  dataInicio: new Date(cupom.dataInicio).toISOString(),
+                  dataFim: new Date(cupom.dataFim).toISOString(),
+                  valorMinimo: cupom.valorMinimo || undefined,
+                  ativo: cupom.ativo,
+                }),
+              });
+            } else {
+              // Atualizar cupom existente
+              await fetch(`http://localhost:4000/api/cupons/${cupom.id}`, {
+                method: "PUT",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  codigo: cupom.codigo,
+                  descricao: cupom.descricao || undefined,
+                  tipo: cupom.tipo,
+                  valor: cupom.valor,
+                  quantidadeTotal: cupom.quantidadeTotal || undefined,
+                  dataInicio: new Date(cupom.dataInicio).toISOString(),
+                  dataFim: new Date(cupom.dataFim).toISOString(),
+                  valorMinimo: cupom.valorMinimo || undefined,
+                  ativo: cupom.ativo,
+                }),
+              });
+            }
+          } catch (error) {
+            console.error("Erro ao salvar cupom:", error);
+          }
+        }
+
         router.push("/admin/eventos");
       } else {
         setErro(data.error || "Erro ao atualizar evento");
@@ -347,6 +539,7 @@ export default function EditarEventoPage() {
     { numero: 1, titulo: "Informações Básicas", icon: FileText },
     { numero: 2, titulo: "Inscrições", icon: Users },
     { numero: 3, titulo: "Configurações", icon: Settings },
+    { numero: 4, titulo: "Cupons", icon: Ticket },
   ];
 
   if (loading) {
@@ -1310,6 +1503,144 @@ export default function EditarEventoPage() {
                 Voltar
               </button>
               <button
+                type="button"
+                onClick={() => setEtapa(4)}
+                className="px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity"
+              >
+                Próximo
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Etapa 4: Cupons */}
+        {etapa === 4 && (
+          <div className="space-y-6">
+            <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                  <Ticket className="w-5 h-5 text-[#ed7424]" />
+                  Cupons de Desconto
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => abrirModalCupom()}
+                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white rounded-xl hover:opacity-90 transition-opacity"
+                >
+                  <Plus className="w-4 h-4" />
+                  Novo Cupom
+                </button>
+              </div>
+
+              <p className="text-sm text-gray-400">
+                Gerencie os cupons de desconto deste evento.
+              </p>
+
+              {/* Lista de cupons */}
+              {cupons.length === 0 ? (
+                <div className="text-center py-12 bg-[#0f0f1a] rounded-xl">
+                  <Ticket className="w-12 h-12 text-gray-600 mx-auto mb-4" />
+                  <p className="text-gray-400">Nenhum cupom cadastrado</p>
+                  <p className="text-sm text-gray-500 mt-1">
+                    Clique em &quot;Novo Cupom&quot; para adicionar
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {cupons.map((cupom) => (
+                    <div
+                      key={cupom.id}
+                      className={`p-4 rounded-xl border ${
+                        cupom.ativo
+                          ? "bg-[#0f0f1a] border-[#2d2d44]"
+                          : "bg-[#0f0f1a]/50 border-[#2d2d44]/50"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                          <div
+                            className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                              cupom.tipo === "PORCENTAGEM"
+                                ? "bg-purple-500/20 text-purple-400"
+                                : "bg-green-500/20 text-green-400"
+                            }`}
+                          >
+                            {cupom.tipo === "PORCENTAGEM" ? (
+                              <Percent className="w-6 h-6" />
+                            ) : (
+                              <DollarSign className="w-6 h-6" />
+                            )}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <p className="font-semibold text-white">{cupom.codigo}</p>
+                              {!cupom.ativo && (
+                                <span className="text-xs px-2 py-0.5 bg-gray-500/20 text-gray-400 rounded-full">
+                                  Inativo
+                                </span>
+                              )}
+                              {cupom.isNew && (
+                                <span className="text-xs px-2 py-0.5 bg-green-500/20 text-green-400 rounded-full">
+                                  Novo
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-sm text-gray-400">
+                              {cupom.tipo === "PORCENTAGEM"
+                                ? `${cupom.valor}% de desconto`
+                                : `R$ ${(cupom.valor / 100).toFixed(2)} de desconto`}
+                            </p>
+                            {cupom.descricao && (
+                              <p className="text-xs text-gray-500 mt-1">{cupom.descricao}</p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => abrirModalCupom(cupom)}
+                            className="p-2 text-gray-400 hover:text-white hover:bg-[#2d2d44] rounded-lg transition-colors"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removerCupom(cupom)}
+                            className="p-2 text-gray-400 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="mt-3 pt-3 border-t border-[#2d2d44] flex items-center gap-4 text-xs text-gray-500">
+                        <span>
+                          Válido: {new Date(cupom.dataInicio).toLocaleDateString("pt-BR")} até{" "}
+                          {new Date(cupom.dataFim).toLocaleDateString("pt-BR")}
+                        </span>
+                        {cupom.quantidadeTotal && (
+                          <span>
+                            Usos: {cupom.quantidadeUsada || 0}/{cupom.quantidadeTotal}
+                          </span>
+                        )}
+                        {cupom.valorMinimo && (
+                          <span>Mínimo: R$ {(cupom.valorMinimo / 100).toFixed(2)}</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-between">
+              <button
+                type="button"
+                onClick={() => setEtapa(3)}
+                className="px-6 py-3 bg-[#2d2d44] text-white font-semibold rounded-xl hover:bg-[#3d3d54] transition-colors"
+              >
+                Voltar
+              </button>
+              <button
                 type="submit"
                 disabled={saving}
                 className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
@@ -1330,6 +1661,200 @@ export default function EditarEventoPage() {
           </div>
         )}
       </form>
+
+      {/* Modal de Cupom */}
+      {modalCupom.open && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+          <div className="bg-[#1a1a2e] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-[#2d2d44] flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-white">
+                {modalCupom.cupom ? "Editar Cupom" : "Novo Cupom"}
+              </h3>
+              <button
+                type="button"
+                onClick={fecharModalCupom}
+                className="p-2 text-gray-400 hover:text-white hover:bg-[#2d2d44] rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              {/* Código */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Código do Cupom *
+                </label>
+                <input
+                  type="text"
+                  name="codigo"
+                  value={cupomForm.codigo}
+                  onChange={handleCupomFormChange}
+                  placeholder="Ex: DESCONTO10"
+                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424] uppercase"
+                />
+              </div>
+
+              {/* Descrição */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Descrição
+                </label>
+                <input
+                  type="text"
+                  name="descricao"
+                  value={cupomForm.descricao}
+                  onChange={handleCupomFormChange}
+                  placeholder="Ex: 10% de desconto na inscrição"
+                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                />
+              </div>
+
+              {/* Tipo e Valor */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    Tipo *
+                  </label>
+                  <select
+                    name="tipo"
+                    value={cupomForm.tipo}
+                    onChange={handleCupomFormChange}
+                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                  >
+                    <option value="PORCENTAGEM">Porcentagem (%)</option>
+                    <option value="VALOR_FIXO">Valor Fixo (R$)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    {cupomForm.tipo === "PORCENTAGEM" ? "Porcentagem *" : "Valor (R$) *"}
+                  </label>
+                  <input
+                    type="number"
+                    name="valor"
+                    value={cupomForm.tipo === "PORCENTAGEM" ? cupomForm.valor : cupomForm.valor / 100 || ""}
+                    onChange={(e) =>
+                      setCupomForm((prev) => ({
+                        ...prev,
+                        valor:
+                          cupomForm.tipo === "PORCENTAGEM"
+                            ? parseInt(e.target.value) || 0
+                            : Math.round(parseFloat(e.target.value) * 100) || 0,
+                      }))
+                    }
+                    placeholder={cupomForm.tipo === "PORCENTAGEM" ? "10" : "50.00"}
+                    step={cupomForm.tipo === "PORCENTAGEM" ? "1" : "0.01"}
+                    min="0"
+                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+              </div>
+
+              {/* Datas */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    Data Início *
+                  </label>
+                  <input
+                    type="date"
+                    name="dataInicio"
+                    value={cupomForm.dataInicio}
+                    onChange={handleCupomFormChange}
+                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    Data Fim *
+                  </label>
+                  <input
+                    type="date"
+                    name="dataFim"
+                    value={cupomForm.dataFim}
+                    onChange={handleCupomFormChange}
+                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+              </div>
+
+              {/* Quantidade e Valor Mínimo */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    Limite de Uso
+                  </label>
+                  <input
+                    type="number"
+                    name="quantidadeTotal"
+                    value={cupomForm.quantidadeTotal || ""}
+                    onChange={(e) =>
+                      setCupomForm((prev) => ({
+                        ...prev,
+                        quantidadeTotal: e.target.value ? parseInt(e.target.value) : null,
+                      }))
+                    }
+                    placeholder="Ilimitado"
+                    min="1"
+                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    Valor Mínimo (R$)
+                  </label>
+                  <input
+                    type="number"
+                    name="valorMinimo"
+                    value={cupomForm.valorMinimo ? cupomForm.valorMinimo / 100 : ""}
+                    onChange={(e) =>
+                      setCupomForm((prev) => ({
+                        ...prev,
+                        valorMinimo: e.target.value ? Math.round(parseFloat(e.target.value) * 100) : null,
+                      }))
+                    }
+                    placeholder="Sem mínimo"
+                    step="0.01"
+                    min="0"
+                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+              </div>
+
+              {/* Ativo */}
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="ativo"
+                  checked={cupomForm.ativo}
+                  onChange={handleCupomFormChange}
+                  className="w-5 h-5 rounded border-[#2d2d44] bg-[#0f0f1a] text-[#ed7424] focus:ring-[#ed7424]"
+                />
+                <span className="text-gray-300">Cupom ativo</span>
+              </label>
+            </div>
+
+            <div className="p-6 border-t border-[#2d2d44] flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={fecharModalCupom}
+                className="px-4 py-2 bg-[#2d2d44] text-white rounded-xl hover:bg-[#3d3d54] transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={salvarCupom}
+                disabled={!cupomForm.codigo || !cupomForm.dataInicio || !cupomForm.dataFim}
+                className="px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
+              >
+                {modalCupom.cupom ? "Salvar" : "Adicionar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

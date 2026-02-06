@@ -27,6 +27,7 @@ import {
   DollarSign,
   Layers,
 } from "lucide-react";
+import { GerenciadorKits, Kit } from "@/components/eventos/GerenciadorKits";
 
 export default function EditarEventoPage() {
   const router = useRouter();
@@ -37,7 +38,7 @@ export default function EditarEventoPage() {
   const [saving, setSaving] = useState(false);
   const [erro, setErro] = useState("");
   const [etapa, setEtapa] = useState(1);
-  const [subEtapaInscricoes, setSubEtapaInscricoes] = useState<"quantidade" | "modalidades">("quantidade");
+  const [subEtapaInscricoes, setSubEtapaInscricoes] = useState<"quantidade" | "modalidades" | "kits">("quantidade");
 
   // Interface para modalidades
   interface Modalidade {
@@ -131,6 +132,10 @@ export default function EditarEventoPage() {
     status: "ATIVO",
     isNew: true,
   });
+
+  // Estado para kits
+  const [kits, setKits] = useState<Kit[]>([]);
+  const [kitsOriginais, setKitsOriginais] = useState<Kit[]>([]);
 
   // Dados do formulário
   const [formData, setFormData] = useState({
@@ -307,6 +312,42 @@ export default function EditarEventoPage() {
               isNew: false,
             }))
           );
+        }
+
+        // Carregar kits do evento
+        try {
+          const kitsResponse = await fetch(`http://localhost:4000/api/kits/evento/${eventoId}`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+          if (kitsResponse.ok) {
+            const kitsData = await kitsResponse.json();
+            if (kitsData.kits && kitsData.kits.length > 0) {
+              const kitsCarregados = kitsData.kits.map((k: any) => ({
+                id: k.id,
+                nome: k.nome,
+                descricao: k.descricao || "",
+                ordem: k.ordem,
+                itens: k.itens.map((item: any) => ({
+                  id: item.id,
+                  nome: item.nome,
+                  descricao: item.descricao || "",
+                  temTamanhos: item.temTamanhos,
+                  ordem: item.ordem,
+                  tamanhos: item.tamanhos.map((t: any) => ({
+                    id: t.id,
+                    nome: t.nome,
+                    ordem: t.ordem,
+                  })),
+                })),
+              }));
+              setKits(kitsCarregados);
+              setKitsOriginais(kitsCarregados);
+            }
+          }
+        } catch (error) {
+          console.error("Erro ao carregar kits:", error);
         }
 
         setLoading(false);
@@ -772,6 +813,90 @@ export default function EditarEventoPage() {
             }
           } catch (error) {
             console.error("Erro ao salvar lote:", error);
+          }
+        }
+
+        // Gerenciar kits
+        const kitsOriginaisIds = kitsOriginais.map((k) => k.id);
+        const kitsAtuaisIds = kits.map((k) => k.id);
+
+        // Deletar kits que foram removidos
+        for (const kitId of kitsOriginaisIds) {
+          if (!kitsAtuaisIds.includes(kitId)) {
+            try {
+              await fetch(`http://localhost:4000/api/kits/${kitId}`, {
+                method: "DELETE",
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                },
+              });
+            } catch (error) {
+              console.error("Erro ao deletar kit:", error);
+            }
+          }
+        }
+
+        // Criar novos kits e atualizar existentes
+        for (const kit of kits) {
+          try {
+            const isNovoKit = !kitsOriginaisIds.includes(kit.id);
+
+            if (isNovoKit) {
+              // Criar novo kit
+              await fetch("http://localhost:4000/api/kits", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  eventoId: eventoId,
+                  kit: {
+                    nome: kit.nome,
+                    descricao: kit.descricao || undefined,
+                    ordem: kit.ordem,
+                    itens: kit.itens.map((item) => ({
+                      nome: item.nome,
+                      descricao: item.descricao || undefined,
+                      temTamanhos: item.temTamanhos,
+                      ordem: item.ordem,
+                      tamanhos: item.tamanhos.map((tamanho) => ({
+                        nome: tamanho.nome,
+                        ordem: tamanho.ordem,
+                      })),
+                    })),
+                  },
+                }),
+              });
+            } else {
+              // Atualizar kit existente
+              await fetch(`http://localhost:4000/api/kits/${kit.id}`, {
+                method: "PUT",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  kit: {
+                    nome: kit.nome,
+                    descricao: kit.descricao || undefined,
+                    ordem: kit.ordem,
+                    itens: kit.itens.map((item) => ({
+                      nome: item.nome,
+                      descricao: item.descricao || undefined,
+                      temTamanhos: item.temTamanhos,
+                      ordem: item.ordem,
+                      tamanhos: item.tamanhos.map((tamanho) => ({
+                        nome: tamanho.nome,
+                        ordem: tamanho.ordem,
+                      })),
+                    })),
+                  },
+                }),
+              });
+            }
+          } catch (error) {
+            console.error("Erro ao salvar kit:", error);
           }
         }
 
@@ -1280,6 +1405,18 @@ export default function EditarEventoPage() {
                   <Route className="w-4 h-4" />
                   Modalidades
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setSubEtapaInscricoes("kits")}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
+                    subEtapaInscricoes === "kits"
+                      ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white"
+                      : "bg-[#0f0f1a] text-gray-400 hover:text-white"
+                  }`}
+                >
+                  <Package className="w-4 h-4" />
+                  Kits
+                </button>
               </div>
             </div>
 
@@ -1525,6 +1662,38 @@ export default function EditarEventoPage() {
                           .map((m) => m.distancia || m.nome)
                           .join(", ")}
                       </span>
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {subEtapaInscricoes === "kits" && (
+              <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
+                <div className="border-b border-[#2d2d44] pb-4">
+                  <h3 className="text-md font-medium text-white flex items-center gap-2">
+                    <Package className="w-4 h-4 text-[#ed7424]" />
+                    Kits do Evento
+                  </h3>
+                  <p className="text-sm text-gray-400 mt-1">
+                    Configure os kits que serão entregues aos participantes
+                  </p>
+                </div>
+
+                <GerenciadorKits kits={kits} onChange={setKits} />
+
+                {kits.length > 0 && (
+                  <div className="p-4 bg-[#0f0f1a] rounded-xl">
+                    <p className="text-sm text-gray-400">
+                      <span className="text-white font-medium">{kits.length}</span> kit(s) configurado(s)
+                      {kits.reduce((acc, kit) => acc + kit.itens.length, 0) > 0 && (
+                        <>
+                          {" "}com{" "}
+                          <span className="text-[#ed7424]">
+                            {kits.reduce((acc, kit) => acc + kit.itens.length, 0)} item(ns)
+                          </span>
+                        </>
+                      )}
                     </p>
                   </div>
                 )}

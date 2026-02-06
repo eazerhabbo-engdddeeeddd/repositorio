@@ -30,7 +30,9 @@
       "Bash(git checkout:*)",
       "Bash(powershell -Command:*)",
       "Bash(python:*)",
-      "Bash(tree:*)"
+      "Bash(tree:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npm run build:*)"
     ]
   }
 }

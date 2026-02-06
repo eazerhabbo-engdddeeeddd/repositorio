@@ -27,13 +27,17 @@ import {
   DollarSign,
   Layers,
 } from "lucide-react";
+import { GerenciadorKits, Kit } from "@/components/eventos/GerenciadorKits";
 
 export default function NovoEventoPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState("");
   const [etapa, setEtapa] = useState(1);
-  const [subEtapaInscricoes, setSubEtapaInscricoes] = useState<"quantidade" | "modalidades">("quantidade");
+  const [subEtapaInscricoes, setSubEtapaInscricoes] = useState<"quantidade" | "modalidades" | "kits">("quantidade");
+
+  // Estado para kits
+  const [kits, setKits] = useState<Kit[]>([]);
 
   // Interface para modalidades
   interface Modalidade {
@@ -529,6 +533,41 @@ export default function NovoEventoPage() {
               });
             } catch (error) {
               console.error("Erro ao criar lote:", error);
+            }
+          }
+        }
+
+        // Criar kits associados ao evento
+        if (kits.length > 0) {
+          for (const kit of kits) {
+            try {
+              await fetch("http://localhost:4000/api/kits", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  eventoId: eventoId,
+                  kit: {
+                    nome: kit.nome,
+                    descricao: kit.descricao || undefined,
+                    ordem: kit.ordem,
+                    itens: kit.itens.map((item) => ({
+                      nome: item.nome,
+                      descricao: item.descricao || undefined,
+                      temTamanhos: item.temTamanhos,
+                      ordem: item.ordem,
+                      tamanhos: item.tamanhos.map((tamanho) => ({
+                        nome: tamanho.nome,
+                        ordem: tamanho.ordem,
+                      })),
+                    })),
+                  },
+                }),
+              });
+            } catch (error) {
+              console.error("Erro ao criar kit:", error);
             }
           }
         }
@@ -1032,6 +1071,18 @@ export default function NovoEventoPage() {
                   <Route className="w-4 h-4" />
                   Modalidades
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setSubEtapaInscricoes("kits")}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
+                    subEtapaInscricoes === "kits"
+                      ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white"
+                      : "bg-[#0f0f1a] text-gray-400 hover:text-white"
+                  }`}
+                >
+                  <Package className="w-4 h-4" />
+                  Kits
+                </button>
               </div>
             </div>
 
@@ -1290,6 +1341,42 @@ export default function NovoEventoPage() {
                           .map((m) => m.distancia || m.nome)
                           .join(", ")}
                       </span>
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Conteúdo: Kits */}
+            {subEtapaInscricoes === "kits" && (
+              <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
+                <div className="flex items-center justify-between border-b border-[#2d2d44] pb-4">
+                  <div>
+                    <h3 className="text-md font-medium text-gray-300 flex items-center gap-2">
+                      <Package className="w-4 h-4 text-[#ed7424]" />
+                      Kits do Evento
+                    </h3>
+                    <p className="text-sm text-gray-500 mt-1">
+                      Configure os kits que serão entregues aos participantes
+                    </p>
+                  </div>
+                </div>
+
+                <GerenciadorKits kits={kits} onChange={setKits} />
+
+                {/* Resumo dos Kits */}
+                {kits.length > 0 && (
+                  <div className="p-4 bg-[#0f0f1a] rounded-xl">
+                    <p className="text-sm text-gray-400">
+                      <span className="text-white font-medium">{kits.length}</span> kit(s) configurado(s)
+                      {kits.reduce((acc, kit) => acc + kit.itens.length, 0) > 0 && (
+                        <>
+                          {" "}com{" "}
+                          <span className="text-[#ed7424]">
+                            {kits.reduce((acc, kit) => acc + kit.itens.length, 0)} item(ns)
+                          </span>
+                        </>
+                      )}
                     </p>
                   </div>
                 )}

@@ -13,6 +13,7 @@ import { inscricoesRoutes } from './modules/inscricoes/inscricoes.routes.js';
 import { lotesRoutes } from './modules/lotes/lotes.routes.js';
 import { categoriasRoutes } from './modules/categorias/categorias.routes.js';
 import { cuponsRoutes } from './modules/cupons/cupons.routes.js';
+import { kitsRoutes } from './modules/kits/kits.routes.js';
 
 export const app = fastify({
   logger: env.NODE_ENV === 'development',
@@ -67,6 +68,7 @@ app.register(inscricoesRoutes, { prefix: '/api/inscricoes' });
 app.register(lotesRoutes, { prefix: '/api' });
 app.register(categoriasRoutes, { prefix: '/api' });
 app.register(cuponsRoutes, { prefix: '/api' });
+app.register(kitsRoutes, { prefix: '/api/kits' });
 
 // Error handler global
 app.setErrorHandler((error, request, reply) => {

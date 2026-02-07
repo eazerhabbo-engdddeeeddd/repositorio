@@ -75,6 +75,9 @@ export class PaymentService {
       const firstName = nome[0];
       const lastName = nome.slice(1).join(' ') || firstName;
 
+      // Só envia notification_url se não for localhost
+      const isLocalhost = env.BACKEND_URL.includes('localhost') || env.BACKEND_URL.includes('127.0.0.1');
+
       const response = await payment.create({
         body: {
           transaction_amount: valorReais,
@@ -90,7 +93,7 @@ export class PaymentService {
             },
           },
           external_reference: params.inscricaoId,
-          notification_url: `${env.BACKEND_URL}/api/webhooks/mercadopago`,
+          ...(isLocalhost ? {} : { notification_url: `${env.BACKEND_URL}/api/webhooks/mercadopago` }),
         }
       });
 
@@ -110,10 +113,14 @@ export class PaymentService {
 
     } catch (error: any) {
       console.error('[MP PIX] Erro:', error.message);
+      console.error('[MP PIX] Erro completo:', JSON.stringify(error, null, 2));
       if (error.cause) {
-        console.error('[MP PIX] Detalhes:', JSON.stringify(error.cause, null, 2));
+        console.error('[MP PIX] Cause:', JSON.stringify(error.cause, null, 2));
       }
-      throw new Error('Erro ao criar pagamento PIX');
+      if (error.response) {
+        console.error('[MP PIX] Response:', JSON.stringify(error.response, null, 2));
+      }
+      throw new Error(error.message || 'Erro ao criar pagamento PIX');
     }
   }
 

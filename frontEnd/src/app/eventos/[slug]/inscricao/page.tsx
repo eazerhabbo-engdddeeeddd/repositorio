@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -21,6 +21,9 @@ import {
   Percent,
   Check,
   Info,
+  Copy,
+  QrCode,
+  RefreshCw,
 } from "lucide-react";
 
 interface Categoria {
@@ -71,7 +74,6 @@ interface Evento {
 }
 
 interface FormData {
-  // Dados do atleta
   nomeAtleta: string;
   cpf: string;
   email: string;
@@ -83,11 +85,27 @@ interface FormData {
   equipe: string;
   pcd: boolean;
   tipoPcd: string;
-  // Inscrição
   categoriaId: string;
   tamanhoKit: string;
   cupomCodigo: string;
   tempoEstimado: string;
+}
+
+interface Inscricao {
+  id: string;
+  status: string;
+  valorFinal: number;
+  reservaExpiraEm: string;
+}
+
+interface PagamentoPix {
+  id: string;
+  status: string;
+  pixQrCode: string | null;
+  pixQrCodeBase64: string | null;
+  pixCopiaECola: string | null;
+  vencimento: string;
+  valorCentavos: number;
 }
 
 const estadosBrasileiros = [
@@ -96,18 +114,11 @@ const estadosBrasileiros = [
   "RS", "RO", "RR", "SC", "SP", "SE", "TO"
 ];
 
-// Validação matemática do CPF
 function validarCPF(cpf: string): boolean {
-  // Remove caracteres não numéricos
   const cpfLimpo = cpf.replace(/\D/g, "");
-
-  // CPF deve ter 11 dígitos
   if (cpfLimpo.length !== 11) return false;
-
-  // Verifica se todos os dígitos são iguais (ex: 111.111.111-11)
   if (/^(\d)\1+$/.test(cpfLimpo)) return false;
 
-  // Validação do primeiro dígito verificador
   let soma = 0;
   for (let i = 0; i < 9; i++) {
     soma += parseInt(cpfLimpo.charAt(i)) * (10 - i);
@@ -116,7 +127,6 @@ function validarCPF(cpf: string): boolean {
   if (resto === 10 || resto === 11) resto = 0;
   if (resto !== parseInt(cpfLimpo.charAt(9))) return false;
 
-  // Validação do segundo dígito verificador
   soma = 0;
   for (let i = 0; i < 10; i++) {
     soma += parseInt(cpfLimpo.charAt(i)) * (11 - i);
@@ -128,31 +138,23 @@ function validarCPF(cpf: string): boolean {
   return true;
 }
 
-// Calcula idade a partir da data de nascimento
 function calcularIdade(dataNascimento: string): number {
   if (!dataNascimento) return 0;
-
   const hoje = new Date();
   const nascimento = new Date(dataNascimento);
-
   let idade = hoje.getFullYear() - nascimento.getFullYear();
   const mesAtual = hoje.getMonth();
   const mesNascimento = nascimento.getMonth();
-
-  // Ajusta se ainda não fez aniversário este ano
   if (mesAtual < mesNascimento || (mesAtual === mesNascimento && hoje.getDate() < nascimento.getDate())) {
     idade--;
   }
-
   return idade;
 }
 
-// Verifica se é idoso (60+ anos)
 function isIdoso(dataNascimento: string): boolean {
   return calcularIdade(dataNascimento) >= 60;
 }
 
-// Verifica se é menor de idade
 function isMenorDeIdade(dataNascimento: string): boolean {
   return calcularIdade(dataNascimento) < 18;
 }
@@ -167,6 +169,15 @@ export default function InscricaoPage() {
   const [error, setError] = useState<string | null>(null);
   const [cupomAplicado, setCupomAplicado] = useState<{ codigo: string; desconto: number } | null>(null);
   const [validandoCupom, setValidandoCupom] = useState(false);
+
+  // Estados do pagamento
+  const [inscricao, setInscricao] = useState<Inscricao | null>(null);
+  const [pagamentoPix, setPagamentoPix] = useState<PagamentoPix | null>(null);
+  const [metodoPagamento, setMetodoPagamento] = useState<"PIX" | "CARTAO">("PIX");
+  const [gerandoPix, setGerandoPix] = useState(false);
+  const [verificandoPagamento, setVerificandoPagamento] = useState(false);
+  const [pixCopiado, setPixCopiado] = useState(false);
+  const [tempoRestante, setTempoRestante] = useState<string>("");
 
   const [formData, setFormData] = useState<FormData>({
     nomeAtleta: "",
@@ -186,7 +197,10 @@ export default function InscricaoPage() {
     tempoEstimado: "",
   });
 
-  const totalSteps = evento?.possuiKit ? 4 : 3;
+  // Steps: 1=Dados, 2=Categoria, 3=Kit(se tiver), 4=Pagamento, 5=Confirmado
+  const totalSteps = evento?.possuiKit ? 5 : 4;
+  const stepPagamento = evento?.possuiKit ? 4 : 3;
+  const stepConfirmado = evento?.possuiKit ? 5 : 4;
 
   useEffect(() => {
     if (params.slug) {
@@ -194,6 +208,57 @@ export default function InscricaoPage() {
       loadUserData();
     }
   }, [params.slug]);
+
+  // Timer para expiração da reserva
+  useEffect(() => {
+    if (!inscricao?.reservaExpiraEm) return;
+
+    const interval = setInterval(() => {
+      const agora = new Date().getTime();
+      const expira = new Date(inscricao.reservaExpiraEm).getTime();
+      const diff = expira - agora;
+
+      if (diff <= 0) {
+        setTempoRestante("Expirado");
+        setError("Sua reserva expirou. Por favor, inicie uma nova inscrição.");
+        clearInterval(interval);
+        return;
+      }
+
+      const minutos = Math.floor(diff / 60000);
+      const segundos = Math.floor((diff % 60000) / 1000);
+      setTempoRestante(`${minutos}:${segundos.toString().padStart(2, "0")}`);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [inscricao?.reservaExpiraEm]);
+
+  // Polling para verificar status do pagamento
+  useEffect(() => {
+    if (currentStep !== stepPagamento || !pagamentoPix?.id) return;
+
+    const interval = setInterval(async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const response = await fetch(`http://localhost:4000/api/pagamentos/${pagamentoPix.id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.pagamento.status === "APROVADO") {
+            // Pagamento aprovado! Ir para confirmação
+            setCurrentStep(stepConfirmado);
+            clearInterval(interval);
+          }
+        }
+      } catch (error) {
+        console.error("Erro ao verificar pagamento:", error);
+      }
+    }, 5000); // Verifica a cada 5 segundos
+
+    return () => clearInterval(interval);
+  }, [currentStep, stepPagamento, stepConfirmado, pagamentoPix?.id]);
 
   async function fetchEvento() {
     try {
@@ -220,9 +285,7 @@ export default function InscricaoPage() {
       }
 
       const response = await fetch("http://localhost:4000/api/usuarios/me", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (response.ok) {
@@ -303,7 +366,6 @@ export default function InscricaoPage() {
     }
 
     let formattedValue = value;
-
     if (name === "cpf") {
       formattedValue = formatCPF(value);
     } else if (name === "telefone") {
@@ -315,16 +377,9 @@ export default function InscricaoPage() {
 
   async function validarCupom() {
     if (!formData.cupomCodigo.trim()) return;
-
     setValidandoCupom(true);
     try {
-      const token = localStorage.getItem("token");
-      const lote = getLoteAtivo();
-
-      // For now, simulate cupom validation since we don't have a dedicated endpoint
-      // In production, this would call an API endpoint to validate the coupon
       setTimeout(() => {
-        // Simulate no cupom found for now
         setError("Cupom inválido ou expirado");
         setValidandoCupom(false);
       }, 1000);
@@ -342,13 +397,10 @@ export default function InscricaoPage() {
   function calcularValorFinal(): number {
     const lote = getLoteAtivo();
     if (!lote) return 0;
-
     let valor = formData.pcd && lote.valorPcd ? lote.valorPcd : lote.valor;
-
     if (cupomAplicado) {
       valor = Math.max(0, valor - cupomAplicado.desconto);
     }
-
     return valor;
   }
 
@@ -356,18 +408,14 @@ export default function InscricaoPage() {
     setError(null);
 
     if (step === 1) {
-      // Validar dados pessoais
       if (!formData.nomeAtleta.trim() || formData.nomeAtleta.length < 3) {
         setError("Nome deve ter pelo menos 3 caracteres");
         return false;
       }
-
-      // Validação matemática do CPF
       if (!validarCPF(formData.cpf)) {
         setError("CPF inválido. Verifique se digitou corretamente.");
         return false;
       }
-
       if (!formData.email.includes("@")) {
         setError("Email inválido");
         return false;
@@ -380,20 +428,15 @@ export default function InscricaoPage() {
         setError("Data de nascimento é obrigatória");
         return false;
       }
-
-      // Validação de idade mínima (evento)
       const idade = calcularIdade(formData.dataNascimento);
       if (evento && evento.idadeMinima && idade < evento.idadeMinima) {
         setError(`Idade mínima para este evento é ${evento.idadeMinima} anos. Sua idade: ${idade} anos.`);
         return false;
       }
-
-      // Validação de menor de idade
       if (isMenorDeIdade(formData.dataNascimento)) {
-        setError("É necessário ter pelo menos 18 anos para se inscrever. Menores devem ser inscritos por responsável legal.");
+        setError("É necessário ter pelo menos 18 anos para se inscrever.");
         return false;
       }
-
       if (!formData.sexo) {
         setError("Selecione o sexo");
         return false;
@@ -409,38 +452,25 @@ export default function InscricaoPage() {
     }
 
     if (step === 2) {
-      // Validar categoria
       if (!formData.categoriaId) {
         setError("Selecione uma categoria");
         return false;
       }
-
-      // Validar idade para categoria selecionada
       const categoria = getCategoriaSelecionada();
       if (categoria && formData.dataNascimento) {
         const idade = calcularIdade(formData.dataNascimento);
-
         if (categoria.idadeMinima && idade < categoria.idadeMinima) {
-          setError(`Esta categoria exige idade mínima de ${categoria.idadeMinima} anos. Sua idade: ${idade} anos.`);
+          setError(`Esta categoria exige idade mínima de ${categoria.idadeMinima} anos.`);
           return false;
         }
-
         if (categoria.idadeMaxima && idade > categoria.idadeMaxima) {
-          setError(`Esta categoria exige idade máxima de ${categoria.idadeMaxima} anos. Sua idade: ${idade} anos.`);
-          return false;
-        }
-
-        // Validação especial para categorias de idoso
-        const nomeCategoria = categoria.nome.toLowerCase();
-        if ((nomeCategoria.includes("idoso") || nomeCategoria.includes("60+") || nomeCategoria.includes("melhor idade")) && !isIdoso(formData.dataNascimento)) {
-          setError(`Esta categoria é exclusiva para idosos (60+ anos). Sua idade: ${idade} anos.`);
+          setError(`Esta categoria exige idade máxima de ${categoria.idadeMaxima} anos.`);
           return false;
         }
       }
     }
 
     if (step === 3 && evento?.possuiKit) {
-      // Validar kit
       if (!formData.tamanhoKit) {
         setError("Selecione o tamanho do kit");
         return false;
@@ -450,10 +480,9 @@ export default function InscricaoPage() {
     return true;
   }
 
-  function nextStep() {
-    if (validateStep(currentStep)) {
-      setCurrentStep((prev) => Math.min(prev + 1, totalSteps));
-    }
+  async function nextStep() {
+    if (!validateStep(currentStep)) return;
+    setCurrentStep((prev) => Math.min(prev + 1, totalSteps));
   }
 
   function prevStep() {
@@ -461,9 +490,7 @@ export default function InscricaoPage() {
     setError(null);
   }
 
-  async function handleSubmit() {
-    if (!validateStep(currentStep)) return;
-
+  async function criarInscricaoEGerarPix() {
     const lote = getLoteAtivo();
     if (!lote || !evento) {
       setError("Não há lote disponível para inscrição");
@@ -480,6 +507,7 @@ export default function InscricaoPage() {
         return;
       }
 
+      // 1. Criar inscrição (reservar vaga)
       const payload = {
         eventoId: evento.id,
         categoriaId: formData.categoriaId,
@@ -500,7 +528,7 @@ export default function InscricaoPage() {
         cupomCodigo: formData.cupomCodigo || undefined,
       };
 
-      const response = await fetch("http://localhost:4000/api/inscricoes", {
+      const inscricaoResponse = await fetch("http://localhost:4000/api/inscricoes", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -509,19 +537,75 @@ export default function InscricaoPage() {
         body: JSON.stringify(payload),
       });
 
-      const data = await response.json();
+      const inscricaoData = await inscricaoResponse.json();
 
-      if (response.ok) {
-        // Redirect to confirmation page or my inscriptions
-        router.push(`/atleta/inscricoes/${data.inscricao.id}?nova=true`);
-      } else {
-        setError(data.error || "Erro ao criar inscrição");
+      if (!inscricaoResponse.ok) {
+        setError(inscricaoData.error || "Erro ao criar inscrição");
+        setSubmitting(false);
+        return;
       }
+
+      setInscricao(inscricaoData.inscricao);
+
+      // 2. Gerar pagamento PIX
+      const pixResponse = await fetch("http://localhost:4000/api/pagamentos/pix", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ inscricaoId: inscricaoData.inscricao.id }),
+      });
+
+      const pixData = await pixResponse.json();
+
+      if (!pixResponse.ok) {
+        setError(pixData.error || "Erro ao gerar PIX");
+        setSubmitting(false);
+        return;
+      }
+
+      setPagamentoPix(pixData.pagamento);
+      setCurrentStep(stepPagamento);
+
     } catch (error) {
-      console.error("Erro ao criar inscrição:", error);
-      setError("Erro ao processar inscrição. Tente novamente.");
+      console.error("Erro:", error);
+      setError("Erro ao processar. Tente novamente.");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function copiarCodigoPix() {
+    if (pagamentoPix?.pixCopiaECola) {
+      await navigator.clipboard.writeText(pagamentoPix.pixCopiaECola);
+      setPixCopiado(true);
+      setTimeout(() => setPixCopiado(false), 3000);
+    }
+  }
+
+  async function verificarPagamentoManual() {
+    if (!pagamentoPix?.id) return;
+    setVerificandoPagamento(true);
+
+    try {
+      const token = localStorage.getItem("token");
+      const response = await fetch(`http://localhost:4000/api/pagamentos/${pagamentoPix.id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.pagamento.status === "APROVADO") {
+          setCurrentStep(stepConfirmado);
+        } else {
+          setError("Pagamento ainda não confirmado. Aguarde alguns instantes.");
+        }
+      }
+    } catch (error) {
+      setError("Erro ao verificar pagamento");
+    } finally {
+      setVerificandoPagamento(false);
     }
   }
 
@@ -574,7 +658,8 @@ export default function InscricaoPage() {
     { id: 1, name: "Dados Pessoais", icon: User },
     { id: 2, name: "Categoria", icon: Trophy },
     ...(evento.possuiKit ? [{ id: 3, name: "Kit", icon: Ticket }] : []),
-    { id: evento.possuiKit ? 4 : 3, name: "Confirmar", icon: CheckCircle },
+    { id: stepPagamento, name: "Pagamento", icon: CreditCard },
+    { id: stepConfirmado, name: "Confirmado", icon: CheckCircle },
   ];
 
   return (
@@ -639,7 +724,7 @@ export default function InscricaoPage() {
                   </div>
                   {index < steps.length - 1 && (
                     <div
-                      className={`w-12 sm:w-20 h-1 mx-2 rounded ${
+                      className={`w-8 sm:w-16 h-1 mx-1 sm:mx-2 rounded ${
                         currentStep > step.id ? "bg-emerald-500" : "bg-slate-200"
                       }`}
                     />
@@ -675,9 +760,7 @@ export default function InscricaoPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="sm:col-span-2">
-                      <label className="block text-sm font-medium text-slate-700 mb-1">
-                        Nome Completo *
-                      </label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Nome Completo *</label>
                       <input
                         type="text"
                         name="nomeAtleta"
@@ -689,9 +772,7 @@ export default function InscricaoPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">
-                        CPF *
-                      </label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">CPF *</label>
                       <div className="relative">
                         <input
                           type="text"
@@ -717,15 +798,10 @@ export default function InscricaoPage() {
                           </div>
                         )}
                       </div>
-                      {formData.cpf.replace(/\D/g, "").length === 11 && !validarCPF(formData.cpf) && (
-                        <p className="text-sm text-red-600 mt-1">CPF inválido</p>
-                      )}
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">
-                        Email *
-                      </label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Email *</label>
                       <input
                         type="email"
                         name="email"
@@ -737,9 +813,7 @@ export default function InscricaoPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">
-                        Telefone *
-                      </label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Telefone *</label>
                       <input
                         type="tel"
                         name="telefone"
@@ -751,9 +825,7 @@ export default function InscricaoPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">
-                        Data de Nascimento *
-                      </label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Data de Nascimento *</label>
                       <input
                         type="date"
                         name="dataNascimento"
@@ -765,20 +837,12 @@ export default function InscricaoPage() {
                       {formData.dataNascimento && (
                         <p className="text-sm text-slate-500 mt-1">
                           Idade: <span className="font-semibold text-slate-700">{calcularIdade(formData.dataNascimento)} anos</span>
-                          {isIdoso(formData.dataNascimento) && (
-                            <span className="ml-2 text-emerald-600">(Idoso 60+)</span>
-                          )}
-                          {isMenorDeIdade(formData.dataNascimento) && (
-                            <span className="ml-2 text-red-600">(Menor de idade)</span>
-                          )}
                         </p>
                       )}
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">
-                        Sexo *
-                      </label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Sexo *</label>
                       <select
                         name="sexo"
                         value={formData.sexo}
@@ -792,9 +856,7 @@ export default function InscricaoPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">
-                        Cidade *
-                      </label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Cidade *</label>
                       <input
                         type="text"
                         name="cidade"
@@ -806,9 +868,7 @@ export default function InscricaoPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">
-                        Estado *
-                      </label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Estado *</label>
                       <select
                         name="estado"
                         value={formData.estado}
@@ -817,17 +877,13 @@ export default function InscricaoPage() {
                       >
                         <option value="">Selecione</option>
                         {estadosBrasileiros.map((uf) => (
-                          <option key={uf} value={uf}>
-                            {uf}
-                          </option>
+                          <option key={uf} value={uf}>{uf}</option>
                         ))}
                       </select>
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-sm font-medium text-slate-700 mb-1">
-                        Equipe/Assessoria (opcional)
-                      </label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Equipe/Assessoria (opcional)</label>
                       <input
                         type="text"
                         name="equipe"
@@ -847,17 +903,13 @@ export default function InscricaoPage() {
                           onChange={handleInputChange}
                           className="w-5 h-5 text-[#ed7424] border-slate-300 rounded focus:ring-[#ed7424]"
                         />
-                        <span className="text-sm text-slate-700">
-                          Sou Pessoa com Deficiência (PCD)
-                        </span>
+                        <span className="text-sm text-slate-700">Sou Pessoa com Deficiência (PCD)</span>
                       </label>
                     </div>
 
                     {formData.pcd && (
                       <div className="sm:col-span-2">
-                        <label className="block text-sm font-medium text-slate-700 mb-1">
-                          Tipo de Deficiência
-                        </label>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Tipo de Deficiência</label>
                         <input
                           type="text"
                           name="tipoPcd"
@@ -882,12 +934,8 @@ export default function InscricaoPage() {
 
                   <div className="space-y-3">
                     {evento.categorias.map((categoria) => {
-                      const vagasRestantes = categoria.vagasTotal
-                        ? categoria.vagasTotal - categoria.vagasOcupadas
-                        : null;
-                      const esgotada = categoria.vagasTotal
-                        ? categoria.vagasOcupadas >= categoria.vagasTotal
-                        : false;
+                      const vagasRestantes = categoria.vagasTotal ? categoria.vagasTotal - categoria.vagasOcupadas : null;
+                      const esgotada = categoria.vagasTotal ? categoria.vagasOcupadas >= categoria.vagasTotal : false;
                       const selected = formData.categoriaId === categoria.id;
 
                       return (
@@ -928,9 +976,6 @@ export default function InscricaoPage() {
                               )}
                               <div className="flex flex-wrap gap-3 text-sm text-slate-500">
                                 <span>{categoria.genero}</span>
-                                {categoria.idadeMinima && (
-                                  <span>Idade mín: {categoria.idadeMinima} anos</span>
-                                )}
                                 {vagasRestantes !== null && (
                                   <span className={vagasRestantes < 10 ? "text-orange-600 font-medium" : ""}>
                                     {vagasRestantes} vagas restantes
@@ -943,28 +988,10 @@ export default function InscricaoPage() {
                       );
                     })}
                   </div>
-
-                  {/* Tempo estimado */}
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Tempo Estimado de Prova (opcional)
-                    </label>
-                    <input
-                      type="text"
-                      name="tempoEstimado"
-                      value={formData.tempoEstimado}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
-                      placeholder="Ex: 45:00, 1:30:00"
-                    />
-                    <p className="text-xs text-slate-500 mt-1">
-                      Informe seu tempo estimado para ajudar na organização das largadas
-                    </p>
-                  </div>
                 </div>
               )}
 
-              {/* Step 3: Kit (se possuiKit) */}
+              {/* Step 3: Kit */}
               {currentStep === 3 && evento.possuiKit && (
                 <div className="space-y-6">
                   <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
@@ -979,9 +1006,7 @@ export default function InscricaoPage() {
                   )}
 
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-3">
-                      Tamanho da Camiseta *
-                    </label>
+                    <label className="block text-sm font-medium text-slate-700 mb-3">Tamanho da Camiseta *</label>
                     <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
                       {evento.tamanhosDisponiveis.map((tamanho) => (
                         <label
@@ -1008,104 +1033,306 @@ export default function InscricaoPage() {
                 </div>
               )}
 
-              {/* Step Final: Confirmar */}
-              {currentStep === totalSteps && (
+              {/* Step Pagamento */}
+              {currentStep === stepPagamento && (
                 <div className="space-y-6">
-                  <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                    <CheckCircle className="w-6 h-6 text-[#ed7424]" />
-                    Confirmar Inscrição
-                  </h2>
-
-                  {/* Resumo do Atleta */}
-                  <div className="p-4 bg-slate-50 rounded-xl space-y-2">
-                    <h3 className="font-semibold text-slate-900 mb-3">Dados do Atleta</h3>
-                    <div className="grid grid-cols-2 gap-2 text-sm">
-                      <span className="text-slate-500">Nome:</span>
-                      <span className="text-slate-900 font-medium">{formData.nomeAtleta}</span>
-                      <span className="text-slate-500">CPF:</span>
-                      <span className="text-slate-900 font-medium">{formData.cpf}</span>
-                      <span className="text-slate-500">Email:</span>
-                      <span className="text-slate-900 font-medium">{formData.email}</span>
-                      <span className="text-slate-500">Telefone:</span>
-                      <span className="text-slate-900 font-medium">{formData.telefone}</span>
-                      <span className="text-slate-500">Cidade:</span>
-                      <span className="text-slate-900 font-medium">{formData.cidade}/{formData.estado}</span>
-                      {formData.equipe && (
-                        <>
-                          <span className="text-slate-500">Equipe:</span>
-                          <span className="text-slate-900 font-medium">{formData.equipe}</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Resumo da Inscrição */}
-                  <div className="p-4 bg-slate-50 rounded-xl space-y-2">
-                    <h3 className="font-semibold text-slate-900 mb-3">Inscrição</h3>
-                    <div className="grid grid-cols-2 gap-2 text-sm">
-                      <span className="text-slate-500">Categoria:</span>
-                      <span className="text-slate-900 font-medium">
-                        {categoriaSelecionada?.nome} - {categoriaSelecionada?.distancia}
-                      </span>
-                      <span className="text-slate-500">Lote:</span>
-                      <span className="text-slate-900 font-medium">{loteAtivo.nome}</span>
-                      {evento.possuiKit && formData.tamanhoKit && (
-                        <>
-                          <span className="text-slate-500">Kit:</span>
-                          <span className="text-slate-900 font-medium">Tamanho {formData.tamanhoKit}</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Cupom de Desconto */}
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Cupom de Desconto (opcional)
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        name="cupomCodigo"
-                        value={formData.cupomCodigo}
-                        onChange={handleInputChange}
-                        className="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 uppercase focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
-                        placeholder="Digite o cupom"
-                      />
-                      <button
-                        type="button"
-                        onClick={validarCupom}
-                        disabled={validandoCupom || !formData.cupomCodigo.trim()}
-                        className="px-4 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-xl transition-colors disabled:opacity-50"
-                      >
-                        {validandoCupom ? (
-                          <Loader2 className="w-5 h-5 animate-spin" />
-                        ) : (
-                          "Aplicar"
-                        )}
-                      </button>
-                    </div>
-                    {cupomAplicado && (
-                      <p className="text-sm text-emerald-600 mt-2 flex items-center gap-1">
-                        <CheckCircle className="w-4 h-4" />
-                        Cupom {cupomAplicado.codigo} aplicado: -{formatCurrency(cupomAplicado.desconto)}
-                      </p>
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                      <CreditCard className="w-6 h-6 text-[#ed7424]" />
+                      Pagamento
+                    </h2>
+                    {inscricao && tempoRestante && tempoRestante !== "Expirado" && (
+                      <div className="flex items-center gap-2 px-3 py-1.5 bg-orange-100 text-orange-700 rounded-full text-sm font-medium">
+                        <Clock className="w-4 h-4" />
+                        Reserva expira em: {tempoRestante}
+                      </div>
                     )}
                   </div>
 
-                  {/* Termos */}
-                  <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-xl">
-                    <p className="text-sm text-yellow-800">
-                      Ao confirmar sua inscrição, você declara que está ciente e aceita o regulamento do evento.
-                      A inscrição estará confirmada após a confirmação do pagamento.
+                  {/* Se ainda não iniciou pagamento, mostrar seleção de método */}
+                  {!inscricao && (
+                    <>
+                      {/* Seleção de método */}
+                      <div className="flex gap-3">
+                        <button
+                          onClick={() => setMetodoPagamento("PIX")}
+                          className={`flex-1 p-4 rounded-xl border-2 transition-all ${
+                            metodoPagamento === "PIX"
+                              ? "border-[#ed7424] bg-orange-50"
+                              : "border-slate-200 hover:border-slate-300"
+                          }`}
+                        >
+                          <QrCode className={`w-8 h-8 mx-auto mb-2 ${metodoPagamento === "PIX" ? "text-[#ed7424]" : "text-slate-400"}`} />
+                          <p className="font-semibold text-slate-900">PIX</p>
+                          <p className="text-xs text-slate-500">Aprovação imediata</p>
+                        </button>
+                        <button
+                          onClick={() => setMetodoPagamento("CARTAO")}
+                          className={`flex-1 p-4 rounded-xl border-2 transition-all ${
+                            metodoPagamento === "CARTAO"
+                              ? "border-[#ed7424] bg-orange-50"
+                              : "border-slate-200 hover:border-slate-300"
+                          }`}
+                        >
+                          <CreditCard className={`w-8 h-8 mx-auto mb-2 ${metodoPagamento === "CARTAO" ? "text-[#ed7424]" : "text-slate-400"}`} />
+                          <p className="font-semibold text-slate-900">Cartão</p>
+                          <p className="text-xs text-slate-500">Crédito em até 12x</p>
+                        </button>
+                      </div>
+
+                      {/* Resumo antes de confirmar */}
+                      <div className="p-4 bg-slate-50 rounded-xl">
+                        <h3 className="font-semibold text-slate-900 mb-3">Confirme seus dados</h3>
+                        <div className="space-y-2 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Atleta:</span>
+                            <span className="text-slate-900 font-medium">{formData.nomeAtleta}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Categoria:</span>
+                            <span className="text-slate-900 font-medium">
+                              {categoriaSelecionada?.nome} - {categoriaSelecionada?.distancia}
+                            </span>
+                          </div>
+                          {evento.possuiKit && formData.tamanhoKit && (
+                            <div className="flex justify-between">
+                              <span className="text-slate-500">Kit:</span>
+                              <span className="text-slate-900 font-medium">Tamanho {formData.tamanhoKit}</span>
+                            </div>
+                          )}
+                          <div className="flex justify-between pt-2 border-t border-slate-200">
+                            <span className="text-slate-700 font-medium">Total a pagar:</span>
+                            <span className="text-[#ed7424] font-bold text-lg">{formatCurrency(valorFinal)}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Aviso de reserva */}
+                      <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl">
+                        <div className="flex items-start gap-3">
+                          <Info className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                          <div>
+                            <p className="text-blue-800 font-medium">Sua vaga será reservada por 15 minutos</p>
+                            <p className="text-blue-600 text-sm">
+                              Ao clicar em "Pagar com PIX", sua vaga será reservada e você terá 15 minutos para concluir o pagamento.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Botão de iniciar pagamento */}
+                      {metodoPagamento === "PIX" && (
+                        <button
+                          onClick={criarInscricaoEGerarPix}
+                          disabled={submitting}
+                          className="w-full py-4 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-bold rounded-xl shadow-lg shadow-orange-500/30 hover:shadow-orange-500/50 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                        >
+                          {submitting ? (
+                            <>
+                              <Loader2 className="w-5 h-5 animate-spin" />
+                              Gerando PIX...
+                            </>
+                          ) : (
+                            <>
+                              <QrCode className="w-5 h-5" />
+                              Pagar com PIX - {formatCurrency(valorFinal)}
+                            </>
+                          )}
+                        </button>
+                      )}
+
+                      {metodoPagamento === "CARTAO" && (
+                        <div className="p-6 bg-slate-50 rounded-xl text-center">
+                          <CreditCard className="w-16 h-16 mx-auto text-slate-300 mb-4" />
+                          <p className="text-slate-600">
+                            Pagamento com cartão em breve.
+                          </p>
+                          <p className="text-sm text-slate-500 mt-2">
+                            Por enquanto, utilize o PIX para finalizar sua inscrição.
+                          </p>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {/* PIX gerado - aguardando pagamento */}
+                  {inscricao && pagamentoPix && (
+                    <div className="space-y-4">
+                      <div className="p-6 bg-slate-50 rounded-xl text-center">
+                        {pagamentoPix.pixQrCodeBase64 ? (
+                          <img
+                            src={`data:image/png;base64,${pagamentoPix.pixQrCodeBase64}`}
+                            alt="QR Code PIX"
+                            className="w-48 h-48 mx-auto mb-4 rounded-lg"
+                          />
+                        ) : (
+                          <div className="w-48 h-48 mx-auto mb-4 bg-slate-200 rounded-lg flex items-center justify-center">
+                            <QrCode className="w-16 h-16 text-slate-400" />
+                          </div>
+                        )}
+                        <p className="text-sm text-slate-600 mb-4">
+                          Escaneie o QR Code acima ou copie o código PIX abaixo
+                        </p>
+
+                        {pagamentoPix.pixCopiaECola && (
+                          <div className="relative">
+                            <input
+                              type="text"
+                              readOnly
+                              value={pagamentoPix.pixCopiaECola}
+                              className="w-full px-4 py-3 pr-24 bg-white border border-slate-200 rounded-xl text-slate-700 text-sm"
+                            />
+                            <button
+                              onClick={copiarCodigoPix}
+                              className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-1.5 bg-[#ed7424] text-white text-sm font-medium rounded-lg hover:bg-[#de5a1a] transition-colors flex items-center gap-1"
+                            >
+                              {pixCopiado ? (
+                                <>
+                                  <Check className="w-4 h-4" />
+                                  Copiado!
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-4 h-4" />
+                                  Copiar
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
+                        <div className="flex items-start gap-3">
+                          <Loader2 className="w-5 h-5 text-emerald-600 animate-spin flex-shrink-0 mt-0.5" />
+                          <div>
+                            <p className="text-emerald-800 font-medium">Aguardando pagamento...</p>
+                            <p className="text-emerald-600 text-sm">
+                              Após o pagamento, sua inscrição será confirmada automaticamente.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={verificarPagamentoManual}
+                        disabled={verificandoPagamento}
+                        className="w-full py-3 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-colors flex items-center justify-center gap-2"
+                      >
+                        {verificandoPagamento ? (
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                        ) : (
+                          <RefreshCw className="w-5 h-5" />
+                        )}
+                        Já paguei, verificar pagamento
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Step Confirmado */}
+              {currentStep === stepConfirmado && (
+                <div className="space-y-6 text-center py-8">
+                  <div className="w-20 h-20 mx-auto bg-emerald-100 rounded-full flex items-center justify-center">
+                    <CheckCircle className="w-12 h-12 text-emerald-500" />
+                  </div>
+
+                  <div>
+                    <h2 className="text-2xl font-bold text-slate-900 mb-2">Inscrição Confirmada!</h2>
+                    <p className="text-slate-600">
+                      Parabéns! Sua inscrição para <strong>{evento.titulo}</strong> foi confirmada com sucesso.
                     </p>
+                  </div>
+
+                  <div className="p-4 bg-slate-50 rounded-xl text-left">
+                    <h3 className="font-semibold text-slate-900 mb-3">Detalhes da Inscrição</h3>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Atleta:</span>
+                        <span className="text-slate-900 font-medium">{formData.nomeAtleta}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Categoria:</span>
+                        <span className="text-slate-900 font-medium">
+                          {categoriaSelecionada?.nome} - {categoriaSelecionada?.distancia}
+                        </span>
+                      </div>
+                      {evento.possuiKit && formData.tamanhoKit && (
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Kit:</span>
+                          <span className="text-slate-900 font-medium">Tamanho {formData.tamanhoKit}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between pt-2 border-t border-slate-200">
+                        <span className="text-slate-500">Valor pago:</span>
+                        <span className="text-emerald-600 font-bold">{formatCurrency(valorFinal)}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                    <Link
+                      href="/atleta/inscricoes"
+                      className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl"
+                    >
+                      Ver Minhas Inscrições
+                    </Link>
+                    <Link
+                      href="/"
+                      className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-slate-200 text-slate-700 font-semibold rounded-xl hover:bg-slate-50"
+                    >
+                      Voltar ao Início
+                    </Link>
                   </div>
                 </div>
               )}
 
-              {/* Navigation Buttons */}
-              <div className="flex justify-between mt-8 pt-6 border-t border-slate-200">
-                {currentStep > 1 ? (
+              {/* Navigation Buttons - Steps before payment */}
+              {currentStep < stepPagamento && (
+                <div className="flex justify-between mt-8 pt-6 border-t border-slate-200">
+                  {currentStep > 1 ? (
+                    <button
+                      type="button"
+                      onClick={prevStep}
+                      className="inline-flex items-center gap-2 px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition-colors"
+                    >
+                      <ArrowLeft className="w-5 h-5" />
+                      Voltar
+                    </button>
+                  ) : (
+                    <div />
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={nextStep}
+                    disabled={submitting}
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl shadow-lg shadow-orange-500/30 hover:shadow-orange-500/50 transition-all disabled:opacity-50"
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        Processando...
+                      </>
+                    ) : currentStep === stepPagamento - 1 ? (
+                      <>
+                        Ir para Pagamento
+                        <CreditCard className="w-5 h-5" />
+                      </>
+                    ) : (
+                      <>
+                        Continuar
+                        <ArrowRight className="w-5 h-5" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+
+              {/* Navigation Buttons - Payment step (only show back if inscription not created) */}
+              {currentStep === stepPagamento && !inscricao && (
+                <div className="flex justify-start mt-8 pt-6 border-t border-slate-200">
                   <button
                     type="button"
                     onClick={prevStep}
@@ -1114,40 +1341,8 @@ export default function InscricaoPage() {
                     <ArrowLeft className="w-5 h-5" />
                     Voltar
                   </button>
-                ) : (
-                  <div />
-                )}
-
-                {currentStep < totalSteps ? (
-                  <button
-                    type="button"
-                    onClick={nextStep}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl shadow-lg shadow-orange-500/30 hover:shadow-orange-500/50 transition-all"
-                  >
-                    Continuar
-                    <ArrowRight className="w-5 h-5" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleSubmit}
-                    disabled={submitting}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold rounded-xl shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/50 transition-all disabled:opacity-50"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                        Processando...
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle className="w-5 h-5" />
-                        Confirmar Inscrição
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1157,14 +1352,12 @@ export default function InscricaoPage() {
               <h3 className="text-lg font-bold text-slate-900 mb-4">Resumo</h3>
 
               <div className="space-y-4">
-                {/* Evento */}
                 <div className="pb-4 border-b border-slate-100">
                   <p className="text-sm text-slate-500 mb-1">Evento</p>
                   <p className="font-semibold text-slate-900">{evento.titulo}</p>
                   <p className="text-sm text-slate-500">{formatDate(evento.dataEvento)}</p>
                 </div>
 
-                {/* Categoria */}
                 {categoriaSelecionada && (
                   <div className="pb-4 border-b border-slate-100">
                     <p className="text-sm text-slate-500 mb-1">Categoria</p>
@@ -1174,7 +1367,6 @@ export default function InscricaoPage() {
                   </div>
                 )}
 
-                {/* Kit */}
                 {evento.possuiKit && formData.tamanhoKit && (
                   <div className="pb-4 border-b border-slate-100">
                     <p className="text-sm text-slate-500 mb-1">Kit</p>
@@ -1182,7 +1374,6 @@ export default function InscricaoPage() {
                   </div>
                 )}
 
-                {/* Preço */}
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-500">{loteAtivo.nome}</span>

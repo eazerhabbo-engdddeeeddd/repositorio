@@ -23,12 +23,13 @@ export class ReservationService {
       const resultado = await prisma.$executeRaw`
         UPDATE categorias
         SET
-          "vagas_reservadas_ativas" = "vagas_reservadas_ativas" + 1,
-          "atualizado_em" = CURRENT_TIMESTAMP
+          "vagas_reservadas_ativas" = "vagas_reservadas_ativas" + 1
         WHERE
           id = ${categoriaId}
-          AND "vagas_total" IS NOT NULL
-          AND ("vagas_confirmadas" + "vagas_reservadas_ativas") < "vagas_total"
+          AND (
+            "vagas_total" IS NULL
+            OR ("vagas_confirmadas" + "vagas_reservadas_ativas") < "vagas_total"
+          )
       `;
 
       // resultado = 1 (sucesso) ou 0 (sem vaga)
@@ -56,8 +57,7 @@ export class ReservationService {
       await prisma.$executeRaw`
         UPDATE categorias
         SET
-          "vagas_reservadas_ativas" = GREATEST("vagas_reservadas_ativas" - 1, 0),
-          "atualizado_em" = CURRENT_TIMESTAMP
+          "vagas_reservadas_ativas" = GREATEST("vagas_reservadas_ativas" - 1, 0)
         WHERE id = ${categoriaId}
       `;
 
@@ -79,8 +79,7 @@ export class ReservationService {
         SET
           "vagas_reservadas_ativas" = GREATEST("vagas_reservadas_ativas" - 1, 0),
           "vagas_confirmadas" = "vagas_confirmadas" + 1,
-          "vagas_ocupadas" = "vagas_ocupadas" + 1,
-          "atualizado_em" = CURRENT_TIMESTAMP
+          "vagas_ocupadas" = "vagas_ocupadas" + 1
         WHERE id = ${categoriaId}
       `;
 
@@ -101,8 +100,7 @@ export class ReservationService {
         UPDATE categorias
         SET
           "vagas_confirmadas" = GREATEST("vagas_confirmadas" - 1, 0),
-          "vagas_ocupadas" = GREATEST("vagas_ocupadas" - 1, 0),
-          "atualizado_em" = CURRENT_TIMESTAMP
+          "vagas_ocupadas" = GREATEST("vagas_ocupadas" - 1, 0)
         WHERE id = ${categoriaId}
       `;
 

@@ -1,0 +1,269 @@
+import { prisma } from '../config/database.js';
+import { reservationService } from '../services/reservation.service.js';
+import { env } from '../config/env.js';
+import { expirarReservasJob } from '../jobs/expirar-reservas.job.js';
+import { processarFilaJob } from '../jobs/processar-fila.job.js';
+
+// ============================================
+// WORKER DE EXPIRACAO DE RESERVAS
+// Roda a cada minuto para:
+// 1. Expirar reservas nao pagas
+// 2. Processar fila de espera
+// ============================================
+
+let isRunning = false;
+let intervalId: NodeJS.Timeout | null = null;
+
+/**
+ * Expirar reservas que passaram do tempo limite
+ */
+async function expirarReservas(): Promise<number> {
+  try {
+    // Buscar inscricoes expiradas
+    const inscricoesExpiradas = await prisma.inscricao.findMany({
+      where: {
+        status: {
+          in: ['RESERVADA', 'PENDENTE_PAGAMENTO']
+        },
+        reservaExpiraEm: {
+          lt: new Date()
+        }
+      },
+      select: {
+        id: true,
+        categoriaId: true,
+        eventoId: true,
+        nomeAtleta: true,
+      }
+    });
+
+    if (inscricoesExpiradas.length === 0) {
+      return 0;
+    }
+
+    console.log(`[Worker] Expirando ${inscricoesExpiradas.length} reserva(s)`);
+
+    for (const inscricao of inscricoesExpiradas) {
+      try {
+        // Atualizar status da inscricao
+        await prisma.inscricao.update({
+          where: { id: inscricao.id },
+          data: {
+            status: 'EXPIRADA',
+            canceladaEm: new Date(),
+          }
+        });
+
+        // Liberar vaga reservada
+        await reservationService.liberarVagaReservada(inscricao.categoriaId);
+
+        // Cancelar pagamentos pendentes
+        await prisma.pagamento.updateMany({
+          where: {
+            inscricaoId: inscricao.id,
+            status: 'PENDENTE'
+          },
+          data: {
+            status: 'EXPIRADO'
+          }
+        });
+
+        console.log(`[Worker] Reserva expirada: ${inscricao.id} - ${inscricao.nomeAtleta}`);
+
+        // Processar fila para esta categoria
+        await processarFilaCategoria(inscricao.eventoId, inscricao.categoriaId);
+
+      } catch (error) {
+        console.error(`[Worker] Erro ao expirar reserva ${inscricao.id}:`, error);
+      }
+    }
+
+    return inscricoesExpiradas.length;
+
+  } catch (error) {
+    console.error('[Worker] Erro ao expirar reservas:', error);
+    return 0;
+  }
+}
+
+/**
+ * Processar fila de espera para uma categoria especifica
+ */
+async function processarFilaCategoria(eventoId: string, categoriaId: string): Promise<void> {
+  try {
+    // Verificar se tem vagas disponiveis
+    const disponibilidade = await reservationService.verificarDisponibilidade(categoriaId);
+
+    if (!disponibilidade.disponivel) {
+      return; // Sem vagas
+    }
+
+    // Buscar proximo da fila (FIFO - ordenado por criadoEm)
+    const proximoFila = await prisma.fila.findFirst({
+      where: {
+        eventoId,
+        categoriaId,
+        status: 'AGUARDANDO',
+      },
+      orderBy: { criadoEm: 'asc' },
+      include: {
+        usuario: {
+          select: {
+            id: true,
+            nome: true,
+            email: true,
+          }
+        }
+      }
+    });
+
+    if (!proximoFila) {
+      return; // Fila vazia
+    }
+
+    // Oferecer vaga
+    const tempoOfertaMin = env.TEMPO_OFERTA_FILA_MINUTOS;
+    const ofertaExpira = new Date(Date.now() + tempoOfertaMin * 60 * 1000);
+
+    await prisma.fila.update({
+      where: { id: proximoFila.id },
+      data: {
+        status: 'OFERTADO',
+        vagaOferecidaEm: new Date(),
+        ofertaExpiraEm: ofertaExpira,
+      }
+    });
+
+    console.log(`[Worker] Vaga oferecida para ${proximoFila.usuario.nome} (${proximoFila.usuario.email}) - Expira em ${tempoOfertaMin} min`);
+
+    // TODO: Enviar notificacao por email/push
+    // await notificationService.enviarOfertaVaga(proximoFila.usuario, ofertaExpira);
+
+  } catch (error) {
+    console.error('[Worker] Erro ao processar fila:', error);
+  }
+}
+
+/**
+ * Expirar ofertas de fila nao aceitas
+ */
+async function expirarOfertasFila(): Promise<number> {
+  try {
+    const ofertasExpiradas = await prisma.fila.findMany({
+      where: {
+        status: 'OFERTADO',
+        ofertaExpiraEm: {
+          lt: new Date()
+        }
+      },
+      include: {
+        usuario: {
+          select: { nome: true, email: true }
+        }
+      }
+    });
+
+    if (ofertasExpiradas.length === 0) {
+      return 0;
+    }
+
+    console.log(`[Worker] Expirando ${ofertasExpiradas.length} oferta(s) de fila`);
+
+    for (const oferta of ofertasExpiradas) {
+      try {
+        // Marcar como expirado
+        await prisma.fila.update({
+          where: { id: oferta.id },
+          data: { status: 'EXPIRADO' }
+        });
+
+        console.log(`[Worker] Oferta expirada para ${oferta.usuario.nome}`);
+
+        // Oferecer para proximo da fila
+        await processarFilaCategoria(oferta.eventoId, oferta.categoriaId);
+
+      } catch (error) {
+        console.error(`[Worker] Erro ao expirar oferta ${oferta.id}:`, error);
+      }
+    }
+
+    return ofertasExpiradas.length;
+
+  } catch (error) {
+    console.error('[Worker] Erro ao expirar ofertas:', error);
+    return 0;
+  }
+}
+
+/**
+ * Executar ciclo do worker
+ */
+async function executarCiclo(): Promise<void> {
+  if (isRunning) {
+    console.log('[Worker] Ciclo anterior ainda em execucao, pulando...');
+    return;
+  }
+
+  isRunning = true;
+
+  try {
+    const reservasExpiradas = await expirarReservas();
+    const ofertasExpiradas = await expirarOfertasFila();
+
+    if (reservasExpiradas > 0 || ofertasExpiradas > 0) {
+      console.log(`[Worker] Ciclo concluido: ${reservasExpiradas} reservas expiradas, ${ofertasExpiradas} ofertas expiradas`);
+    }
+
+  } catch (error) {
+    console.error('[Worker] Erro no ciclo:', error);
+  } finally {
+    isRunning = false;
+  }
+}
+
+/**
+ * Iniciar worker
+ */
+export function iniciarWorker(intervaloMs: number = 60000): void {
+  console.log(`[Worker] Iniciando com intervalo de ${intervaloMs / 1000}s`);
+
+  // Executar imediatamente
+  executarCiclo();
+
+  // Agendar execucoes periodicas
+  intervalId = setInterval(executarCiclo, intervaloMs);
+}
+
+/**
+ * Parar worker
+ */
+export function pararWorker(): void {
+  if (intervalId) {
+    clearInterval(intervalId);
+    intervalId = null;
+    console.log('[Worker] Parado');
+  }
+}
+
+/**
+ * Executar worker uma vez (para testes ou execucao manual)
+ */
+export async function executarWorkerUmaVez(): Promise<{
+  reservasExpiradas: number;
+  ofertasExpiradas: number;
+}> {
+  const reservasExpiradas = await expirarReservas();
+  const ofertasExpiradas = await expirarOfertasFila();
+
+  return {
+    reservasExpiradas,
+    ofertasExpiradas,
+  };
+}
+
+// Para executar o worker em modo standalone, use:
+// npx tsx src/workers/expiration.worker.ts
+export function executarStandalone() {
+  console.log('[Worker] Executando em modo standalone');
+  iniciarWorker();
+}

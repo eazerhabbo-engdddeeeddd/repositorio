@@ -36,6 +36,7 @@ model Usuario {
   eventosEditados Evento[]      @relation("EventoEditor")
   inscricoes      Inscricao[]
   sessoes         Sessao[]
+  filas           Fila[]
 
   @@map("usuarios")
 }
@@ -106,6 +107,7 @@ model Evento {
   inscricoes          Inscricao[]
   kits                Kit[]
   lotes               Lote[]
+  filas               Fila[]
 
   @@index([slug])
   @@index([status])
@@ -114,23 +116,28 @@ model Evento {
 }
 
 model Categoria {
-  id            String      @id @default(cuid())
-  eventoId      String      @map("evento_id")
-  nome          String
-  descricao     String?
-  distancia     String
-  genero        String
-  idadeMinima   Int?        @map("idade_minima")
-  idadeMaxima   Int?        @map("idade_maxima")
-  vagasTotal    Int?        @map("vagas_total")
-  vagasOcupadas Int         @default(0) @map("vagas_ocupadas")
-  ordem         Int         @default(0)
-  ativo         Boolean     @default(true)
-  criadoEm      DateTime    @default(now()) @map("criado_em")
-  evento        Evento      @relation(fields: [eventoId], references: [id], onDelete: Cascade)
-  inscricoes    Inscricao[]
+  id                    String      @id @default(cuid())
+  eventoId              String      @map("evento_id")
+  nome                  String
+  descricao             String?
+  distancia             String
+  genero                String
+  idadeMinima           Int?        @map("idade_minima")
+  idadeMaxima           Int?        @map("idade_maxima")
+  vagasTotal            Int?        @map("vagas_total")
+  vagasOcupadas         Int         @default(0) @map("vagas_ocupadas")
+  // Contadores atômicos para controle de concorrência
+  vagasConfirmadas      Int         @default(0) @map("vagas_confirmadas")
+  vagasReservadasAtivas Int         @default(0) @map("vagas_reservadas_ativas")
+  ordem                 Int         @default(0)
+  ativo                 Boolean     @default(true)
+  criadoEm              DateTime    @default(now()) @map("criado_em")
+  evento                Evento      @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  inscricoes            Inscricao[]
+  filas                 Fila[]
 
   @@index([eventoId])
+  @@index([eventoId, ativo])
   @@map("categorias")
 }
 
@@ -183,7 +190,7 @@ model Cupom {
 
 model Inscricao {
   id                   String          @id @default(cuid())
-  numero               Int             @unique @default(autoincrement())
+  numero               Int?            @unique
   usuarioId            String          @map("usuario_id")
   eventoId             String          @map("evento_id")
   categoriaId          String          @map("categoria_id")
@@ -209,6 +216,8 @@ model Inscricao {
   valorDesconto        Int             @default(0) @map("valor_desconto")
   valorFinal           Int             @map("valor_final")
   status               StatusInscricao @default(PENDENTE_PAGAMENTO)
+  // Controle de reserva atômica
+  reservaExpiraEm      DateTime?       @map("reserva_expira_em")
   certificadoGerado    Boolean         @default(false) @map("certificado_gerado")
   certificadoUrl       String?         @map("certificado_url")
   certificadoEmitidoEm DateTime?       @map("certificado_emitido_em")
@@ -226,30 +235,39 @@ model Inscricao {
   evento               Evento          @relation(fields: [eventoId], references: [id])
   lote                 Lote            @relation(fields: [loteId], references: [id])
   usuario              Usuario         @relation(fields: [usuarioId], references: [id])
-  pagamento            Pagamento?
+  pagamentos           Pagamento[]
 
   @@index([usuarioId])
   @@index([eventoId])
   @@index([status])
   @@index([numero])
+  @@index([status, reservaExpiraEm])
+  @@index([categoriaId, status])
   @@map("inscricoes")
 }
 
 model Pagamento {
   id                   String          @id @default(cuid())
-  inscricaoId          String          @unique @map("inscricao_id")
+  inscricaoId          String          @map("inscricao_id")
+  // Mercado Pago - UNIQUE para garantir idempotência do webhook
+  mercadopagoId        String?         @unique @map("mercadopago_id")
+  preferenceId         String?         @map("preference_id")
   gatewayId            String?         @map("gateway_id")
   gatewayStatus        String?         @map("gateway_status")
   valor                Int
   taxaGateway          Int             @default(0) @map("taxa_gateway")
   valorLiquido         Int             @map("valor_liquido")
   metodoPagamento      MetodoPagamento @map("metodo_pagamento")
-  pixQrCode            String?         @map("pix_qr_code")
-  pixCopiaECola        String?         @map("pix_copia_e_cola")
+  // PIX
+  pixQrCode            String?         @map("pix_qr_code") @db.Text
+  pixQrCodeBase64      String?         @map("pix_qr_code_base64") @db.Text
+  pixCopiaECola        String?         @map("pix_copia_e_cola") @db.Text
   pixExpiresEm         DateTime?       @map("pix_expires_em")
+  // Boleto
   boletoUrl            String?         @map("boleto_url")
   boletoLinhaDigitavel String?         @map("boleto_linha_digitavel")
   boletoVencimento     DateTime?       @map("boleto_vencimento")
+  // Cartão
   cartaoBandeira       String?         @map("cartao_bandeira")
   cartaoUltimosDigitos String?         @map("cartao_ultimos_digitos")
   cartaoNome           String?         @map("cartao_nome")
@@ -264,10 +282,38 @@ model Pagamento {
   atualizadoEm         DateTime        @updatedAt @map("atualizado_em")
   inscricao            Inscricao       @relation(fields: [inscricaoId], references: [id], onDelete: Cascade)
 
+  @@index([inscricaoId])
+  @@index([mercadopagoId])
   @@index([gatewayId])
   @@index([status])
   @@index([metodoPagamento])
   @@map("pagamentos")
+}
+
+// Sistema de Fila de Espera
+model Fila {
+  id              String      @id @default(cuid())
+  eventoId        String      @map("evento_id")
+  categoriaId     String      @map("categoria_id")
+  usuarioId       String      @map("usuario_id")
+  posicao         Int         @default(0)
+  status          StatusFila  @default(AGUARDANDO)
+  vagaOferecidaEm DateTime?   @map("vaga_oferecida_em")
+  ofertaExpiraEm  DateTime?   @map("oferta_expira_em")
+  aceitoEm        DateTime?   @map("aceito_em")
+  notificadoEm    DateTime?   @map("notificado_em")
+  criadoEm        DateTime    @default(now()) @map("criado_em")
+  atualizadoEm    DateTime    @updatedAt @map("atualizado_em")
+
+  evento          Evento      @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  categoria       Categoria   @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
+  usuario         Usuario     @relation(fields: [usuarioId], references: [id])
+
+  @@unique([eventoId, categoriaId, usuarioId])
+  @@index([eventoId, categoriaId, status])
+  @@index([categoriaId, status, criadoEm])
+  @@index([status])
+  @@map("filas")
 }
 
 model Configuracao {
@@ -400,9 +446,11 @@ enum TipoCupom {
 }
 
 enum StatusInscricao {
+  RESERVADA
   PENDENTE_PAGAMENTO
   AGUARDANDO_CONFIRMACAO
   CONFIRMADA
+  EXPIRADA
   CANCELADA
   REEMBOLSADA
 }
@@ -434,4 +482,12 @@ enum TipoAcao {
   PAGAMENTO
   REEMBOLSO
   OUTRO
+}
+
+enum StatusFila {
+  AGUARDANDO
+  OFERTADO
+  ACEITO
+  EXPIRADO
+  DESISTIU
 }

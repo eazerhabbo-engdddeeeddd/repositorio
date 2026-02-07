@@ -1,0 +1,415 @@
+import { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { prisma } from '../../config/database.js';
+import { env } from '../../config/env.js';
+import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { paymentService } from '../../services/payment.service.js';
+import { reservationService } from '../../services/reservation.service.js';
+import { addMinutes } from 'date-fns';
+
+// ============================================
+// SCHEMAS DE VALIDACAO
+// ============================================
+
+const gerarPixSchema = z.object({
+  inscricaoId: z.string().min(1, 'ID da inscricao e obrigatorio'),
+});
+
+const gerarCartaoSchema = z.object({
+  inscricaoId: z.string().min(1, 'ID da inscricao e obrigatorio'),
+  token: z.string().min(1, 'Token do cartao e obrigatorio'),
+  parcelas: z.number().min(1).max(12).default(1),
+});
+
+// ============================================
+// ROTAS DE PAGAMENTO
+// ============================================
+
+export async function pagamentosRoutes(app: FastifyInstance) {
+
+  /**
+   * POST /api/pagamentos/pix
+   * Gerar pagamento PIX para uma inscricao
+   */
+  app.post('/pix', { preHandler: [authMiddleware] }, async (request, reply) => {
+    try {
+      const { inscricaoId } = gerarPixSchema.parse(request.body);
+      const usuarioId = (request as any).usuario.id;
+
+      console.log(`[Pagamento PIX] Gerando para inscricao ${inscricaoId}`);
+
+      // 1. Buscar inscricao
+      const inscricao = await prisma.inscricao.findUnique({
+        where: { id: inscricaoId },
+        include: {
+          evento: { select: { titulo: true } },
+          categoria: { select: { nome: true, distancia: true } },
+          lote: { select: { nome: true } },
+        }
+      });
+
+      if (!inscricao) {
+        return reply.status(404).send({ error: 'Inscricao nao encontrada' });
+      }
+
+      // Verificar se pertence ao usuario
+      if (inscricao.usuarioId !== usuarioId) {
+        return reply.status(403).send({ error: 'Inscricao nao pertence a este usuario' });
+      }
+
+      // 2. Validar status da inscricao
+      if (!['RESERVADA', 'PENDENTE_PAGAMENTO'].includes(inscricao.status)) {
+        return reply.status(400).send({
+          error: 'Inscricao nao esta em status de pagamento',
+          statusAtual: inscricao.status
+        });
+      }
+
+      // 3. Validar expiracao da reserva
+      if (inscricao.reservaExpiraEm && new Date(inscricao.reservaExpiraEm) < new Date()) {
+        return reply.status(400).send({
+          error: 'Reserva expirou. Faca uma nova inscricao.'
+        });
+      }
+
+      // 4. Verificar se ja tem pagamento PIX pendente
+      const pagamentoExistente = await prisma.pagamento.findFirst({
+        where: {
+          inscricaoId: inscricao.id,
+          metodoPagamento: 'PIX',
+          status: 'PENDENTE',
+        }
+      });
+
+      if (pagamentoExistente && pagamentoExistente.pixExpiresEm && new Date(pagamentoExistente.pixExpiresEm) > new Date()) {
+        // Retornar pagamento existente se ainda valido
+        return reply.send({
+          pagamento: {
+            id: pagamentoExistente.id,
+            status: pagamentoExistente.status,
+            pixQrCode: pagamentoExistente.pixQrCode,
+            pixQrCodeBase64: pagamentoExistente.pixQrCodeBase64,
+            pixCopiaECola: pagamentoExistente.pixCopiaECola,
+            vencimento: pagamentoExistente.pixExpiresEm,
+            valorCentavos: pagamentoExistente.valor,
+          },
+          inscricao: {
+            id: inscricao.id,
+            status: inscricao.status,
+          }
+        });
+      }
+
+      // 5. Criar pagamento no Mercado Pago
+      const descricao = `${inscricao.evento.titulo} - ${inscricao.categoria.nome} ${inscricao.categoria.distancia}`;
+
+      const pixResult = await paymentService.criarPagamentoPix({
+        inscricaoId: inscricao.id,
+        valorCentavos: inscricao.valorFinal,
+        email: inscricao.email,
+        cpf: inscricao.cpf,
+        nomeCompleto: inscricao.nomeAtleta,
+        descricao,
+      });
+
+      // 6. Salvar pagamento no banco
+      const pagamento = await prisma.pagamento.create({
+        data: {
+          inscricaoId: inscricao.id,
+          mercadopagoId: pixResult.mercadopagoId,
+          valor: inscricao.valorFinal,
+          valorLiquido: inscricao.valorFinal,
+          metodoPagamento: 'PIX',
+          status: 'PENDENTE',
+          pixQrCode: pixResult.qrCode,
+          pixQrCodeBase64: pixResult.qrCodeBase64,
+          pixCopiaECola: pixResult.copiaECola,
+          pixExpiresEm: pixResult.vencimento,
+          expiresEm: pixResult.vencimento,
+        }
+      });
+
+      // 7. Atualizar status da inscricao para PENDENTE_PAGAMENTO
+      if (inscricao.status === 'RESERVADA') {
+        await prisma.inscricao.update({
+          where: { id: inscricao.id },
+          data: { status: 'PENDENTE_PAGAMENTO' }
+        });
+      }
+
+      console.log(`[Pagamento PIX] Criado: ${pagamento.id} - MP: ${pixResult.mercadopagoId}`);
+
+      return reply.status(201).send({
+        pagamento: {
+          id: pagamento.id,
+          status: pagamento.status,
+          pixQrCode: pagamento.pixQrCode,
+          pixQrCodeBase64: pagamento.pixQrCodeBase64,
+          pixCopiaECola: pagamento.pixCopiaECola,
+          vencimento: pagamento.pixExpiresEm,
+          valorCentavos: pagamento.valor,
+        },
+        inscricao: {
+          id: inscricao.id,
+          status: 'PENDENTE_PAGAMENTO',
+        }
+      });
+
+    } catch (error: any) {
+      console.error('[Pagamento PIX] Erro:', error);
+
+      if (error instanceof z.ZodError) {
+        return reply.status(400).send({
+          error: 'Dados invalidos',
+          details: error.errors
+        });
+      }
+
+      return reply.status(500).send({
+        error: 'Erro ao gerar pagamento PIX',
+        message: error.message
+      });
+    }
+  });
+
+  /**
+   * POST /api/pagamentos/cartao
+   * Processar pagamento com cartao de credito
+   */
+  app.post('/cartao', { preHandler: [authMiddleware] }, async (request, reply) => {
+    try {
+      const { inscricaoId, token, parcelas } = gerarCartaoSchema.parse(request.body);
+      const usuarioId = (request as any).usuario.id;
+
+      console.log(`[Pagamento Cartao] Processando para inscricao ${inscricaoId}`);
+
+      // 1. Buscar inscricao
+      const inscricao = await prisma.inscricao.findUnique({
+        where: { id: inscricaoId },
+        include: {
+          evento: { select: { titulo: true } },
+          categoria: { select: { nome: true, distancia: true } },
+        }
+      });
+
+      if (!inscricao) {
+        return reply.status(404).send({ error: 'Inscricao nao encontrada' });
+      }
+
+      if (inscricao.usuarioId !== usuarioId) {
+        return reply.status(403).send({ error: 'Inscricao nao pertence a este usuario' });
+      }
+
+      // 2. Validar status
+      if (!['RESERVADA', 'PENDENTE_PAGAMENTO'].includes(inscricao.status)) {
+        return reply.status(400).send({
+          error: 'Inscricao nao esta em status de pagamento',
+          statusAtual: inscricao.status
+        });
+      }
+
+      // 3. Validar expiracao
+      if (inscricao.reservaExpiraEm && new Date(inscricao.reservaExpiraEm) < new Date()) {
+        return reply.status(400).send({
+          error: 'Reserva expirou. Faca uma nova inscricao.'
+        });
+      }
+
+      // 4. Criar pagamento no Mercado Pago
+      const descricao = `${inscricao.evento.titulo} - ${inscricao.categoria.nome} ${inscricao.categoria.distancia}`;
+
+      const cartaoResult = await paymentService.criarPagamentoCartao({
+        inscricaoId: inscricao.id,
+        valorCentavos: inscricao.valorFinal,
+        email: inscricao.email,
+        cpf: inscricao.cpf,
+        nomeCompleto: inscricao.nomeAtleta,
+        token,
+        parcelas,
+        descricao,
+      });
+
+      // 5. Salvar pagamento no banco
+      const statusPagamento = paymentService.mapearStatus(cartaoResult.status);
+
+      const pagamento = await prisma.pagamento.create({
+        data: {
+          inscricaoId: inscricao.id,
+          mercadopagoId: cartaoResult.mercadopagoId,
+          valor: inscricao.valorFinal,
+          valorLiquido: inscricao.valorFinal,
+          metodoPagamento: 'CARTAO_CREDITO',
+          status: statusPagamento,
+          cartaoBandeira: cartaoResult.cartaoBandeira,
+          cartaoUltimosDigitos: cartaoResult.cartaoUltimosDigitos,
+          pagamentoEm: cartaoResult.aprovado ? new Date() : null,
+        }
+      });
+
+      // 6. Se aprovado, confirmar inscricao
+      if (cartaoResult.aprovado) {
+        console.log(`[Pagamento Cartao] APROVADO! Confirmando inscricao ${inscricao.id}`);
+
+        // Atualizar inscricao
+        await prisma.inscricao.update({
+          where: { id: inscricao.id },
+          data: {
+            status: 'CONFIRMADA',
+            confirmadaEm: new Date(),
+          }
+        });
+
+        // Atualizar contadores da categoria (reserva -> confirmada)
+        await reservationService.confirmarInscricao(inscricao.categoriaId);
+
+        // Gerar numero de peito
+        const ultimaInscricao = await prisma.inscricao.findFirst({
+          where: {
+            eventoId: inscricao.eventoId,
+            numero: { not: null }
+          },
+          orderBy: { numero: 'desc' }
+        });
+
+        const proximoNumero = (ultimaInscricao?.numero || 0) + 1;
+
+        await prisma.inscricao.update({
+          where: { id: inscricao.id },
+          data: { numero: proximoNumero }
+        });
+
+        console.log(`[Pagamento Cartao] Inscricao confirmada! Numero: #${proximoNumero}`);
+
+        return reply.send({
+          sucesso: true,
+          pagamento: {
+            id: pagamento.id,
+            status: 'APROVADO',
+            cartaoBandeira: pagamento.cartaoBandeira,
+            cartaoUltimosDigitos: pagamento.cartaoUltimosDigitos,
+          },
+          inscricao: {
+            id: inscricao.id,
+            status: 'CONFIRMADA',
+            numero: proximoNumero,
+          }
+        });
+
+      } else {
+        // Pagamento recusado ou pendente
+        console.log(`[Pagamento Cartao] ${cartaoResult.status}: ${cartaoResult.statusDetail}`);
+
+        return reply.send({
+          sucesso: false,
+          pagamento: {
+            id: pagamento.id,
+            status: statusPagamento,
+            statusDetail: cartaoResult.statusDetail,
+          },
+          inscricao: {
+            id: inscricao.id,
+            status: inscricao.status,
+          },
+          mensagem: cartaoResult.statusDetail === 'cc_rejected_insufficient_amount'
+            ? 'Saldo insuficiente no cartao'
+            : cartaoResult.statusDetail === 'cc_rejected_bad_filled_card_number'
+            ? 'Numero do cartao invalido'
+            : cartaoResult.statusDetail === 'cc_rejected_bad_filled_security_code'
+            ? 'Codigo de seguranca invalido'
+            : 'Pagamento nao aprovado. Tente novamente ou use outro cartao.'
+        });
+      }
+
+    } catch (error: any) {
+      console.error('[Pagamento Cartao] Erro:', error);
+
+      if (error instanceof z.ZodError) {
+        return reply.status(400).send({
+          error: 'Dados invalidos',
+          details: error.errors
+        });
+      }
+
+      return reply.status(500).send({
+        error: 'Erro ao processar pagamento',
+        message: error.message
+      });
+    }
+  });
+
+  /**
+   * GET /api/pagamentos/:id
+   * Consultar status de um pagamento
+   */
+  app.get<{ Params: { id: string } }>('/:id', { preHandler: [authMiddleware] }, async (request, reply) => {
+    try {
+      const { id } = request.params;
+      const usuarioId = (request as any).usuario.id;
+
+      const pagamento = await prisma.pagamento.findUnique({
+        where: { id },
+        include: {
+          inscricao: {
+            select: {
+              id: true,
+              usuarioId: true,
+              status: true,
+              numero: true,
+              evento: { select: { titulo: true } },
+              categoria: { select: { nome: true } },
+            }
+          }
+        }
+      });
+
+      if (!pagamento) {
+        return reply.status(404).send({ error: 'Pagamento nao encontrado' });
+      }
+
+      if (pagamento.inscricao.usuarioId !== usuarioId) {
+        return reply.status(403).send({ error: 'Pagamento nao pertence a este usuario' });
+      }
+
+      return reply.send({ pagamento });
+
+    } catch (error) {
+      console.error('[Consultar Pagamento] Erro:', error);
+      return reply.status(500).send({ error: 'Erro ao consultar pagamento' });
+    }
+  });
+
+  /**
+   * GET /api/pagamentos/inscricao/:inscricaoId
+   * Listar pagamentos de uma inscricao
+   */
+  app.get<{ Params: { inscricaoId: string } }>('/inscricao/:inscricaoId', { preHandler: [authMiddleware] }, async (request, reply) => {
+    try {
+      const { inscricaoId } = request.params;
+      const usuarioId = (request as any).usuario.id;
+
+      const inscricao = await prisma.inscricao.findUnique({
+        where: { id: inscricaoId },
+        select: { usuarioId: true }
+      });
+
+      if (!inscricao) {
+        return reply.status(404).send({ error: 'Inscricao nao encontrada' });
+      }
+
+      if (inscricao.usuarioId !== usuarioId) {
+        return reply.status(403).send({ error: 'Inscricao nao pertence a este usuario' });
+      }
+
+      const pagamentos = await prisma.pagamento.findMany({
+        where: { inscricaoId },
+        orderBy: { criadoEm: 'desc' }
+      });
+
+      return reply.send({ pagamentos });
+
+    } catch (error) {
+      console.error('[Listar Pagamentos] Erro:', error);
+      return reply.status(500).send({ error: 'Erro ao listar pagamentos' });
+    }
+  });
+}

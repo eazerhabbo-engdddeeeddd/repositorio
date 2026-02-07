@@ -13,6 +13,19 @@ services:
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
     ports:
       - "5432:5432"
+    # Configuracoes otimizadas para alta concorrencia
+    command:
+      - "postgres"
+      - "-c"
+      - "max_connections=200"
+      - "-c"
+      - "shared_buffers=256MB"
+      - "-c"
+      - "effective_cache_size=1GB"
+      - "-c"
+      - "work_mem=4MB"
+      - "-c"
+      - "maintenance_work_mem=128MB"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d contapassos"]
       interval: 10s

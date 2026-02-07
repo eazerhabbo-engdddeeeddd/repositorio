@@ -2,6 +2,9 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { authMiddleware, adminMiddleware } from '../../middlewares/auth.middleware.js';
+import { reservationService } from '../../services/reservation.service.js';
+import { env } from '../../config/env.js';
+import { addMinutes } from 'date-fns';
 
 // Validação matemática do CPF
 function validarCPF(cpf: string): boolean {
@@ -137,11 +140,18 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         });
       }
 
-      // Verificar vagas disponíveis na categoria
-      if (categoria.vagasTotal && categoria.vagasOcupadas >= categoria.vagasTotal) {
+      // Verificar vagas disponiveis na categoria (usando contadores atomicos)
+      const disponibilidade = await reservationService.verificarDisponibilidade(body.categoriaId);
+      if (!disponibilidade.disponivel) {
+        // Sem vagas - oferecer entrada na fila
         return reply.status(400).send({
-          error: 'Categoria sem vagas disponíveis',
+          error: 'Categoria sem vagas disponiveis',
           statusCode: 400,
+          vagasInfo: {
+            total: disponibilidade.vagasTotal,
+            confirmadas: disponibilidade.vagasConfirmadas,
+            reservadas: disponibilidade.vagasReservadasAtivas,
+          }
         });
       }
 
@@ -202,20 +212,29 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         });
       }
 
-      // Verificar se usuário já está inscrito neste evento
+      // Verificar se usuario ja esta inscrito neste evento
       const inscricaoExistente = await prisma.inscricao.findFirst({
         where: {
           usuarioId,
           eventoId: body.eventoId,
           status: {
-            in: ['PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO', 'CONFIRMADA'],
+            in: ['RESERVADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO', 'CONFIRMADA'],
           },
         },
       });
 
       if (inscricaoExistente) {
         return reply.status(400).send({
-          error: 'Você já possui uma inscrição ativa neste evento',
+          error: 'Voce ja possui uma inscricao ativa neste evento',
+          statusCode: 400,
+        });
+      }
+
+      // RESERVA ATOMICA: Tentar reservar vaga
+      const vagaReservada = await reservationService.reservarVagaAtomica(body.categoriaId);
+      if (!vagaReservada) {
+        return reply.status(400).send({
+          error: 'Nao foi possivel reservar vaga. Tente novamente.',
           statusCode: 400,
         });
       }
@@ -265,108 +284,103 @@ export async function inscricoesRoutes(app: FastifyInstance) {
 
       const valorFinal = Math.max(0, valorInscricao - valorDesconto);
 
-      // Criar inscrição em transação
-      const inscricao = await prisma.$transaction(async (tx) => {
-        // Criar inscrição
-        const novaInscricao = await tx.inscricao.create({
-          data: {
-            usuarioId,
-            eventoId: body.eventoId,
-            categoriaId: body.categoriaId,
-            loteId: body.loteId,
-            cupomId,
-            nomeAtleta: body.nomeAtleta,
-            cpf: body.cpf,
-            email: body.email,
-            telefone: body.telefone,
-            dataNascimento: body.dataNascimento,
-            sexo: body.sexo,
-            cidade: body.cidade,
-            estado: body.estado.toUpperCase(),
-            equipe: body.equipe,
-            pcd: body.pcd ?? false,
-            tipoPcd: body.tipoPcd,
-            tempoEstimado: body.tempoEstimado,
-            tamanhoKit: body.tamanhoKit,
-            valorInscricao,
-            valorDesconto,
-            valorFinal,
-            status: 'PENDENTE_PAGAMENTO',
-          },
-          include: {
-            evento: {
-              select: {
-                id: true,
-                titulo: true,
-                slug: true,
-                dataEvento: true,
-              },
-            },
-            categoria: {
-              select: {
-                id: true,
-                nome: true,
-                distancia: true,
-              },
-            },
-            lote: {
-              select: {
-                id: true,
-                nome: true,
-                valor: true,
-              },
-            },
-          },
-        });
+      // Calcular tempo de expiracao da reserva
+      const tempoReservaMin = env.TEMPO_RESERVA_MINUTOS;
+      const reservaExpiraEm = addMinutes(new Date(), tempoReservaMin);
 
-        // Incrementar vagas ocupadas na categoria
-        await tx.categoria.update({
-          where: { id: body.categoriaId },
-          data: {
-            vagasOcupadas: {
-              increment: 1,
-            },
-          },
-        });
-
-        // Incrementar quantidade vendida no lote
-        await tx.lote.update({
-          where: { id: body.loteId },
-          data: {
-            quantidadeVendida: {
-              increment: 1,
-            },
-          },
-        });
-
-        // Incrementar uso do cupom se aplicável
-        if (cupomId) {
-          await tx.cupom.update({
-            where: { id: cupomId },
+      // Criar inscricao em transacao
+      let inscricao;
+      try {
+        inscricao = await prisma.$transaction(async (tx) => {
+          // Criar inscricao com status RESERVADA
+          const novaInscricao = await tx.inscricao.create({
             data: {
-              quantidadeUsada: {
-                increment: 1,
+              usuarioId,
+              eventoId: body.eventoId,
+              categoriaId: body.categoriaId,
+              loteId: body.loteId,
+              cupomId,
+              nomeAtleta: body.nomeAtleta,
+              cpf: body.cpf,
+              email: body.email,
+              telefone: body.telefone,
+              dataNascimento: body.dataNascimento,
+              sexo: body.sexo,
+              cidade: body.cidade,
+              estado: body.estado.toUpperCase(),
+              equipe: body.equipe,
+              pcd: body.pcd ?? false,
+              tipoPcd: body.tipoPcd,
+              tempoEstimado: body.tempoEstimado,
+              tamanhoKit: body.tamanhoKit,
+              valorInscricao,
+              valorDesconto,
+              valorFinal,
+              status: 'RESERVADA',
+              reservaExpiraEm,
+            },
+            include: {
+              evento: {
+                select: {
+                  id: true,
+                  titulo: true,
+                  slug: true,
+                  dataEvento: true,
+                },
+              },
+              categoria: {
+                select: {
+                  id: true,
+                  nome: true,
+                  distancia: true,
+                },
+              },
+              lote: {
+                select: {
+                  id: true,
+                  nome: true,
+                  valor: true,
+                },
               },
             },
           });
-        }
 
-        return novaInscricao;
-      });
+          // Incrementar uso do cupom se aplicavel
+          if (cupomId) {
+            await tx.cupom.update({
+              where: { id: cupomId },
+              data: {
+                quantidadeUsada: {
+                  increment: 1,
+                },
+              },
+            });
+          }
+
+          return novaInscricao;
+        });
+      } catch (error) {
+        // Se falhou ao criar inscricao, liberar a vaga reservada
+        await reservationService.liberarVagaReservada(body.categoriaId);
+        throw error;
+      }
+
+      console.log(`[Inscricao] Reservada: ${inscricao.id} - Expira em: ${reservaExpiraEm.toISOString()}`);
 
       return reply.status(201).send({
-        message: 'Inscrição criada com sucesso',
+        message: `Vaga reservada por ${tempoReservaMin} minutos. Complete o pagamento para confirmar.`,
         inscricao,
+        reservaExpiraEm,
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
         return reply.status(400).send({
-          error: 'Dados inválidos',
+          error: 'Dados invalidos',
           details: error.errors,
           statusCode: 400,
         });
       }
-      console.error('Erro ao criar inscrição:', error);
+      console.error('Erro ao criar inscricao:', error);
       return reply.status(500).send({
         error: 'Erro interno do servidor',
         statusCode: 500,
@@ -411,7 +425,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               valor: true,
             },
           },
-          pagamento: true,
+          pagamentos: true,
           cupom: {
             select: {
               id: true,
@@ -475,12 +489,14 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               distancia: true,
             },
           },
-          pagamento: {
+          pagamentos: {
             select: {
               id: true,
               status: true,
               metodoPagamento: true,
             },
+            orderBy: { criadoEm: 'desc' },
+            take: 1,
           },
         },
         orderBy: {
@@ -490,7 +506,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
 
       return { inscricoes };
     } catch (error) {
-      console.error('Erro ao listar inscrições:', error);
+      console.error('Erro ao listar inscricoes:', error);
       return reply.status(500).send({
         error: 'Erro interno do servidor',
         statusCode: 500,
@@ -554,12 +570,14 @@ export async function inscricoesRoutes(app: FastifyInstance) {
                 nome: true,
               },
             },
-            pagamento: {
+            pagamentos: {
               select: {
                 id: true,
                 status: true,
                 metodoPagamento: true,
               },
+              orderBy: { criadoEm: 'desc' },
+              take: 1,
             },
           },
           orderBy: {
@@ -567,7 +585,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           },
         });
 
-        // Estatísticas
+        // Estatisticas
         const estatisticas = await prisma.inscricao.groupBy({
           by: ['status'],
           where: { eventoId },
@@ -580,7 +598,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           total: inscricoes.length,
         };
       } catch (error) {
-        console.error('Erro ao listar inscrições do evento:', error);
+        console.error('Erro ao listar inscricoes do evento:', error);
         return reply.status(500).send({
           error: 'Erro interno do servidor',
           statusCode: 500,
@@ -599,7 +617,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       const inscricao = await prisma.inscricao.findUnique({
         where: { id },
         include: {
-          pagamento: true,
+          pagamentos: true,
         },
       });
 
@@ -619,70 +637,56 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       }
 
       // Verificar se pode cancelar
-      if (inscricao.status === 'CANCELADA' || inscricao.status === 'REEMBOLSADA') {
+      if (inscricao.status === 'CANCELADA' || inscricao.status === 'REEMBOLSADA' || inscricao.status === 'EXPIRADA') {
         return reply.status(400).send({
-          error: 'Inscrição já está cancelada',
+          error: 'Inscricao ja esta cancelada ou expirada',
           statusCode: 400,
         });
       }
 
-      // Se já confirmada, precisaria de reembolso (apenas admin)
+      // Se ja confirmada, precisaria de reembolso (apenas admin)
       if (inscricao.status === 'CONFIRMADA' && !isAdmin) {
         return reply.status(400).send({
-          error: 'Inscrição confirmada só pode ser cancelada por um administrador',
+          error: 'Inscricao confirmada so pode ser cancelada por um administrador',
           statusCode: 400,
         });
       }
 
-      // Cancelar em transação
-      await prisma.$transaction(async (tx) => {
-        // Atualizar status da inscrição
-        await tx.inscricao.update({
-          where: { id },
-          data: {
-            status: 'CANCELADA',
-            canceladaEm: new Date(),
-          },
-        });
-
-        // Decrementar vagas ocupadas na categoria
-        await tx.categoria.update({
-          where: { id: inscricao.categoriaId },
-          data: {
-            vagasOcupadas: {
-              decrement: 1,
-            },
-          },
-        });
-
-        // Decrementar quantidade vendida no lote
-        await tx.lote.update({
-          where: { id: inscricao.loteId },
-          data: {
-            quantidadeVendida: {
-              decrement: 1,
-            },
-          },
-        });
-
-        // Decrementar uso do cupom se aplicável
-        if (inscricao.cupomId) {
-          await tx.cupom.update({
-            where: { id: inscricao.cupomId },
-            data: {
-              quantidadeUsada: {
-                decrement: 1,
-              },
-            },
-          });
-        }
+      // Atualizar status da inscricao
+      await prisma.inscricao.update({
+        where: { id },
+        data: {
+          status: 'CANCELADA',
+          canceladaEm: new Date(),
+        },
       });
+
+      // Liberar vaga usando reservation service
+      if (inscricao.status === 'CONFIRMADA') {
+        // Se estava confirmada, liberar vaga confirmada
+        await reservationService.cancelarInscricaoConfirmada(inscricao.categoriaId);
+      } else if (inscricao.status === 'RESERVADA' || inscricao.status === 'PENDENTE_PAGAMENTO') {
+        // Se estava reservada, liberar vaga reservada
+        await reservationService.liberarVagaReservada(inscricao.categoriaId);
+      }
+
+      // Decrementar uso do cupom se aplicavel
+      if (inscricao.cupomId) {
+        await prisma.cupom.update({
+          where: { id: inscricao.cupomId },
+          data: {
+            quantidadeUsada: {
+              decrement: 1,
+            },
+          },
+        });
+      }
 
       return reply.send({
-        message: 'Inscrição cancelada com sucesso',
+        message: 'Inscricao cancelada com sucesso',
       });
     } catch (error) {
-      console.error('Erro ao cancelar inscrição:', error);
+      console.error('Erro ao cancelar inscricao:', error);
       return reply.status(500).send({
         error: 'Erro interno do servidor',
         statusCode: 500,

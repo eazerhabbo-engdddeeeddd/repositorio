@@ -33,17 +33,13 @@ interface Evento {
 }
 
 const statusLabels: Record<string, { label: string; color: string }> = {
-  // Rascunho
-  RASCUNHO: { label: "Rascunho", color: "bg-gray-500" },
-  // Inscrições Abertas (verde)
+  RASCUNHO: { label: "Rascunho", color: "bg-slate-500" },
   PRE_VENDA: { label: "Pré-Venda", color: "bg-emerald-500" },
   INSCRICOES_ABERTAS: { label: "Inscrições Abertas", color: "bg-green-500" },
   ULTIMAS_UNIDADES: { label: "Últimas Unidades", color: "bg-orange-500" },
-  // Inscrições Fechadas (vermelho/amarelo)
   EM_BREVE: { label: "Em Breve", color: "bg-blue-500" },
   INSCRICOES_ESGOTADAS: { label: "Esgotado", color: "bg-red-500" },
   INSCRICOES_CANCELADAS: { label: "Cancelado", color: "bg-red-700" },
-  // Legado
   PUBLICADO: { label: "Publicado", color: "bg-blue-500" },
   INSCRICOES_ENCERRADAS: { label: "Inscrições Encerradas", color: "bg-yellow-500" },
   REALIZADO: { label: "Realizado", color: "bg-purple-500" },
@@ -123,12 +119,12 @@ export default function EventosAdminPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Eventos</h1>
-          <p className="text-gray-400 mt-1">Gerencie os eventos da plataforma</p>
+          <h1 className="text-2xl font-bold text-slate-900">Eventos</h1>
+          <p className="text-slate-500 mt-1">Gerencie os eventos da plataforma</p>
         </div>
         <Link
           href="/admin/eventos/novo"
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 transition-all"
         >
           <Plus className="w-5 h-5" />
           Novo Evento
@@ -137,26 +133,26 @@ export default function EventosAdminPage() {
 
       {/* Barra de pesquisa */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
         <input
           type="text"
           placeholder="Buscar evento..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full pl-10 pr-4 py-3 bg-[#1a1a2e] border border-[#2d2d44] rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-[#ed7424]"
+          className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
         />
       </div>
 
       {/* Lista de eventos */}
       {loading ? (
         <div className="flex items-center justify-center py-12">
-          <div className="w-8 h-8 border-4 border-[#ed7424] border-t-transparent rounded-full animate-spin"></div>
+          <div className="w-8 h-8 border-4 border-slate-200 border-t-[#ed7424] rounded-full animate-spin"></div>
         </div>
       ) : eventosFiltrados.length === 0 ? (
-        <div className="text-center py-12 bg-[#1a1a2e] rounded-2xl">
-          <Calendar className="w-12 h-12 text-gray-500 mx-auto mb-3" />
-          <h3 className="text-lg font-medium text-white mb-1">Nenhum evento encontrado</h3>
-          <p className="text-gray-400 mb-4">
+        <div className="text-center py-12 bg-white rounded-2xl border border-slate-100">
+          <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+          <h3 className="text-lg font-medium text-slate-900 mb-1">Nenhum evento encontrado</h3>
+          <p className="text-slate-500 mb-4">
             {searchTerm ? "Tente uma busca diferente" : "Comece criando seu primeiro evento"}
           </p>
           {!searchTerm && (
@@ -170,67 +166,67 @@ export default function EventosAdminPage() {
           )}
         </div>
       ) : (
-        <div className="bg-[#1a1a2e] rounded-2xl overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-[#0f0f1a] border-b border-[#2d2d44]">
+              <thead className="bg-slate-50 border-b border-slate-100">
                 <tr>
-                  <th className="text-left py-4 px-6 text-sm font-medium text-gray-400">Evento</th>
-                  <th className="text-left py-4 px-6 text-sm font-medium text-gray-400">Data</th>
-                  <th className="text-left py-4 px-6 text-sm font-medium text-gray-400">Local</th>
-                  <th className="text-left py-4 px-6 text-sm font-medium text-gray-400">Status</th>
-                  <th className="text-left py-4 px-6 text-sm font-medium text-gray-400">Inscrições</th>
-                  <th className="text-right py-4 px-6 text-sm font-medium text-gray-400">Ações</th>
+                  <th className="text-left py-4 px-6 text-sm font-semibold text-slate-600">Evento</th>
+                  <th className="text-left py-4 px-6 text-sm font-semibold text-slate-600">Data</th>
+                  <th className="text-left py-4 px-6 text-sm font-semibold text-slate-600">Local</th>
+                  <th className="text-left py-4 px-6 text-sm font-semibold text-slate-600">Status</th>
+                  <th className="text-left py-4 px-6 text-sm font-semibold text-slate-600">Inscrições</th>
+                  <th className="text-right py-4 px-6 text-sm font-semibold text-slate-600">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#2d2d44]">
+              <tbody className="divide-y divide-slate-100">
                 {eventosFiltrados.map((evento) => (
-                  <tr key={evento.id} className="hover:bg-[#0f0f1a]/50 transition-colors">
+                  <tr key={evento.id} className="hover:bg-slate-50 transition-colors">
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-3">
                         <div>
-                          <p className="font-medium text-white">{evento.titulo}</p>
-                          <p className="text-sm text-gray-400">{evento._count.categorias} categorias</p>
+                          <p className="font-semibold text-slate-900">{evento.titulo}</p>
+                          <p className="text-sm text-slate-500">{evento._count.categorias} categorias</p>
                         </div>
                         {evento.destaque && (
-                          <span className="px-2 py-0.5 bg-yellow-500/20 text-yellow-400 text-xs rounded-full">
+                          <span className="px-2 py-0.5 bg-yellow-100 text-yellow-700 text-xs font-medium rounded-full">
                             Destaque
                           </span>
                         )}
                       </div>
                     </td>
                     <td className="py-4 px-6">
-                      <div className="flex items-center gap-2 text-gray-300">
-                        <Calendar className="w-4 h-4 text-gray-500" />
+                      <div className="flex items-center gap-2 text-slate-600">
+                        <Calendar className="w-4 h-4 text-slate-400" />
                         {formatDate(evento.dataEvento)}
                       </div>
                     </td>
                     <td className="py-4 px-6">
-                      <div className="flex items-center gap-2 text-gray-300">
-                        <MapPin className="w-4 h-4 text-gray-500" />
+                      <div className="flex items-center gap-2 text-slate-600">
+                        <MapPin className="w-4 h-4 text-slate-400" />
                         {evento.cidade}/{evento.estado}
                       </div>
                     </td>
                     <td className="py-4 px-6">
                       <span
-                        className={`inline-flex px-2.5 py-1 text-xs font-medium text-white rounded-full ${
-                          statusLabels[evento.status]?.color || "bg-gray-500"
+                        className={`inline-flex px-2.5 py-1 text-xs font-semibold text-white rounded-full ${
+                          statusLabels[evento.status]?.color || "bg-slate-500"
                         }`}
                       >
                         {statusLabels[evento.status]?.label || evento.status}
                       </span>
                     </td>
                     <td className="py-4 px-6">
-                      <div className="flex items-center gap-2 text-gray-300">
-                        <Users className="w-4 h-4 text-gray-500" />
+                      <div className="flex items-center gap-2 text-slate-600">
+                        <Users className="w-4 h-4 text-slate-400" />
                         {evento._count.inscricoes}
                       </div>
                     </td>
                     <td className="py-4 px-6">
-                      <div className="flex items-center justify-end gap-2 relative">
+                      <div className="flex items-center justify-end gap-1 relative">
                         <Link
                           href={`/admin/eventos/${evento.id}/inscritos`}
-                          className="p-2 text-gray-400 hover:text-emerald-400 hover:bg-[#2d2d44] rounded-lg transition-colors"
+                          className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
                           title="Ver Inscritos"
                         >
                           <UserCheck className="w-4 h-4" />
@@ -238,31 +234,31 @@ export default function EventosAdminPage() {
                         <Link
                           href={`/eventos/${evento.slug}`}
                           target="_blank"
-                          className="p-2 text-gray-400 hover:text-white hover:bg-[#2d2d44] rounded-lg transition-colors"
+                          className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                           title="Visualizar"
                         >
                           <Eye className="w-4 h-4" />
                         </Link>
                         <Link
                           href={`/admin/eventos/${evento.id}/editar`}
-                          className="p-2 text-gray-400 hover:text-white hover:bg-[#2d2d44] rounded-lg transition-colors"
+                          className="p-2 text-slate-400 hover:text-[#ed7424] hover:bg-orange-50 rounded-lg transition-colors"
                           title="Editar"
                         >
                           <Edit className="w-4 h-4" />
                         </Link>
                         <button
                           onClick={() => setMenuAberto(menuAberto === evento.id ? null : evento.id)}
-                          className="p-2 text-gray-400 hover:text-white hover:bg-[#2d2d44] rounded-lg transition-colors"
+                          className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
                         >
                           <MoreVertical className="w-4 h-4" />
                         </button>
 
                         {/* Menu dropdown */}
                         {menuAberto === evento.id && (
-                          <div className="absolute right-0 top-full mt-1 w-40 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl shadow-lg z-10 overflow-hidden">
+                          <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-slate-200 rounded-xl shadow-lg z-10 overflow-hidden">
                             <button
                               onClick={() => handleDelete(evento.id)}
-                              className="w-full flex items-center gap-2 px-4 py-2.5 text-red-400 hover:bg-[#2d2d44] transition-colors"
+                              className="w-full flex items-center gap-2 px-4 py-2.5 text-red-600 hover:bg-red-50 transition-colors"
                             >
                               <Trash2 className="w-4 h-4" />
                               Deletar

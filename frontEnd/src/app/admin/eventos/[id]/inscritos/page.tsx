@@ -81,32 +81,32 @@ interface Estatisticas {
 const statusConfig: Record<string, { label: string; color: string; bgColor: string; icon: any }> = {
   CONFIRMADA: {
     label: "Confirmada",
-    color: "text-emerald-400",
-    bgColor: "bg-emerald-500/20",
+    color: "text-emerald-700",
+    bgColor: "bg-emerald-50",
     icon: CheckCircle,
   },
   PENDENTE_PAGAMENTO: {
     label: "Pendente",
-    color: "text-yellow-400",
-    bgColor: "bg-yellow-500/20",
+    color: "text-yellow-700",
+    bgColor: "bg-yellow-50",
     icon: CreditCard,
   },
   AGUARDANDO_CONFIRMACAO: {
     label: "Aguardando",
-    color: "text-blue-400",
-    bgColor: "bg-blue-500/20",
+    color: "text-blue-700",
+    bgColor: "bg-blue-50",
     icon: Clock,
   },
   CANCELADA: {
     label: "Cancelada",
-    color: "text-red-400",
-    bgColor: "bg-red-500/20",
+    color: "text-red-700",
+    bgColor: "bg-red-50",
     icon: XCircle,
   },
   REEMBOLSADA: {
     label: "Reembolsada",
-    color: "text-gray-400",
-    bgColor: "bg-gray-500/20",
+    color: "text-slate-600",
+    bgColor: "bg-slate-100",
     icon: AlertCircle,
   },
 };
@@ -353,21 +353,21 @@ export default function InscritosEventoPage() {
         <div className="flex items-center gap-4">
           <Link
             href="/admin/eventos"
-            className="p-2 text-gray-400 hover:text-white hover:bg-[#2d2d44] rounded-lg transition-colors"
+            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
           <div className="flex-1">
-            <h1 className="text-2xl font-bold text-white">Inscritos</h1>
+            <h1 className="text-2xl font-bold text-slate-900">Inscritos</h1>
             {evento && (
-              <p className="text-gray-400 mt-1">
+              <p className="text-slate-500 mt-1">
                 {evento.titulo} - {formatDate(evento.dataEvento)}
               </p>
             )}
           </div>
           <button
             onClick={exportarCSV}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-500/20 text-emerald-400 font-semibold rounded-xl hover:bg-emerald-500/30 transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-50 text-emerald-600 font-semibold rounded-xl hover:bg-emerald-100 transition-colors"
           >
             <FileSpreadsheet className="w-5 h-5" />
             Exportar CSV
@@ -377,61 +377,61 @@ export default function InscritosEventoPage() {
 
       {/* Estatísticas */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-[#1a1a2e] rounded-2xl p-5 border border-[#2d2d44]">
+        <div className="bg-white rounded-2xl p-5 border border-slate-100">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center">
-              <Users className="w-5 h-5 text-blue-400" />
+            <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center">
+              <Users className="w-5 h-5 text-blue-600" />
             </div>
-            <span className="text-gray-400 text-sm">Total</span>
+            <span className="text-slate-500 text-sm">Total</span>
           </div>
-          <p className="text-3xl font-bold text-white">{inscricoes.length}</p>
+          <p className="text-3xl font-bold text-slate-900">{inscricoes.length}</p>
         </div>
-        <div className="bg-[#1a1a2e] rounded-2xl p-5 border border-[#2d2d44]">
+        <div className="bg-white rounded-2xl p-5 border border-slate-100">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-emerald-500/20 rounded-xl flex items-center justify-center">
-              <CheckCircle className="w-5 h-5 text-emerald-400" />
+            <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center">
+              <CheckCircle className="w-5 h-5 text-emerald-600" />
             </div>
-            <span className="text-gray-400 text-sm">Confirmadas</span>
+            <span className="text-slate-500 text-sm">Confirmadas</span>
           </div>
-          <p className="text-3xl font-bold text-emerald-400">{totalConfirmadas}</p>
+          <p className="text-3xl font-bold text-emerald-600">{totalConfirmadas}</p>
         </div>
-        <div className="bg-[#1a1a2e] rounded-2xl p-5 border border-[#2d2d44]">
+        <div className="bg-white rounded-2xl p-5 border border-slate-100">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-yellow-500/20 rounded-xl flex items-center justify-center">
-              <CreditCard className="w-5 h-5 text-yellow-400" />
+            <div className="w-10 h-10 bg-yellow-50 rounded-xl flex items-center justify-center">
+              <CreditCard className="w-5 h-5 text-yellow-600" />
             </div>
-            <span className="text-gray-400 text-sm">Pendentes</span>
+            <span className="text-slate-500 text-sm">Pendentes</span>
           </div>
-          <p className="text-3xl font-bold text-yellow-400">{totalPendentes}</p>
+          <p className="text-3xl font-bold text-yellow-600">{totalPendentes}</p>
         </div>
-        <div className="bg-[#1a1a2e] rounded-2xl p-5 border border-[#2d2d44]">
+        <div className="bg-white rounded-2xl p-5 border border-slate-100">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-red-500/20 rounded-xl flex items-center justify-center">
-              <XCircle className="w-5 h-5 text-red-400" />
+            <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center">
+              <XCircle className="w-5 h-5 text-red-600" />
             </div>
-            <span className="text-gray-400 text-sm">Canceladas</span>
+            <span className="text-slate-500 text-sm">Canceladas</span>
           </div>
-          <p className="text-3xl font-bold text-red-400">{totalCanceladas}</p>
+          <p className="text-3xl font-bold text-red-600">{totalCanceladas}</p>
         </div>
       </div>
 
       {/* Filtros */}
       <div className="flex flex-col md:flex-row gap-4">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
           <input
             type="text"
             placeholder="Buscar por nome, CPF, email ou número..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 bg-[#1a1a2e] border border-[#2d2d44] rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-[#ed7424]"
+            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-100 rounded-xl text-slate-900 placeholder-gray-400 focus:outline-none focus:border-[#ed7424]"
           />
         </div>
         <div className="flex gap-3">
           <select
             value={filtroStatus}
             onChange={(e) => setFiltroStatus(e.target.value)}
-            className="px-4 py-3 bg-[#1a1a2e] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+            className="px-4 py-3 bg-white border border-slate-100 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
           >
             <option value="TODOS">Todos os status</option>
             <option value="CONFIRMADA">Confirmadas</option>
@@ -442,7 +442,7 @@ export default function InscritosEventoPage() {
           <select
             value={filtroCategoria}
             onChange={(e) => setFiltroCategoria(e.target.value)}
-            className="px-4 py-3 bg-[#1a1a2e] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+            className="px-4 py-3 bg-white border border-slate-100 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
           >
             <option value="TODAS">Todas as categorias</option>
             {categorias.map((cat) => (
@@ -456,50 +456,50 @@ export default function InscritosEventoPage() {
 
       {/* Tabela de Inscrições */}
       {inscricoesFiltradas.length === 0 ? (
-        <div className="text-center py-12 bg-[#1a1a2e] rounded-2xl">
-          <Users className="w-12 h-12 text-gray-500 mx-auto mb-3" />
-          <h3 className="text-lg font-medium text-white mb-1">Nenhuma inscrição encontrada</h3>
-          <p className="text-gray-400">
+        <div className="text-center py-12 bg-white rounded-2xl">
+          <Users className="w-12 h-12 text-slate-400 mx-auto mb-3" />
+          <h3 className="text-lg font-medium text-slate-900 mb-1">Nenhuma inscrição encontrada</h3>
+          <p className="text-slate-500">
             {busca || filtroStatus !== "TODOS" || filtroCategoria !== "TODAS"
               ? "Tente ajustar os filtros"
               : "Este evento ainda não possui inscritos"}
           </p>
         </div>
       ) : (
-        <div className="bg-[#1a1a2e] rounded-2xl overflow-hidden border border-[#2d2d44]">
+        <div className="bg-white rounded-2xl overflow-hidden border border-slate-100">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-[#0f0f1a] border-b border-[#2d2d44]">
+              <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-gray-400">#</th>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-gray-400">Atleta</th>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-gray-400">Categoria</th>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-gray-400">Status</th>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-gray-400">Valor</th>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-gray-400">Data</th>
-                  <th className="text-right py-4 px-4 text-sm font-medium text-gray-400">Ações</th>
+                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-500">#</th>
+                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-500">Atleta</th>
+                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-500">Categoria</th>
+                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-500">Status</th>
+                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-500">Valor</th>
+                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-500">Data</th>
+                  <th className="text-right py-4 px-4 text-sm font-medium text-slate-500">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#2d2d44]">
+              <tbody className="divide-y divide-slate-200">
                 {inscricoesFiltradas.map((inscricao) => {
                   const config = statusConfig[inscricao.status] || statusConfig.PENDENTE_PAGAMENTO;
                   const StatusIcon = config.icon;
 
                   return (
-                    <tr key={inscricao.id} className="hover:bg-[#0f0f1a]/50 transition-colors">
+                    <tr key={inscricao.id} className="hover:bg-slate-50/50 transition-colors">
                       <td className="py-4 px-4">
-                        <span className="text-gray-400 font-mono text-sm">{inscricao.numero || "-"}</span>
+                        <span className="text-slate-500 font-mono text-sm">{inscricao.numero || "-"}</span>
                       </td>
                       <td className="py-4 px-4">
                         <div>
-                          <p className="font-medium text-white">{inscricao.nomeAtleta}</p>
-                          <p className="text-sm text-gray-400">{inscricao.email}</p>
+                          <p className="font-medium text-slate-900">{inscricao.nomeAtleta}</p>
+                          <p className="text-sm text-slate-500">{inscricao.email}</p>
                         </div>
                       </td>
                       <td className="py-4 px-4">
                         <div>
-                          <p className="text-white">{inscricao.categoria.nome}</p>
-                          <p className="text-sm text-gray-400">{inscricao.categoria.distancia}</p>
+                          <p className="text-slate-900">{inscricao.categoria.nome}</p>
+                          <p className="text-sm text-slate-500">{inscricao.categoria.distancia}</p>
                         </div>
                       </td>
                       <td className="py-4 px-4">
@@ -509,38 +509,38 @@ export default function InscritosEventoPage() {
                         </span>
                       </td>
                       <td className="py-4 px-4">
-                        <span className="text-white font-medium">{formatCurrency(inscricao.valorFinal)}</span>
+                        <span className="text-slate-900 font-medium">{formatCurrency(inscricao.valorFinal)}</span>
                         {inscricao.valorDesconto > 0 && (
-                          <p className="text-xs text-emerald-400">-{formatCurrency(inscricao.valorDesconto)}</p>
+                          <p className="text-xs text-emerald-600">-{formatCurrency(inscricao.valorDesconto)}</p>
                         )}
                       </td>
                       <td className="py-4 px-4">
-                        <span className="text-gray-300 text-sm">{formatDate(inscricao.criadoEm)}</span>
+                        <span className="text-slate-600 text-sm">{formatDate(inscricao.criadoEm)}</span>
                       </td>
                       <td className="py-4 px-4">
                         <div className="flex items-center justify-end gap-1 relative">
                           <button
                             onClick={() => setModalDetalhes(inscricao)}
-                            className="p-2 text-gray-400 hover:text-white hover:bg-[#2d2d44] rounded-lg transition-colors"
+                            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
                             title="Ver detalhes"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => setMenuAberto(menuAberto === inscricao.id ? null : inscricao.id)}
-                            className="p-2 text-gray-400 hover:text-white hover:bg-[#2d2d44] rounded-lg transition-colors"
+                            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
                           >
                             <MoreVertical className="w-4 h-4" />
                           </button>
 
                           {/* Menu dropdown */}
                           {menuAberto === inscricao.id && (
-                            <div className="absolute right-0 top-full mt-1 w-48 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl shadow-lg z-20 overflow-hidden">
+                            <div className="absolute right-0 top-full mt-1 w-48 bg-slate-50 border border-slate-100 rounded-xl shadow-lg z-20 overflow-hidden">
                               {inscricao.status !== "CONFIRMADA" && inscricao.status !== "CANCELADA" && (
                                 <button
                                   onClick={() => handleConfirmar(inscricao.id)}
                                   disabled={actionLoading === inscricao.id}
-                                  className="w-full flex items-center gap-2 px-4 py-2.5 text-emerald-400 hover:bg-[#2d2d44] transition-colors disabled:opacity-50"
+                                  className="w-full flex items-center gap-2 px-4 py-2.5 text-emerald-600 hover:bg-slate-100 transition-colors disabled:opacity-50"
                                 >
                                   {actionLoading === inscricao.id ? (
                                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -554,7 +554,7 @@ export default function InscritosEventoPage() {
                                 <button
                                   onClick={() => handleCancelar(inscricao.id)}
                                   disabled={actionLoading === inscricao.id}
-                                  className="w-full flex items-center gap-2 px-4 py-2.5 text-red-400 hover:bg-[#2d2d44] transition-colors disabled:opacity-50"
+                                  className="w-full flex items-center gap-2 px-4 py-2.5 text-red-600 hover:bg-slate-100 transition-colors disabled:opacity-50"
                                 >
                                   {actionLoading === inscricao.id ? (
                                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -566,14 +566,14 @@ export default function InscritosEventoPage() {
                               )}
                               <a
                                 href={`mailto:${inscricao.email}`}
-                                className="w-full flex items-center gap-2 px-4 py-2.5 text-gray-300 hover:bg-[#2d2d44] transition-colors"
+                                className="w-full flex items-center gap-2 px-4 py-2.5 text-slate-600 hover:bg-slate-100 transition-colors"
                               >
                                 <Mail className="w-4 h-4" />
                                 Enviar Email
                               </a>
                               <a
                                 href={`tel:${inscricao.telefone}`}
-                                className="w-full flex items-center gap-2 px-4 py-2.5 text-gray-300 hover:bg-[#2d2d44] transition-colors"
+                                className="w-full flex items-center gap-2 px-4 py-2.5 text-slate-600 hover:bg-slate-100 transition-colors"
                               >
                                 <Phone className="w-4 h-4" />
                                 Ligar
@@ -590,10 +590,10 @@ export default function InscritosEventoPage() {
           </div>
 
           {/* Footer com contagem */}
-          <div className="px-6 py-4 bg-[#0f0f1a] border-t border-[#2d2d44]">
-            <p className="text-sm text-gray-400">
-              Mostrando <span className="font-medium text-white">{inscricoesFiltradas.length}</span> de{" "}
-              <span className="font-medium text-white">{inscricoes.length}</span> inscrições
+          <div className="px-6 py-4 bg-slate-50 border-t border-slate-200">
+            <p className="text-sm text-slate-500">
+              Mostrando <span className="font-medium text-slate-900">{inscricoesFiltradas.length}</span> de{" "}
+              <span className="font-medium text-slate-900">{inscricoes.length}</span> inscrições
             </p>
           </div>
         </div>
@@ -601,13 +601,13 @@ export default function InscritosEventoPage() {
 
       {/* Modal de Detalhes */}
       {modalDetalhes && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#1a1a2e] rounded-2xl border border-[#2d2d44] w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-[#1a1a2e] border-b border-[#2d2d44] px-6 py-4 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-white">Detalhes da Inscrição</h2>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-100 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+              <h2 className="text-xl font-bold text-slate-900">Detalhes da Inscrição</h2>
               <button
                 onClick={() => setModalDetalhes(null)}
-                className="p-2 text-gray-400 hover:text-white hover:bg-[#2d2d44] rounded-lg transition-colors"
+                className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -616,7 +616,7 @@ export default function InscritosEventoPage() {
             <div className="p-6 space-y-6">
               {/* Status */}
               <div className="flex items-center justify-between">
-                <span className="text-gray-400">Status</span>
+                <span className="text-slate-500">Status</span>
                 <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full ${statusConfig[modalDetalhes.status]?.bgColor} ${statusConfig[modalDetalhes.status]?.color}`}>
                   {statusConfig[modalDetalhes.status]?.label || modalDetalhes.status}
                 </span>
@@ -624,42 +624,42 @@ export default function InscritosEventoPage() {
 
               {/* Dados do Atleta */}
               <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-white border-b border-[#2d2d44] pb-2">Dados do Atleta</h3>
+                <h3 className="text-lg font-semibold text-slate-900 border-b border-slate-200 pb-2">Dados do Atleta</h3>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="text-gray-400 block mb-1">Nome</span>
-                    <span className="text-white font-medium">{modalDetalhes.nomeAtleta}</span>
+                    <span className="text-slate-500 block mb-1">Nome</span>
+                    <span className="text-slate-900 font-medium">{modalDetalhes.nomeAtleta}</span>
                   </div>
                   <div>
-                    <span className="text-gray-400 block mb-1">CPF</span>
-                    <span className="text-white font-medium">{formatCPF(modalDetalhes.cpf)}</span>
+                    <span className="text-slate-500 block mb-1">CPF</span>
+                    <span className="text-slate-900 font-medium">{formatCPF(modalDetalhes.cpf)}</span>
                   </div>
                   <div>
-                    <span className="text-gray-400 block mb-1">Email</span>
-                    <span className="text-white font-medium">{modalDetalhes.email}</span>
+                    <span className="text-slate-500 block mb-1">Email</span>
+                    <span className="text-slate-900 font-medium">{modalDetalhes.email}</span>
                   </div>
                   <div>
-                    <span className="text-gray-400 block mb-1">Telefone</span>
-                    <span className="text-white font-medium">{formatPhone(modalDetalhes.telefone)}</span>
+                    <span className="text-slate-500 block mb-1">Telefone</span>
+                    <span className="text-slate-900 font-medium">{formatPhone(modalDetalhes.telefone)}</span>
                   </div>
                   <div>
-                    <span className="text-gray-400 block mb-1">Sexo</span>
-                    <span className="text-white font-medium">{modalDetalhes.sexo === "M" ? "Masculino" : "Feminino"}</span>
+                    <span className="text-slate-500 block mb-1">Sexo</span>
+                    <span className="text-slate-900 font-medium">{modalDetalhes.sexo === "M" ? "Masculino" : "Feminino"}</span>
                   </div>
                   <div>
-                    <span className="text-gray-400 block mb-1">Cidade/Estado</span>
-                    <span className="text-white font-medium">{modalDetalhes.cidade}/{modalDetalhes.estado}</span>
+                    <span className="text-slate-500 block mb-1">Cidade/Estado</span>
+                    <span className="text-slate-900 font-medium">{modalDetalhes.cidade}/{modalDetalhes.estado}</span>
                   </div>
                   {modalDetalhes.equipe && (
                     <div>
-                      <span className="text-gray-400 block mb-1">Equipe</span>
-                      <span className="text-white font-medium">{modalDetalhes.equipe}</span>
+                      <span className="text-slate-500 block mb-1">Equipe</span>
+                      <span className="text-slate-900 font-medium">{modalDetalhes.equipe}</span>
                     </div>
                   )}
                   {modalDetalhes.pcd && (
                     <div>
-                      <span className="text-gray-400 block mb-1">PCD</span>
-                      <span className="text-emerald-400 font-medium">Sim</span>
+                      <span className="text-slate-500 block mb-1">PCD</span>
+                      <span className="text-emerald-600 font-medium">Sim</span>
                     </div>
                   )}
                 </div>
@@ -667,34 +667,34 @@ export default function InscritosEventoPage() {
 
               {/* Dados da Inscrição */}
               <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-white border-b border-[#2d2d44] pb-2">Dados da Inscrição</h3>
+                <h3 className="text-lg font-semibold text-slate-900 border-b border-slate-200 pb-2">Dados da Inscrição</h3>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="text-gray-400 block mb-1">Número</span>
-                    <span className="text-white font-medium">#{modalDetalhes.numero || "-"}</span>
+                    <span className="text-slate-500 block mb-1">Número</span>
+                    <span className="text-slate-900 font-medium">#{modalDetalhes.numero || "-"}</span>
                   </div>
                   <div>
-                    <span className="text-gray-400 block mb-1">Categoria</span>
-                    <span className="text-white font-medium">{modalDetalhes.categoria.nome} - {modalDetalhes.categoria.distancia}</span>
+                    <span className="text-slate-500 block mb-1">Categoria</span>
+                    <span className="text-slate-900 font-medium">{modalDetalhes.categoria.nome} - {modalDetalhes.categoria.distancia}</span>
                   </div>
                   <div>
-                    <span className="text-gray-400 block mb-1">Lote</span>
-                    <span className="text-white font-medium">{modalDetalhes.lote.nome}</span>
+                    <span className="text-slate-500 block mb-1">Lote</span>
+                    <span className="text-slate-900 font-medium">{modalDetalhes.lote.nome}</span>
                   </div>
                   {modalDetalhes.tamanhoKit && (
                     <div>
-                      <span className="text-gray-400 block mb-1">Tamanho Kit</span>
-                      <span className="text-white font-medium">{modalDetalhes.tamanhoKit}</span>
+                      <span className="text-slate-500 block mb-1">Tamanho Kit</span>
+                      <span className="text-slate-900 font-medium">{modalDetalhes.tamanhoKit}</span>
                     </div>
                   )}
                   <div>
-                    <span className="text-gray-400 block mb-1">Data da Inscrição</span>
-                    <span className="text-white font-medium">{formatDateTime(modalDetalhes.criadoEm)}</span>
+                    <span className="text-slate-500 block mb-1">Data da Inscrição</span>
+                    <span className="text-slate-900 font-medium">{formatDateTime(modalDetalhes.criadoEm)}</span>
                   </div>
                   {modalDetalhes.confirmadaEm && (
                     <div>
-                      <span className="text-gray-400 block mb-1">Confirmada em</span>
-                      <span className="text-white font-medium">{formatDateTime(modalDetalhes.confirmadaEm)}</span>
+                      <span className="text-slate-500 block mb-1">Confirmada em</span>
+                      <span className="text-slate-900 font-medium">{formatDateTime(modalDetalhes.confirmadaEm)}</span>
                     </div>
                   )}
                 </div>
@@ -702,34 +702,34 @@ export default function InscritosEventoPage() {
 
               {/* Valores */}
               <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-white border-b border-[#2d2d44] pb-2">Valores</h3>
-                <div className="bg-[#0f0f1a] rounded-xl p-4 space-y-2">
+                <h3 className="text-lg font-semibold text-slate-900 border-b border-slate-200 pb-2">Valores</h3>
+                <div className="bg-slate-50 rounded-xl p-4 space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-400">Valor original</span>
-                    <span className="text-white">{formatCurrency(modalDetalhes.valorInscricao)}</span>
+                    <span className="text-slate-500">Valor original</span>
+                    <span className="text-slate-900">{formatCurrency(modalDetalhes.valorInscricao)}</span>
                   </div>
                   {modalDetalhes.valorDesconto > 0 && (
                     <div className="flex justify-between text-sm">
-                      <span className="text-gray-400">Desconto</span>
-                      <span className="text-emerald-400">-{formatCurrency(modalDetalhes.valorDesconto)}</span>
+                      <span className="text-slate-500">Desconto</span>
+                      <span className="text-emerald-600">-{formatCurrency(modalDetalhes.valorDesconto)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between pt-2 border-t border-[#2d2d44]">
-                    <span className="text-white font-medium">Total</span>
+                  <div className="flex justify-between pt-2 border-t border-slate-200">
+                    <span className="text-slate-900 font-medium">Total</span>
                     <span className="text-xl font-bold text-[#ed7424]">{formatCurrency(modalDetalhes.valorFinal)}</span>
                   </div>
                 </div>
               </div>
 
               {/* Ações */}
-              <div className="flex gap-3 pt-4 border-t border-[#2d2d44]">
+              <div className="flex gap-3 pt-4 border-t border-slate-200">
                 {modalDetalhes.status !== "CONFIRMADA" && modalDetalhes.status !== "CANCELADA" && (
                   <button
                     onClick={() => {
                       handleConfirmar(modalDetalhes.id);
                       setModalDetalhes(null);
                     }}
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500/20 text-emerald-400 font-semibold rounded-xl hover:bg-emerald-500/30 transition-colors"
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-emerald-50 text-emerald-600 font-semibold rounded-xl hover:bg-emerald-100 transition-colors"
                   >
                     <UserCheck className="w-5 h-5" />
                     Confirmar Manual
@@ -741,7 +741,7 @@ export default function InscritosEventoPage() {
                       handleCancelar(modalDetalhes.id);
                       setModalDetalhes(null);
                     }}
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-red-500/20 text-red-400 font-semibold rounded-xl hover:bg-red-500/30 transition-colors"
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-red-50 text-red-600 font-semibold rounded-xl hover:bg-red-100 transition-colors"
                   >
                     <UserX className="w-5 h-5" />
                     Cancelar

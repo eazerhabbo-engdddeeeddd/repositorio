@@ -230,9 +230,9 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
     <div className="space-y-4">
       {/* Lista de Kits */}
       {kits.length === 0 ? (
-        <div className="text-center py-8 border-2 border-dashed border-[#2d2d44] rounded-xl">
-          <Package className="w-12 h-12 text-gray-500 mx-auto mb-3" />
-          <p className="text-gray-400 mb-4">Nenhum kit adicionado</p>
+        <div className="text-center py-8 border-2 border-dashed border-slate-200 rounded-xl">
+          <Package className="w-12 h-12 text-slate-400 mx-auto mb-3" />
+          <p className="text-slate-500 mb-4">Nenhum kit adicionado</p>
           <button
             type="button"
             onClick={adicionarKit}
@@ -247,11 +247,11 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
           {kits.map((kit) => (
             <div
               key={kit.id}
-              className="border border-[#2d2d44] rounded-xl overflow-hidden bg-[#0f0f1a]"
+              className="border border-slate-200 rounded-xl overflow-hidden bg-white"
             >
               {/* Header do Kit */}
               <div
-                className={`p-4 ${kitExpandido === kit.id ? 'bg-[#1a1a2e] border-b border-[#2d2d44]' : 'hover:bg-[#1a1a2e]/50'} transition-colors`}
+                className={`p-4 ${kitExpandido === kit.id ? 'bg-slate-50 border-b border-slate-200' : 'hover:bg-slate-50'} transition-colors`}
               >
                 <div className="flex items-center gap-3">
                   <button
@@ -269,22 +269,22 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                         value={kit.nome}
                         onClick={(e) => e.stopPropagation()}
                         onChange={(e) => atualizarKit(kit.id, 'nome', e.target.value)}
-                        className="w-full bg-transparent text-white font-medium placeholder-gray-500 focus:outline-none"
+                        className="w-full bg-transparent text-slate-900 font-medium placeholder-slate-400 focus:outline-none"
                       />
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-slate-500">
                         {kit.itens.length} {kit.itens.length === 1 ? 'item' : 'itens'}
                       </p>
                     </div>
                     {kitExpandido === kit.id ? (
-                      <ChevronUp className="w-5 h-5 text-gray-400" />
+                      <ChevronUp className="w-5 h-5 text-slate-400" />
                     ) : (
-                      <ChevronDown className="w-5 h-5 text-gray-400" />
+                      <ChevronDown className="w-5 h-5 text-slate-400" />
                     )}
                   </button>
                   <button
                     type="button"
                     onClick={() => removerKit(kit.id)}
-                    className="p-2 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                    className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                   >
                     <Trash2 className="w-5 h-5" />
                   </button>
@@ -296,7 +296,7 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                 <div className="p-4 space-y-4">
                   {/* Descrição do Kit */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-2">
+                    <label className="block text-sm font-medium text-slate-600 mb-2">
                       Descrição do Kit (opcional)
                     </label>
                     <input
@@ -304,26 +304,26 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                       placeholder="Ex: Kit completo com todos os itens oficiais da corrida"
                       value={kit.descricao}
                       onChange={(e) => atualizarKit(kit.id, 'descricao', e.target.value)}
-                      className="w-full px-4 py-3 bg-[#1a1a2e] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                     />
                   </div>
 
                   {/* Lista de Itens */}
                   <div>
                     <div className="flex items-center justify-between mb-3">
-                      <label className="text-sm font-medium text-gray-400 flex items-center gap-2">
+                      <label className="text-sm font-medium text-slate-600 flex items-center gap-2">
                         <ShoppingBag className="w-4 h-4" />
                         Itens do Kit
                       </label>
                     </div>
 
                     {kit.itens.length === 0 ? (
-                      <div className="text-center py-6 border border-dashed border-[#2d2d44] rounded-xl">
-                        <p className="text-gray-500 text-sm mb-3">Nenhum item adicionado ao kit</p>
+                      <div className="text-center py-6 border border-dashed border-slate-200 rounded-xl">
+                        <p className="text-slate-500 text-sm mb-3">Nenhum item adicionado ao kit</p>
                         <button
                           type="button"
                           onClick={() => adicionarItem(kit.id)}
-                          className="px-3 py-1.5 bg-[#2d2d44] hover:bg-[#3d3d54] text-white text-sm font-medium rounded-lg inline-flex items-center gap-1.5 transition-colors"
+                          className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-sm font-medium rounded-lg inline-flex items-center gap-1.5 transition-colors"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           Adicionar Item
@@ -334,7 +334,7 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                         {kit.itens.map((item) => (
                           <div
                             key={item.id}
-                            className="border border-[#2d2d44] rounded-xl bg-[#1a1a2e] overflow-hidden"
+                            className="border border-slate-200 rounded-xl bg-white overflow-hidden"
                           >
                             {/* Header do Item */}
                             <div className="p-3 flex items-start gap-3">
@@ -344,14 +344,14 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                                   placeholder="Nome do item (ex: Camiseta Técnica)"
                                   value={item.nome}
                                   onChange={(e) => atualizarItem(kit.id, item.id, 'nome', e.target.value)}
-                                  className="w-full px-3 py-2 bg-[#0f0f1a] border border-[#2d2d44] rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424] text-sm"
+                                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] text-sm"
                                 />
                                 <input
                                   type="text"
                                   placeholder="Descrição do item (opcional)"
                                   value={item.descricao}
                                   onChange={(e) => atualizarItem(kit.id, item.id, 'descricao', e.target.value)}
-                                  className="w-full px-3 py-2 bg-[#0f0f1a] border border-[#2d2d44] rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424] text-sm"
+                                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] text-sm"
                                 />
 
                                 {/* Toggle Tamanhos */}
@@ -360,7 +360,7 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                                     type="button"
                                     onClick={() => atualizarItem(kit.id, item.id, 'temTamanhos', !item.temTamanhos)}
                                     className={`relative w-12 h-6 rounded-full transition-colors ${
-                                      item.temTamanhos ? 'bg-[#ed7424]' : 'bg-[#2d2d44]'
+                                      item.temTamanhos ? 'bg-[#ed7424]' : 'bg-slate-300'
                                     }`}
                                   >
                                     <span
@@ -369,7 +369,7 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                                       }`}
                                     />
                                   </button>
-                                  <span className="text-sm text-gray-400 flex items-center gap-1.5">
+                                  <span className="text-sm text-slate-600 flex items-center gap-1.5">
                                     <Ruler className="w-4 h-4" />
                                     Este item possui tamanhos
                                   </span>
@@ -377,16 +377,16 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
 
                                 {/* Seção de Tamanhos */}
                                 {item.temTamanhos && (
-                                  <div className="p-3 bg-[#0f0f1a] rounded-lg border border-[#2d2d44] space-y-3">
+                                  <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-3">
                                     <div className="flex items-center justify-between">
-                                      <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                                      <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">
                                         Tamanhos Disponíveis
                                       </span>
                                       <div className="flex gap-2">
                                         <button
                                           type="button"
                                           onClick={() => adicionarTamanhosPadrao(kit.id, item.id)}
-                                          className="px-2 py-1 bg-[#2d2d44] hover:bg-[#3d3d54] text-gray-300 text-xs font-medium rounded transition-colors"
+                                          className="px-2 py-1 bg-slate-200 hover:bg-slate-300 text-slate-600 text-xs font-medium rounded transition-colors"
                                         >
                                           Usar padrão (PP-XGG)
                                         </button>
@@ -402,7 +402,7 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                                     </div>
 
                                     {item.tamanhos.length === 0 ? (
-                                      <p className="text-center text-gray-500 text-xs py-2">
+                                      <p className="text-center text-slate-500 text-xs py-2">
                                         Clique em &quot;Novo&quot; ou &quot;Usar padrão&quot; para adicionar tamanhos
                                       </p>
                                     ) : (
@@ -410,19 +410,19 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                                         {item.tamanhos.map((tamanho) => (
                                           <div
                                             key={tamanho.id}
-                                            className="flex items-center bg-[#1a1a2e] border border-[#2d2d44] rounded-lg overflow-hidden"
+                                            className="flex items-center bg-white border border-slate-200 rounded-lg overflow-hidden"
                                           >
                                             <input
                                               type="text"
                                               value={tamanho.nome}
                                               onChange={(e) => atualizarTamanho(kit.id, item.id, tamanho.id, e.target.value)}
                                               placeholder="Ex: M"
-                                              className="w-16 px-2 py-1.5 bg-transparent text-white text-sm text-center focus:outline-none"
+                                              className="w-16 px-2 py-1.5 bg-transparent text-slate-900 text-sm text-center focus:outline-none"
                                             />
                                             <button
                                               type="button"
                                               onClick={() => removerTamanho(kit.id, item.id, tamanho.id)}
-                                              className="px-2 py-1.5 text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                                              className="px-2 py-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
                                             >
                                               <Trash2 className="w-3.5 h-3.5" />
                                             </button>
@@ -437,7 +437,7 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                               <button
                                 type="button"
                                 onClick={() => removerItem(kit.id, item.id)}
-                                className="p-2 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                                className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -449,7 +449,7 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                         <button
                           type="button"
                           onClick={() => adicionarItem(kit.id)}
-                          className="w-full py-3 border border-dashed border-[#2d2d44] hover:border-[#ed7424] rounded-xl text-gray-400 hover:text-[#ed7424] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                          className="w-full py-3 border border-dashed border-slate-300 hover:border-[#ed7424] rounded-xl text-slate-500 hover:text-[#ed7424] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
                         >
                           <Plus className="w-4 h-4" />
                           Adicionar outro item
@@ -466,7 +466,7 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
           <button
             type="button"
             onClick={adicionarKit}
-            className="w-full py-4 border-2 border-dashed border-[#2d2d44] hover:border-[#ed7424] rounded-xl text-gray-400 hover:text-[#ed7424] font-medium inline-flex items-center justify-center gap-2 transition-colors"
+            className="w-full py-4 border-2 border-dashed border-slate-300 hover:border-[#ed7424] rounded-xl text-slate-500 hover:text-[#ed7424] font-medium inline-flex items-center justify-center gap-2 transition-colors"
           >
             <Plus className="w-5 h-5" />
             Adicionar Novo Kit

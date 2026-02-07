@@ -7,12 +7,6 @@ import { useEffect, useState } from "react";
 
 const menuItems = [
   {
-    href: "/admin",
-    icon: "M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z",
-    label: "Dashboard",
-    exact: true,
-  },
-  {
     href: "/admin/eventos",
     icon: "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
     label: "Eventos",
@@ -130,7 +124,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="min-h-screen bg-slate-50">
       {/* Sidebar */}
       <aside
         className={`
@@ -268,7 +262,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </button>
               <div className="hidden sm:flex items-center gap-3">
                 <h1 className="text-lg font-bold text-slate-900" style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}>
-                  {menuItems.find(item => isActive(item))?.label || "Dashboard"}
+                  {menuItems.find(item => isActive(item))?.label || "Eventos"}
                 </h1>
                 <span className="px-2.5 py-1 bg-slate-100 text-slate-600 text-xs font-medium rounded-full">Admin</span>
               </div>

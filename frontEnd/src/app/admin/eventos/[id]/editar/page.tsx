@@ -925,7 +925,7 @@ export default function EditarEventoPage() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Loader2 className="w-12 h-12 text-[#ed7424] animate-spin mx-auto mb-4" />
-          <p className="text-gray-400">Carregando evento...</p>
+          <p className="text-slate-500">Carregando evento...</p>
         </div>
       </div>
     );
@@ -937,17 +937,17 @@ export default function EditarEventoPage() {
       <div className="mb-8">
         <Link
           href="/admin/eventos"
-          className="inline-flex items-center gap-2 text-gray-400 hover:text-white mb-4 transition-colors"
+          className="inline-flex items-center gap-2 text-slate-500 hover:text-slate-700 mb-4 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           Voltar para eventos
         </Link>
-        <h1 className="text-2xl font-bold text-white">Editar Evento</h1>
-        <p className="text-gray-400 mt-1">Atualize as informações do evento</p>
+        <h1 className="text-2xl font-bold text-slate-900">Editar Evento</h1>
+        <p className="text-slate-500 mt-1">Atualize as informações do evento</p>
       </div>
 
       {/* Indicador de etapas */}
-      <div className="mb-8 bg-[#1a1a2e] rounded-2xl p-4 overflow-x-auto">
+      <div className="mb-8 bg-white rounded-2xl p-4 overflow-x-auto">
         <div className="flex items-center justify-between min-w-max">
           {etapas.map((e, index) => (
             <div key={e.numero} className="flex items-center">
@@ -955,17 +955,17 @@ export default function EditarEventoPage() {
                 onClick={() => setEtapa(e.numero)}
                 className={`flex items-center gap-2 px-3 py-2 rounded-xl transition-colors ${
                   etapa === e.numero
-                    ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white"
+                    ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
                     : etapa > e.numero
                     ? "bg-green-500/20 text-green-400"
-                    : "text-gray-400 hover:text-white"
+                    : "text-slate-500 hover:text-slate-700"
                 }`}
               >
                 <e.icon className="w-4 h-4" />
                 <span className="hidden sm:inline font-medium text-sm">{e.titulo}</span>
               </button>
               {index < etapas.length - 1 && (
-                <div className={`w-6 sm:w-12 h-0.5 mx-1 ${etapa > e.numero ? "bg-green-500" : "bg-[#2d2d44]"}`} />
+                <div className={`w-6 sm:w-12 h-0.5 mx-1 ${etapa > e.numero ? "bg-green-500" : "bg-slate-200"}`} />
               )}
             </div>
           ))}
@@ -985,14 +985,14 @@ export default function EditarEventoPage() {
         {etapa === 1 && (
           <div className="space-y-6">
             {/* Título e URL */}
-            <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
-              <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+            <div className="bg-white rounded-2xl p-6 space-y-6">
+              <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
                 <FileText className="w-5 h-5 text-[#ed7424]" />
                 Informações do Evento
               </h2>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-slate-600 mb-2">
                   Título do Evento *
                 </label>
                 <input
@@ -1002,19 +1002,19 @@ export default function EditarEventoPage() {
                   onChange={handleChange}
                   required
                   placeholder="Ex: Corrida de Natal 2025"
-                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-slate-600 mb-2">
                   <span className="flex items-center gap-2">
                     <LinkIcon className="w-4 h-4" />
                     URL Personalizada
                   </span>
                 </label>
                 <div className="flex items-center">
-                  <span className="px-4 py-3 bg-[#0f0f1a] border border-r-0 border-[#2d2d44] rounded-l-xl text-gray-500 text-sm">
+                  <span className="px-4 py-3 bg-slate-50 border border-r-0 border-slate-200 rounded-l-xl text-slate-400 text-sm">
                     contapassos.com.br/eventos/
                   </span>
                   <input
@@ -1023,22 +1023,22 @@ export default function EditarEventoPage() {
                     value={formData.slug}
                     onChange={handleChange}
                     placeholder="corrida-de-natal-2025"
-                    className="flex-1 px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-r-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                    className="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-r-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
               </div>
             </div>
 
             {/* Data e Hora */}
-            <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
-              <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+            <div className="bg-white rounded-2xl p-6 space-y-6">
+              <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
                 <Calendar className="w-5 h-5 text-[#ed7424]" />
                 Data e Hora
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     Data do Evento *
                   </label>
                   <input
@@ -1047,12 +1047,12 @@ export default function EditarEventoPage() {
                     value={formData.dataEvento}
                     onChange={handleChange}
                     required
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     <span className="flex items-center gap-2">
                       <Clock className="w-4 h-4" />
                       Hora de Início *
@@ -1064,22 +1064,22 @@ export default function EditarEventoPage() {
                     value={formData.horarioLargada}
                     onChange={handleChange}
                     required
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
               </div>
             </div>
 
             {/* Localização */}
-            <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
-              <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+            <div className="bg-white rounded-2xl p-6 space-y-6">
+              <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
                 <MapPin className="w-5 h-5 text-[#ed7424]" />
                 Localização
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     CEP *
                   </label>
                   <input
@@ -1090,15 +1090,15 @@ export default function EditarEventoPage() {
                     required
                     maxLength={9}
                     placeholder="00000-000"
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-slate-400 mt-1">
                     Digite o CEP para preencher automaticamente
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     Nome do Local
                   </label>
                   <input
@@ -1107,14 +1107,14 @@ export default function EditarEventoPage() {
                     value={formData.localNome}
                     onChange={handleChange}
                     placeholder="Ex: Parque Ibirapuera"
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <div className="sm:col-span-3">
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     Endereço *
                   </label>
                   <input
@@ -1124,12 +1124,12 @@ export default function EditarEventoPage() {
                     onChange={handleChange}
                     required
                     placeholder="Ex: Av. Pedro Alvares Cabral"
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     Número
                   </label>
                   <input
@@ -1138,14 +1138,14 @@ export default function EditarEventoPage() {
                     value={formData.numero}
                     onChange={handleChange}
                     placeholder="S/N"
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     Cidade *
                   </label>
                   <input
@@ -1155,12 +1155,12 @@ export default function EditarEventoPage() {
                     onChange={handleChange}
                     required
                     placeholder="São Paulo"
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     UF *
                   </label>
                   <select
@@ -1168,7 +1168,7 @@ export default function EditarEventoPage() {
                     value={formData.estado}
                     onChange={handleChange}
                     required
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                   >
                     <option value="">Selecione</option>
                     {estados.map((uf) => (
@@ -1182,16 +1182,16 @@ export default function EditarEventoPage() {
             </div>
 
             {/* Descrição e Regulamento */}
-            <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
-              <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+            <div className="bg-white rounded-2xl p-6 space-y-6">
+              <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
                 <FileText className="w-5 h-5 text-[#ed7424]" />
                 Descrição e Regulamento
               </h2>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-slate-600 mb-2">
                   Descrição do Evento *
-                  <span className="text-gray-500 font-normal ml-2">
+                  <span className="text-slate-400 font-normal ml-2">
                     ({formData.descricao.length}/200 caracteres)
                   </span>
                 </label>
@@ -1203,12 +1203,12 @@ export default function EditarEventoPage() {
                   rows={3}
                   maxLength={200}
                   placeholder="Breve descrição do evento (máximo 200 caracteres)"
-                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424] resize-none"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] resize-none"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-slate-600 mb-2">
                   Regulamento *
                 </label>
                 <textarea
@@ -1218,20 +1218,20 @@ export default function EditarEventoPage() {
                   required
                   rows={6}
                   placeholder="Regulamento completo do evento..."
-                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424] resize-none"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] resize-none"
                 />
               </div>
             </div>
 
             {/* Entrega de Kit */}
-            <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
-              <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+            <div className="bg-white rounded-2xl p-6 space-y-6">
+              <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
                 <Package className="w-5 h-5 text-[#ed7424]" />
                 Informações de Entrega de Kit
               </h2>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-slate-600 mb-2">
                   Informações sobre entrega do kit
                 </label>
                 <textarea
@@ -1240,108 +1240,108 @@ export default function EditarEventoPage() {
                   onChange={handleChange}
                   rows={4}
                   placeholder="Ex: A entrega dos kits será realizada no dia 23/12 das 9h às 18h no Ginásio Municipal..."
-                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424] resize-none"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] resize-none"
                 />
               </div>
             </div>
 
             {/* Status do Evento */}
-            <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
-              <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+            <div className="bg-white rounded-2xl p-6 space-y-6">
+              <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
                 <Settings className="w-5 h-5 text-[#ed7424]" />
                 Status do Evento
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Grupo: Inscrições Abertas */}
-                <div className="p-4 bg-[#0f0f1a] rounded-xl space-y-3">
+                <div className="p-4 bg-slate-50 rounded-xl space-y-3">
                   <h4 className="text-sm font-medium text-green-400 flex items-center gap-2">
                     <span className="w-2 h-2 bg-green-400 rounded-full"></span>
                     Inscrições Abertas
                   </h4>
                   <div className="space-y-2">
-                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-[#1a1a2e] transition-colors">
+                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white transition-colors">
                       <input
                         type="radio"
                         name="status"
                         value="PRE_VENDA"
                         checked={formData.status === "PRE_VENDA"}
                         onChange={handleChange}
-                        className="w-4 h-4 text-[#ed7424] bg-[#0f0f1a] border-[#2d2d44] focus:ring-[#ed7424]"
+                        className="w-4 h-4 text-[#ed7424] bg-slate-50 border-slate-200 focus:ring-[#ed7424]"
                       />
-                      <span className="text-gray-300">Pré-Venda</span>
+                      <span className="text-slate-600">Pré-Venda</span>
                     </label>
-                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-[#1a1a2e] transition-colors">
+                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white transition-colors">
                       <input
                         type="radio"
                         name="status"
                         value="INSCRICOES_ABERTAS"
                         checked={formData.status === "INSCRICOES_ABERTAS"}
                         onChange={handleChange}
-                        className="w-4 h-4 text-[#ed7424] bg-[#0f0f1a] border-[#2d2d44] focus:ring-[#ed7424]"
+                        className="w-4 h-4 text-[#ed7424] bg-slate-50 border-slate-200 focus:ring-[#ed7424]"
                       />
-                      <span className="text-gray-300">Inscrições Abertas</span>
+                      <span className="text-slate-600">Inscrições Abertas</span>
                     </label>
-                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-[#1a1a2e] transition-colors">
+                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white transition-colors">
                       <input
                         type="radio"
                         name="status"
                         value="ULTIMAS_UNIDADES"
                         checked={formData.status === "ULTIMAS_UNIDADES"}
                         onChange={handleChange}
-                        className="w-4 h-4 text-[#ed7424] bg-[#0f0f1a] border-[#2d2d44] focus:ring-[#ed7424]"
+                        className="w-4 h-4 text-[#ed7424] bg-slate-50 border-slate-200 focus:ring-[#ed7424]"
                       />
-                      <span className="text-gray-300">Últimas Unidades</span>
+                      <span className="text-slate-600">Últimas Unidades</span>
                     </label>
                   </div>
                 </div>
 
                 {/* Grupo: Inscrições Fechadas */}
-                <div className="p-4 bg-[#0f0f1a] rounded-xl space-y-3">
+                <div className="p-4 bg-slate-50 rounded-xl space-y-3">
                   <h4 className="text-sm font-medium text-red-400 flex items-center gap-2">
                     <span className="w-2 h-2 bg-red-400 rounded-full"></span>
                     Inscrições Fechadas
                   </h4>
                   <div className="space-y-2">
-                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-[#1a1a2e] transition-colors">
+                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white transition-colors">
                       <input
                         type="radio"
                         name="status"
                         value="EM_BREVE"
                         checked={formData.status === "EM_BREVE"}
                         onChange={handleChange}
-                        className="w-4 h-4 text-[#ed7424] bg-[#0f0f1a] border-[#2d2d44] focus:ring-[#ed7424]"
+                        className="w-4 h-4 text-[#ed7424] bg-slate-50 border-slate-200 focus:ring-[#ed7424]"
                       />
-                      <span className="text-gray-300">Em Breve</span>
+                      <span className="text-slate-600">Em Breve</span>
                     </label>
-                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-[#1a1a2e] transition-colors">
+                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white transition-colors">
                       <input
                         type="radio"
                         name="status"
                         value="INSCRICOES_ESGOTADAS"
                         checked={formData.status === "INSCRICOES_ESGOTADAS"}
                         onChange={handleChange}
-                        className="w-4 h-4 text-[#ed7424] bg-[#0f0f1a] border-[#2d2d44] focus:ring-[#ed7424]"
+                        className="w-4 h-4 text-[#ed7424] bg-slate-50 border-slate-200 focus:ring-[#ed7424]"
                       />
-                      <span className="text-gray-300">Inscrições Esgotadas</span>
+                      <span className="text-slate-600">Inscrições Esgotadas</span>
                     </label>
-                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-[#1a1a2e] transition-colors">
+                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white transition-colors">
                       <input
                         type="radio"
                         name="status"
                         value="INSCRICOES_CANCELADAS"
                         checked={formData.status === "INSCRICOES_CANCELADAS"}
                         onChange={handleChange}
-                        className="w-4 h-4 text-[#ed7424] bg-[#0f0f1a] border-[#2d2d44] focus:ring-[#ed7424]"
+                        className="w-4 h-4 text-[#ed7424] bg-slate-50 border-slate-200 focus:ring-[#ed7424]"
                       />
-                      <span className="text-gray-300">Inscrições Canceladas</span>
+                      <span className="text-slate-600">Inscrições Canceladas</span>
                     </label>
                   </div>
                 </div>
               </div>
 
               {/* Opção Rascunho separada */}
-              <div className="p-4 bg-[#0f0f1a] rounded-xl">
+              <div className="p-4 bg-slate-50 rounded-xl">
                 <label className="flex items-center gap-3 cursor-pointer">
                   <input
                     type="radio"
@@ -1349,11 +1349,11 @@ export default function EditarEventoPage() {
                     value="RASCUNHO"
                     checked={formData.status === "RASCUNHO"}
                     onChange={handleChange}
-                    className="w-4 h-4 text-[#ed7424] bg-[#0f0f1a] border-[#2d2d44] focus:ring-[#ed7424]"
+                    className="w-4 h-4 text-[#ed7424] bg-slate-50 border-slate-200 focus:ring-[#ed7424]"
                   />
                   <div>
-                    <span className="text-gray-300">Rascunho</span>
-                    <p className="text-xs text-gray-500">Evento não será exibido publicamente</p>
+                    <span className="text-slate-600">Rascunho</span>
+                    <p className="text-xs text-slate-400">Evento não será exibido publicamente</p>
                   </div>
                 </label>
               </div>
@@ -1363,7 +1363,7 @@ export default function EditarEventoPage() {
               <button
                 type="button"
                 onClick={() => setEtapa(2)}
-                className="px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity"
+                className="px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 font-semibold rounded-xl hover:opacity-90 transition-opacity"
               >
                 Próximo
               </button>
@@ -1374,20 +1374,20 @@ export default function EditarEventoPage() {
         {/* Etapa 2: Inscrições */}
         {etapa === 2 && (
           <div className="space-y-6">
-            <div className="bg-[#1a1a2e] rounded-2xl p-6">
-              <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+            <div className="bg-white rounded-2xl p-6">
+              <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
                 <Users className="w-5 h-5 text-[#ed7424]" />
                 Inscrições
               </h2>
 
-              <div className="flex gap-2 mt-4 border-b border-[#2d2d44] pb-4">
+              <div className="flex gap-2 mt-4 border-b border-slate-200 pb-4">
                 <button
                   type="button"
                   onClick={() => setSubEtapaInscricoes("quantidade")}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
                     subEtapaInscricoes === "quantidade"
-                      ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white"
-                      : "bg-[#0f0f1a] text-gray-400 hover:text-white"
+                      ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
+                      : "bg-slate-50 text-slate-500 hover:text-slate-700"
                   }`}
                 >
                   <CalendarClock className="w-4 h-4" />
@@ -1398,8 +1398,8 @@ export default function EditarEventoPage() {
                   onClick={() => setSubEtapaInscricoes("modalidades")}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
                     subEtapaInscricoes === "modalidades"
-                      ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white"
-                      : "bg-[#0f0f1a] text-gray-400 hover:text-white"
+                      ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
+                      : "bg-slate-50 text-slate-500 hover:text-slate-700"
                   }`}
                 >
                   <Route className="w-4 h-4" />
@@ -1410,8 +1410,8 @@ export default function EditarEventoPage() {
                   onClick={() => setSubEtapaInscricoes("kits")}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
                     subEtapaInscricoes === "kits"
-                      ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white"
-                      : "bg-[#0f0f1a] text-gray-400 hover:text-white"
+                      ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
+                      : "bg-slate-50 text-slate-500 hover:text-slate-700"
                   }`}
                 >
                   <Package className="w-4 h-4" />
@@ -1421,14 +1421,14 @@ export default function EditarEventoPage() {
             </div>
 
             {subEtapaInscricoes === "quantidade" && (
-              <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
-                <h3 className="text-md font-medium text-gray-300 flex items-center gap-2 border-b border-[#2d2d44] pb-2">
+              <div className="bg-white rounded-2xl p-6 space-y-6">
+                <h3 className="text-md font-medium text-slate-600 flex items-center gap-2 border-b border-slate-200 pb-2">
                   <CalendarClock className="w-4 h-4 text-[#ed7424]" />
                   Quantidade e Data do Evento
                 </h3>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     Quantidade máxima de atletas *
                   </label>
                   <input
@@ -1439,21 +1439,21 @@ export default function EditarEventoPage() {
                     min="1"
                     required
                     placeholder="Ex: 500"
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-slate-400 mt-1">
                     Defina o limite de pessoas que podem se inscrever neste evento
                   </p>
                 </div>
 
-                <div className="p-4 bg-[#0f0f1a] rounded-xl space-y-4">
+                <div className="p-4 bg-slate-50 rounded-xl space-y-4">
                   <h4 className="text-sm font-medium text-green-400 flex items-center gap-2">
                     <span className="w-2 h-2 bg-green-400 rounded-full"></span>
                     Abertura das Inscrições
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-400 mb-2">
+                      <label className="block text-sm font-medium text-slate-500 mb-2">
                         Data de Abertura *
                       </label>
                       <input
@@ -1462,11 +1462,11 @@ export default function EditarEventoPage() {
                         value={formData.dataAberturaInscricoes}
                         onChange={handleChange}
                         required
-                        className="w-full px-4 py-3 bg-[#1a1a2e] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-400 mb-2">
+                      <label className="block text-sm font-medium text-slate-500 mb-2">
                         Horário de Abertura *
                       </label>
                       <input
@@ -1475,20 +1475,20 @@ export default function EditarEventoPage() {
                         value={formData.horaAberturaInscricoes}
                         onChange={handleChange}
                         required
-                        className="w-full px-4 py-3 bg-[#1a1a2e] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="p-4 bg-[#0f0f1a] rounded-xl space-y-4">
+                <div className="p-4 bg-slate-50 rounded-xl space-y-4">
                   <h4 className="text-sm font-medium text-red-400 flex items-center gap-2">
                     <span className="w-2 h-2 bg-red-400 rounded-full"></span>
                     Encerramento das Inscrições
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-400 mb-2">
+                      <label className="block text-sm font-medium text-slate-500 mb-2">
                         Data de Encerramento *
                       </label>
                       <input
@@ -1497,11 +1497,11 @@ export default function EditarEventoPage() {
                         value={formData.dataEncerramentoInscricoes}
                         onChange={handleChange}
                         required
-                        className="w-full px-4 py-3 bg-[#1a1a2e] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-400 mb-2">
+                      <label className="block text-sm font-medium text-slate-500 mb-2">
                         Horário de Encerramento *
                       </label>
                       <input
@@ -1510,7 +1510,7 @@ export default function EditarEventoPage() {
                         value={formData.horaEncerramentoInscricoes}
                         onChange={handleChange}
                         required
-                        className="w-full px-4 py-3 bg-[#1a1a2e] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                       />
                     </div>
                   </div>
@@ -1519,28 +1519,28 @@ export default function EditarEventoPage() {
             )}
 
             {subEtapaInscricoes === "modalidades" && (
-              <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
-                <div className="flex items-center justify-between border-b border-[#2d2d44] pb-4">
-                  <h3 className="text-md font-medium text-gray-300 flex items-center gap-2">
+              <div className="bg-white rounded-2xl p-6 space-y-6">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+                  <h3 className="text-md font-medium text-slate-600 flex items-center gap-2">
                     <Route className="w-4 h-4 text-[#ed7424]" />
                     Percursos / Distâncias
                   </h3>
                   <button
                     type="button"
                     onClick={adicionarModalidade}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-[#0f0f1a] text-[#ed7424] rounded-lg hover:bg-[#2d2d44] transition-colors text-sm"
+                    className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 text-[#ed7424] rounded-lg hover:bg-slate-100 transition-colors text-sm"
                   >
                     <Plus className="w-4 h-4" />
                     Adicionar
                   </button>
                 </div>
 
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-slate-400">
                   Selecione ou adicione os percursos/distâncias disponíveis para este evento.
                 </p>
 
                 <div className="space-y-3">
-                  <p className="text-xs text-gray-500 uppercase tracking-wide">Modalidades Padrão</p>
+                  <p className="text-xs text-slate-400 uppercase tracking-wide">Modalidades Padrão</p>
                   {modalidades.filter((m) => m.fixo).map((modalidade) => (
                     <button
                       key={modalidade.id}
@@ -1548,40 +1548,40 @@ export default function EditarEventoPage() {
                       onClick={() => toggleModalidade(modalidade.id)}
                       className={`w-full p-4 rounded-xl border transition-colors text-left flex items-center gap-4 ${
                         modalidade.ativo
-                          ? "bg-[#0f0f1a] border-[#ed7424]"
-                          : "bg-[#0f0f1a]/50 border-[#2d2d44] hover:border-[#3d3d54]"
+                          ? "bg-slate-50 border-[#ed7424]"
+                          : "bg-slate-50/50 border-slate-200 hover:border-slate-300"
                       }`}
                     >
                       <div
                         className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-colors ${
                           modalidade.ativo
                             ? "bg-[#ed7424] border-[#ed7424]"
-                            : "border-[#2d2d44]"
+                            : "border-slate-200"
                         }`}
                       >
-                        {modalidade.ativo && <Check className="w-4 h-4 text-white" />}
+                        {modalidade.ativo && <Check className="w-4 h-4 text-slate-900" />}
                       </div>
 
                       <div className="flex-1">
-                        <p className={`font-medium ${modalidade.ativo ? "text-white" : "text-gray-400"}`}>
+                        <p className={`font-medium ${modalidade.ativo ? "text-slate-900" : "text-slate-500"}`}>
                           {modalidade.nome}
                         </p>
-                        <p className="text-sm text-gray-500">{modalidade.distancia}</p>
+                        <p className="text-sm text-slate-400">{modalidade.distancia}</p>
                       </div>
                     </button>
                   ))}
                 </div>
 
                 {modalidades.filter((m) => !m.fixo).length > 0 && (
-                  <div className="space-y-3 pt-4 border-t border-[#2d2d44]">
-                    <p className="text-xs text-gray-500 uppercase tracking-wide">Modalidades Personalizadas</p>
+                  <div className="space-y-3 pt-4 border-t border-slate-200">
+                    <p className="text-xs text-slate-400 uppercase tracking-wide">Modalidades Personalizadas</p>
                     {modalidades.filter((m) => !m.fixo).map((modalidade) => (
                       <div
                         key={modalidade.id}
                         className={`p-4 rounded-xl border transition-colors ${
                           modalidade.ativo
-                            ? "bg-[#0f0f1a] border-[#ed7424]"
-                            : "bg-[#0f0f1a]/50 border-[#2d2d44]"
+                            ? "bg-slate-50 border-[#ed7424]"
+                            : "bg-slate-50/50 border-slate-200"
                         }`}
                       >
                         <div className="flex items-center gap-4">
@@ -1591,15 +1591,15 @@ export default function EditarEventoPage() {
                             className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-colors ${
                               modalidade.ativo
                                 ? "bg-[#ed7424] border-[#ed7424]"
-                                : "border-[#2d2d44] hover:border-[#ed7424]"
+                                : "border-slate-200 hover:border-[#ed7424]"
                             }`}
                           >
-                            {modalidade.ativo && <Check className="w-4 h-4 text-white" />}
+                            {modalidade.ativo && <Check className="w-4 h-4 text-slate-900" />}
                           </button>
 
                           <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                              <label className="block text-xs font-medium text-gray-500 mb-1">
+                              <label className="block text-xs font-medium text-slate-400 mb-1">
                                 Nome da Modalidade
                               </label>
                               <input
@@ -1609,11 +1609,11 @@ export default function EditarEventoPage() {
                                   atualizarModalidade(modalidade.id, "nome", e.target.value)
                                 }
                                 placeholder="Ex: Corrida Kids"
-                                className="w-full px-3 py-2 bg-[#1a1a2e] border border-[#2d2d44] rounded-lg text-white text-sm placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                               />
                             </div>
                             <div>
-                              <label className="block text-xs font-medium text-gray-500 mb-1">
+                              <label className="block text-xs font-medium text-slate-400 mb-1">
                                 Distância
                               </label>
                               <select
@@ -1621,7 +1621,7 @@ export default function EditarEventoPage() {
                                 onChange={(e) =>
                                   atualizarModalidade(modalidade.id, "distancia", e.target.value)
                                 }
-                                className="w-full px-3 py-2 bg-[#1a1a2e] border border-[#2d2d44] rounded-lg text-white text-sm focus:outline-none focus:border-[#ed7424]"
+                                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 text-sm focus:outline-none focus:border-[#ed7424]"
                               >
                                 <option value="">Selecione</option>
                                 <option value="3KM">3KM</option>
@@ -1639,7 +1639,7 @@ export default function EditarEventoPage() {
                           <button
                             type="button"
                             onClick={() => removerModalidade(modalidade.id)}
-                            className="p-2 text-gray-500 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
+                            className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1650,9 +1650,9 @@ export default function EditarEventoPage() {
                 )}
 
                 {modalidades.filter((m) => m.ativo).length > 0 && (
-                  <div className="p-4 bg-[#0f0f1a] rounded-xl">
-                    <p className="text-sm text-gray-400">
-                      <span className="text-white font-medium">
+                  <div className="p-4 bg-slate-50 rounded-xl">
+                    <p className="text-sm text-slate-500">
+                      <span className="text-slate-900 font-medium">
                         {modalidades.filter((m) => m.ativo).length}
                       </span>{" "}
                       modalidade(s) selecionada(s):{" "}
@@ -1669,13 +1669,13 @@ export default function EditarEventoPage() {
             )}
 
             {subEtapaInscricoes === "kits" && (
-              <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
-                <div className="border-b border-[#2d2d44] pb-4">
-                  <h3 className="text-md font-medium text-white flex items-center gap-2">
+              <div className="bg-white rounded-2xl p-6 space-y-6">
+                <div className="border-b border-slate-200 pb-4">
+                  <h3 className="text-md font-medium text-slate-900 flex items-center gap-2">
                     <Package className="w-4 h-4 text-[#ed7424]" />
                     Kits do Evento
                   </h3>
-                  <p className="text-sm text-gray-400 mt-1">
+                  <p className="text-sm text-slate-500 mt-1">
                     Configure os kits que serão entregues aos participantes
                   </p>
                 </div>
@@ -1683,9 +1683,9 @@ export default function EditarEventoPage() {
                 <GerenciadorKits kits={kits} onChange={setKits} />
 
                 {kits.length > 0 && (
-                  <div className="p-4 bg-[#0f0f1a] rounded-xl">
-                    <p className="text-sm text-gray-400">
-                      <span className="text-white font-medium">{kits.length}</span> kit(s) configurado(s)
+                  <div className="p-4 bg-slate-50 rounded-xl">
+                    <p className="text-sm text-slate-500">
+                      <span className="text-slate-900 font-medium">{kits.length}</span> kit(s) configurado(s)
                       {kits.reduce((acc, kit) => acc + kit.itens.length, 0) > 0 && (
                         <>
                           {" "}com{" "}
@@ -1704,14 +1704,14 @@ export default function EditarEventoPage() {
               <button
                 type="button"
                 onClick={() => setEtapa(1)}
-                className="px-6 py-3 bg-[#2d2d44] text-white font-semibold rounded-xl hover:bg-[#3d3d54] transition-colors"
+                className="px-6 py-3 bg-slate-200 text-slate-900 font-semibold rounded-xl hover:bg-slate-300 transition-colors"
               >
                 Voltar
               </button>
               <button
                 type="button"
                 onClick={() => setEtapa(3)}
-                className="px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity"
+                className="px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 font-semibold rounded-xl hover:opacity-90 transition-opacity"
               >
                 Próximo
               </button>
@@ -1721,15 +1721,15 @@ export default function EditarEventoPage() {
 
         {/* Etapa 3: Configurações */}
         {etapa === 3 && (
-          <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
-            <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+          <div className="bg-white rounded-2xl p-6 space-y-6">
+            <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
               <Settings className="w-5 h-5 text-[#ed7424]" />
               Configurações
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-slate-600 mb-2">
                   Idade Mínima
                 </label>
                 <input
@@ -1738,12 +1738,12 @@ export default function EditarEventoPage() {
                   value={formData.idadeMinima}
                   onChange={handleChange}
                   min="0"
-                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-slate-600 mb-2">
                   Idade Máxima
                 </label>
                 <input
@@ -1753,7 +1753,7 @@ export default function EditarEventoPage() {
                   onChange={handleChange}
                   min="0"
                   placeholder="Sem limite"
-                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                 />
               </div>
             </div>
@@ -1765,9 +1765,9 @@ export default function EditarEventoPage() {
                   name="permitePcd"
                   checked={formData.permitePcd}
                   onChange={handleChange}
-                  className="w-5 h-5 rounded border-[#2d2d44] bg-[#0f0f1a] text-[#ed7424] focus:ring-[#ed7424]"
+                  className="w-5 h-5 rounded border-slate-200 bg-slate-50 text-[#ed7424] focus:ring-[#ed7424]"
                 />
-                <span className="text-gray-300">Permite inscrição de PCD</span>
+                <span className="text-slate-600">Permite inscrição de PCD</span>
               </label>
 
               <label className="flex items-center gap-3 cursor-pointer">
@@ -1776,9 +1776,9 @@ export default function EditarEventoPage() {
                   name="permiteIdoso"
                   checked={formData.permiteIdoso}
                   onChange={handleChange}
-                  className="w-5 h-5 rounded border-[#2d2d44] bg-[#0f0f1a] text-[#ed7424] focus:ring-[#ed7424]"
+                  className="w-5 h-5 rounded border-slate-200 bg-slate-50 text-[#ed7424] focus:ring-[#ed7424]"
                 />
-                <span className="text-gray-300">Permite inscrição de idosos (60+)</span>
+                <span className="text-slate-600">Permite inscrição de idosos (60+)</span>
               </label>
 
               <label className="flex items-center gap-3 cursor-pointer">
@@ -1787,9 +1787,9 @@ export default function EditarEventoPage() {
                   name="possuiKit"
                   checked={formData.possuiKit}
                   onChange={handleChange}
-                  className="w-5 h-5 rounded border-[#2d2d44] bg-[#0f0f1a] text-[#ed7424] focus:ring-[#ed7424]"
+                  className="w-5 h-5 rounded border-slate-200 bg-slate-50 text-[#ed7424] focus:ring-[#ed7424]"
                 />
-                <span className="text-gray-300">Possui kit para os participantes</span>
+                <span className="text-slate-600">Possui kit para os participantes</span>
               </label>
 
               <label className="flex items-center gap-3 cursor-pointer">
@@ -1798,9 +1798,9 @@ export default function EditarEventoPage() {
                   name="emiteCertificado"
                   checked={formData.emiteCertificado}
                   onChange={handleChange}
-                  className="w-5 h-5 rounded border-[#2d2d44] bg-[#0f0f1a] text-[#ed7424] focus:ring-[#ed7424]"
+                  className="w-5 h-5 rounded border-slate-200 bg-slate-50 text-[#ed7424] focus:ring-[#ed7424]"
                 />
-                <span className="text-gray-300">Emite certificado de participação</span>
+                <span className="text-slate-600">Emite certificado de participação</span>
               </label>
 
               <label className="flex items-center gap-3 cursor-pointer">
@@ -1809,18 +1809,18 @@ export default function EditarEventoPage() {
                   name="destaque"
                   checked={formData.destaque}
                   onChange={handleChange}
-                  className="w-5 h-5 rounded border-[#2d2d44] bg-[#0f0f1a] text-[#ed7424] focus:ring-[#ed7424]"
+                  className="w-5 h-5 rounded border-slate-200 bg-slate-50 text-[#ed7424] focus:ring-[#ed7424]"
                 />
-                <span className="text-gray-300">Destacar evento na página inicial</span>
+                <span className="text-slate-600">Destacar evento na página inicial</span>
               </label>
             </div>
 
             {formData.possuiKit && (
-              <div className="space-y-4 p-4 bg-[#0f0f1a] rounded-xl">
-                <h3 className="text-sm font-medium text-gray-300">Detalhes do Kit</h3>
+              <div className="space-y-4 p-4 bg-slate-50 rounded-xl">
+                <h3 className="text-sm font-medium text-slate-600">Detalhes do Kit</h3>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-2">
+                  <label className="block text-sm font-medium text-slate-500 mb-2">
                     Descrição do Kit
                   </label>
                   <input
@@ -1829,12 +1829,12 @@ export default function EditarEventoPage() {
                     value={formData.descricaoKit}
                     onChange={handleChange}
                     placeholder="Ex: Camiseta + Medalha + Sacola"
-                    className="w-full px-4 py-3 bg-[#1a1a2e] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-2">
+                  <label className="block text-sm font-medium text-slate-500 mb-2">
                     Local de Retirada
                   </label>
                   <input
@@ -1843,13 +1843,13 @@ export default function EditarEventoPage() {
                     value={formData.localRetirada}
                     onChange={handleChange}
                     placeholder="Ex: Ginásio Municipal"
-                    className="w-full px-4 py-3 bg-[#1a1a2e] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-2">
+                    <label className="block text-sm font-medium text-slate-500 mb-2">
                       Data Início Retirada
                     </label>
                     <input
@@ -1857,11 +1857,11 @@ export default function EditarEventoPage() {
                       name="dataRetiradaInicio"
                       value={formData.dataRetiradaInicio}
                       onChange={handleChange}
-                      className="w-full px-4 py-3 bg-[#1a1a2e] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-2">
+                    <label className="block text-sm font-medium text-slate-500 mb-2">
                       Data Fim Retirada
                     </label>
                     <input
@@ -1869,13 +1869,13 @@ export default function EditarEventoPage() {
                       name="dataRetiradaFim"
                       value={formData.dataRetiradaFim}
                       onChange={handleChange}
-                      className="w-full px-4 py-3 bg-[#1a1a2e] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-2">
+                  <label className="block text-sm font-medium text-slate-500 mb-2">
                     Horário de Retirada
                   </label>
                   <input
@@ -1884,14 +1884,14 @@ export default function EditarEventoPage() {
                     value={formData.horarioRetirada}
                     onChange={handleChange}
                     placeholder="Ex: 09:00 às 18:00"
-                    className="w-full px-4 py-3 bg-[#1a1a2e] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
               </div>
             )}
 
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-slate-600 mb-2">
                 Contato do Evento
               </label>
               <input
@@ -1900,12 +1900,12 @@ export default function EditarEventoPage() {
                 value={formData.contatoEvento}
                 onChange={handleChange}
                 placeholder="(11) 99999-9999"
-                className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-slate-600 mb-2">
                 Observações Adicionais
               </label>
               <textarea
@@ -1914,7 +1914,7 @@ export default function EditarEventoPage() {
                 onChange={handleChange}
                 rows={3}
                 placeholder="Observações adicionais..."
-                className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424] resize-none"
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] resize-none"
               />
             </div>
 
@@ -1922,14 +1922,14 @@ export default function EditarEventoPage() {
               <button
                 type="button"
                 onClick={() => setEtapa(2)}
-                className="px-6 py-3 bg-[#2d2d44] text-white font-semibold rounded-xl hover:bg-[#3d3d54] transition-colors"
+                className="px-6 py-3 bg-slate-200 text-slate-900 font-semibold rounded-xl hover:bg-slate-300 transition-colors"
               >
                 Voltar
               </button>
               <button
                 type="button"
                 onClick={() => setEtapa(4)}
-                className="px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity"
+                className="px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 font-semibold rounded-xl hover:opacity-90 transition-opacity"
               >
                 Próximo
               </button>
@@ -1940,32 +1940,32 @@ export default function EditarEventoPage() {
         {/* Etapa 4: Cupons */}
         {etapa === 4 && (
           <div className="space-y-6">
-            <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
+            <div className="bg-white rounded-2xl p-6 space-y-6">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
                   <Ticket className="w-5 h-5 text-[#ed7424]" />
                   Cupons de Desconto
                 </h2>
                 <button
                   type="button"
                   onClick={() => abrirModalCupom()}
-                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white rounded-xl hover:opacity-90 transition-opacity"
+                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 rounded-xl hover:opacity-90 transition-opacity"
                 >
                   <Plus className="w-4 h-4" />
                   Novo Cupom
                 </button>
               </div>
 
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-slate-500">
                 Gerencie os cupons de desconto deste evento.
               </p>
 
               {/* Lista de cupons */}
               {cupons.length === 0 ? (
-                <div className="text-center py-12 bg-[#0f0f1a] rounded-xl">
+                <div className="text-center py-12 bg-slate-50 rounded-xl">
                   <Ticket className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-                  <p className="text-gray-400">Nenhum cupom cadastrado</p>
-                  <p className="text-sm text-gray-500 mt-1">
+                  <p className="text-slate-500">Nenhum cupom cadastrado</p>
+                  <p className="text-sm text-slate-400 mt-1">
                     Clique em &quot;Novo Cupom&quot; para adicionar
                   </p>
                 </div>
@@ -1976,8 +1976,8 @@ export default function EditarEventoPage() {
                       key={cupom.id}
                       className={`p-4 rounded-xl border ${
                         cupom.ativo
-                          ? "bg-[#0f0f1a] border-[#2d2d44]"
-                          : "bg-[#0f0f1a]/50 border-[#2d2d44]/50"
+                          ? "bg-slate-50 border-slate-200"
+                          : "bg-slate-50/50 border-slate-200/50"
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -1997,9 +1997,9 @@ export default function EditarEventoPage() {
                           </div>
                           <div>
                             <div className="flex items-center gap-2">
-                              <p className="font-semibold text-white">{cupom.codigo}</p>
+                              <p className="font-semibold text-slate-900">{cupom.codigo}</p>
                               {!cupom.ativo && (
-                                <span className="text-xs px-2 py-0.5 bg-gray-500/20 text-gray-400 rounded-full">
+                                <span className="text-xs px-2 py-0.5 bg-gray-500/20 text-slate-500 rounded-full">
                                   Inativo
                                 </span>
                               )}
@@ -2009,13 +2009,13 @@ export default function EditarEventoPage() {
                                 </span>
                               )}
                             </div>
-                            <p className="text-sm text-gray-400">
+                            <p className="text-sm text-slate-500">
                               {cupom.tipo === "PORCENTAGEM"
                                 ? `${cupom.valor}% de desconto`
                                 : `R$ ${(cupom.valor / 100).toFixed(2)} de desconto`}
                             </p>
                             {cupom.descricao && (
-                              <p className="text-xs text-gray-500 mt-1">{cupom.descricao}</p>
+                              <p className="text-xs text-slate-400 mt-1">{cupom.descricao}</p>
                             )}
                           </div>
                         </div>
@@ -2023,20 +2023,20 @@ export default function EditarEventoPage() {
                           <button
                             type="button"
                             onClick={() => abrirModalCupom(cupom)}
-                            className="p-2 text-gray-400 hover:text-white hover:bg-[#2d2d44] rounded-lg transition-colors"
+                            className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() => removerCupom(cupom)}
-                            className="p-2 text-gray-400 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
+                            className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
-                      <div className="mt-3 pt-3 border-t border-[#2d2d44] flex items-center gap-4 text-xs text-gray-500">
+                      <div className="mt-3 pt-3 border-t border-slate-200 flex items-center gap-4 text-xs text-slate-400">
                         <span>
                           Válido: {new Date(cupom.dataInicio).toLocaleDateString("pt-BR")} até{" "}
                           {new Date(cupom.dataFim).toLocaleDateString("pt-BR")}
@@ -2060,14 +2060,14 @@ export default function EditarEventoPage() {
               <button
                 type="button"
                 onClick={() => setEtapa(3)}
-                className="px-6 py-3 bg-[#2d2d44] text-white font-semibold rounded-xl hover:bg-[#3d3d54] transition-colors"
+                className="px-6 py-3 bg-slate-200 text-slate-900 font-semibold rounded-xl hover:bg-slate-300 transition-colors"
               >
                 Voltar
               </button>
               <button
                 type="button"
                 onClick={() => setEtapa(5)}
-                className="px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity"
+                className="px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 font-semibold rounded-xl hover:opacity-90 transition-opacity"
               >
                 Próximo
               </button>
@@ -2078,32 +2078,32 @@ export default function EditarEventoPage() {
         {/* Etapa 5: Lotes */}
         {etapa === 5 && (
           <div className="space-y-6">
-            <div className="bg-[#1a1a2e] rounded-2xl p-6 space-y-6">
+            <div className="bg-white rounded-2xl p-6 space-y-6">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
                   <Layers className="w-5 h-5 text-[#ed7424]" />
                   Lotes de Inscrição
                 </h2>
                 <button
                   type="button"
                   onClick={() => abrirModalLote()}
-                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white rounded-xl hover:opacity-90 transition-opacity"
+                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 rounded-xl hover:opacity-90 transition-opacity"
                 >
                   <Plus className="w-4 h-4" />
                   Novo Lote
                 </button>
               </div>
 
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-slate-500">
                 Gerencie os lotes de inscrição deste evento.
               </p>
 
               {/* Lista de lotes */}
               {lotes.length === 0 ? (
-                <div className="text-center py-12 bg-[#0f0f1a] rounded-xl">
+                <div className="text-center py-12 bg-slate-50 rounded-xl">
                   <Layers className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-                  <p className="text-gray-400">Nenhum lote cadastrado</p>
-                  <p className="text-sm text-gray-500 mt-1">
+                  <p className="text-slate-500">Nenhum lote cadastrado</p>
+                  <p className="text-sm text-slate-400 mt-1">
                     Clique em &quot;Novo Lote&quot; para adicionar
                   </p>
                 </div>
@@ -2112,7 +2112,7 @@ export default function EditarEventoPage() {
                   {lotes.map((lote, index) => (
                     <div
                       key={lote.id}
-                      className="p-4 rounded-xl border bg-[#0f0f1a] border-[#2d2d44]"
+                      className="p-4 rounded-xl border bg-slate-50 border-slate-200"
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
@@ -2121,7 +2121,7 @@ export default function EditarEventoPage() {
                           </div>
                           <div>
                             <div className="flex items-center gap-2">
-                              <p className="font-semibold text-white">{lote.nome}</p>
+                              <p className="font-semibold text-slate-900">{lote.nome}</p>
                               {lote.isNew && (
                                 <span className="text-xs px-2 py-0.5 bg-green-500/20 text-green-400 rounded-full">
                                   Novo
@@ -2132,7 +2132,7 @@ export default function EditarEventoPage() {
                               R$ {(lote.valor / 100).toFixed(2)}
                             </p>
                             {lote.descricao && (
-                              <p className="text-xs text-gray-500 mt-1">{lote.descricao}</p>
+                              <p className="text-xs text-slate-400 mt-1">{lote.descricao}</p>
                             )}
                           </div>
                         </div>
@@ -2140,20 +2140,20 @@ export default function EditarEventoPage() {
                           <button
                             type="button"
                             onClick={() => abrirModalLote(lote)}
-                            className="p-2 text-gray-400 hover:text-white hover:bg-[#2d2d44] rounded-lg transition-colors"
+                            className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() => removerLote(lote)}
-                            className="p-2 text-gray-400 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
+                            className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
-                      <div className="mt-3 pt-3 border-t border-[#2d2d44] flex items-center gap-4 text-xs text-gray-500">
+                      <div className="mt-3 pt-3 border-t border-slate-200 flex items-center gap-4 text-xs text-slate-400">
                         <span>
                           Período: {new Date(lote.dataInicio).toLocaleDateString("pt-BR")} até{" "}
                           {new Date(lote.dataFim).toLocaleDateString("pt-BR")}
@@ -2178,14 +2178,14 @@ export default function EditarEventoPage() {
               <button
                 type="button"
                 onClick={() => setEtapa(4)}
-                className="px-6 py-3 bg-[#2d2d44] text-white font-semibold rounded-xl hover:bg-[#3d3d54] transition-colors"
+                className="px-6 py-3 bg-slate-200 text-slate-900 font-semibold rounded-xl hover:bg-slate-300 transition-colors"
               >
                 Voltar
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 font-semibold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
               >
                 {saving ? (
                   <>
@@ -2207,15 +2207,15 @@ export default function EditarEventoPage() {
       {/* Modal de Cupom */}
       {modalCupom.open && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="bg-[#1a1a2e] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-[#2d2d44] flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-white">
+          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-slate-200 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-slate-900">
                 {modalCupom.cupom ? "Editar Cupom" : "Novo Cupom"}
               </h3>
               <button
                 type="button"
                 onClick={fecharModalCupom}
-                className="p-2 text-gray-400 hover:text-white hover:bg-[#2d2d44] rounded-lg transition-colors"
+                className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2224,7 +2224,7 @@ export default function EditarEventoPage() {
             <div className="p-6 space-y-4">
               {/* Código */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-slate-600 mb-2">
                   Código do Cupom *
                 </label>
                 <input
@@ -2233,13 +2233,13 @@ export default function EditarEventoPage() {
                   value={cupomForm.codigo}
                   onChange={handleCupomFormChange}
                   placeholder="Ex: DESCONTO10"
-                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424] uppercase"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] uppercase"
                 />
               </div>
 
               {/* Descrição */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-slate-600 mb-2">
                   Descrição
                 </label>
                 <input
@@ -2248,28 +2248,28 @@ export default function EditarEventoPage() {
                   value={cupomForm.descricao}
                   onChange={handleCupomFormChange}
                   placeholder="Ex: 10% de desconto na inscrição"
-                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                 />
               </div>
 
               {/* Tipo e Valor */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     Tipo *
                   </label>
                   <select
                     name="tipo"
                     value={cupomForm.tipo}
                     onChange={handleCupomFormChange}
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                   >
                     <option value="PORCENTAGEM">Porcentagem (%)</option>
                     <option value="VALOR_FIXO">Valor Fixo (R$)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     {cupomForm.tipo === "PORCENTAGEM" ? "Porcentagem *" : "Valor (R$) *"}
                   </label>
                   <input
@@ -2288,7 +2288,7 @@ export default function EditarEventoPage() {
                     placeholder={cupomForm.tipo === "PORCENTAGEM" ? "10" : "50.00"}
                     step={cupomForm.tipo === "PORCENTAGEM" ? "1" : "0.01"}
                     min="0"
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
               </div>
@@ -2296,7 +2296,7 @@ export default function EditarEventoPage() {
               {/* Datas */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     Data Início *
                   </label>
                   <input
@@ -2304,11 +2304,11 @@ export default function EditarEventoPage() {
                     name="dataInicio"
                     value={cupomForm.dataInicio}
                     onChange={handleCupomFormChange}
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     Data Fim *
                   </label>
                   <input
@@ -2316,7 +2316,7 @@ export default function EditarEventoPage() {
                     name="dataFim"
                     value={cupomForm.dataFim}
                     onChange={handleCupomFormChange}
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
               </div>
@@ -2324,7 +2324,7 @@ export default function EditarEventoPage() {
               {/* Quantidade e Valor Mínimo */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     Limite de Uso
                   </label>
                   <input
@@ -2339,11 +2339,11 @@ export default function EditarEventoPage() {
                     }
                     placeholder="Ilimitado"
                     min="1"
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     Valor Mínimo (R$)
                   </label>
                   <input
@@ -2359,7 +2359,7 @@ export default function EditarEventoPage() {
                     placeholder="Sem mínimo"
                     step="0.01"
                     min="0"
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
               </div>
@@ -2371,17 +2371,17 @@ export default function EditarEventoPage() {
                   name="ativo"
                   checked={cupomForm.ativo}
                   onChange={handleCupomFormChange}
-                  className="w-5 h-5 rounded border-[#2d2d44] bg-[#0f0f1a] text-[#ed7424] focus:ring-[#ed7424]"
+                  className="w-5 h-5 rounded border-slate-200 bg-slate-50 text-[#ed7424] focus:ring-[#ed7424]"
                 />
-                <span className="text-gray-300">Cupom ativo</span>
+                <span className="text-slate-600">Cupom ativo</span>
               </label>
             </div>
 
-            <div className="p-6 border-t border-[#2d2d44] flex justify-end gap-3">
+            <div className="p-6 border-t border-slate-200 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={fecharModalCupom}
-                className="px-4 py-2 bg-[#2d2d44] text-white rounded-xl hover:bg-[#3d3d54] transition-colors"
+                className="px-4 py-2 bg-slate-200 text-slate-900 rounded-xl hover:bg-slate-300 transition-colors"
               >
                 Cancelar
               </button>
@@ -2389,7 +2389,7 @@ export default function EditarEventoPage() {
                 type="button"
                 onClick={salvarCupom}
                 disabled={!cupomForm.codigo || !cupomForm.dataInicio || !cupomForm.dataFim}
-                className="px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
+                className="px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
               >
                 {modalCupom.cupom ? "Salvar" : "Adicionar"}
               </button>
@@ -2401,15 +2401,15 @@ export default function EditarEventoPage() {
       {/* Modal de Lote */}
       {modalLote.open && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="bg-[#1a1a2e] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-[#2d2d44] flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-white">
+          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-slate-200 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-slate-900">
                 {modalLote.lote ? "Editar Lote" : "Novo Lote"}
               </h3>
               <button
                 type="button"
                 onClick={fecharModalLote}
-                className="p-2 text-gray-400 hover:text-white hover:bg-[#2d2d44] rounded-lg transition-colors"
+                className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2418,7 +2418,7 @@ export default function EditarEventoPage() {
             <div className="p-6 space-y-4">
               {/* Nome */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-slate-600 mb-2">
                   Nome do Lote *
                 </label>
                 <input
@@ -2427,13 +2427,13 @@ export default function EditarEventoPage() {
                   value={loteForm.nome}
                   onChange={handleLoteFormChange}
                   placeholder="Ex: 1º Lote - Promocional"
-                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                 />
               </div>
 
               {/* Descrição */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-slate-600 mb-2">
                   Descrição
                 </label>
                 <input
@@ -2442,13 +2442,13 @@ export default function EditarEventoPage() {
                   value={loteForm.descricao}
                   onChange={handleLoteFormChange}
                   placeholder="Ex: Lote com desconto especial de lançamento"
-                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                 />
               </div>
 
               {/* Valor Principal */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-slate-600 mb-2">
                   Valor da Inscrição (R$) *
                 </label>
                 <input
@@ -2464,14 +2464,14 @@ export default function EditarEventoPage() {
                   placeholder="80.00"
                   step="0.01"
                   min="0"
-                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                 />
               </div>
 
               {/* Valores Especiais */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     Valor PCD (R$)
                   </label>
                   <input
@@ -2487,11 +2487,11 @@ export default function EditarEventoPage() {
                     placeholder="40.00"
                     step="0.01"
                     min="0"
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     Valor Idoso (R$)
                   </label>
                   <input
@@ -2507,7 +2507,7 @@ export default function EditarEventoPage() {
                     placeholder="40.00"
                     step="0.01"
                     min="0"
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
               </div>
@@ -2515,7 +2515,7 @@ export default function EditarEventoPage() {
               {/* Datas */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     Data Início *
                   </label>
                   <input
@@ -2523,11 +2523,11 @@ export default function EditarEventoPage() {
                     name="dataInicio"
                     value={loteForm.dataInicio}
                     onChange={handleLoteFormChange}
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-600 mb-2">
                     Data Fim *
                   </label>
                   <input
@@ -2535,14 +2535,14 @@ export default function EditarEventoPage() {
                     name="dataFim"
                     value={loteForm.dataFim}
                     onChange={handleLoteFormChange}
-                    className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white focus:outline-none focus:border-[#ed7424]"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
               </div>
 
               {/* Quantidade */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-slate-600 mb-2">
                   Quantidade de Vagas
                 </label>
                 <input
@@ -2557,16 +2557,16 @@ export default function EditarEventoPage() {
                   }
                   placeholder="Ilimitado"
                   min="1"
-                  className="w-full px-4 py-3 bg-[#0f0f1a] border border-[#2d2d44] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#ed7424]"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                 />
               </div>
             </div>
 
-            <div className="p-6 border-t border-[#2d2d44] flex justify-end gap-3">
+            <div className="p-6 border-t border-slate-200 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={fecharModalLote}
-                className="px-4 py-2 bg-[#2d2d44] text-white rounded-xl hover:bg-[#3d3d54] transition-colors"
+                className="px-4 py-2 bg-slate-200 text-slate-900 rounded-xl hover:bg-slate-300 transition-colors"
               >
                 Cancelar
               </button>
@@ -2574,7 +2574,7 @@ export default function EditarEventoPage() {
                 type="button"
                 onClick={salvarLote}
                 disabled={!loteForm.nome || !loteForm.dataInicio || !loteForm.dataFim || !loteForm.valor}
-                className="px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
+                className="px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
               >
                 {modalLote.lote ? "Salvar" : "Adicionar"}
               </button>

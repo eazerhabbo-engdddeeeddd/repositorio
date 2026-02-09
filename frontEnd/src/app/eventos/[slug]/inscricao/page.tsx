@@ -25,6 +25,7 @@ import {
   QrCode,
   RefreshCw,
 } from "lucide-react";
+import { CartaoForm } from "@/components/pagamento/CartaoForm";
 
 interface Categoria {
   id: string;
@@ -178,6 +179,8 @@ export default function InscricaoPage() {
   const [verificandoPagamento, setVerificandoPagamento] = useState(false);
   const [pixCopiado, setPixCopiado] = useState(false);
   const [tempoRestante, setTempoRestante] = useState<string>("");
+  const [mostrarFormCartao, setMostrarFormCartao] = useState(false);
+  const [pagamentoCartaoErro, setPagamentoCartaoErro] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<FormData>({
     nomeAtleta: "",
@@ -582,6 +585,132 @@ export default function InscricaoPage() {
       setPixCopiado(true);
       setTimeout(() => setPixCopiado(false), 3000);
     }
+  }
+
+  async function criarInscricaoParaCartao(): Promise<string | null> {
+    const lote = getLoteAtivo();
+    if (!lote || !evento) {
+      setError("Não há lote disponível para inscrição");
+      return null;
+    }
+
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        router.push(`/login?redirect=/eventos/${params.slug}/inscricao`);
+        return null;
+      }
+
+      const payload = {
+        eventoId: evento.id,
+        categoriaId: formData.categoriaId,
+        loteId: lote.id,
+        nomeAtleta: formData.nomeAtleta,
+        cpf: formData.cpf.replace(/\D/g, ""),
+        email: formData.email,
+        telefone: formData.telefone.replace(/\D/g, ""),
+        dataNascimento: formData.dataNascimento,
+        sexo: formData.sexo,
+        cidade: formData.cidade,
+        estado: formData.estado,
+        equipe: formData.equipe || undefined,
+        pcd: formData.pcd,
+        tipoPcd: formData.pcd ? formData.tipoPcd : undefined,
+        tamanhoKit: evento.possuiKit ? formData.tamanhoKit : undefined,
+        tempoEstimado: formData.tempoEstimado || undefined,
+        cupomCodigo: formData.cupomCodigo || undefined,
+      };
+
+      const inscricaoResponse = await fetch("http://localhost:4000/api/inscricoes", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const inscricaoData = await inscricaoResponse.json();
+
+      if (!inscricaoResponse.ok) {
+        setError(inscricaoData.error || "Erro ao criar inscrição");
+        return null;
+      }
+
+      setInscricao(inscricaoData.inscricao);
+      return inscricaoData.inscricao.id;
+    } catch (error) {
+      console.error("Erro:", error);
+      setError("Erro ao processar. Tente novamente.");
+      return null;
+    }
+  }
+
+  async function handlePagamentoCartao(cardToken: string, parcelas: number) {
+    setPagamentoCartaoErro(null);
+    setSubmitting(true);
+
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        router.push(`/login?redirect=/eventos/${params.slug}/inscricao`);
+        return;
+      }
+
+      // Se não tem inscrição ainda, cria primeiro
+      let inscricaoId = inscricao?.id;
+      if (!inscricaoId) {
+        inscricaoId = await criarInscricaoParaCartao();
+        if (!inscricaoId) {
+          setSubmitting(false);
+          return;
+        }
+      }
+
+      // Processa o pagamento com cartão
+      const response = await fetch("http://localhost:4000/api/pagamentos/cartao", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          inscricaoId,
+          token: cardToken,
+          parcelas,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setPagamentoCartaoErro(data.error || "Erro ao processar pagamento");
+        return;
+      }
+
+      if (data.sucesso) {
+        // Pagamento aprovado! Vai para confirmação
+        setCurrentStep(stepConfirmado);
+      } else {
+        // Pagamento recusado
+        setPagamentoCartaoErro(data.mensagem || "Pagamento não aprovado. Tente novamente.");
+      }
+    } catch (error) {
+      console.error("Erro:", error);
+      setPagamentoCartaoErro("Erro ao processar pagamento. Tente novamente.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function iniciarPagamentoCartao() {
+    setMostrarFormCartao(true);
+    setPagamentoCartaoErro(null);
+  }
+
+  function cancelarPagamentoCartao() {
+    setMostrarFormCartao(false);
+    setPagamentoCartaoErro(null);
   }
 
   async function verificarPagamentoManual() {
@@ -1141,16 +1270,34 @@ export default function InscricaoPage() {
                         </button>
                       )}
 
-                      {metodoPagamento === "CARTAO" && (
-                        <div className="p-6 bg-slate-50 rounded-xl text-center">
-                          <CreditCard className="w-16 h-16 mx-auto text-slate-300 mb-4" />
-                          <p className="text-slate-600">
-                            Pagamento com cartão em breve.
-                          </p>
-                          <p className="text-sm text-slate-500 mt-2">
-                            Por enquanto, utilize o PIX para finalizar sua inscrição.
-                          </p>
-                        </div>
+                      {metodoPagamento === "CARTAO" && !mostrarFormCartao && (
+                        <>
+                          {pagamentoCartaoErro && (
+                            <div className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3 mb-4">
+                              <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+                              <p className="text-red-700 text-sm">{pagamentoCartaoErro}</p>
+                            </div>
+                          )}
+                          <button
+                            onClick={iniciarPagamentoCartao}
+                            disabled={submitting}
+                            className="w-full py-4 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-bold rounded-xl shadow-lg shadow-orange-500/30 hover:shadow-orange-500/50 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                          >
+                            <CreditCard className="w-5 h-5" />
+                            Pagar com Cartão - {formatCurrency(valorFinal)}
+                          </button>
+                        </>
+                      )}
+
+                      {metodoPagamento === "CARTAO" && mostrarFormCartao && (
+                        <CartaoForm
+                          valorCentavos={valorFinal}
+                          cpf={formData.cpf.replace(/\D/g, "")}
+                          nomeCompleto={formData.nomeAtleta}
+                          onSubmit={handlePagamentoCartao}
+                          onCancel={cancelarPagamentoCartao}
+                          disabled={submitting}
+                        />
                       )}
                     </>
                   )}

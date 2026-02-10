@@ -7,11 +7,14 @@ import { env } from '../config/env.js';
 // ============================================
 
 const client = new MercadoPagoConfig({
-  accessToken: env.MERCADOPAGO_ACCESS_TOKEN,
+  accessToken: env.mercadopagoAccessToken,
 });
 
 const payment = new Payment(client);
 const preference = new Preference(client);
+
+console.log(`[Mercado Pago] ✅ Configurado em modo: ${env.mercadopagoModo}`);
+console.log(`[Mercado Pago] 🔑 Token prefix: ${env.mercadopagoAccessToken.substring(0, 30)}...`);
 
 // ============================================
 // INTERFACES
@@ -69,7 +72,15 @@ export class PaymentService {
       const valorReais = params.valorCentavos / 100;
       const descricao = params.descricao || 'Inscricao Conta Passos';
 
-      console.log(`[MP PIX] Criando pagamento de R$ ${valorReais.toFixed(2)}`);
+      // Logs de debug
+      console.log('═══════════════════════════════════════');
+      console.log('[MP PIX] 🔍 Iniciando criação de pagamento');
+      console.log(`[MP PIX] 🎯 Modo: ${env.mercadopagoModo}`);
+      console.log(`[MP PIX] 💰 Valor: R$ ${valorReais.toFixed(2)}`);
+      console.log(`[MP PIX] 📧 Email: ${params.email}`);
+      console.log(`[MP PIX] 🆔 CPF: ${params.cpf.substring(0, 3)}***`);
+      console.log(`[MP PIX] 🔑 Token prefix: ${env.mercadopagoAccessToken.substring(0, 30)}...`);
+      console.log('═══════════════════════════════════════');
 
       const nome = params.nomeCompleto.split(' ');
       const firstName = nome[0];
@@ -112,14 +123,20 @@ export class PaymentService {
       };
 
     } catch (error: any) {
-      console.error('[MP PIX] Erro:', error.message);
-      console.error('[MP PIX] Erro completo:', JSON.stringify(error, null, 2));
+      console.error('═══════════════════════════════════════');
+      console.error('[MP PIX] ❌ ERRO DETALHADO:');
+      console.error('[MP PIX] Message:', error.message);
+      console.error('[MP PIX] Status:', error.status);
+
       if (error.cause) {
         console.error('[MP PIX] Cause:', JSON.stringify(error.cause, null, 2));
       }
       if (error.response) {
         console.error('[MP PIX] Response:', JSON.stringify(error.response, null, 2));
       }
+
+      console.error('═══════════════════════════════════════');
+
       throw new Error(error.message || 'Erro ao criar pagamento PIX');
     }
   }
@@ -132,7 +149,14 @@ export class PaymentService {
       const valorReais = params.valorCentavos / 100;
       const descricao = params.descricao || 'Inscricao Conta Passos';
 
-      console.log(`[MP Cartao] Criando pagamento de R$ ${valorReais.toFixed(2)} em ${params.parcelas}x`);
+      // Logs de debug
+      console.log('═══════════════════════════════════════');
+      console.log('[MP Cartao] 🔍 Iniciando pagamento com cartão');
+      console.log(`[MP Cartao] 🎯 Modo: ${env.mercadopagoModo}`);
+      console.log(`[MP Cartao] 💰 Valor: R$ ${valorReais.toFixed(2)} em ${params.parcelas}x`);
+      console.log(`[MP Cartao] 📧 Email: ${params.email}`);
+      console.log(`[MP Cartao] 🔑 Token prefix: ${env.mercadopagoAccessToken.substring(0, 30)}...`);
+      console.log('═══════════════════════════════════════');
 
       const response = await payment.create({
         body: {
@@ -164,10 +188,20 @@ export class PaymentService {
       };
 
     } catch (error: any) {
-      console.error('[MP Cartao] Erro:', error.message);
+      console.error('═══════════════════════════════════════');
+      console.error('[MP Cartao] ❌ ERRO DETALHADO:');
+      console.error('[MP Cartao] Message:', error.message);
+      console.error('[MP Cartao] Status:', error.status);
+
       if (error.cause) {
-        console.error('[MP Cartao] Detalhes:', JSON.stringify(error.cause, null, 2));
+        console.error('[MP Cartao] Cause:', JSON.stringify(error.cause, null, 2));
       }
+      if (error.response) {
+        console.error('[MP Cartao] Response:', JSON.stringify(error.response, null, 2));
+      }
+
+      console.error('═══════════════════════════════════════');
+
       throw new Error(error.message || 'Erro ao processar pagamento com cartao');
     }
   }

@@ -13,9 +13,18 @@ const envSchema = z.object({
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
   BACKEND_URL: z.string().url().default('http://localhost:4000'),
 
-  // Mercado Pago
-  MERCADOPAGO_ACCESS_TOKEN: z.string().min(1),
-  MERCADOPAGO_PUBLIC_KEY: z.string().min(1),
+  // Mercado Pago - Modo
+  MERCADOPAGO_USE_TEST: z.string()
+    .transform(val => val === 'true')
+    .default('true'),
+
+  // Mercado Pago - Teste
+  MERCADOPAGO_ACCESS_TOKEN_TEST: z.string().optional(),
+  MERCADOPAGO_PUBLIC_KEY_TEST: z.string().optional(),
+
+  // Mercado Pago - Produção
+  MERCADOPAGO_ACCESS_TOKEN_PROD: z.string().optional(),
+  MERCADOPAGO_PUBLIC_KEY_PROD: z.string().optional(),
 
   // Configurações de Inscrição
   TEMPO_RESERVA_MINUTOS: z.coerce.number().default(15),
@@ -36,4 +45,55 @@ if (!_env.success) {
   throw new Error('Variaveis de ambiente invalidas');
 }
 
-export const env = _env.data;
+// Helper para obter credenciais do Mercado Pago
+function getMercadopagoAccessToken(): string {
+  const useTest = _env.data.MERCADOPAGO_USE_TEST;
+  const token = useTest
+    ? _env.data.MERCADOPAGO_ACCESS_TOKEN_TEST
+    : _env.data.MERCADOPAGO_ACCESS_TOKEN_PROD;
+
+  if (!token) {
+    throw new Error(
+      `Access Token Mercado Pago não configurado para modo ${useTest ? 'TESTE' : 'PRODUÇÃO'}`
+    );
+  }
+
+  return token;
+}
+
+function getMercadopagoPublicKey(): string {
+  const useTest = _env.data.MERCADOPAGO_USE_TEST;
+  const key = useTest
+    ? _env.data.MERCADOPAGO_PUBLIC_KEY_TEST
+    : _env.data.MERCADOPAGO_PUBLIC_KEY_PROD;
+
+  if (!key) {
+    throw new Error(
+      `Public Key Mercado Pago não configurada para modo ${useTest ? 'TESTE' : 'PRODUÇÃO'}`
+    );
+  }
+
+  return key;
+}
+
+export const env = {
+  ..._env.data,
+
+  // Helpers para Mercado Pago
+  get mercadopagoAccessToken(): string {
+    return getMercadopagoAccessToken();
+  },
+
+  get mercadopagoPublicKey(): string {
+    return getMercadopagoPublicKey();
+  },
+
+  get mercadopagoModo(): 'TESTE' | 'PRODUÇÃO' {
+    return _env.data.MERCADOPAGO_USE_TEST ? 'TESTE' : 'PRODUÇÃO';
+  },
+};
+
+// Log de inicialização
+console.log('✅ Variáveis de ambiente validadas');
+console.log(`📊 Ambiente: ${env.NODE_ENV}`);
+console.log(`💳 Mercado Pago: Modo ${env.MERCADOPAGO_USE_TEST ? 'TESTE 🧪' : 'PRODUÇÃO 🚀'}`);

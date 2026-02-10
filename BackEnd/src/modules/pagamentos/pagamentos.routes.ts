@@ -412,4 +412,36 @@ export async function pagamentosRoutes(app: FastifyInstance) {
       return reply.status(500).send({ error: 'Erro ao listar pagamentos' });
     }
   });
+
+  /**
+   * GET /api/pagamentos/diagnostico
+   * Rota de diagnóstico para verificar configuração do Mercado Pago
+   * Apenas em desenvolvimento
+   */
+  if (env.NODE_ENV === 'development') {
+    app.get('/diagnostico', async (request, reply) => {
+      try {
+        return reply.send({
+          ambiente: env.NODE_ENV,
+          mercadopago: {
+            modo: env.MERCADOPAGO_USE_TEST ? 'TESTE 🧪' : 'PRODUÇÃO 🚀',
+            accessTokenPrefix: env.mercadopagoAccessToken.substring(0, 30) + '...',
+            publicKeyPrefix: env.mercadopagoPublicKey.substring(0, 30) + '...',
+          },
+          backend: {
+            url: env.BACKEND_URL,
+            port: env.PORT,
+          },
+          frontend: {
+            url: env.FRONTEND_URL,
+          },
+        });
+      } catch (error: any) {
+        return reply.status(500).send({
+          error: 'Erro ao obter diagnóstico',
+          message: error.message,
+        });
+      }
+    });
+  }
 }

@@ -340,19 +340,24 @@ export async function pagamentosRoutes(app: FastifyInstance) {
   /**
    * GET /api/pagamentos/:id
    * Consultar status de um pagamento
+   *
+   * IMPORTANTE: Se o pagamento estiver PENDENTE, consulta o Mercado Pago
+   * para verificar se o status mudou (fallback quando webhook não funciona)
    */
   app.get<{ Params: { id: string } }>('/:id', { preHandler: [authMiddleware] }, async (request, reply) => {
     try {
       const { id } = request.params;
       const usuarioId = (request as any).usuario.id;
 
-      const pagamento = await prisma.pagamento.findUnique({
+      let pagamento = await prisma.pagamento.findUnique({
         where: { id },
         include: {
           inscricao: {
             select: {
               id: true,
               usuarioId: true,
+              categoriaId: true,
+              eventoId: true,
               status: true,
               numero: true,
               evento: { select: { titulo: true } },
@@ -368,6 +373,105 @@ export async function pagamentosRoutes(app: FastifyInstance) {
 
       if (pagamento.inscricao.usuarioId !== usuarioId) {
         return reply.status(403).send({ error: 'Pagamento nao pertence a este usuario' });
+      }
+
+      // Se pagamento está PENDENTE e tem mercadopagoId, consultar MP diretamente
+      if (pagamento.status === 'PENDENTE' && pagamento.mercadopagoId) {
+        try {
+          console.log(`[Consultar Pagamento] Verificando status no MP: ${pagamento.mercadopagoId}`);
+
+          const mpPayment = await paymentService.consultarPagamento(pagamento.mercadopagoId);
+          const statusInterno = paymentService.mapearStatus(mpPayment.status);
+
+          console.log(`[Consultar Pagamento] Status MP: ${mpPayment.status} -> ${statusInterno}`);
+
+          // Se status mudou, atualizar banco
+          if (statusInterno !== pagamento.status) {
+            console.log(`[Consultar Pagamento] Atualizando status: ${pagamento.status} -> ${statusInterno}`);
+
+            // Atualizar pagamento
+            await prisma.pagamento.update({
+              where: { id: pagamento.id },
+              data: {
+                status: statusInterno,
+                gatewayStatus: mpPayment.status,
+                pagamentoEm: mpPayment.status === 'approved' ? new Date(mpPayment.dateApproved || Date.now()) : null,
+              }
+            });
+
+            // Se APROVADO, confirmar inscrição
+            if (mpPayment.status === 'approved' && pagamento.inscricao.status !== 'CONFIRMADA') {
+              console.log(`[Consultar Pagamento] Confirmando inscricao ${pagamento.inscricao.id}`);
+
+              // Atualizar inscricao
+              await prisma.inscricao.update({
+                where: { id: pagamento.inscricao.id },
+                data: {
+                  status: 'CONFIRMADA',
+                  confirmadaEm: new Date(),
+                }
+              });
+
+              // Atualizar contadores da categoria
+              await reservationService.confirmarInscricao(pagamento.inscricao.categoriaId);
+
+              // Gerar numero de peito
+              const ultimaInscricao = await prisma.inscricao.findFirst({
+                where: {
+                  eventoId: pagamento.inscricao.eventoId,
+                  numero: { not: null }
+                },
+                orderBy: { numero: 'desc' }
+              });
+
+              const proximoNumero = (ultimaInscricao?.numero || 0) + 1;
+
+              await prisma.inscricao.update({
+                where: { id: pagamento.inscricao.id },
+                data: { numero: proximoNumero }
+              });
+
+              console.log(`[Consultar Pagamento] Inscricao confirmada! Numero: #${proximoNumero}`);
+            }
+
+            // Se CANCELADO/RECUSADO, liberar vaga
+            if (['cancelled', 'rejected', 'refunded'].includes(mpPayment.status)) {
+              if (['RESERVADA', 'PENDENTE_PAGAMENTO'].includes(pagamento.inscricao.status)) {
+                await prisma.inscricao.update({
+                  where: { id: pagamento.inscricao.id },
+                  data: {
+                    status: 'CANCELADA',
+                    canceladaEm: new Date(),
+                  }
+                });
+
+                await reservationService.liberarVagaReservada(pagamento.inscricao.categoriaId);
+              }
+            }
+
+            // Recarregar pagamento com dados atualizados
+            pagamento = await prisma.pagamento.findUnique({
+              where: { id },
+              include: {
+                inscricao: {
+                  select: {
+                    id: true,
+                    usuarioId: true,
+                    categoriaId: true,
+                    eventoId: true,
+                    status: true,
+                    numero: true,
+                    evento: { select: { titulo: true } },
+                    categoria: { select: { nome: true } },
+                  }
+                }
+              }
+            });
+          }
+        } catch (mpError) {
+          // Se falhar consulta ao MP, apenas logar e retornar dados do banco
+          console.error('[Consultar Pagamento] Erro ao consultar MP:', mpError);
+        }
       }
 
       return reply.send({ pagamento });

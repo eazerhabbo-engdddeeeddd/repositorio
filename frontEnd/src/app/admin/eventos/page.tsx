@@ -14,6 +14,8 @@ import {
   Trash2,
   MoreVertical,
   UserCheck,
+  ChevronRight,
+  RefreshCw,
 } from "lucide-react";
 
 interface Evento {
@@ -49,6 +51,7 @@ export default function EventosAdminPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [menuAberto, setMenuAberto] = useState<string | null>(null);
+  const [submenuStatus, setSubmenuStatus] = useState<string | null>(null);
 
   useEffect(() => {
     fetchEventos();
@@ -96,6 +99,34 @@ export default function EventosAdminPage() {
     } catch (error) {
       console.error("Erro ao deletar evento:", error);
       alert("Erro ao deletar evento");
+    }
+  }
+
+  async function handleChangeStatus(id: string, novoStatus: string) {
+    try {
+      const token = localStorage.getItem("token");
+      const response = await fetch(`http://localhost:4000/api/eventos/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status: novoStatus }),
+      });
+
+      if (response.ok) {
+        setEventos(eventos.map((e) =>
+          e.id === id ? { ...e, status: novoStatus } : e
+        ));
+        setMenuAberto(null);
+        setSubmenuStatus(null);
+      } else {
+        const data = await response.json();
+        alert(data.error || "Erro ao atualizar status");
+      }
+    } catch (error) {
+      console.error("Erro ao atualizar status:", error);
+      alert("Erro ao atualizar status");
     }
   }
 
@@ -252,10 +283,63 @@ export default function EventosAdminPage() {
 
                         {/* Menu dropdown */}
                         {menuAberto === evento.id && (
-                          <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-slate-200 rounded-xl shadow-lg z-50 overflow-hidden">
+                          <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-slate-200 rounded-xl shadow-lg z-50">
+                            {/* Mudar Status */}
+                            <div
+                              className="relative"
+                              onMouseEnter={() => setSubmenuStatus(evento.id)}
+                              onMouseLeave={() => setSubmenuStatus(null)}
+                            >
+                              <button
+                                className="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-slate-700 hover:bg-slate-50 transition-colors rounded-t-xl"
+                              >
+                                <div className="flex items-center gap-2">
+                                  <RefreshCw className="w-4 h-4" />
+                                  Mudar Status
+                                </div>
+                                <ChevronRight className="w-4 h-4" />
+                              </button>
+
+                              {/* Submenu de Status */}
+                              {submenuStatus === evento.id && (
+                                <div className="absolute right-full top-0 mr-1 w-48 bg-white border border-slate-200 rounded-xl shadow-lg z-50">
+                                  <div className="py-1">
+                                    <div className="px-3 py-1.5 text-xs font-semibold text-slate-400 uppercase">Inscrições Abertas</div>
+                                    {["PRE_VENDA", "INSCRICOES_ABERTAS", "ULTIMAS_UNIDADES"].map((status) => (
+                                      <button
+                                        key={status}
+                                        onClick={() => handleChangeStatus(evento.id, status)}
+                                        className={`w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50 transition-colors ${
+                                          evento.status === status ? "bg-slate-100 font-semibold" : ""
+                                        }`}
+                                      >
+                                        <span className={`w-2 h-2 rounded-full ${statusLabels[status]?.color}`}></span>
+                                        {statusLabels[status]?.label}
+                                      </button>
+                                    ))}
+                                    <div className="border-t border-slate-100 my-1"></div>
+                                    <div className="px-3 py-1.5 text-xs font-semibold text-slate-400 uppercase">Inscrições Fechadas</div>
+                                    {["EM_BREVE", "INSCRICOES_ESGOTADAS", "INSCRICOES_CANCELADAS"].map((status) => (
+                                      <button
+                                        key={status}
+                                        onClick={() => handleChangeStatus(evento.id, status)}
+                                        className={`w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50 transition-colors ${
+                                          evento.status === status ? "bg-slate-100 font-semibold" : ""
+                                        }`}
+                                      >
+                                        <span className={`w-2 h-2 rounded-full ${statusLabels[status]?.color}`}></span>
+                                        {statusLabels[status]?.label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Deletar */}
                             <button
                               onClick={() => handleDelete(evento.id)}
-                              className="w-full flex items-center gap-2 px-4 py-2.5 text-red-600 hover:bg-red-50 transition-colors"
+                              className="w-full flex items-center gap-2 px-4 py-2.5 text-red-600 hover:bg-red-50 transition-colors rounded-b-xl border-t border-slate-100"
                             >
                               <Trash2 className="w-4 h-4" />
                               Deletar

@@ -209,7 +209,11 @@ export default function EventosAdminPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {eventosFiltrados.map((evento) => (
-                  <tr key={evento.id} className="hover:bg-slate-50 transition-colors">
+                  <tr
+                    key={evento.id}
+                    className="hover:bg-slate-50 transition-colors cursor-pointer"
+                    onClick={() => router.push(`/admin/eventos/${evento.id}/editar`)}
+                  >
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-3">
                         <div>
@@ -250,7 +254,7 @@ export default function EventosAdminPage() {
                         {evento._count.inscricoes}
                       </div>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-6" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1 relative">
                         <Link
                           href={`/admin/eventos/${evento.id}/inscritos`}

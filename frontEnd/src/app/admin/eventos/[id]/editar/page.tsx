@@ -508,7 +508,7 @@ export default function EditarEventoPage() {
   }
 
   function salvarCupom() {
-    if (!cupomForm.codigo || !cupomForm.dataInicio || !cupomForm.dataFim) {
+    if (!cupomForm.codigo || !cupomForm.dataInicio || !cupomForm.dataFim || cupomForm.valor <= 0) {
       return;
     }
 
@@ -2405,8 +2405,8 @@ export default function EditarEventoPage() {
                       </div>
                       <div className="mt-3 pt-3 border-t border-slate-200 flex items-center gap-4 text-xs text-slate-400">
                         <span>
-                          Válido: {new Date(cupom.dataInicio).toLocaleDateString("pt-BR")} até{" "}
-                          {new Date(cupom.dataFim).toLocaleDateString("pt-BR")}
+                          Válido: {cupom.dataInicio.split("T")[0].split("-").reverse().join("/")} até{" "}
+                          {cupom.dataFim.split("T")[0].split("-").reverse().join("/")}
                         </span>
                         {cupom.quantidadeTotal && (
                           <span>
@@ -2799,7 +2799,7 @@ export default function EditarEventoPage() {
               <button
                 type="button"
                 onClick={salvarCupom}
-                disabled={!cupomForm.codigo || !cupomForm.dataInicio || !cupomForm.dataFim}
+                disabled={!cupomForm.codigo || !cupomForm.dataInicio || !cupomForm.dataFim || cupomForm.valor <= 0}
                 className="px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
               >
                 {modalCupom.cupom ? "Salvar" : "Adicionar"}

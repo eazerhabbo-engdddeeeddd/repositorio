@@ -381,15 +381,46 @@ export default function InscricaoPage() {
   async function validarCupom() {
     if (!formData.cupomCodigo.trim()) return;
     setValidandoCupom(true);
+    setError(null);
+
     try {
-      setTimeout(() => {
-        setError("Cupom inválido ou expirado");
-        setValidandoCupom(false);
-      }, 1000);
+      const lote = getLoteAtivo();
+      const valorBase = lote ? (formData.pcd && lote.valorPcd ? lote.valorPcd : lote.valor) : 0;
+
+      const response = await fetch("http://localhost:4000/api/cupons/validar", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          codigo: formData.cupomCodigo.toUpperCase(),
+          eventoId: evento?.id,
+          valorInscricao: valorBase,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.valido) {
+        setCupomAplicado({
+          codigo: data.cupom.codigo,
+          desconto: data.cupom.valorDesconto,
+        });
+      } else {
+        setError(data.error || "Cupom inválido");
+        setCupomAplicado(null);
+      }
     } catch (error) {
       setError("Erro ao validar cupom");
+      setCupomAplicado(null);
+    } finally {
       setValidandoCupom(false);
     }
+  }
+
+  function removerCupom() {
+    setCupomAplicado(null);
+    setFormData((prev) => ({ ...prev, cupomCodigo: "" }));
   }
 
   function getCategoriaSelecionada(): Categoria | null {
@@ -1521,6 +1552,51 @@ export default function InscricaoPage() {
                   </div>
                 )}
 
+                {/* Campo de Cupom */}
+                {currentStep < stepPagamento && (
+                  <div className="pb-4 border-b border-slate-100">
+                    <p className="text-sm text-slate-500 mb-2">Cupom de Desconto</p>
+                    {cupomAplicado ? (
+                      <div className="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
+                        <div className="flex items-center gap-2">
+                          <Tag className="w-4 h-4 text-emerald-600" />
+                          <span className="font-semibold text-emerald-700">{cupomAplicado.codigo}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={removerCupom}
+                          className="text-slate-400 hover:text-red-500 transition-colors"
+                        >
+                          <XCircle className="w-5 h-5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          name="cupomCodigo"
+                          value={formData.cupomCodigo}
+                          onChange={handleInputChange}
+                          placeholder="CODIGO"
+                          className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] text-sm uppercase"
+                        />
+                        <button
+                          type="button"
+                          onClick={validarCupom}
+                          disabled={validandoCupom || !formData.cupomCodigo.trim()}
+                          className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg transition-colors disabled:opacity-50 text-sm"
+                        >
+                          {validandoCupom ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            "Aplicar"
+                          )}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-500">{loteAtivo.nome}</span>
@@ -1530,8 +1606,11 @@ export default function InscricaoPage() {
                   </div>
 
                   {cupomAplicado && (
-                    <div className="flex justify-between text-sm text-emerald-600">
-                      <span>Desconto ({cupomAplicado.codigo})</span>
+                    <div className="flex items-center justify-between text-sm text-emerald-600">
+                      <span className="flex items-center gap-1">
+                        <Tag className="w-3 h-3" />
+                        {cupomAplicado.codigo}
+                      </span>
                       <span>-{formatCurrency(cupomAplicado.desconto)}</span>
                     </div>
                   )}

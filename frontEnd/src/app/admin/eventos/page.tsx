@@ -163,8 +163,8 @@ export default function EventosAdminPage() {
           )}
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
-          <div className="overflow-x-auto">
+        <div className="bg-white rounded-2xl border border-slate-100">
+          <div>
             <table className="w-full">
               <thead className="bg-slate-50 border-b border-slate-100">
                 <tr>
@@ -252,7 +252,7 @@ export default function EventosAdminPage() {
 
                         {/* Menu dropdown */}
                         {menuAberto === evento.id && (
-                          <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-slate-200 rounded-xl shadow-lg z-10 overflow-hidden">
+                          <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-slate-200 rounded-xl shadow-lg z-50 overflow-hidden">
                             <button
                               onClick={() => handleDelete(evento.id)}
                               className="w-full flex items-center gap-2 px-4 py-2.5 text-red-600 hover:bg-red-50 transition-colors"

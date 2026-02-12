@@ -41,6 +41,7 @@ const criarEventoSchema = z.object({
   observacoes: z.string().optional(),
   contatoEvento: z.string().optional(),
   status: z.enum([
+    'RASCUNHO',
     // Inscrições Abertas
     'PRE_VENDA',
     'INSCRICOES_ABERTAS',
@@ -229,7 +230,7 @@ export async function eventosRoutes(app: FastifyInstance) {
           altimetria: body.altimetria,
           observacoes: body.observacoes,
           contatoEvento: body.contatoEvento,
-          status: body.status || 'EM_BREVE',
+          status: body.status || 'RASCUNHO',
           destaque: body.destaque ?? false,
           ordem: body.ordem ?? 0,
           metaTitle: body.metaTitle,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -41,6 +41,12 @@ export default function EditarEventoPage() {
   const [erro, setErro] = useState("");
   const [etapa, setEtapa] = useState(1);
   const [subEtapaInscricoes, setSubEtapaInscricoes] = useState<"quantidade" | "modalidades" | "kits">("quantidade");
+
+  // Estados para toggle ativar/desativar
+  const [isAtivo, setIsAtivo] = useState(false);
+  const [modalStatusAberto, setModalStatusAberto] = useState(false);
+  const [statusSelecionado, setStatusSelecionado] = useState("");
+  const autoSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Interface para modalidades
   interface Modalidade {
@@ -237,7 +243,7 @@ export default function EditarEventoPage() {
     contatoEvento: "",
     observacoes: "",
     // Status
-    status: "EM_BREVE",
+    status: "RASCUNHO",
     destaque: false,
     // Imagens
     cardImagemUrl: "",
@@ -311,7 +317,7 @@ export default function EditarEventoPage() {
           emiteCertificado: evento.emiteCertificado ?? true,
           contatoEvento: evento.contatoEvento || "",
           observacoes: evento.observacoes || "",
-          status: evento.status || "EM_BREVE",
+          status: evento.status || "RASCUNHO",
           destaque: evento.destaque ?? false,
           // Imagens
           cardImagemUrl: evento.cardImagemUrl || "",
@@ -321,6 +327,12 @@ export default function EditarEventoPage() {
           bannerImagemUrl: evento.bannerImagemUrl || "",
           bannerImagemFile: null,
         });
+
+        // Setar estado ativo (não é rascunho)
+        setIsAtivo(evento.status !== "RASCUNHO");
+        if (evento.status && evento.status !== "RASCUNHO") {
+          setStatusSelecionado(evento.status);
+        }
 
         // Carregar cupons do evento
         if (evento.cupons && evento.cupons.length > 0) {
@@ -623,6 +635,67 @@ export default function EditarEventoPage() {
     }
   }
 
+  // Função de auto-save com debounce
+  const autoSave = useCallback(async (dataToSave: typeof formData) => {
+    try {
+      setSaving(true);
+      const token = localStorage.getItem("token");
+
+      const enderecoCompleto = dataToSave.numero
+        ? `${dataToSave.endereco}, ${dataToSave.numero}`
+        : dataToSave.endereco;
+
+      const dadosEvento: any = {
+        titulo: dataToSave.titulo || "Novo Evento",
+        descricao: dataToSave.descricao || "Descrição do evento",
+        regulamento: dataToSave.regulamento || "Regulamento do evento",
+        dataEvento: dataToSave.dataEvento ? new Date(dataToSave.dataEvento).toISOString() : new Date().toISOString(),
+        horarioLargada: dataToSave.horarioLargada || undefined,
+        localNome: dataToSave.localNome || dataToSave.cidade || "Local",
+        endereco: enderecoCompleto || "Endereço",
+        cidade: dataToSave.cidade || "Cidade",
+        estado: dataToSave.estado || "DF",
+        cep: dataToSave.cep?.replace(/\D/g, "") || undefined,
+        limiteInscricoes: dataToSave.limiteInscricoes ? parseInt(dataToSave.limiteInscricoes) : undefined,
+        dataAberturaInscricoes: dataToSave.dataAberturaInscricoes && dataToSave.horaAberturaInscricoes
+          ? new Date(`${dataToSave.dataAberturaInscricoes}T${dataToSave.horaAberturaInscricoes}`).toISOString()
+          : null,
+        dataEncerramentoInscricoes: dataToSave.dataEncerramentoInscricoes && dataToSave.horaEncerramentoInscricoes
+          ? new Date(`${dataToSave.dataEncerramentoInscricoes}T${dataToSave.horaEncerramentoInscricoes}`).toISOString()
+          : null,
+        idadeMinima: parseInt(dataToSave.idadeMinima) || 16,
+        idadeMaxima: dataToSave.idadeMaxima ? parseInt(dataToSave.idadeMaxima) : undefined,
+        permitePcd: dataToSave.permitePcd,
+        permiteIdoso: dataToSave.permiteIdoso,
+        possuiKit: dataToSave.possuiKit,
+        descricaoKit: dataToSave.descricaoKit || undefined,
+        tamanhosDisponiveis: dataToSave.possuiKit ? dataToSave.tamanhosDisponiveis : [],
+        localRetirada: dataToSave.localRetirada || undefined,
+        dataRetiradaInicio: dataToSave.dataRetiradaInicio ? new Date(dataToSave.dataRetiradaInicio).toISOString() : undefined,
+        dataRetiradaFim: dataToSave.dataRetiradaFim ? new Date(dataToSave.dataRetiradaFim).toISOString() : undefined,
+        horarioRetirada: dataToSave.horarioRetirada || undefined,
+        emiteCertificado: dataToSave.emiteCertificado,
+        contatoEvento: dataToSave.contatoEvento || undefined,
+        observacoes: dataToSave.observacoes || undefined,
+        status: dataToSave.status,
+        destaque: dataToSave.destaque,
+      };
+
+      await fetch(`http://localhost:4000/api/eventos/${eventoId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(dadosEvento),
+      });
+    } catch (error) {
+      console.error("Erro no auto-save:", error);
+    } finally {
+      setSaving(false);
+    }
+  }, [eventoId]);
+
   function handleChange(
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) {
@@ -633,10 +706,20 @@ export default function EditarEventoPage() {
       return;
     }
 
-    setFormData((prev) => ({
-      ...prev,
+    const newFormData = {
+      ...formData,
       [name]: type === "checkbox" ? checked : value,
-    }));
+    };
+
+    setFormData(newFormData);
+
+    // Auto-save com debounce de 1 segundo
+    if (autoSaveTimeoutRef.current) {
+      clearTimeout(autoSaveTimeoutRef.current);
+    }
+    autoSaveTimeoutRef.current = setTimeout(() => {
+      autoSave(newFormData);
+    }, 1000);
 
     if (name === "cep" && value.replace(/\D/g, "").length === 8) {
       buscarCep(value);
@@ -1017,9 +1100,142 @@ export default function EditarEventoPage() {
           <ArrowLeft className="w-4 h-4" />
           Voltar para eventos
         </Link>
-        <h1 className="text-2xl font-bold text-slate-900">Editar Evento</h1>
-        <p className="text-slate-500 mt-1">Atualize as informações do evento</p>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Editar Evento</h1>
+            <p className="text-slate-500 mt-1">Atualize as informações do evento</p>
+          </div>
+          <div className="flex items-center gap-3">
+            {/* Indicador de salvamento */}
+            {saving && (
+              <span className="text-sm text-slate-400 flex items-center gap-1">
+                <Loader2 className="w-3 h-3 animate-spin" />
+                Salvando...
+              </span>
+            )}
+            {/* Toggle Ativar/Desativar */}
+            <div className="flex items-center gap-2">
+              <span className={`text-sm font-medium ${isAtivo ? "text-slate-400" : "text-slate-700"}`}>
+                Rascunho
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isAtivo) {
+                    // Ativar - verificar se já tem status selecionado
+                    if (statusSelecionado && statusSelecionado !== "RASCUNHO") {
+                      // Já tem status, ativar diretamente
+                      setIsAtivo(true);
+                      setFormData(prev => ({ ...prev, status: statusSelecionado }));
+                      autoSave({ ...formData, status: statusSelecionado });
+                    } else {
+                      // Não tem status, abrir modal
+                      setModalStatusAberto(true);
+                    }
+                  } else {
+                    // Desativar - voltar para rascunho
+                    setIsAtivo(false);
+                    setFormData(prev => ({ ...prev, status: "RASCUNHO" }));
+                    autoSave({ ...formData, status: "RASCUNHO" });
+                  }
+                }}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                  isAtivo ? "bg-emerald-500" : "bg-slate-300"
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    isAtivo ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </button>
+              <span className={`text-sm font-medium ${isAtivo ? "text-emerald-600" : "text-slate-400"}`}>
+                Inscrições Abertas
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
+
+      {/* Modal de escolha de status */}
+      {modalStatusAberto && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-md mx-4 shadow-xl">
+            <h2 className="text-xl font-bold text-slate-900 mb-4">Escolha o status do evento</h2>
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-slate-400 uppercase mb-2">Inscrições Abertas</p>
+              {[
+                { value: "PRE_VENDA", label: "Pré-Venda", color: "bg-purple-500" },
+                { value: "INSCRICOES_ABERTAS", label: "Inscrições Abertas", color: "bg-emerald-500" },
+                { value: "ULTIMAS_UNIDADES", label: "Últimas Unidades", color: "bg-orange-500" },
+              ].map((status) => (
+                <button
+                  key={status.value}
+                  onClick={() => setStatusSelecionado(status.value)}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border transition-colors ${
+                    statusSelecionado === status.value
+                      ? "border-emerald-500 bg-emerald-50"
+                      : "border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <span className={`w-3 h-3 rounded-full ${status.color}`}></span>
+                  <span className="font-medium text-slate-700">{status.label}</span>
+                  {statusSelecionado === status.value && (
+                    <Check className="w-4 h-4 text-emerald-500 ml-auto" />
+                  )}
+                </button>
+              ))}
+
+              <p className="text-xs font-semibold text-slate-400 uppercase mb-2 mt-4">Inscrições Fechadas</p>
+              {[
+                { value: "EM_BREVE", label: "Em Breve", color: "bg-blue-500" },
+                { value: "INSCRICOES_ESGOTADAS", label: "Inscrições Esgotadas", color: "bg-red-500" },
+                { value: "INSCRICOES_CANCELADAS", label: "Inscrições Canceladas", color: "bg-slate-500" },
+              ].map((status) => (
+                <button
+                  key={status.value}
+                  onClick={() => setStatusSelecionado(status.value)}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border transition-colors ${
+                    statusSelecionado === status.value
+                      ? "border-emerald-500 bg-emerald-50"
+                      : "border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <span className={`w-3 h-3 rounded-full ${status.color}`}></span>
+                  <span className="font-medium text-slate-700">{status.label}</span>
+                  {statusSelecionado === status.value && (
+                    <Check className="w-4 h-4 text-emerald-500 ml-auto" />
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => setModalStatusAberto(false)}
+                className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => {
+                  if (statusSelecionado) {
+                    setIsAtivo(true);
+                    setFormData(prev => ({ ...prev, status: statusSelecionado }));
+                    autoSave({ ...formData, status: statusSelecionado });
+                    setModalStatusAberto(false);
+                  }
+                }}
+                disabled={!statusSelecionado}
+                className="flex-1 px-4 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white rounded-xl font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+              >
+                Confirmar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Indicador de etapas */}
       <div className="mb-8 bg-white rounded-2xl p-4 overflow-x-auto">

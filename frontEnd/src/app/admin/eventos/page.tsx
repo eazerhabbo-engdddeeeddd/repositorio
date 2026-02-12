@@ -35,6 +35,7 @@ interface Evento {
 }
 
 const statusLabels: Record<string, { label: string; color: string }> = {
+  RASCUNHO: { label: "Rascunho", color: "bg-slate-400" },
   // Inscrições Abertas
   PRE_VENDA: { label: "Pré-Venda", color: "bg-purple-500" },
   INSCRICOES_ABERTAS: { label: "Inscrições Abertas", color: "bg-emerald-500" },
@@ -134,6 +135,41 @@ export default function EventosAdminPage() {
     evento.titulo.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  async function handleNovoEvento() {
+    try {
+      const token = localStorage.getItem("token");
+      const response = await fetch("http://localhost:4000/api/eventos", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          titulo: "Novo Evento",
+          descricao: "Descrição do evento",
+          regulamento: "Regulamento do evento",
+          dataEvento: new Date().toISOString(),
+          localNome: "Local",
+          endereco: "Endereço",
+          cidade: "Cidade",
+          estado: "DF",
+          status: "RASCUNHO",
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        router.push(`/admin/eventos/${data.evento.id}/editar`);
+      } else {
+        const data = await response.json();
+        alert(data.error || "Erro ao criar evento");
+      }
+    } catch (error) {
+      console.error("Erro ao criar evento:", error);
+      alert("Erro ao criar evento");
+    }
+  }
+
   function formatDate(dateString: string) {
     return new Date(dateString).toLocaleDateString("pt-BR", {
       day: "2-digit",
@@ -150,13 +186,13 @@ export default function EventosAdminPage() {
           <h1 className="text-2xl font-bold text-slate-900">Eventos</h1>
           <p className="text-slate-500 mt-1">Gerencie os eventos da plataforma</p>
         </div>
-        <Link
-          href="/admin/eventos/novo"
+        <button
+          onClick={handleNovoEvento}
           className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 transition-all"
         >
           <Plus className="w-5 h-5" />
           Novo Evento
-        </Link>
+        </button>
       </div>
 
       {/* Barra de pesquisa */}

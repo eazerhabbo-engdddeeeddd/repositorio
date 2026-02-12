@@ -75,6 +75,10 @@ model Evento {
   imagemCapa          String?      @map("imagem_capa")
   imagemBanner        String?      @map("imagem_banner")
   galeria             String[]
+  // Keys de imagem do R2
+  bannerImagemKey     String?      @map("banner_imagem_key")   // 1200x420
+  kitImagemKey        String?      @map("kit_imagem_key")      // 600x400
+  cardImagemKey       String?      @map("card_imagem_key")     // 1080x1080
   limiteInscricoes    Int?         @map("limite_inscricoes")
   permitePcd          Boolean      @default(true) @map("permite_pcd")
   permiteIdoso        Boolean      @default(true) @map("permite_idoso")

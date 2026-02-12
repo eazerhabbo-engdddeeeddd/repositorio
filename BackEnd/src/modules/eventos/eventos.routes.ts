@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { adminMiddleware } from '../../middlewares/auth.middleware.js';
+import { uploadsService } from '../uploads/uploads.service.js';
 
 // Schema de validação para criar evento
 const criarEventoSchema = z.object({
@@ -105,6 +106,9 @@ export async function eventosRoutes(app: FastifyInstance) {
         cidade: true,
         estado: true,
         imagemCapa: true,
+        bannerImagemKey: true,
+        kitImagemKey: true,
+        cardImagemKey: true,
         status: true,
         destaque: true,
         categorias: {
@@ -143,7 +147,10 @@ export async function eventosRoutes(app: FastifyInstance) {
       ],
     });
 
-    return { eventos };
+    // Adicionar URLs das imagens
+    const eventosComUrls = eventos.map(e => uploadsService.formatarEventoComUrls(e));
+
+    return { eventos: eventosComUrls };
   });
 
   // GET /api/eventos/:slug - Detalhes do evento
@@ -169,7 +176,8 @@ export async function eventosRoutes(app: FastifyInstance) {
       });
     }
 
-    return { evento };
+    // Adicionar URLs das imagens
+    return { evento: uploadsService.formatarEventoComUrls(evento) };
   });
 
   // POST /api/eventos - Criar evento (admin)
@@ -241,7 +249,7 @@ export async function eventosRoutes(app: FastifyInstance) {
 
       return reply.status(201).send({
         message: 'Evento criado com sucesso',
-        evento,
+        evento: uploadsService.formatarEventoComUrls(evento),
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -314,7 +322,7 @@ export async function eventosRoutes(app: FastifyInstance) {
 
       return reply.send({
         message: 'Evento atualizado com sucesso',
-        evento,
+        evento: uploadsService.formatarEventoComUrls(evento),
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -397,6 +405,9 @@ export async function eventosRoutes(app: FastifyInstance) {
           status: true,
           destaque: true,
           criadoEm: true,
+          bannerImagemKey: true,
+          kitImagemKey: true,
+          cardImagemKey: true,
           _count: {
             select: {
               inscricoes: true,
@@ -414,7 +425,10 @@ export async function eventosRoutes(app: FastifyInstance) {
         ],
       });
 
-      return { eventos };
+      // Adicionar URLs das imagens
+      const eventosComUrls = eventos.map(e => uploadsService.formatarEventoComUrls(e));
+
+      return { eventos: eventosComUrls };
     } catch (error) {
       console.error('Erro ao listar eventos:', error);
       return reply.status(500).send({
@@ -456,7 +470,7 @@ export async function eventosRoutes(app: FastifyInstance) {
         });
       }
 
-      return { evento };
+      return { evento: uploadsService.formatarEventoComUrls(evento) };
     } catch (error) {
       console.error('Erro ao buscar evento:', error);
       return reply.status(500).send({

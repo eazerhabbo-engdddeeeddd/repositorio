@@ -26,6 +26,8 @@ import {
   Percent,
   DollarSign,
   Layers,
+  Upload,
+  Image as ImageIcon,
 } from "lucide-react";
 import { GerenciadorKits, Kit } from "@/components/eventos/GerenciadorKits";
 
@@ -137,6 +139,59 @@ export default function EditarEventoPage() {
   const [kits, setKits] = useState<Kit[]>([]);
   const [kitsOriginais, setKitsOriginais] = useState<Kit[]>([]);
 
+  // Estado para upload de imagens
+  const [uploadingImage, setUploadingImage] = useState<{
+    card: boolean;
+    kit: boolean;
+    banner: boolean;
+  }>({ card: false, kit: false, banner: false });
+
+  // Função para fazer upload de imagem no R2
+  async function uploadImagem(file: File, tipo: "card" | "kit" | "banner") {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      setErro("Você precisa estar logado para fazer upload");
+      return;
+    }
+
+    setUploadingImage(prev => ({ ...prev, [tipo]: true }));
+
+    try {
+      // Criar FormData para enviar arquivo
+      const formDataUpload = new FormData();
+      formDataUpload.append("file", file);
+      formDataUpload.append("eventoId", eventoId);
+      formDataUpload.append("tipo", tipo);
+
+      // Upload via backend (evita CORS do R2)
+      const response = await fetch("http://localhost:4000/api/uploads/upload", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formDataUpload,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Erro ao enviar imagem");
+      }
+
+      const { evento } = await response.json();
+
+      // Atualizar URL no formData
+      const urlField = tipo === "card" ? "cardImagemUrl" : tipo === "kit" ? "kitImagemUrl" : "bannerImagemUrl";
+      setFormData(prev => ({ ...prev, [urlField]: evento[urlField] }));
+
+      console.log(`[Upload] ${tipo} salvo com sucesso!`);
+    } catch (error: any) {
+      console.error("[Upload] Erro:", error);
+      setErro(error.message || "Erro ao fazer upload da imagem");
+    } finally {
+      setUploadingImage(prev => ({ ...prev, [tipo]: false }));
+    }
+  }
+
   // Dados do formulário
   const [formData, setFormData] = useState({
     // Informações básicas
@@ -184,6 +239,13 @@ export default function EditarEventoPage() {
     // Status
     status: "RASCUNHO",
     destaque: false,
+    // Imagens
+    cardImagemUrl: "",
+    cardImagemFile: null as File | null,
+    kitImagemUrl: "",
+    kitImagemFile: null as File | null,
+    bannerImagemUrl: "",
+    bannerImagemFile: null as File | null,
   });
 
   // Carregar dados do evento
@@ -251,6 +313,13 @@ export default function EditarEventoPage() {
           observacoes: evento.observacoes || "",
           status: evento.status || "RASCUNHO",
           destaque: evento.destaque ?? false,
+          // Imagens
+          cardImagemUrl: evento.cardImagemUrl || "",
+          cardImagemFile: null,
+          kitImagemUrl: evento.kitImagemUrl || "",
+          kitImagemFile: null,
+          bannerImagemUrl: evento.bannerImagemUrl || "",
+          bannerImagemFile: null,
         });
 
         // Carregar cupons do evento
@@ -1815,80 +1884,148 @@ export default function EditarEventoPage() {
               </label>
             </div>
 
-            {formData.possuiKit && (
-              <div className="space-y-4 p-4 bg-slate-50 rounded-xl">
-                <h3 className="text-sm font-medium text-slate-600">Detalhes do Kit</h3>
+            {/* Imagens do Evento */}
+            <div className="space-y-6 p-4 bg-slate-50 rounded-xl">
+              <h3 className="text-sm font-medium text-slate-600 flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-[#ed7424]" />
+                Imagens do Evento
+              </h3>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-500 mb-2">
-                    Descrição do Kit
-                  </label>
-                  <input
-                    type="text"
-                    name="descricaoKit"
-                    value={formData.descricaoKit}
-                    onChange={handleChange}
-                    placeholder="Ex: Camiseta + Medalha + Sacola"
-                    className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-500 mb-2">
-                    Local de Retirada
-                  </label>
-                  <input
-                    type="text"
-                    name="localRetirada"
-                    value={formData.localRetirada}
-                    onChange={handleChange}
-                    placeholder="Ex: Ginásio Municipal"
-                    className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-500 mb-2">
-                      Data Início Retirada
-                    </label>
-                    <input
-                      type="date"
-                      name="dataRetiradaInicio"
-                      value={formData.dataRetiradaInicio}
-                      onChange={handleChange}
-                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
-                    />
+              {/* Foto do Card */}
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-500">
+                  Foto do Card
+                </label>
+                <p className="text-xs text-slate-400">
+                  Formato: 1080x1080px (quadrado) - Exibida nos cards da página inicial
+                </p>
+                <div className="flex items-center gap-4">
+                  <div className="w-32 h-32 bg-white border-2 border-dashed border-slate-300 rounded-xl flex items-center justify-center overflow-hidden relative">
+                    {uploadingImage.card && (
+                      <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-10">
+                        <Loader2 className="w-6 h-6 animate-spin text-[#ed7424]" />
+                      </div>
+                    )}
+                    {formData.cardImagemUrl ? (
+                      <img src={formData.cardImagemUrl} alt="Card" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-slate-400 text-xs text-center px-2">1080x1080px</span>
+                    )}
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-500 mb-2">
-                      Data Fim Retirada
+                  <div className="flex flex-col gap-2">
+                    <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-[#ed7424] text-white text-sm font-medium rounded-lg hover:bg-[#d96a20] transition-colors">
+                      <Upload className="w-4 h-4" />
+                      {uploadingImage.card ? "Enviando..." : "Selecionar"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        disabled={uploadingImage.card}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) uploadImagem(file, "card");
+                        }}
+                      />
                     </label>
-                    <input
-                      type="date"
-                      name="dataRetiradaFim"
-                      value={formData.dataRetiradaFim}
-                      onChange={handleChange}
-                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
-                    />
+                    {formData.cardImagemUrl && (
+                      <span className="text-xs text-green-600 flex items-center gap-1">
+                        <Check className="w-3 h-3" /> Imagem salva
+                      </span>
+                    )}
                   </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-500 mb-2">
-                    Horário de Retirada
-                  </label>
-                  <input
-                    type="text"
-                    name="horarioRetirada"
-                    value={formData.horarioRetirada}
-                    onChange={handleChange}
-                    placeholder="Ex: 09:00 às 18:00"
-                    className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                  />
                 </div>
               </div>
-            )}
+
+              {/* Foto do Kit */}
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-500">
+                  Foto do Kit
+                </label>
+                <p className="text-xs text-slate-400">
+                  Formato: 600x400px - Exibida na seção do kit na inscrição
+                </p>
+                <div className="flex items-center gap-4">
+                  <div className="w-36 h-24 bg-white border-2 border-dashed border-slate-300 rounded-xl flex items-center justify-center overflow-hidden relative">
+                    {uploadingImage.kit && (
+                      <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-10">
+                        <Loader2 className="w-6 h-6 animate-spin text-[#ed7424]" />
+                      </div>
+                    )}
+                    {formData.kitImagemUrl ? (
+                      <img src={formData.kitImagemUrl} alt="Kit" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-slate-400 text-xs text-center px-2">600x400px</span>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-[#ed7424] text-white text-sm font-medium rounded-lg hover:bg-[#d96a20] transition-colors">
+                      <Upload className="w-4 h-4" />
+                      {uploadingImage.kit ? "Enviando..." : "Selecionar"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        disabled={uploadingImage.kit}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) uploadImagem(file, "kit");
+                        }}
+                      />
+                    </label>
+                    {formData.kitImagemUrl && (
+                      <span className="text-xs text-green-600 flex items-center gap-1">
+                        <Check className="w-3 h-3" /> Imagem salva
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Foto do Banner */}
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-500">
+                  Foto do Banner
+                </label>
+                <p className="text-xs text-slate-400">
+                  Formato: 1200x420px - Exibida na tela de inscrição do evento
+                </p>
+                <div className="flex items-center gap-4">
+                  <div className="w-48 h-16 bg-white border-2 border-dashed border-slate-300 rounded-xl flex items-center justify-center overflow-hidden relative">
+                    {uploadingImage.banner && (
+                      <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-10">
+                        <Loader2 className="w-6 h-6 animate-spin text-[#ed7424]" />
+                      </div>
+                    )}
+                    {formData.bannerImagemUrl ? (
+                      <img src={formData.bannerImagemUrl} alt="Banner" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-slate-400 text-xs text-center px-2">1200x420px</span>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-[#ed7424] text-white text-sm font-medium rounded-lg hover:bg-[#d96a20] transition-colors">
+                      <Upload className="w-4 h-4" />
+                      {uploadingImage.banner ? "Enviando..." : "Selecionar"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        disabled={uploadingImage.banner}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) uploadImagem(file, "banner");
+                        }}
+                      />
+                    </label>
+                    {formData.bannerImagemUrl && (
+                      <span className="text-xs text-green-600 flex items-center gap-1">
+                        <Check className="w-3 h-3" /> Imagem salva
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
 
             <div>
               <label className="block text-sm font-medium text-slate-600 mb-2">

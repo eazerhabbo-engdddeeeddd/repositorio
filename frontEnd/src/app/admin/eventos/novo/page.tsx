@@ -168,6 +168,13 @@ export default function NovoEventoPage() {
     // Status
     status: "RASCUNHO",
     destaque: false,
+    // Imagens
+    cardImagemUrl: "",
+    cardImagemFile: null as File | null,
+    kitImagemUrl: "",
+    kitImagemFile: null as File | null,
+    bannerImagemUrl: "",
+    bannerImagemFile: null as File | null,
   });
 
   // Funções para gerenciar modalidades
@@ -1499,81 +1506,100 @@ export default function NovoEventoPage() {
               </label>
             </div>
 
-            {/* Kit info */}
-            {formData.possuiKit && (
-              <div className="space-y-4 p-4 bg-slate-50 rounded-xl">
-                <h3 className="text-sm font-medium text-slate-600">Detalhes do Kit</h3>
+            {/* Imagens do Evento */}
+            <div className="space-y-6 p-4 bg-slate-50 rounded-xl">
+              <h3 className="text-sm font-medium text-slate-600">Imagens do Evento</h3>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-500 mb-2">
-                    Descrição do Kit
-                  </label>
-                  <input
-                    type="text"
-                    name="descricaoKit"
-                    value={formData.descricaoKit}
-                    onChange={handleChange}
-                    placeholder="Ex: Camiseta + Medalha + Sacola"
-                    className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-500 mb-2">
-                    Local de Retirada
-                  </label>
-                  <input
-                    type="text"
-                    name="localRetirada"
-                    value={formData.localRetirada}
-                    onChange={handleChange}
-                    placeholder="Ex: Ginásio Municipal"
-                    className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-500 mb-2">
-                      Data Início Retirada
-                    </label>
-                    <input
-                      type="date"
-                      name="dataRetiradaInicio"
-                      value={formData.dataRetiradaInicio}
-                      onChange={handleChange}
-                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
-                    />
+              {/* Foto do Card */}
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-500">
+                  Foto do Card
+                </label>
+                <p className="text-xs text-slate-400">
+                  Formato: 1080x1080px (quadrado) - Exibida nos cards da página inicial
+                </p>
+                <div className="flex items-center gap-4">
+                  <div className="w-32 h-32 bg-white border-2 border-dashed border-slate-300 rounded-xl flex items-center justify-center overflow-hidden">
+                    {formData.cardImagemUrl ? (
+                      <img src={formData.cardImagemUrl} alt="Card" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-slate-400 text-xs text-center px-2">1080x1080px</span>
+                    )}
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-500 mb-2">
-                      Data Fim Retirada
-                    </label>
-                    <input
-                      type="date"
-                      name="dataRetiradaFim"
-                      value={formData.dataRetiradaFim}
-                      onChange={handleChange}
-                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-500 mb-2">
-                    Horário de Retirada
-                  </label>
                   <input
-                    type="text"
-                    name="horarioRetirada"
-                    value={formData.horarioRetirada}
-                    onChange={handleChange}
-                    placeholder="Ex: 09:00 às 18:00"
-                    className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setFormData(prev => ({ ...prev, cardImagemFile: file, cardImagemUrl: URL.createObjectURL(file) }));
+                      }
+                    }}
+                    className="text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-[#ed7424] file:text-white hover:file:bg-[#d96a20] file:cursor-pointer"
                   />
                 </div>
               </div>
-            )}
+
+              {/* Foto do Kit */}
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-500">
+                  Foto do Kit
+                </label>
+                <p className="text-xs text-slate-400">
+                  Formato: 600x400px - Exibida na seção do kit na inscrição
+                </p>
+                <div className="flex items-center gap-4">
+                  <div className="w-36 h-24 bg-white border-2 border-dashed border-slate-300 rounded-xl flex items-center justify-center overflow-hidden">
+                    {formData.kitImagemUrl ? (
+                      <img src={formData.kitImagemUrl} alt="Kit" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-slate-400 text-xs text-center px-2">600x400px</span>
+                    )}
+                  </div>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setFormData(prev => ({ ...prev, kitImagemFile: file, kitImagemUrl: URL.createObjectURL(file) }));
+                      }
+                    }}
+                    className="text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-[#ed7424] file:text-white hover:file:bg-[#d96a20] file:cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              {/* Foto do Banner */}
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-500">
+                  Foto do Banner
+                </label>
+                <p className="text-xs text-slate-400">
+                  Formato: 1200x420px - Exibida na tela de inscrição do evento
+                </p>
+                <div className="flex items-center gap-4">
+                  <div className="w-48 h-16 bg-white border-2 border-dashed border-slate-300 rounded-xl flex items-center justify-center overflow-hidden">
+                    {formData.bannerImagemUrl ? (
+                      <img src={formData.bannerImagemUrl} alt="Banner" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-slate-400 text-xs text-center px-2">1200x420px</span>
+                    )}
+                  </div>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setFormData(prev => ({ ...prev, bannerImagemFile: file, bannerImagemUrl: URL.createObjectURL(file) }));
+                      }
+                    }}
+                    className="text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-[#ed7424] file:text-white hover:file:bg-[#d96a20] file:cursor-pointer"
+                  />
+                </div>
+              </div>
+            </div>
 
             {/* Contato */}
             <div>

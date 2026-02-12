@@ -35,6 +35,17 @@ const envSchema = z.object({
   ASAAS_ENVIRONMENT: z.enum(['sandbox', 'production']).default('sandbox'),
 
   RESEND_API_KEY: z.string().optional(),
+
+  // Cloudflare R2
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET: z.string().default('contapassos'),
+  R2_ENDPOINT: z.string().optional(),
+  R2_PUBLIC_BASE_URL: z.string().optional().default(''),
+
+  // Upload
+  UPLOAD_MAX_BYTES: z.coerce.number().default(3145728),
 });
 
 const _env = envSchema.safeParse(process.env);
@@ -91,6 +102,11 @@ export const env = {
   get mercadopagoModo(): 'TESTE' | 'PRODUÇÃO' {
     return _env.data.MERCADOPAGO_USE_TEST ? 'TESTE' : 'PRODUÇÃO';
   },
+
+  // Helpers
+  isDevelopment: _env.data.NODE_ENV === 'development',
+  isProduction: _env.data.NODE_ENV === 'production',
+  uploadMaxBytes: _env.data.UPLOAD_MAX_BYTES,
 };
 
 // Log de inicialização

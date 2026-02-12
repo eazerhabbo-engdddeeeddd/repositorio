@@ -25,6 +25,9 @@ export interface Evento {
   cidade: string;
   estado: string;
   imagemCapa: string | null;
+  cardImagemUrl?: string | null;
+  bannerImagemUrl?: string | null;
+  kitImagemUrl?: string | null;
   status: string;
   categorias: Categoria[];
   lotes: Lote[];
@@ -113,13 +116,29 @@ export default function EventCard({ evento }: EventCardProps) {
 
         {/* Image Section */}
         <div className="relative h-60 w-full overflow-hidden">
-          <Image
-            src={evento.imagemCapa || `https://plus.unsplash.com/premium_photo-1674605365723-15e6749630f4?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D`}
-            alt={evento.titulo}
-            fill
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className="object-cover transition-all duration-700 group-hover:scale-110 group-hover:brightness-110"
-          />
+          {/* Usa img normal para URLs dinâmicas (R2) para evitar restrições de domínio */}
+          {evento.cardImagemUrl ? (
+            <img
+              src={evento.cardImagemUrl}
+              alt={evento.titulo}
+              crossOrigin="anonymous"
+              className="absolute inset-0 w-full h-full object-cover transition-all duration-700 group-hover:scale-110 group-hover:brightness-110 z-0"
+              onError={(e) => {
+                console.log('Erro ao carregar imagem:', evento.cardImagemUrl);
+              }}
+              onLoad={() => {
+                console.log('Imagem carregada com sucesso!');
+              }}
+            />
+          ) : (
+            <Image
+              src={evento.imagemCapa || `https://plus.unsplash.com/premium_photo-1674605365723-15e6749630f4?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D`}
+              alt={evento.titulo}
+              fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              className="object-cover transition-all duration-700 group-hover:scale-110 group-hover:brightness-110"
+            />
+          )}
 
           {/* Gradient Overlays */}
           <div className="absolute inset-0 bg-gradient-to-t from-navy-dark via-navy-dark/50 to-transparent" />

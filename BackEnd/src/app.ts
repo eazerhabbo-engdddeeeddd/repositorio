@@ -2,6 +2,7 @@ import fastify from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import multipart from '@fastify/multipart';
 import { env } from './config/env.js';
 import { prisma } from './config/database.js';
 
@@ -16,6 +17,7 @@ import { cuponsRoutes } from './modules/cupons/cupons.routes.js';
 import { kitsRoutes } from './modules/kits/kits.routes.js';
 import { pagamentosRoutes } from './modules/pagamentos/pagamentos.routes.js';
 import { webhooksRoutes } from './modules/webhooks/webhooks.routes.js';
+import { uploadsRoutes } from './modules/uploads/uploads.routes.js';
 
 export const app = fastify({
   logger: env.NODE_ENV === 'development',
@@ -33,6 +35,12 @@ app.register(helmet);
 app.register(rateLimit, {
   max: 100,
   timeWindow: '15 minutes',
+});
+
+app.register(multipart, {
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB
+  },
 });
 
 // Health check
@@ -73,6 +81,7 @@ app.register(cuponsRoutes, { prefix: '/api' });
 app.register(kitsRoutes, { prefix: '/api/kits' });
 app.register(pagamentosRoutes, { prefix: '/api/pagamentos' });
 app.register(webhooksRoutes, { prefix: '/api/webhooks' });
+app.register(uploadsRoutes, { prefix: '/api/uploads' });
 
 // Error handler global
 app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {

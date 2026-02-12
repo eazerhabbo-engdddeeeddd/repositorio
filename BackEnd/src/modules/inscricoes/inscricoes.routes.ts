@@ -90,7 +90,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       }
 
       // Verificar se status permite inscrições
-      const statusPermitidos = ['PRE_VENDA', 'INSCRICOES_ABERTAS', 'ULTIMAS_UNIDADES', 'PUBLICADO'];
+      const statusPermitidos = ['PRE_VENDA', 'INSCRICOES_ABERTAS', 'ULTIMAS_UNIDADES'];
       if (!statusPermitidos.includes(evento.status)) {
         return reply.status(400).send({
           error: 'Evento não está aberto para inscrições',

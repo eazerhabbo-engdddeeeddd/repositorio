@@ -58,8 +58,16 @@ export default function EventCard({ evento }: EventCardProps) {
 
   const getStatusInfo = () => {
     switch (evento.status) {
+      // Inscrições Abertas
+      case 'PRE_VENDA':
+        return {
+          text: 'Pré-Venda',
+          icon: <CheckCircle className="w-3.5 h-3.5" />,
+          className: 'bg-gradient-to-r from-purple-500 to-violet-400 text-white shadow-lg shadow-purple-500/30',
+          pulse: true,
+          ctaEnabled: true,
+        };
       case 'INSCRICOES_ABERTAS':
-      case 'PUBLICADO':
         return {
           text: 'Inscrições Abertas',
           icon: <CheckCircle className="w-3.5 h-3.5" />,
@@ -67,7 +75,16 @@ export default function EventCard({ evento }: EventCardProps) {
           pulse: true,
           ctaEnabled: true,
         };
-      case 'INSCRICOES_ENCERRADAS':
+      case 'ULTIMAS_UNIDADES':
+        return {
+          text: 'Últimas Unidades',
+          icon: <CheckCircle className="w-3.5 h-3.5" />,
+          className: 'bg-gradient-to-r from-amber-500 to-orange-400 text-white shadow-lg shadow-amber-500/30',
+          pulse: true,
+          ctaEnabled: true,
+        };
+      // Inscrições Fechadas
+      case 'INSCRICOES_ESGOTADAS':
         return {
           text: 'Esgotado',
           icon: <XCircle className="w-3.5 h-3.5" />,
@@ -75,6 +92,15 @@ export default function EventCard({ evento }: EventCardProps) {
           pulse: false,
           ctaEnabled: false,
         };
+      case 'INSCRICOES_CANCELADAS':
+        return {
+          text: 'Cancelado',
+          icon: <XCircle className="w-3.5 h-3.5" />,
+          className: 'bg-gradient-to-r from-slate-600 to-slate-500 text-white shadow-lg shadow-slate-500/30',
+          pulse: false,
+          ctaEnabled: false,
+        };
+      case 'EM_BREVE':
       default:
         return {
           text: 'Em Breve',

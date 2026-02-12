@@ -41,7 +41,6 @@ const criarEventoSchema = z.object({
   observacoes: z.string().optional(),
   contatoEvento: z.string().optional(),
   status: z.enum([
-    'RASCUNHO',
     // Inscrições Abertas
     'PRE_VENDA',
     'INSCRICOES_ABERTAS',
@@ -50,11 +49,6 @@ const criarEventoSchema = z.object({
     'EM_BREVE',
     'INSCRICOES_ESGOTADAS',
     'INSCRICOES_CANCELADAS',
-    // Legado
-    'PUBLICADO',
-    'INSCRICOES_ENCERRADAS',
-    'REALIZADO',
-    'CANCELADO'
   ]).optional(),
   destaque: z.boolean().optional(),
   ordem: z.number().int().optional(),
@@ -92,8 +86,7 @@ export async function eventosRoutes(app: FastifyInstance) {
             // Inscrições Fechadas (visíveis mas não permitem inscrição)
             'EM_BREVE',
             'INSCRICOES_ESGOTADAS',
-            // Legado
-            'PUBLICADO',
+            'INSCRICOES_CANCELADAS',
           ],
         },
       },
@@ -236,7 +229,7 @@ export async function eventosRoutes(app: FastifyInstance) {
           altimetria: body.altimetria,
           observacoes: body.observacoes,
           contatoEvento: body.contatoEvento,
-          status: body.status || 'RASCUNHO',
+          status: body.status || 'EM_BREVE',
           destaque: body.destaque ?? false,
           ordem: body.ordem ?? 0,
           metaTitle: body.metaTitle,
@@ -307,8 +300,9 @@ export async function eventosRoutes(app: FastifyInstance) {
         dadosAtualizacao.estado = body.estado.toUpperCase();
       }
 
-      // Se status mudar para PUBLICADO, definir publicadoEm
-      if (body.status === 'PUBLICADO' && eventoExistente.status === 'RASCUNHO') {
+      // Se status mudar para inscrições abertas e ainda não tem publicadoEm, definir agora
+      const statusInscricoesAbertas = ['PRE_VENDA', 'INSCRICOES_ABERTAS', 'ULTIMAS_UNIDADES'];
+      if (statusInscricoesAbertas.includes(body.status) && !eventoExistente.publicadoEm) {
         dadosAtualizacao.publicadoEm = new Date();
       }
 

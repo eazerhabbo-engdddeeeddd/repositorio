@@ -237,7 +237,7 @@ export default function EditarEventoPage() {
     contatoEvento: "",
     observacoes: "",
     // Status
-    status: "RASCUNHO",
+    status: "EM_BREVE",
     destaque: false,
     // Imagens
     cardImagemUrl: "",
@@ -311,7 +311,7 @@ export default function EditarEventoPage() {
           emiteCertificado: evento.emiteCertificado ?? true,
           contatoEvento: evento.contatoEvento || "",
           observacoes: evento.observacoes || "",
-          status: evento.status || "RASCUNHO",
+          status: evento.status || "EM_BREVE",
           destaque: evento.destaque ?? false,
           // Imagens
           cardImagemUrl: evento.cardImagemUrl || "",
@@ -1415,23 +1415,6 @@ export default function EditarEventoPage() {
                 </div>
               </div>
 
-              {/* Opção Rascunho separada */}
-              <div className="p-4 bg-slate-50 rounded-xl">
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="status"
-                    value="RASCUNHO"
-                    checked={formData.status === "RASCUNHO"}
-                    onChange={handleChange}
-                    className="w-4 h-4 text-[#ed7424] bg-slate-50 border-slate-200 focus:ring-[#ed7424]"
-                  />
-                  <div>
-                    <span className="text-slate-600">Rascunho</span>
-                    <p className="text-xs text-slate-400">Evento não será exibido publicamente</p>
-                  </div>
-                </label>
-              </div>
             </div>
 
             <div className="flex justify-end">

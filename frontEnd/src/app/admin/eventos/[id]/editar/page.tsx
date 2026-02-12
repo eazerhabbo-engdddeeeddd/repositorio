@@ -573,9 +573,34 @@ export default function EditarEventoPage() {
     setModalLote({ open: false, lote: null });
   }
 
+  // Calcular vagas já distribuídas nos lotes (excluindo o lote sendo editado)
+  function calcularVagasDistribuidas(excluirLoteId?: string) {
+    return lotes.reduce((total, lote) => {
+      if (excluirLoteId && lote.id === excluirLoteId) return total;
+      return total + (lote.quantidadeTotal || 0);
+    }, 0);
+  }
+
+  // Calcular vagas restantes disponíveis
+  function calcularVagasRestantes(excluirLoteId?: string) {
+    const limite = parseInt(formData.limiteInscricoes) || 0;
+    const distribuidas = calcularVagasDistribuidas(excluirLoteId);
+    return limite - distribuidas;
+  }
+
   function salvarLote() {
     if (!loteForm.nome || !loteForm.dataInicio || !loteForm.dataFim || !loteForm.valor) {
       return;
+    }
+
+    // Validar se não excede as vagas restantes
+    const limite = parseInt(formData.limiteInscricoes) || 0;
+    if (limite > 0 && loteForm.quantidadeTotal) {
+      const vagasRestantes = calcularVagasRestantes(modalLote.lote?.id);
+      if (loteForm.quantidadeTotal > vagasRestantes) {
+        alert(`Apenas ${vagasRestantes} vagas restantes disponíveis.`);
+        return;
+      }
     }
 
     if (modalLote.lote) {
@@ -1074,8 +1099,8 @@ export default function EditarEventoPage() {
     { numero: 1, titulo: "Informações Básicas", icon: FileText },
     { numero: 2, titulo: "Inscrições", icon: Users },
     { numero: 3, titulo: "Configurações", icon: Settings },
-    { numero: 4, titulo: "Cupons", icon: Ticket },
-    { numero: 5, titulo: "Lotes", icon: Layers },
+    { numero: 4, titulo: "Lotes", icon: Layers },
+    { numero: 5, titulo: "Cupons", icon: Ticket },
   ];
 
   if (loading) {
@@ -2279,8 +2304,8 @@ export default function EditarEventoPage() {
           </div>
         )}
 
-        {/* Etapa 4: Cupons */}
-        {etapa === 4 && (
+        {/* Etapa 5: Cupons */}
+        {etapa === 5 && (
           <div className="space-y-6">
             <div className="bg-white rounded-2xl p-6 space-y-6">
               <div className="flex items-center justify-between">
@@ -2401,24 +2426,34 @@ export default function EditarEventoPage() {
             <div className="flex justify-between">
               <button
                 type="button"
-                onClick={() => setEtapa(3)}
+                onClick={() => setEtapa(4)}
                 className="px-6 py-3 bg-slate-200 text-slate-900 font-semibold rounded-xl hover:bg-slate-300 transition-colors"
               >
                 Voltar
               </button>
               <button
-                type="button"
-                onClick={() => setEtapa(5)}
-                className="px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 font-semibold rounded-xl hover:opacity-90 transition-opacity"
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 font-semibold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
               >
-                Próximo
+                {saving ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    Salvando...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-5 h-5" />
+                    Salvar Evento
+                  </>
+                )}
               </button>
             </div>
           </div>
         )}
 
-        {/* Etapa 5: Lotes */}
-        {etapa === 5 && (
+        {/* Etapa 4: Lotes */}
+        {etapa === 4 && (
           <div className="space-y-6">
             <div className="bg-white rounded-2xl p-6 space-y-6">
               <div className="flex items-center justify-between">
@@ -2429,12 +2464,56 @@ export default function EditarEventoPage() {
                 <button
                   type="button"
                   onClick={() => abrirModalLote()}
-                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 rounded-xl hover:opacity-90 transition-opacity"
+                  disabled={!formData.limiteInscricoes || parseInt(formData.limiteInscricoes) <= 0}
+                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={!formData.limiteInscricoes ? "Defina primeiro a quantidade máxima de atletas na aba Inscrições" : ""}
                 >
                   <Plus className="w-4 h-4" />
                   Novo Lote
                 </button>
               </div>
+
+              {/* Aviso se limite não preenchido */}
+              {(!formData.limiteInscricoes || parseInt(formData.limiteInscricoes) <= 0) && (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
+                  <span className="text-amber-500 text-xl">⚠️</span>
+                  <div>
+                    <p className="font-medium text-amber-800">Quantidade máxima de atletas não definida</p>
+                    <p className="text-sm text-amber-600 mt-1">
+                      Para criar lotes, primeiro defina a quantidade máxima de atletas na aba &quot;Inscrições&quot;.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Indicador de vagas distribuídas */}
+              {formData.limiteInscricoes && parseInt(formData.limiteInscricoes) > 0 && (
+                <div className="bg-slate-50 rounded-xl p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-medium text-slate-700">Vagas distribuídas nos lotes</span>
+                    <span className="text-sm font-semibold text-slate-900">
+                      {calcularVagasDistribuidas()} de {formData.limiteInscricoes}
+                    </span>
+                  </div>
+                  <div className="w-full bg-slate-200 rounded-full h-2">
+                    <div
+                      className={`h-2 rounded-full transition-all ${
+                        calcularVagasDistribuidas() >= parseInt(formData.limiteInscricoes)
+                          ? "bg-red-500"
+                          : calcularVagasDistribuidas() >= parseInt(formData.limiteInscricoes) * 0.8
+                          ? "bg-amber-500"
+                          : "bg-emerald-500"
+                      }`}
+                      style={{
+                        width: `${Math.min(100, (calcularVagasDistribuidas() / parseInt(formData.limiteInscricoes)) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="text-xs text-slate-500 mt-2">
+                    {calcularVagasRestantes()} vagas restantes para distribuir em novos lotes
+                  </p>
+                </div>
+              )}
 
               <p className="text-sm text-slate-500">
                 Gerencie os lotes de inscrição deste evento.
@@ -2519,27 +2598,17 @@ export default function EditarEventoPage() {
             <div className="flex justify-between">
               <button
                 type="button"
-                onClick={() => setEtapa(4)}
+                onClick={() => setEtapa(3)}
                 className="px-6 py-3 bg-slate-200 text-slate-900 font-semibold rounded-xl hover:bg-slate-300 transition-colors"
               >
                 Voltar
               </button>
               <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 font-semibold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
+                type="button"
+                onClick={() => setEtapa(5)}
+                className="px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 font-semibold rounded-xl hover:opacity-90 transition-opacity"
               >
-                {saving ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    Salvando...
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-5 h-5" />
-                    Salvar Alterações
-                  </>
-                )}
+                Próximo
               </button>
             </div>
           </div>
@@ -2884,23 +2953,45 @@ export default function EditarEventoPage() {
 
               {/* Quantidade */}
               <div>
-                <label className="block text-sm font-medium text-slate-600 mb-2">
-                  Quantidade de Vagas
-                </label>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-sm font-medium text-slate-600">
+                    Quantidade de Vagas
+                  </label>
+                  {formData.limiteInscricoes && parseInt(formData.limiteInscricoes) > 0 && (
+                    <span className={`text-sm font-medium ${
+                      (calcularVagasRestantes(modalLote.lote?.id) - (loteForm.quantidadeTotal || 0)) < 0
+                        ? "text-red-500"
+                        : "text-emerald-600"
+                    }`}>
+                      {calcularVagasRestantes(modalLote.lote?.id) - (loteForm.quantidadeTotal || 0)} vagas restantes
+                    </span>
+                  )}
+                </div>
                 <input
                   type="number"
                   name="quantidadeTotal"
                   value={loteForm.quantidadeTotal || ""}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const valor = e.target.value ? parseInt(e.target.value) : null;
                     setLoteForm((prev) => ({
                       ...prev,
-                      quantidadeTotal: e.target.value ? parseInt(e.target.value) : null,
-                    }))
-                  }
-                  placeholder="Ilimitado"
+                      quantidadeTotal: valor,
+                    }));
+                  }}
+                  placeholder={formData.limiteInscricoes ? "Defina as vagas" : "Ilimitado"}
                   min="1"
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
+                  max={formData.limiteInscricoes ? calcularVagasRestantes(modalLote.lote?.id) : undefined}
+                  className={`w-full px-4 py-3 bg-slate-50 border rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] ${
+                    loteForm.quantidadeTotal && formData.limiteInscricoes && loteForm.quantidadeTotal > calcularVagasRestantes(modalLote.lote?.id)
+                      ? "border-red-500 bg-red-50"
+                      : "border-slate-200"
+                  }`}
                 />
+                {loteForm.quantidadeTotal && formData.limiteInscricoes && loteForm.quantidadeTotal > calcularVagasRestantes(modalLote.lote?.id) && (
+                  <p className="text-sm text-red-500 mt-1">
+                    Apenas {calcularVagasRestantes(modalLote.lote?.id)} vagas restantes disponíveis
+                  </p>
+                )}
               </div>
             </div>
 
@@ -2915,7 +3006,13 @@ export default function EditarEventoPage() {
               <button
                 type="button"
                 onClick={salvarLote}
-                disabled={!loteForm.nome || !loteForm.dataInicio || !loteForm.dataFim || !loteForm.valor}
+                disabled={
+                  !loteForm.nome ||
+                  !loteForm.dataInicio ||
+                  !loteForm.dataFim ||
+                  !loteForm.valor ||
+                  (formData.limiteInscricoes && loteForm.quantidadeTotal && loteForm.quantidadeTotal > calcularVagasRestantes(modalLote.lote?.id))
+                }
                 className="px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
               >
                 {modalLote.lote ? "Salvar" : "Adicionar"}

@@ -293,10 +293,10 @@ export default function EditarEventoPage() {
           estado: evento.estado || "",
           informacoesEntregaKit: "",
           limiteInscricoes: evento.limiteInscricoes?.toString() || "",
-          dataAberturaInscricoes: "",
-          horaAberturaInscricoes: "",
-          dataEncerramentoInscricoes: "",
-          horaEncerramentoInscricoes: "",
+          dataAberturaInscricoes: evento.dataAberturaInscricoes ? evento.dataAberturaInscricoes.split("T")[0] : "",
+          horaAberturaInscricoes: evento.dataAberturaInscricoes ? evento.dataAberturaInscricoes.split("T")[1]?.substring(0, 5) : "",
+          dataEncerramentoInscricoes: evento.dataEncerramentoInscricoes ? evento.dataEncerramentoInscricoes.split("T")[0] : "",
+          horaEncerramentoInscricoes: evento.dataEncerramentoInscricoes ? evento.dataEncerramentoInscricoes.split("T")[1]?.substring(0, 5) : "",
           idadeMinima: evento.idadeMinima?.toString() || "16",
           idadeMaxima: evento.idadeMaxima?.toString() || "",
           permitePcd: evento.permitePcd ?? true,
@@ -683,6 +683,12 @@ export default function EditarEventoPage() {
         estado: formData.estado,
         cep: formData.cep?.replace(/\D/g, "") || undefined,
         limiteInscricoes: formData.limiteInscricoes ? parseInt(formData.limiteInscricoes) : undefined,
+        dataAberturaInscricoes: formData.dataAberturaInscricoes && formData.horaAberturaInscricoes
+          ? new Date(`${formData.dataAberturaInscricoes}T${formData.horaAberturaInscricoes}`).toISOString()
+          : null,
+        dataEncerramentoInscricoes: formData.dataEncerramentoInscricoes && formData.horaEncerramentoInscricoes
+          ? new Date(`${formData.dataEncerramentoInscricoes}T${formData.horaEncerramentoInscricoes}`).toISOString()
+          : null,
         idadeMinima: parseInt(formData.idadeMinima),
         idadeMaxima: formData.idadeMaxima ? parseInt(formData.idadeMaxima) : undefined,
         permitePcd: formData.permitePcd,

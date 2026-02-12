@@ -80,6 +80,9 @@ model Evento {
   kitImagemKey        String?      @map("kit_imagem_key")      // 600x400
   cardImagemKey       String?      @map("card_imagem_key")     // 1080x1080
   limiteInscricoes    Int?         @map("limite_inscricoes")
+  // Período de inscrições
+  dataAberturaInscricoes      DateTime?  @map("data_abertura_inscricoes")
+  dataEncerramentoInscricoes  DateTime?  @map("data_encerramento_inscricoes")
   permitePcd          Boolean      @default(true) @map("permite_pcd")
   permiteIdoso        Boolean      @default(true) @map("permite_idoso")
   idadeMinima         Int          @default(16) @map("idade_minima")

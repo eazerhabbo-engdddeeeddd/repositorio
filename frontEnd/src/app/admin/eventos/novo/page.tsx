@@ -431,6 +431,12 @@ export default function NovoEventoPage() {
         estado: formData.estado,
         cep: formData.cep || undefined,
         limiteInscricoes: formData.limiteInscricoes ? parseInt(formData.limiteInscricoes) : undefined,
+        dataAberturaInscricoes: formData.dataAberturaInscricoes && formData.horaAberturaInscricoes
+          ? new Date(`${formData.dataAberturaInscricoes}T${formData.horaAberturaInscricoes}`).toISOString()
+          : undefined,
+        dataEncerramentoInscricoes: formData.dataEncerramentoInscricoes && formData.horaEncerramentoInscricoes
+          ? new Date(`${formData.dataEncerramentoInscricoes}T${formData.horaEncerramentoInscricoes}`).toISOString()
+          : undefined,
         idadeMinima: parseInt(formData.idadeMinima),
         idadeMaxima: formData.idadeMaxima ? parseInt(formData.idadeMaxima) : undefined,
         permitePcd: formData.permitePcd,

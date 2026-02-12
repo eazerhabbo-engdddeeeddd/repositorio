@@ -22,6 +22,8 @@ const criarEventoSchema = z.object({
   imagemBanner: z.string().optional(),
   galeria: z.array(z.string()).optional(),
   limiteInscricoes: z.number().int().positive().optional(),
+  dataAberturaInscricoes: z.string().transform((str) => new Date(str)).optional().nullable(),
+  dataEncerramentoInscricoes: z.string().transform((str) => new Date(str)).optional().nullable(),
   permitePcd: z.boolean().optional(),
   permiteIdoso: z.boolean().optional(),
   idadeMinima: z.number().int().min(0).optional(),

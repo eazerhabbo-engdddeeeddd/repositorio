@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { authMiddleware, adminMiddleware } from '../../middlewares/auth.middleware.js';
 import { reservationService } from '../../services/reservation.service.js';
+import { numeroPeitoService } from '../../services/numero-peito.service.js';
 import { env } from '../../config/env.js';
 import { addMinutes } from 'date-fns';
 
@@ -717,23 +718,28 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         });
       }
 
-      // Gerar número do peito (próximo disponível para o evento)
-      const ultimaInscricao = await prisma.inscricao.findFirst({
-        where: {
-          eventoId: inscricao.eventoId,
-          status: 'CONFIRMADA',
-        },
-        orderBy: {
-          numero: 'desc',
-        },
-      });
-
-      const inscricaoAtualizada = await prisma.inscricao.update({
+      // Atualizar status para CONFIRMADA
+      await prisma.inscricao.update({
         where: { id },
         data: {
           status: 'CONFIRMADA',
           confirmadaEm: new Date(),
         },
+      });
+
+      // Atualizar contadores da categoria (se estava reservada)
+      if (['RESERVADA', 'PENDENTE_PAGAMENTO'].includes(inscricao.status)) {
+        await reservationService.confirmarInscricao(inscricao.categoriaId);
+      }
+
+      // Gerar número do peito (com lock para evitar duplicados)
+      const proximoNumero = await numeroPeitoService.gerarNumero(id, inscricao.eventoId);
+
+      console.log(`[Admin] Inscricao ${id} confirmada manualmente! Numero: #${proximoNumero}`);
+
+      // Buscar inscrição atualizada
+      const inscricaoAtualizada = await prisma.inscricao.findUnique({
+        where: { id },
         include: {
           evento: {
             select: {

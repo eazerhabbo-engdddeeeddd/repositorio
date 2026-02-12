@@ -5,6 +5,7 @@ import { env } from '../../config/env.js';
 import { authMiddleware } from '../../middlewares/auth.middleware.js';
 import { paymentService } from '../../services/payment.service.js';
 import { reservationService } from '../../services/reservation.service.js';
+import { numeroPeitoService } from '../../services/numero-peito.service.js';
 import { addMinutes } from 'date-fns';
 
 // ============================================
@@ -262,21 +263,11 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         // Atualizar contadores da categoria (reserva -> confirmada)
         await reservationService.confirmarInscricao(inscricao.categoriaId);
 
-        // Gerar numero de peito
-        const ultimaInscricao = await prisma.inscricao.findFirst({
-          where: {
-            eventoId: inscricao.eventoId,
-            numero: { not: null }
-          },
-          orderBy: { numero: 'desc' }
-        });
-
-        const proximoNumero = (ultimaInscricao?.numero || 0) + 1;
-
-        await prisma.inscricao.update({
-          where: { id: inscricao.id },
-          data: { numero: proximoNumero }
-        });
+        // Gerar numero de peito (com lock para evitar duplicados)
+        const proximoNumero = await numeroPeitoService.gerarNumero(
+          inscricao.id,
+          inscricao.eventoId
+        );
 
         console.log(`[Pagamento Cartao] Inscricao confirmada! Numero: #${proximoNumero}`);
 
@@ -415,21 +406,11 @@ export async function pagamentosRoutes(app: FastifyInstance) {
               // Atualizar contadores da categoria
               await reservationService.confirmarInscricao(pagamento.inscricao.categoriaId);
 
-              // Gerar numero de peito
-              const ultimaInscricao = await prisma.inscricao.findFirst({
-                where: {
-                  eventoId: pagamento.inscricao.eventoId,
-                  numero: { not: null }
-                },
-                orderBy: { numero: 'desc' }
-              });
-
-              const proximoNumero = (ultimaInscricao?.numero || 0) + 1;
-
-              await prisma.inscricao.update({
-                where: { id: pagamento.inscricao.id },
-                data: { numero: proximoNumero }
-              });
+              // Gerar numero de peito (com lock para evitar duplicados)
+              const proximoNumero = await numeroPeitoService.gerarNumero(
+                pagamento.inscricao.id,
+                pagamento.inscricao.eventoId
+              );
 
               console.log(`[Consultar Pagamento] Inscricao confirmada! Numero: #${proximoNumero}`);
             }

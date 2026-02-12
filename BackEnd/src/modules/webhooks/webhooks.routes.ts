@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { prisma } from '../../config/database.js';
 import { paymentService } from '../../services/payment.service.js';
 import { reservationService } from '../../services/reservation.service.js';
+import { numeroPeitoService } from '../../services/numero-peito.service.js';
 
 // ============================================
 // WEBHOOK MERCADO PAGO (IDEMPOTENTE)
@@ -131,21 +132,11 @@ export async function webhooksRoutes(app: FastifyInstance) {
         // Atualizar contadores da categoria
         await reservationService.confirmarInscricao(pagamento.inscricao.categoriaId);
 
-        // Gerar numero de peito
-        const ultimaInscricao = await prisma.inscricao.findFirst({
-          where: {
-            eventoId: pagamento.inscricao.eventoId,
-            numero: { not: null }
-          },
-          orderBy: { numero: 'desc' }
-        });
-
-        const proximoNumero = (ultimaInscricao?.numero || 0) + 1;
-
-        await prisma.inscricao.update({
-          where: { id: pagamento.inscricao.id },
-          data: { numero: proximoNumero }
-        });
+        // Gerar numero de peito (com lock para evitar duplicados)
+        const proximoNumero = await numeroPeitoService.gerarNumero(
+          pagamento.inscricao.id,
+          pagamento.inscricao.eventoId
+        );
 
         console.log(`[Webhook MP] Inscricao confirmada! Numero: #${proximoNumero}`);
 

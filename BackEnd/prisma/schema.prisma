@@ -190,7 +190,7 @@ model Cupom {
 
 model Inscricao {
   id                   String          @id @default(cuid())
-  numero               Int?            @unique
+  numero               Int?
   usuarioId            String          @map("usuario_id")
   eventoId             String          @map("evento_id")
   categoriaId          String          @map("categoria_id")
@@ -237,6 +237,7 @@ model Inscricao {
   usuario              Usuario         @relation(fields: [usuarioId], references: [id])
   pagamentos           Pagamento[]
 
+  @@unique([eventoId, numero])
   @@index([usuarioId])
   @@index([eventoId])
   @@index([status])

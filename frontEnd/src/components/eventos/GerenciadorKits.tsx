@@ -355,17 +355,17 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                                 />
 
                                 {/* Toggle Tamanhos */}
-                                <div className="flex items-center gap-3">
+                                <label className="inline-flex items-center gap-3 cursor-pointer">
                                   <button
                                     type="button"
                                     onClick={() => atualizarItem(kit.id, item.id, 'temTamanhos', !item.temTamanhos)}
-                                    className={`relative w-12 h-6 rounded-full transition-colors ${
+                                    className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
                                       item.temTamanhos ? 'bg-[#ed7424]' : 'bg-slate-300'
                                     }`}
                                   >
                                     <span
-                                      className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${
-                                        item.temTamanhos ? 'translate-x-7' : 'translate-x-1'
+                                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                                        item.temTamanhos ? 'translate-x-6' : 'translate-x-1'
                                       }`}
                                     />
                                   </button>
@@ -373,7 +373,7 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                                     <Ruler className="w-4 h-4" />
                                     Este item possui tamanhos
                                   </span>
-                                </div>
+                                </label>
 
                                 {/* Seção de Tamanhos */}
                                 {item.temTamanhos && (

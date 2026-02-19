@@ -25,7 +25,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
   onClear: () => void;
 }) {
   return (
-    <div className={`w-full flex justify-center px-4 py-5 ${dark ? "" : "bg-white shadow-md"}`}>
+    <div className={`w-full flex justify-center px-4 py-5 ${dark ? "" : "bg-gray-50"}`}>
       <div className="w-full max-w-4xl">
         <form onSubmit={onSubmit} className="flex flex-col md:flex-row md:h-16 rounded-2xl border border-white overflow-hidden shadow-sm bg-white focus-within:outline-none focus-within:ring-0">
           <div className="relative flex h-14 w-full items-center md:h-full md:flex-1">
@@ -241,7 +241,7 @@ export default function Hero() {
     <section className="flex flex-col bg-gray-50 pt-20">
 
       {/* Badge above carousel */}
-      <div className="flex justify-center pt-4 pb-2 bg-white">
+      <div className="flex justify-center pt-4 pb-2 bg-gray-50">
         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-orange-500/40">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75" />
@@ -254,7 +254,7 @@ export default function Hero() {
       </div>
 
       {/* Banner area */}
-      <div className="relative w-full bg-white h-[365px] md:h-[590px] overflow-hidden">
+      <div className="relative w-full bg-gray-50 h-[365px] md:h-[590px] overflow-hidden">
         {eventosDestaque.map((evento, i) => (
           <img
             key={evento.id}
@@ -273,7 +273,7 @@ export default function Hero() {
         />
 
         {/* Bottom fade to white */}
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-white z-10 pointer-events-none" />
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-gray-50 z-10 pointer-events-none" />
 
         {/* Arrows */}
         {eventosDestaque.length >= 2 && (
@@ -298,7 +298,7 @@ export default function Hero() {
 
       {/* Dots */}
       {eventosDestaque.length >= 2 && (
-        <div className="flex justify-center gap-2 py-3 bg-white">
+        <div className="flex justify-center gap-2 py-3 bg-gray-50">
           {eventosDestaque.map((_, i) => (
             <button
               key={i}

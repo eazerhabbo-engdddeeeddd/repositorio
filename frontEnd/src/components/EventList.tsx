@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import EventCard, { type Evento } from "./EventCard";
 import { AlertTriangle, CalendarX, ChevronRight, Sparkles } from "lucide-react";
 
@@ -48,6 +49,20 @@ export default function EventList() {
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+
+  const busca = searchParams.get("busca") || "";
+  const dataInicio = searchParams.get("dataInicio") || "";
+  const dataFim = searchParams.get("dataFim") || "";
+
+  const eventosFiltrados = eventos.filter((evento) => {
+    const matchBusca = !busca || evento.titulo.toLowerCase().includes(busca.toLowerCase());
+    const matchInicio = !dataInicio || new Date(evento.dataEvento) >= new Date(dataInicio);
+    const matchFim = !dataFim || new Date(evento.dataEvento) <= new Date(`${dataFim}T23:59:59`);
+    return matchBusca && matchInicio && matchFim;
+  });
+
+  const filtroAtivo = busca || dataInicio || dataFim;
 
   useEffect(() => {
     async function fetchEventos() {
@@ -103,7 +118,7 @@ export default function EventList() {
       );
     }
 
-    if (eventos.length === 0) {
+    if (eventosFiltrados.length === 0) {
       return (
         <div className="relative overflow-hidden flex flex-col items-center justify-center text-center py-20 bg-gradient-to-b from-navy-medium to-navy-dark rounded-3xl border border-white/5">
           <div className="absolute inset-0 bg-gradient-to-br from-orange/5 via-transparent to-purple-500/5" />
@@ -113,7 +128,9 @@ export default function EventList() {
             </div>
             <h3 className="text-2xl font-bold text-white mb-3">Nenhum Evento Encontrado</h3>
             <p className="text-white/60 max-w-sm">
-              No momento, não há eventos disponíveis. Fique de olho para futuras corridas!
+              {filtroAtivo
+                ? "Nenhum evento corresponde aos filtros aplicados. Tente ajustar a busca."
+                : "No momento, não há eventos disponíveis. Fique de olho para futuras corridas!"}
             </p>
           </div>
         </div>
@@ -122,7 +139,7 @@ export default function EventList() {
 
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-        {eventos.map((evento, index) => (
+        {eventosFiltrados.map((evento, index) => (
           <div
             key={evento.id}
             className="animate-enter"

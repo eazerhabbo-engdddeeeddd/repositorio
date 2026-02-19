@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import CorridasDestaque from '@/components/CorridasDestaque';
@@ -14,7 +15,9 @@ export default function Home() {
       <main>
         <Hero />
         <CorridasDestaque />
-        <EventList />
+        <Suspense>
+          <EventList />
+        </Suspense>
         <HowItWorks />
         <StatsSection />
         <Newsletter />

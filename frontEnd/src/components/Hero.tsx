@@ -1,11 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ChevronRight, Search, MapPin } from "lucide-react";
+import { ArrowRight, ChevronRight, Search, Calendar } from "lucide-react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 export default function Hero() {
+  const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
+  const [dataInicio, setDataInicio] = useState("");
+  const [dataFim, setDataFim] = useState("");
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (searchTerm.trim()) params.set("busca", searchTerm.trim());
+    if (dataInicio) params.set("dataInicio", dataInicio);
+    if (dataFim) params.set("dataFim", dataFim);
+    const query = params.toString();
+    router.push(`/${query ? `?${query}` : ""}#events`);
+  }
 
   return (
     <section className="relative h-screen min-h-[700px] flex flex-col overflow-hidden">
@@ -84,15 +98,15 @@ export default function Hero() {
       {/* Search Filter - Fixo na parte inferior */}
       <div className="relative z-20 flex-shrink-0 w-full flex justify-center pb-8 md:pb-12 px-4 animate-enter"
         style={{ "--delay": "500ms" } as React.CSSProperties}>
-        <div className="w-full max-w-2xl">
+        <div className="w-full max-w-3xl">
           <div className="overflow-hidden rounded-2xl bg-white shadow-lg">
             <form
-              onSubmit={(e) => e.preventDefault()}
+              onSubmit={handleSubmit}
               className="flex flex-col md:flex-row md:h-20"
             >
               {/* Input de Busca */}
               <div className="relative flex h-16 w-full items-center md:h-full md:flex-1">
-                <div className="absolute flex items-center justify-center">
+                <div className="absolute left-4 flex items-center justify-center pointer-events-none">
                   <Search className="h-5 w-5 text-orange-500" />
                 </div>
                 <input
@@ -100,31 +114,49 @@ export default function Hero() {
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Buscar evento..."
-                  className="h-full w-full bg-transparent pl-14 pr-4 text-gray-900 placeholder:text-gray-500 focus:outline-none"
+                  className="h-full w-full bg-transparent pl-12 pr-4 text-gray-900 placeholder:text-gray-500 focus:outline-none"
                 />
               </div>
 
               {/* Divisória Vertical */}
               <div className="hidden h-10 w-px bg-gray-200 md:block self-center" />
 
-              {/* Select de Localização */}
-              <div className="relative flex h-16 w-full items-center border-t border-gray-100 md:h-full md:w-64 md:border-t-0">
-                <div className="absolute  flex items-center justify-center pointer-events-none">
-                  <MapPin className="h-5 w-5 text-orange-500" />
+              {/* Data Início */}
+              <div className="relative flex h-16 w-full items-center border-t border-gray-100 md:h-full md:w-44 md:border-t-0">
+                <div className="absolute left-4 flex items-center justify-center pointer-events-none">
+                  <Calendar className="h-4 w-4 text-orange-500" />
                 </div>
-                <select className="h-full w-full cursor-pointer appearance-none bg-transparent pl-14 pr-8 text-gray-900 focus:outline-none [&>option]:text-black">
-                  <option value="">Toda Brasília</option>
-                  <option value="plano-piloto">Plano Piloto</option>
-                  <option value="aguas-claras">Águas Claras</option>
-                </select>
+                <input
+                  type="date"
+                  value={dataInicio}
+                  onChange={(e) => setDataInicio(e.target.value)}
+                  className="h-full w-full bg-transparent pl-10 pr-3 text-gray-900 text-sm focus:outline-none cursor-pointer [color-scheme:light]"
+                  title="Data início"
+                />
               </div>
 
+              {/* Divisória Vertical */}
+              <div className="hidden h-10 w-px bg-gray-200 md:block self-center" />
+
+              {/* Data Fim */}
+              <div className="relative flex h-16 w-full items-center border-t border-gray-100 md:h-full md:w-44 md:border-t-0">
+                <div className="absolute left-4 flex items-center justify-center pointer-events-none">
+                  <Calendar className="h-4 w-4 text-orange-500" />
+                </div>
+                <input
+                  type="date"
+                  value={dataFim}
+                  onChange={(e) => setDataFim(e.target.value)}
+                  className="h-full w-full bg-transparent pl-10 pr-3 text-gray-900 text-sm focus:outline-none cursor-pointer [color-scheme:light]"
+                  title="Data fim"
+                />
+              </div>
 
               {/* Botão de Busca */}
               <div className="flex items-stretch p-2">
                 <button
                   type="submit"
-                  className="flex items-center justify-center gap-2.5 rounded-xl bg-orange-500 px-12 font-bold text-white transition-all duration-300 hover:scale-105 hover:bg-orange-600 active:scale-95"
+                  className="flex items-center justify-center gap-2.5 rounded-xl bg-orange-500 px-10 font-bold text-white transition-all duration-300 hover:scale-105 hover:bg-orange-600 active:scale-95"
                 >
                   <span>Buscar</span>
                   <ArrowRight className="h-5 w-5" />

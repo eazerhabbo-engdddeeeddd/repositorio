@@ -37,7 +37,10 @@
    ========================================================================== */
 
 @layer base {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     box-sizing: border-box;
   }
 
@@ -54,7 +57,12 @@
     overflow-x: hidden;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-jakarta);
     font-weight: 800;
     color: var(--color-off-white);
@@ -65,14 +73,17 @@
   ::-webkit-scrollbar {
     width: 10px;
   }
+
   ::-webkit-scrollbar-track {
     background: var(--color-navy-medium);
   }
+
   ::-webkit-scrollbar-thumb {
     background: var(--color-navy-light);
     border-radius: 10px;
     border: 2px solid var(--color-navy-medium);
   }
+
   ::-webkit-scrollbar-thumb:hover {
     background: var(--color-orange);
   }
@@ -124,10 +135,27 @@
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+@keyframes sway {
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  50% {
+    transform: translateX(10px);
+  }
+}
+
+.animate-sway {
+  animation: sway 3s ease-in-out infinite;
 }
 
 @keyframes shimmer {
@@ -137,10 +165,13 @@
 }
 
 @keyframes pulse-light {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(1);
     opacity: 1;
   }
+
   50% {
     transform: scale(1.02);
     opacity: 0.95;

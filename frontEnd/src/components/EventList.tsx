@@ -166,18 +166,10 @@ export default function EventList() {
       <div className="container-custom relative">
         {/* Section Header */}
         <div className="mb-16 flex flex-col items-center text-center">
-          {/* Label */}
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange/10 rounded-full border border-orange/20 mb-6">
-            <Sparkles className="w-4 h-4 text-orange" />
-            <span className="text-sm font-bold text-orange uppercase tracking-wider">
-              Eventos Disponíveis
-            </span>
-          </div>
-
           {/* Title */}
-          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 mb-4">
+          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 mb-4 animate-sway">
             Próximos{" "}
-            <span className="text-orange-500">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange to-orange-600">
               Eventos
             </span>
           </h2>

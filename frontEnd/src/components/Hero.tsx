@@ -16,13 +16,14 @@ interface EventoDestaque {
 }
 
 // ─── Search bar shared between both hero modes ───────────────────────────────
-function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataInicio, dataFim, setDataFim, dark, onClear }: {
+function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataInicio, dataFim, setDataFim, dark, onClear, hideExplore }: {
   onSubmit: (e: React.FormEvent) => void;
   searchTerm: string; setSearchTerm: (v: string) => void;
   dataInicio: string; setDataInicio: (v: string) => void;
   dataFim: string; setDataFim: (v: string) => void;
   dark?: boolean;
   onClear: () => void;
+  hideExplore?: boolean;
 }) {
   return (
     <div className={`w-full flex justify-center px-4 py-5 ${dark ? "" : "bg-gray-50"}`}>
@@ -82,13 +83,15 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
               <span>Buscar</span>
               <Search className="h-4 w-4" />
             </button>
-            <Link
-              href="#events"
-              className="flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 font-bold text-white text-sm transition-all hover:bg-orange-600 active:scale-95"
-            >
-              <span>Explorar</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            {!hideExplore && (
+              <Link
+                href="#events"
+                className="flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 font-bold text-white text-sm transition-all hover:bg-orange-600 active:scale-95"
+              >
+                <span>Explorar</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            )}
           </div>
         </form>
       </div>
@@ -115,7 +118,7 @@ export default function Hero() {
         );
         setEventosDestaque(destaques);
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setFetchDone(true));
   }, []);
 
@@ -247,9 +250,8 @@ export default function Hero() {
             key={evento.id}
             src={evento.bannerImagemUrl}
             alt={evento.titulo}
-            className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-1000 ${
-              i === currentIndex ? "opacity-100" : "opacity-0"
-            }`}
+            className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-1000 ${i === currentIndex ? "opacity-100" : "opacity-0"
+              }`}
           />
         ))}
 
@@ -290,9 +292,8 @@ export default function Hero() {
             <button
               key={i}
               onClick={() => setCurrentIndex(i)}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                i === currentIndex ? "w-6 bg-orange-500" : "w-2 bg-slate-300 hover:bg-slate-400"
-              }`}
+              className={`h-2 rounded-full transition-all duration-300 ${i === currentIndex ? "w-6 bg-orange-500" : "w-2 bg-slate-300 hover:bg-slate-400"
+                }`}
               aria-label={`Banner ${i + 1}`}
             />
           ))}
@@ -300,7 +301,7 @@ export default function Hero() {
       )}
 
       {/* Search bar */}
-      <SearchBar {...searchBarProps} />
+      <SearchBar {...searchBarProps} hideExplore />
     </section>
   );
 }

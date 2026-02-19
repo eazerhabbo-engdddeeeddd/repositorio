@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight, Search, Calendar } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Search, Calendar, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -16,12 +16,13 @@ interface EventoDestaque {
 }
 
 // ─── Search bar shared between both hero modes ───────────────────────────────
-function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataInicio, dataFim, setDataFim, dark }: {
+function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataInicio, dataFim, setDataFim, dark, onClear }: {
   onSubmit: (e: React.FormEvent) => void;
   searchTerm: string; setSearchTerm: (v: string) => void;
   dataInicio: string; setDataInicio: (v: string) => void;
   dataFim: string; setDataFim: (v: string) => void;
   dark?: boolean;
+  onClear: () => void;
 }) {
   return (
     <div className={`w-full flex justify-center px-4 py-5 ${dark ? "" : "bg-white shadow-md"}`}>
@@ -73,9 +74,17 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
               <span>Buscar</span>
               <Search className="h-4 w-4" />
             </button>
+            <button
+              type="button"
+              onClick={onClear}
+              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 font-bold text-slate-700 text-sm transition-all hover:border-orange-400 hover:text-orange-500 active:scale-95"
+            >
+              <span>Limpar</span>
+              <X className="h-4 w-4" />
+            </button>
             <Link
               href="#events"
-              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 font-bold text-slate-700 text-sm transition-all hover:border-orange-400 hover:text-orange-500 active:scale-95"
+              className="flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 font-bold text-white text-sm transition-all hover:bg-orange-600 active:scale-95"
             >
               <span>Explorar</span>
               <ArrowRight className="h-4 w-4" />
@@ -128,7 +137,13 @@ export default function Hero() {
     router.push(`/${query ? `?${query}` : ""}#events`);
   }
 
-  const searchBarProps = { onSubmit: handleSubmit, searchTerm, setSearchTerm, dataInicio, setDataInicio, dataFim, setDataFim };
+  function handleClear() {
+    setSearchTerm("");
+    setDataInicio("");
+    setDataFim("");
+  }
+
+  const searchBarProps = { onSubmit: handleSubmit, onClear: handleClear, searchTerm, setSearchTerm, dataInicio, setDataInicio, dataFim, setDataFim };
   const eventoAtual = eventosDestaque[currentIndex] ?? null;
 
   // ── While fetch is pending, render nothing to avoid layout flash ──
@@ -161,7 +176,7 @@ export default function Hero() {
             {/* Badge */}
             <Link
               href="#events"
-              className="group inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-full border border-orange-500/60 bg-orange-500/10 animate-enter"
+              className="group inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-full border border-orange-500/60 animate-enter"
               style={{ "--delay": "100ms" } as React.CSSProperties}
             >
               <span className="relative flex h-2 w-2">
@@ -225,6 +240,19 @@ export default function Hero() {
   return (
     <section className="flex flex-col bg-gray-50 pt-20">
 
+      {/* Badge above carousel */}
+      <div className="flex justify-center pt-4 pb-2 bg-white">
+        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-orange-500/40">
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500" />
+          </span>
+          <span className="text-sm font-medium text-orange-500">
+            Não perca os eventos em destaque
+          </span>
+        </div>
+      </div>
+
       {/* Banner area */}
       <div className="relative w-full bg-white h-[365px] md:h-[590px] overflow-hidden">
         {eventosDestaque.map((evento, i) => (
@@ -243,6 +271,9 @@ export default function Hero() {
           className="absolute inset-0 z-10 cursor-pointer"
           onClick={() => eventoAtual && router.push(`/eventos/${eventoAtual.slug}`)}
         />
+
+        {/* Bottom fade to white */}
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-white z-10 pointer-events-none" />
 
         {/* Arrows */}
         {eventosDestaque.length >= 2 && (

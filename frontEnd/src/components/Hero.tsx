@@ -146,7 +146,7 @@ export default function Hero() {
     setDataFim("");
   }
 
-  const searchBarProps = { onSubmit: handleSubmit, onClear: handleClear, searchTerm, setSearchTerm, dataInicio, setDataInicio, dataFim, setDataFim };
+  const searchBarProps = { onSubmit: handleSubmit, onClear: handleClear, searchTerm, setSearchTerm, dataInicio, setDataInicio, dataFim, setDataFim, hideExplore: true };
   const eventoAtual = eventosDestaque[currentIndex] ?? null;
 
   // ── While fetch is pending, render nothing to avoid layout flash ──

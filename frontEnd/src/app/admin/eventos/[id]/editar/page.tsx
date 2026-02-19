@@ -2127,8 +2127,8 @@ export default function EditarEventoPage() {
                         <Loader2 className="w-6 h-6 animate-spin text-[#ed7424]" />
                       </div>
                     )}
-                    {formData.cardImagemUrl ? (
-                      <img src={formData.cardImagemUrl} alt="Card" className="w-full h-full object-cover" />
+                    {(previewLocal.card || formData.cardImagemUrl) ? (
+                      <img src={previewLocal.card || formData.cardImagemUrl} alt="Card" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-slate-400 text-xs text-center px-2">1080x1080px</span>
                     )}
@@ -2144,7 +2144,10 @@ export default function EditarEventoPage() {
                         disabled={uploadingImage.card}
                         onChange={(e) => {
                           const file = e.target.files?.[0];
-                          if (file) uploadImagem(file, "card");
+                          if (file) {
+                            setPreviewLocal(prev => ({ ...prev, card: URL.createObjectURL(file) }));
+                            uploadImagem(file, "card");
+                          }
                         }}
                       />
                     </label>
@@ -2172,8 +2175,8 @@ export default function EditarEventoPage() {
                         <Loader2 className="w-6 h-6 animate-spin text-[#ed7424]" />
                       </div>
                     )}
-                    {formData.kitImagemUrl ? (
-                      <img src={formData.kitImagemUrl} alt="Kit" className="w-full h-full object-cover" />
+                    {(previewLocal.kit || formData.kitImagemUrl) ? (
+                      <img src={previewLocal.kit || formData.kitImagemUrl} alt="Kit" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-slate-400 text-xs text-center px-2">600x400px</span>
                     )}
@@ -2189,7 +2192,10 @@ export default function EditarEventoPage() {
                         disabled={uploadingImage.kit}
                         onChange={(e) => {
                           const file = e.target.files?.[0];
-                          if (file) uploadImagem(file, "kit");
+                          if (file) {
+                            setPreviewLocal(prev => ({ ...prev, kit: URL.createObjectURL(file) }));
+                            uploadImagem(file, "kit");
+                          }
                         }}
                       />
                     </label>
@@ -2217,8 +2223,8 @@ export default function EditarEventoPage() {
                         <Loader2 className="w-6 h-6 animate-spin text-[#ed7424]" />
                       </div>
                     )}
-                    {formData.bannerImagemUrl ? (
-                      <img src={formData.bannerImagemUrl} alt="Banner" className="w-full h-full object-cover" />
+                    {(previewLocal.banner || formData.bannerImagemUrl) ? (
+                      <img src={previewLocal.banner || formData.bannerImagemUrl} alt="Banner" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-slate-400 text-xs text-center px-2">1200x420px</span>
                     )}
@@ -2234,7 +2240,10 @@ export default function EditarEventoPage() {
                         disabled={uploadingImage.banner}
                         onChange={(e) => {
                           const file = e.target.files?.[0];
-                          if (file) uploadImagem(file, "banner");
+                          if (file) {
+                            setPreviewLocal(prev => ({ ...prev, banner: URL.createObjectURL(file) }));
+                            uploadImagem(file, "banner");
+                          }
                         }}
                       />
                     </label>

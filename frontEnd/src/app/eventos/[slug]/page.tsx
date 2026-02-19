@@ -71,7 +71,6 @@ interface Evento {
   localRetirada: string | null;
   dataRetiradaInicio: string | null;
   dataRetiradaFim: string | null;
-  emiteCertificado: boolean;
   mapaPercurso: string | null;
   observacoes: string | null;
   contatoEvento: string | null;
@@ -325,12 +324,6 @@ export default function EventoDetalhesPage() {
 
                   {/* Info extra */}
                   <div className="flex items-center justify-center gap-4 text-sm text-slate-500 pt-2">
-                    {evento.emiteCertificado && (
-                      <div className="flex items-center gap-1">
-                        <CheckCircle className="w-4 h-4 text-emerald-500" />
-                        <span>Certificado</span>
-                      </div>
-                    )}
                     {evento.possuiKit && (
                       <div className="flex items-center gap-1">
                         <CheckCircle className="w-4 h-4 text-emerald-500" />

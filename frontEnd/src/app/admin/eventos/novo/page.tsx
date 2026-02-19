@@ -160,8 +160,6 @@ export default function NovoEventoPage() {
     dataRetiradaInicio: "",
     dataRetiradaFim: "",
     horarioRetirada: "",
-    // Certificado
-    emiteCertificado: true,
     // Contato
     contatoEvento: "",
     observacoes: "",
@@ -448,7 +446,6 @@ export default function NovoEventoPage() {
         dataRetiradaInicio: formData.dataRetiradaInicio ? new Date(formData.dataRetiradaInicio).toISOString() : undefined,
         dataRetiradaFim: formData.dataRetiradaFim ? new Date(formData.dataRetiradaFim).toISOString() : undefined,
         horarioRetirada: formData.horarioRetirada || undefined,
-        emiteCertificado: formData.emiteCertificado,
         contatoEvento: formData.contatoEvento || undefined,
         observacoes: formData.informacoesEntregaKit
           ? `Entrega de Kit: ${formData.informacoesEntregaKit}${formData.observacoes ? `\n\n${formData.observacoes}` : ""}`
@@ -1472,16 +1469,6 @@ export default function NovoEventoPage() {
                 <span className="text-slate-600">Possui kit para os participantes</span>
               </label>
 
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  name="emiteCertificado"
-                  checked={formData.emiteCertificado}
-                  onChange={handleChange}
-                  className="w-5 h-5 rounded border-slate-200 bg-slate-50 text-[#ed7424] focus:ring-[#ed7424]"
-                />
-                <span className="text-slate-600">Emite certificado de participação</span>
-              </label>
 
               <label className="flex items-center gap-3 cursor-pointer">
                 <input

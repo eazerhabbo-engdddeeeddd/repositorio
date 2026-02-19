@@ -45,7 +45,6 @@ export default function AtletaDashboard() {
   const [stats, setStats] = useState({
     ativas: 0,
     concluidas: 0,
-    certificados: 0,
   });
 
   useEffect(() => {
@@ -91,7 +90,6 @@ export default function AtletaDashboard() {
         setStats({
           ativas,
           concluidas,
-          certificados: 0,
         });
       }
     } catch (error) {
@@ -163,14 +161,6 @@ export default function AtletaDashboard() {
       icon: Trophy,
       color: "emerald",
     },
-    {
-      label: "Certificados",
-      value: stats.certificados.toString(),
-      change: "Em breve",
-      changeType: "neutral",
-      icon: FileText,
-      color: "blue",
-    },
   ];
 
   const quickActions = [
@@ -197,15 +187,6 @@ export default function AtletaDashboard() {
       icon: User,
       color: "purple",
       bgColor: "bg-gradient-to-br from-purple-500 to-purple-600",
-    },
-    {
-      href: "#",
-      title: "Certificados",
-      description: "Em breve",
-      icon: FileText,
-      color: "slate",
-      bgColor: "bg-slate-400",
-      disabled: true,
     },
   ];
 

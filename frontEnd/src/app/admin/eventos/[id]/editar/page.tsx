@@ -152,6 +152,12 @@ export default function EditarEventoPage() {
     banner: boolean;
   }>({ card: false, kit: false, banner: false });
 
+  const [previewLocal, setPreviewLocal] = useState<{
+    card: string | null;
+    kit: string | null;
+    banner: string | null;
+  }>({ card: null, kit: null, banner: null });
+
   // Função para fazer upload de imagem no R2
   async function uploadImagem(file: File, tipo: "card" | "kit" | "banner") {
     const token = localStorage.getItem("token");
@@ -237,8 +243,6 @@ export default function EditarEventoPage() {
     dataRetiradaInicio: "",
     dataRetiradaFim: "",
     horarioRetirada: "",
-    // Certificado
-    emiteCertificado: true,
     // Contato
     contatoEvento: "",
     observacoes: "",
@@ -314,7 +318,6 @@ export default function EditarEventoPage() {
           dataRetiradaInicio: evento.dataRetiradaInicio ? evento.dataRetiradaInicio.split("T")[0] : "",
           dataRetiradaFim: evento.dataRetiradaFim ? evento.dataRetiradaFim.split("T")[0] : "",
           horarioRetirada: evento.horarioRetirada || "",
-          emiteCertificado: evento.emiteCertificado ?? true,
           contatoEvento: evento.contatoEvento || "",
           observacoes: evento.observacoes || "",
           status: evento.status || "RASCUNHO",
@@ -699,7 +702,6 @@ export default function EditarEventoPage() {
         dataRetiradaInicio: dataToSave.dataRetiradaInicio ? new Date(dataToSave.dataRetiradaInicio).toISOString() : undefined,
         dataRetiradaFim: dataToSave.dataRetiradaFim ? new Date(dataToSave.dataRetiradaFim).toISOString() : undefined,
         horarioRetirada: dataToSave.horarioRetirada || undefined,
-        emiteCertificado: dataToSave.emiteCertificado,
         contatoEvento: dataToSave.contatoEvento || undefined,
         observacoes: dataToSave.observacoes || undefined,
         status: dataToSave.status,
@@ -808,7 +810,6 @@ export default function EditarEventoPage() {
         dataRetiradaInicio: formData.dataRetiradaInicio ? new Date(formData.dataRetiradaInicio).toISOString() : undefined,
         dataRetiradaFim: formData.dataRetiradaFim ? new Date(formData.dataRetiradaFim).toISOString() : undefined,
         horarioRetirada: formData.horarioRetirada || undefined,
-        emiteCertificado: formData.emiteCertificado,
         contatoEvento: formData.contatoEvento || undefined,
         observacoes: formData.informacoesEntregaKit
           ? `Entrega de Kit: ${formData.informacoesEntregaKit}${formData.observacoes ? `\n\n${formData.observacoes}` : ""}`
@@ -2091,16 +2092,6 @@ export default function EditarEventoPage() {
                 <span className="text-slate-600">Possui kit para os participantes</span>
               </label>
 
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  name="emiteCertificado"
-                  checked={formData.emiteCertificado}
-                  onChange={handleChange}
-                  className="w-5 h-5 rounded border-slate-200 bg-slate-50 text-[#ed7424] focus:ring-[#ed7424]"
-                />
-                <span className="text-slate-600">Emite certificado de participação</span>
-              </label>
 
               <label className="flex items-center gap-3 cursor-pointer">
                 <input

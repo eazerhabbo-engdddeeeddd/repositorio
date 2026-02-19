@@ -94,7 +94,6 @@ model Evento {
   dataRetiradaInicio  DateTime?    @map("data_retirada_inicio")
   dataRetiradaFim     DateTime?    @map("data_retirada_fim")
   horarioRetirada     String?      @map("horario_retirada")
-  emiteCertificado    Boolean      @default(true) @map("emite_certificado")
   mapaPercurso        String?      @map("mapa_percurso")
   altimetria          String?
   observacoes         String?
@@ -225,9 +224,6 @@ model Inscricao {
   status               StatusInscricao @default(PENDENTE_PAGAMENTO)
   // Controle de reserva atômica
   reservaExpiraEm      DateTime?       @map("reserva_expira_em")
-  certificadoGerado    Boolean         @default(false) @map("certificado_gerado")
-  certificadoUrl       String?         @map("certificado_url")
-  certificadoEmitidoEm DateTime?       @map("certificado_emitido_em")
   tempoOficial         String?         @map("tempo_oficial")
   colocacaoGeral       Int?            @map("colocacao_geral")
   colocacaoCategoria   Int?            @map("colocacao_categoria")

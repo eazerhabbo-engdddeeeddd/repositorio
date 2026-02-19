@@ -240,19 +240,6 @@ export default function Hero() {
   return (
     <section className="flex flex-col bg-gray-50 pt-20">
 
-      {/* Badge above carousel */}
-      <div className="flex justify-center pt-4 pb-2 bg-gray-50">
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-orange-500/40">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500" />
-          </span>
-          <span className="text-sm font-medium text-orange-500">
-            Não perca os eventos em destaque
-          </span>
-        </div>
-      </div>
-
       {/* Banner area */}
       <div className="relative bg-gray-50 h-[365px] md:h-[590px] overflow-hidden rounded-2xl mx-4 md:mx-8">
         {eventosDestaque.map((evento, i) => (

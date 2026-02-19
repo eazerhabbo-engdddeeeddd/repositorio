@@ -28,6 +28,7 @@ export interface Evento {
   cardImagemUrl?: string | null;
   bannerImagemUrl?: string | null;
   kitImagemUrl?: string | null;
+  destaque?: boolean;
   status: string;
   categorias: Categoria[];
   lotes: Lote[];

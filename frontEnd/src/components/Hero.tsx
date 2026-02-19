@@ -26,7 +26,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
 }) {
   return (
     <div className={`w-full flex justify-center px-4 py-5 ${dark ? "" : "bg-gray-50"}`}>
-      <div className="w-full max-w-4xl">
+      <div className="w-full max-w-5xl">
         <form onSubmit={onSubmit} className="flex flex-col md:flex-row md:h-16 rounded-2xl border border-white overflow-hidden shadow-sm bg-white focus-within:outline-none focus-within:ring-0">
           <div className="relative flex h-14 w-full items-center md:h-full md:flex-1">
             <div className="absolute left-4 pointer-events-none">
@@ -68,19 +68,19 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
           </div>
           <div className="flex items-stretch gap-2 p-2 border-t border-slate-200 md:border-t-0">
             <button
-              type="submit"
-              className="flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 font-bold text-white text-sm transition-all hover:bg-orange-600 active:scale-95"
-            >
-              <span>Buscar</span>
-              <Search className="h-4 w-4" />
-            </button>
-            <button
               type="button"
               onClick={onClear}
               className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 font-bold text-slate-700 text-sm transition-all hover:border-orange-400 hover:text-orange-500 active:scale-95"
             >
               <span>Limpar</span>
               <X className="h-4 w-4" />
+            </button>
+            <button
+              type="submit"
+              className="flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 font-bold text-white text-sm transition-all hover:bg-orange-600 active:scale-95"
+            >
+              <span>Buscar</span>
+              <Search className="h-4 w-4" />
             </button>
             <Link
               href="#events"
@@ -254,7 +254,7 @@ export default function Hero() {
       </div>
 
       {/* Banner area */}
-      <div className="relative w-full bg-gray-50 h-[365px] md:h-[590px] overflow-hidden">
+      <div className="relative bg-gray-50 h-[365px] md:h-[590px] overflow-hidden rounded-2xl mx-4 md:mx-8">
         {eventosDestaque.map((evento, i) => (
           <img
             key={evento.id}

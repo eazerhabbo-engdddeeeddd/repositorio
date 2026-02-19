@@ -138,7 +138,7 @@ export default function EventCard({ evento }: EventCardProps) {
       <div className="absolute -inset-0.5 bg-gradient-to-r from-orange via-orange/50 to-orange rounded-3xl opacity-0 group-hover:opacity-100 blur-xl transition-all duration-500 group-hover:duration-200" />
 
       {/* Card Container */}
-      <div className="relative flex flex-col h-full bg-gradient-to-b from-navy-medium to-navy-dark rounded-3xl overflow-hidden border border-white/5 group-hover:border-orange/30 transition-all duration-300">
+      <div className="relative flex flex-col h-full bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-[0_4px_24px_rgba(0,0,0,0.12)] group-hover:border-orange/30 group-hover:shadow-[0_8px_32px_rgba(0,0,0,0.18)] transition-all duration-300">
 
         {/* Image Section */}
         <div className="relative h-60 w-full overflow-hidden">
@@ -208,7 +208,7 @@ export default function EventCard({ evento }: EventCardProps) {
             {evento.categorias.slice(0, 3).map((cat, index) => (
               <span
                 key={cat.id}
-                className="px-3 py-1 text-xs font-bold bg-gradient-to-r from-white/5 to-white/10 text-white/90 rounded-full border border-white/10 backdrop-blur-sm"
+                className="px-3 py-1 text-xs font-bold bg-slate-100 text-slate-600 rounded-full border border-slate-200"
               >
                 {cat.distancia}
               </span>
@@ -221,21 +221,21 @@ export default function EventCard({ evento }: EventCardProps) {
           </div>
 
           {/* Title */}
-          <h3 className="text-lg font-bold text-white leading-snug line-clamp-2 mb-auto group-hover:text-orange transition-colors duration-300">
+          <h3 className="text-lg font-bold text-slate-800 leading-snug line-clamp-2 mb-auto group-hover:text-orange transition-colors duration-300">
             {evento.titulo}
           </h3>
 
           {/* Divider with gradient */}
-          <div className="my-4 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+          <div className="my-4 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
 
           {/* Footer: Price and CTA */}
           <div className="flex items-end justify-between gap-4">
             {/* Price */}
             <div>
-              <p className="text-xs text-white/50 uppercase tracking-wider mb-1">A partir de</p>
+              <p className="text-xs text-slate-400 uppercase tracking-wider mb-1">A partir de</p>
               <div className="flex items-baseline gap-1">
-                <span className="text-sm text-white/50">R$</span>
-                <span className="text-2xl font-black text-white">
+                <span className="text-sm text-slate-500">R$</span>
+                <span className="text-2xl font-black text-slate-800">
                   {precoMinimo ? precoMinimo.toLocaleString('pt-BR', { minimumFractionDigits: 0 }) : '--'}
                 </span>
               </div>
@@ -243,7 +243,7 @@ export default function EventCard({ evento }: EventCardProps) {
 
             {/* CTA Button */}
             <button
-              className="relative overflow-hidden flex items-center gap-2 bg-gradient-to-r from-orange to-orange/80 text-white font-bold text-sm py-3 px-5 rounded-xl transition-all duration-300 group-hover:shadow-lg group-hover:shadow-orange/40 group-hover:scale-105"
+              className="relative overflow-hidden flex items-center gap-2 bg-gradient-to-r from-orange to-orange/80 text-slate-900 font-bold text-sm py-3 px-5 rounded-xl transition-all duration-300 group-hover:shadow-lg group-hover:shadow-orange/40 group-hover:scale-105"
               onClick={(e) => {
                 e.stopPropagation();
                 handleCardClick();

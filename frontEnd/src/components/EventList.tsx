@@ -167,9 +167,10 @@ export default function EventList() {
         {/* Section Header */}
         <div className="mb-16 flex flex-col items-center text-center">
           {/* Title */}
-          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 mb-4 animate-sway">
+          {/* Title */}
+          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 mb-4">
             Próximos{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange to-orange-600">
+            <span className="text-shimmer-orange">
               Eventos
             </span>
           </h2>

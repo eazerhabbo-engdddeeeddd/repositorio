@@ -142,20 +142,23 @@
   }
 }
 
-@keyframes sway {
-
-  0%,
-  100% {
-    transform: translateX(0);
+@keyframes text-flow {
+  0% {
+    background-position: 200% center;
   }
 
-  50% {
-    transform: translateX(10px);
+  100% {
+    background-position: -200% center;
   }
 }
 
-.animate-sway {
-  animation: sway 3s ease-in-out infinite;
+.text-shimmer-orange {
+  background: linear-gradient(90deg, #ed7424 0%, #ed7424 40%, #ffffff 50%, #ed7424 60%, #ed7424 100%);
+  background-size: 200% auto;
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: text-flow 6s linear infinite;
 }
 
 @keyframes shimmer {

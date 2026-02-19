@@ -16,6 +16,9 @@ import {
   UserCheck,
   ChevronRight,
   RefreshCw,
+  AlertTriangle,
+  XCircle,
+  X,
 } from "lucide-react";
 
 interface Evento {
@@ -53,6 +56,9 @@ export default function EventosAdminPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [menuAberto, setMenuAberto] = useState<string | null>(null);
   const [submenuStatus, setSubmenuStatus] = useState<string | null>(null);
+  const [modalConfirmar, setModalConfirmar] = useState<string | null>(null);
+  const [modalErro, setModalErro] = useState<string | null>(null);
+  const [deletando, setDeletando] = useState(false);
 
   useEffect(() => {
     fetchEventos();
@@ -78,12 +84,17 @@ export default function EventosAdminPage() {
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm("Tem certeza que deseja deletar este evento?")) return;
+  function handleDelete(id: string) {
+    setModalConfirmar(id);
+    setMenuAberto(null);
+  }
 
+  async function confirmarDelete() {
+    if (!modalConfirmar) return;
+    setDeletando(true);
     try {
       const token = localStorage.getItem("token");
-      const response = await fetch(`http://localhost:4000/api/eventos/${id}`, {
+      const response = await fetch(`http://localhost:4000/api/eventos/${modalConfirmar}`, {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -91,15 +102,18 @@ export default function EventosAdminPage() {
       });
 
       if (response.ok) {
-        setEventos(eventos.filter((e) => e.id !== id));
-        setMenuAberto(null);
+        setEventos(eventos.filter((e) => e.id !== modalConfirmar));
+        setModalConfirmar(null);
       } else {
         const data = await response.json();
-        alert(data.error || "Erro ao deletar evento");
+        setModalConfirmar(null);
+        setModalErro(data.error || "Não foi possível excluir o evento.");
       }
     } catch (error) {
-      console.error("Erro ao deletar evento:", error);
-      alert("Erro ao deletar evento");
+      setModalConfirmar(null);
+      setModalErro("Erro de conexão ao tentar excluir o evento.");
+    } finally {
+      setDeletando(false);
     }
   }
 
@@ -178,8 +192,98 @@ export default function EventosAdminPage() {
     });
   }
 
+  const eventoParaDeletar = eventos.find((e) => e.id === modalConfirmar);
+
   return (
     <div className="space-y-6">
+
+      {/* Modal de Confirmação de Delete */}
+      {modalConfirmar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !deletando && setModalConfirmar(null)} />
+          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+                <AlertTriangle className="w-6 h-6 text-red-600" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-bold text-slate-900">Excluir evento</h3>
+                <p className="text-slate-500 mt-1 text-sm">
+                  Tem certeza que deseja excluir{" "}
+                  <span className="font-semibold text-slate-700">"{eventoParaDeletar?.titulo}"</span>?
+                  Esta ação não pode ser desfeita.
+                </p>
+              </div>
+              <button
+                onClick={() => setModalConfirmar(null)}
+                disabled={deletando}
+                className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex items-center justify-end gap-3 mt-6">
+              <button
+                onClick={() => setModalConfirmar(null)}
+                disabled={deletando}
+                className="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={confirmarDelete}
+                disabled={deletando}
+                className="px-4 py-2.5 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors disabled:opacity-50 flex items-center gap-2"
+              >
+                {deletando ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    Excluindo...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" />
+                    Sim, excluir
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Erro ao Deletar */}
+      {modalErro && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setModalErro(null)} />
+          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center flex-shrink-0">
+                <XCircle className="w-6 h-6 text-orange-600" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-bold text-slate-900">Não foi possível excluir</h3>
+                <p className="text-slate-500 mt-1 text-sm">{modalErro}</p>
+              </div>
+              <button
+                onClick={() => setModalErro(null)}
+                className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex justify-end mt-6">
+              <button
+                onClick={() => setModalErro(null)}
+                className="px-5 py-2.5 text-sm font-semibold text-white bg-[#ed7424] hover:bg-[#d96a20] rounded-xl transition-colors"
+              >
+                Entendido
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

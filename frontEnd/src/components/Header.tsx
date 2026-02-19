@@ -10,7 +10,11 @@ const navLinks = [
   { href: "#events", label: "Eventos" },
   { href: "#how-it-works", label: "Como Funciona" },
   { href: "#organizers", label: "Organizadores" },
-  { href: "#contact", label: "Contato" },
+  {
+    href: "https://wa.me/5561998465985?text=Ol%C3%A1%2C%20Gostaria%20de%20solicitar%20um%20or%C3%A7amento%20do%20meu%20evento%2C%20por%20favor.",
+    label: "Orçamento",
+    external: true,
+  },
 ];
 
 export default function Header() {
@@ -55,15 +59,27 @@ export default function Header() {
 
             {/* Desktop Navigation */}
             <nav className="hidden lg:flex items-center gap-2">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="px-4 py-2 text-sm font-medium text-white hover:brightness-125 transition-all rounded-lg"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              {navLinks.map((link) =>
+                link.external ? (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 text-sm font-medium text-white hover:brightness-125 transition-all rounded-lg"
+                  >
+                    {link.label}
+                  </a>
+                ) : (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="px-4 py-2 text-sm font-medium text-white hover:brightness-125 transition-all rounded-lg"
+                  >
+                    {link.label}
+                  </Link>
+                )
+              )}
             </nav>
 
             {/* Desktop Actions */}
@@ -132,16 +148,29 @@ export default function Header() {
             </div>
 
             <nav className="flex-1 p-6 space-y-2">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block px-4 py-3 text-base font-semibold text-slate-light hover:bg-navy-light hover:text-off-white rounded-lg transition-colors"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              {navLinks.map((link) =>
+                link.external ? (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block px-4 py-3 text-base font-semibold text-slate-light hover:bg-navy-light hover:text-off-white rounded-lg transition-colors"
+                  >
+                    {link.label}
+                  </a>
+                ) : (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block px-4 py-3 text-base font-semibold text-slate-light hover:bg-navy-light hover:text-off-white rounded-lg transition-colors"
+                  >
+                    {link.label}
+                  </Link>
+                )
+              )}
             </nav>
 
             <div className="p-6 space-y-3 border-t border-navy-light">

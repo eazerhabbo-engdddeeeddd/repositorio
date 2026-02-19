@@ -13,6 +13,14 @@ const cadastroSchema = z.object({
   telefone: z.string().optional(),
   dataNascimento: z.string().optional(),
   sexo: z.string().optional(),
+  // Endereço (opcionais)
+  cep: z.string().optional(),
+  logradouro: z.string().optional(),
+  numero: z.string().optional(),
+  complemento: z.string().optional(),
+  bairro: z.string().optional(),
+  cidade: z.string().optional(),
+  estado: z.string().optional(),
 });
 
 const loginSchema = z.object({
@@ -63,6 +71,14 @@ export async function authRoutes(app: FastifyInstance) {
           telefone: body.telefone,
           dataNascimento: body.dataNascimento ? new Date(body.dataNascimento) : undefined,
           sexo: body.sexo,
+          // Endereço
+          cep: body.cep,
+          logradouro: body.logradouro,
+          numero: body.numero,
+          complemento: body.complemento,
+          bairro: body.bairro,
+          cidade: body.cidade,
+          estado: body.estado,
           tipo: 'ATLETA',
           status: 'ATIVO',
         },

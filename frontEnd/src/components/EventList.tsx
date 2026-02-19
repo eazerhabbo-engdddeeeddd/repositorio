@@ -156,7 +156,7 @@ export default function EventList() {
   };
 
   return (
-    <section id="events" className="relative py-24 bg-gray-50 overflow-hidden">
+    <section id="events" className="relative pt-24 pb-32 bg-gray-50 overflow-hidden">
       {/* Background Effects */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-orange/5 rounded-full blur-3xl" />
@@ -204,6 +204,9 @@ export default function EventList() {
           </div>
         )}
       </div>
+
+      {/* Gradient Transition */}
+      <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-b from-transparent to-[#0A0F1E] pointer-events-none z-10" />
     </section>
   );
 }

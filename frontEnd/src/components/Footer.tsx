@@ -32,7 +32,7 @@ export default function Footer() {
     <footer className="bg-navy-medium border-t border-navy-light/50">
       <div className="container-custom py-16">
         <div className="grid md:grid-cols-12 gap-8">
-          
+
           <div className="md:col-span-4 lg:col-span-5">
             <Link href="/" className="inline-block mb-6">
               <Image
@@ -93,23 +93,23 @@ export default function Footer() {
               </ul>
             </div>
             <div className="col-span-2 lg:col-span-1 flex flex-col items-center">
-                <h4 className="font-bold text-lg text-off-white mb-4">
-                    Social
-                </h4>
-                <div className="flex items-center gap-4">
-                    {socialLinks.map((social) => (
-                    <a
-                        key={social.name}
-                        href={social.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-12 h-12 flex items-center justify-center rounded-lg bg-navy-light/50 text-slate-light hover:bg-orange hover:text-off-white transition-colors"
-                    >
-                        <social.icon className="w-6 h-6" />
-                        <span className="sr-only">{social.name}</span>
-                    </a>
-                    ))}
-                </div>
+              <h4 className="font-bold text-lg text-off-white mb-4">
+                Social
+              </h4>
+              <div className="flex items-center gap-4">
+                {socialLinks.map((social) => (
+                  <a
+                    key={social.name}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-12 h-12 flex items-center justify-center rounded-lg bg-navy-light/50 text-slate-light hover:bg-orange hover:text-off-white transition-colors"
+                  >
+                    <social.icon className="w-6 h-6" />
+                    <span className="sr-only">{social.name}</span>
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -117,9 +117,6 @@ export default function Footer() {
         <div className="mt-16 pt-8 border-t border-navy-light/50 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-base text-slate-dark text-center sm:text-left">
             &copy; {currentYear} ContaPassos. Todos os direitos reservados.
-          </p>
-          <p className="text-base text-slate-dark">
-            Feito com 🧡 em Brasília-DF
           </p>
         </div>
       </div>

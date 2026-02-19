@@ -57,8 +57,9 @@ interface Evento {
   endereco: string;
   cidade: string;
   estado: string;
-  imagemCapa: string | null;
-  imagemBanner: string | null;
+  cardImagemUrl: string | null;
+  bannerImagemUrl: string | null;
+  kitImagemUrl: string | null;
   status: string;
   destaque: boolean;
   limiteInscricoes: number | null;
@@ -197,11 +198,22 @@ export default function EventoDetalhesPage() {
     <div className="min-h-screen bg-slate-50">
       {/* Hero Section */}
       <div className="relative bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 overflow-hidden">
-        {/* Background Pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-[#ed7424] rounded-full blur-[150px]" />
-          <div className="absolute bottom-0 left-0 w-96 h-96 bg-[#ed7424] rounded-full blur-[150px]" />
-        </div>
+        {/* Banner Image Background */}
+        {evento.bannerImagemUrl && (
+          <div
+            className="absolute inset-0 bg-cover bg-center"
+            style={{ backgroundImage: `url(${evento.bannerImagemUrl})` }}
+          />
+        )}
+        {/* Overlay escuro sobre o banner */}
+        <div className="absolute inset-0 bg-slate-900/70" />
+        {/* Background Pattern (só aparece sem banner) */}
+        {!evento.bannerImagemUrl && (
+          <div className="absolute inset-0 opacity-10">
+            <div className="absolute top-0 right-0 w-96 h-96 bg-[#ed7424] rounded-full blur-[150px]" />
+            <div className="absolute bottom-0 left-0 w-96 h-96 bg-[#ed7424] rounded-full blur-[150px]" />
+          </div>
+        )}
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
@@ -395,10 +407,21 @@ export default function EventoDetalhesPage() {
                 </div>
 
                 {/* Kit */}
-                {evento.possuiKit && evento.descricaoKit && (
+                {evento.possuiKit && (evento.descricaoKit || evento.kitImagemUrl) && (
                   <div className="bg-white rounded-2xl p-6 border border-slate-100">
                     <h2 className="text-xl font-bold text-slate-900 mb-4">Kit do Atleta</h2>
-                    <p className="text-slate-600 whitespace-pre-line">{evento.descricaoKit}</p>
+                    {evento.kitImagemUrl && (
+                      <div className="mb-4 rounded-xl overflow-hidden">
+                        <img
+                          src={evento.kitImagemUrl}
+                          alt="Kit do atleta"
+                          className="w-full object-cover max-h-64"
+                        />
+                      </div>
+                    )}
+                    {evento.descricaoKit && (
+                      <p className="text-slate-600 whitespace-pre-line">{evento.descricaoKit}</p>
+                    )}
                     {evento.tamanhosDisponiveis.length > 0 && (
                       <div className="mt-4">
                         <p className="text-sm text-slate-500 mb-2">Tamanhos disponíveis:</p>

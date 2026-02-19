@@ -147,7 +147,6 @@ export default function EventCard({ evento }: EventCardProps) {
             <img
               src={evento.cardImagemUrl}
               alt={evento.titulo}
-              crossOrigin="anonymous"
               className="absolute inset-0 w-full h-full object-cover transition-all duration-700 group-hover:scale-110 group-hover:brightness-110 z-0"
               onError={(e) => {
                 console.log('Erro ao carregar imagem:', evento.cardImagemUrl);

@@ -26,6 +26,7 @@ import {
   Percent,
   DollarSign,
   Layers,
+  Upload,
 } from "lucide-react";
 import { GerenciadorKits, Kit } from "@/components/eventos/GerenciadorKits";
 
@@ -34,6 +35,11 @@ export default function NovoEventoPage() {
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState("");
   const [etapa, setEtapa] = useState(1);
+  const [uploadingImage, setUploadingImage] = useState({
+    card: false,
+    kit: false,
+    banner: false,
+  });
   const [subEtapaInscricoes, setSubEtapaInscricoes] = useState<"quantidade" | "modalidades" | "kits">("quantidade");
 
   // Estado para kits
@@ -402,6 +408,31 @@ export default function NovoEventoPage() {
     }
   }
 
+  async function uploadImagem(file: File, tipo: "card" | "kit" | "banner", eventoId: string) {
+    setUploadingImage(prev => ({ ...prev, [tipo]: true }));
+    try {
+      const token = localStorage.getItem("token");
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("eventoId", eventoId);
+      fd.append("tipo", tipo);
+      const response = await fetch("http://localhost:4000/api/uploads/upload", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd,
+      });
+      const data = await response.json();
+      if (response.ok) {
+        const urlField = tipo === "card" ? "cardImagemUrl" : tipo === "kit" ? "kitImagemUrl" : "bannerImagemUrl";
+        setFormData(prev => ({ ...prev, [urlField]: data.evento[urlField] }));
+      }
+    } catch (error) {
+      console.error(`Erro ao fazer upload da imagem ${tipo}:`, error);
+    } finally {
+      setUploadingImage(prev => ({ ...prev, [tipo]: false }));
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -467,6 +498,18 @@ export default function NovoEventoPage() {
 
       if (response.ok) {
         const eventoId = data.evento.id;
+
+        // Upload de imagens
+        const imagensParaUpload: { file: File | null; tipo: "card" | "kit" | "banner" }[] = [
+          { file: formData.cardImagemFile, tipo: "card" },
+          { file: formData.kitImagemFile, tipo: "kit" },
+          { file: formData.bannerImagemFile, tipo: "banner" },
+        ];
+        for (const { file, tipo } of imagensParaUpload) {
+          if (file) {
+            await uploadImagem(file, tipo, eventoId);
+          }
+        }
 
         // Criar categorias (modalidades selecionadas)
         const modalidadesSelecionadas = modalidades.filter((m) => m.ativo);
@@ -1495,24 +1538,41 @@ export default function NovoEventoPage() {
                   Formato: 1080x1080px (quadrado) - Exibida nos cards da página inicial
                 </p>
                 <div className="flex items-center gap-4">
-                  <div className="w-32 h-32 bg-white border-2 border-dashed border-slate-300 rounded-xl flex items-center justify-center overflow-hidden">
+                  <div className="w-32 h-32 bg-white border-2 border-dashed border-slate-300 rounded-xl flex items-center justify-center overflow-hidden relative">
+                    {uploadingImage.card && (
+                      <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-10">
+                        <Loader2 className="w-6 h-6 animate-spin text-[#ed7424]" />
+                      </div>
+                    )}
                     {formData.cardImagemUrl ? (
                       <img src={formData.cardImagemUrl} alt="Card" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-slate-400 text-xs text-center px-2">1080x1080px</span>
                     )}
                   </div>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        setFormData(prev => ({ ...prev, cardImagemFile: file, cardImagemUrl: URL.createObjectURL(file) }));
-                      }
-                    }}
-                    className="text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-[#ed7424] file:text-white hover:file:bg-[#d96a20] file:cursor-pointer"
-                  />
+                  <div className="flex flex-col gap-2">
+                    <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-[#ed7424] text-white text-sm font-medium rounded-lg hover:bg-[#d96a20] transition-colors">
+                      <Upload className="w-4 h-4" />
+                      {uploadingImage.card ? "Enviando..." : "Selecionar"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        disabled={uploadingImage.card}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            setFormData(prev => ({ ...prev, cardImagemFile: file, cardImagemUrl: URL.createObjectURL(file) }));
+                          }
+                        }}
+                      />
+                    </label>
+                    {formData.cardImagemFile && (
+                      <span className="text-xs text-green-600 flex items-center gap-1">
+                        <Check className="w-3 h-3" /> Imagem selecionada
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -1525,24 +1585,41 @@ export default function NovoEventoPage() {
                   Formato: 600x400px - Exibida na seção do kit na inscrição
                 </p>
                 <div className="flex items-center gap-4">
-                  <div className="w-36 h-24 bg-white border-2 border-dashed border-slate-300 rounded-xl flex items-center justify-center overflow-hidden">
+                  <div className="w-36 h-24 bg-white border-2 border-dashed border-slate-300 rounded-xl flex items-center justify-center overflow-hidden relative">
+                    {uploadingImage.kit && (
+                      <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-10">
+                        <Loader2 className="w-6 h-6 animate-spin text-[#ed7424]" />
+                      </div>
+                    )}
                     {formData.kitImagemUrl ? (
                       <img src={formData.kitImagemUrl} alt="Kit" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-slate-400 text-xs text-center px-2">600x400px</span>
                     )}
                   </div>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        setFormData(prev => ({ ...prev, kitImagemFile: file, kitImagemUrl: URL.createObjectURL(file) }));
-                      }
-                    }}
-                    className="text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-[#ed7424] file:text-white hover:file:bg-[#d96a20] file:cursor-pointer"
-                  />
+                  <div className="flex flex-col gap-2">
+                    <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-[#ed7424] text-white text-sm font-medium rounded-lg hover:bg-[#d96a20] transition-colors">
+                      <Upload className="w-4 h-4" />
+                      {uploadingImage.kit ? "Enviando..." : "Selecionar"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        disabled={uploadingImage.kit}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            setFormData(prev => ({ ...prev, kitImagemFile: file, kitImagemUrl: URL.createObjectURL(file) }));
+                          }
+                        }}
+                      />
+                    </label>
+                    {formData.kitImagemFile && (
+                      <span className="text-xs text-green-600 flex items-center gap-1">
+                        <Check className="w-3 h-3" /> Imagem selecionada
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -1555,24 +1632,41 @@ export default function NovoEventoPage() {
                   Formato: 1200x420px - Exibida na tela de inscrição do evento
                 </p>
                 <div className="flex items-center gap-4">
-                  <div className="w-48 h-16 bg-white border-2 border-dashed border-slate-300 rounded-xl flex items-center justify-center overflow-hidden">
+                  <div className="w-48 h-16 bg-white border-2 border-dashed border-slate-300 rounded-xl flex items-center justify-center overflow-hidden relative">
+                    {uploadingImage.banner && (
+                      <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-10">
+                        <Loader2 className="w-6 h-6 animate-spin text-[#ed7424]" />
+                      </div>
+                    )}
                     {formData.bannerImagemUrl ? (
                       <img src={formData.bannerImagemUrl} alt="Banner" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-slate-400 text-xs text-center px-2">1200x420px</span>
                     )}
                   </div>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        setFormData(prev => ({ ...prev, bannerImagemFile: file, bannerImagemUrl: URL.createObjectURL(file) }));
-                      }
-                    }}
-                    className="text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-[#ed7424] file:text-white hover:file:bg-[#d96a20] file:cursor-pointer"
-                  />
+                  <div className="flex flex-col gap-2">
+                    <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-[#ed7424] text-white text-sm font-medium rounded-lg hover:bg-[#d96a20] transition-colors">
+                      <Upload className="w-4 h-4" />
+                      {uploadingImage.banner ? "Enviando..." : "Selecionar"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        disabled={uploadingImage.banner}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            setFormData(prev => ({ ...prev, bannerImagemFile: file, bannerImagemUrl: URL.createObjectURL(file) }));
+                          }
+                        }}
+                      />
+                    </label>
+                    {formData.bannerImagemFile && (
+                      <span className="text-xs text-green-600 flex items-center gap-1">
+                        <Check className="w-3 h-3" /> Imagem selecionada
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

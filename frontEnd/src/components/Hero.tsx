@@ -27,8 +27,8 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
   return (
     <div className={`w-full flex justify-center px-4 py-5 ${dark ? "" : "bg-gray-50"}`}>
       <div className="w-full max-w-5xl">
-        <form onSubmit={onSubmit} className="flex flex-col md:flex-row md:h-16 rounded-2xl border border-white overflow-hidden shadow-sm bg-white focus-within:outline-none focus-within:ring-0">
-          <div className="relative flex h-14 w-full items-center md:h-full md:flex-1">
+        <form onSubmit={onSubmit} className="flex flex-col md:flex-row md:h-[80px] rounded-2xl border border-slate-200 shadow-sm bg-white focus-within:outline-none focus-within:ring-0 p-2 gap-1 md:gap-0">
+          <div className="relative flex h-14 w-full items-center md:h-full md:flex-1 rounded-xl hover:bg-slate-50 transition-colors">
             <div className="absolute left-4 pointer-events-none">
               <Search className="h-5 w-5 text-orange-500" />
             </div>
@@ -40,8 +40,8 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
               className="h-full w-full bg-transparent pl-12 pr-4 text-gray-900 placeholder:text-gray-400 focus:outline-none text-sm"
             />
           </div>
-          <div className="hidden md:block w-px bg-slate-200 self-stretch" />
-          <div className="relative flex h-14 w-full items-center border-t border-slate-200 md:h-full md:w-44 md:border-t-0">
+          <div className="hidden md:block w-px bg-slate-200 self-stretch my-3" />
+          <div className="relative flex h-14 w-full items-center border border-slate-100 md:border-0 rounded-xl hover:bg-slate-50 transition-colors md:h-full md:w-48 md:rounded-xl">
             <div className="absolute left-4 pointer-events-none">
               <Calendar className="h-4 w-4 text-orange-500" />
             </div>
@@ -53,8 +53,8 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
               title="Data início"
             />
           </div>
-          <div className="hidden md:block w-px bg-slate-200 self-stretch" />
-          <div className="relative flex h-14 w-full items-center border-t border-slate-200 md:h-full md:w-44 md:border-t-0">
+          <div className="hidden md:block w-px bg-slate-200 self-stretch my-3" />
+          <div className="relative flex h-14 w-full items-center border border-slate-100 md:border-0 rounded-xl hover:bg-slate-50 transition-colors md:h-full md:w-48 md:rounded-xl">
             <div className="absolute left-4 pointer-events-none">
               <Calendar className="h-4 w-4 text-orange-500" />
             </div>
@@ -66,7 +66,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
               title="Data fim"
             />
           </div>
-          <div className="flex items-stretch gap-2 p-2 border-t border-slate-200 md:border-t-0">
+          <div className="flex items-stretch gap-2 md:pl-1">
             <button
               type="button"
               onClick={onClear}

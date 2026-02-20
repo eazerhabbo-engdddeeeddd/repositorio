@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { API_BASE } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 
 const menuItems = [
   {
@@ -33,52 +33,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [user, setUser] = useState<{ nome: string; tipo: string; email?: string } | null>(null);
-  const [loading, setLoading] = useState(true);
+
+  const { user, loading, logout: handleLogout } = useAuth();
 
   useEffect(() => {
-    const verifyAuth = async () => {
-      try {
-        const response = await fetch(`${API_BASE}/auth/me`, {
-          credentials: "include",
-        });
-
-        if (!response.ok) {
-          router.push("/login");
-          return;
-        }
-
-        const data = await response.json();
-
-        if (data.usuario.tipo !== "ADMIN") {
-          router.push("/atleta");
-          return;
-        }
-
-        setUser(data.usuario);
-      } catch {
-        router.push("/login");
-        return;
-      }
-
-      setLoading(false);
-    };
-
-    verifyAuth();
-  }, [router]);
-
-  const handleLogout = async () => {
-    try {
-      await fetch(`${API_BASE}/auth/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
-    } catch {
-      // best-effort
-    }
-
-    router.push("/login");
-  };
+    if (loading) return;
+    if (!user) { router.push("/login"); return; }
+    if (user.tipo !== "ADMIN") { router.push("/atleta"); return; }
+  }, [user, loading, router]);
 
   const isActive = (item: typeof menuItems[0]) => {
     return pathname.startsWith(item.href);

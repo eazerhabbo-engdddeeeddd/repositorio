@@ -22,6 +22,7 @@ export interface Evento {
   titulo: string;
   slug: string;
   dataEvento: string;
+  horarioLargada?: string | null;
   cidade: string;
   estado: string;
   imagemCapa: string | null;
@@ -39,23 +40,23 @@ interface EventCardProps {
 }
 
 // Helper to format date
-function formatarData(dataISO: string): { dia: string; mes: string; diaSemana: string } {
-  if (!dataISO) return { dia: '??', mes: '???', diaSemana: '?' };
+function formatarData(dataISO: string): { dia: string; mes: string; dataCompleta: string } {
+  if (!dataISO) return { dia: '??', mes: '???', dataCompleta: '??/??/????' };
   try {
     const data = new Date(dataISO);
     const dia = data.toLocaleDateString('pt-BR', { day: '2-digit', timeZone: 'UTC' });
     const mes = data.toLocaleDateString('pt-BR', { month: 'short', timeZone: 'UTC' }).replace('.', '').toUpperCase();
-    const diaSemana = data.toLocaleDateString('pt-BR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
-    return { dia, mes, diaSemana };
+    const dataCompleta = data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
+    return { dia, mes, dataCompleta };
   } catch (error) {
-    return { dia: '??', mes: '???', diaSemana: '?' };
+    return { dia: '??', mes: '???', dataCompleta: '??/??/????' };
   }
 }
 
 export default function EventCard({ evento }: EventCardProps) {
   const router = useRouter();
 
-  const { dia, mes, diaSemana } = formatarData(evento.dataEvento);
+  const { dia, mes, dataCompleta } = formatarData(evento.dataEvento);
 
   const getStatusInfo = () => {
     switch (evento.status) {
@@ -222,9 +223,21 @@ export default function EventCard({ evento }: EventCardProps) {
           </div>
 
           {/* Title */}
-          <h3 className="text-lg font-bold text-slate-800 leading-snug line-clamp-2 mb-auto group-hover:text-orange transition-colors duration-300">
+          <h3 className="text-lg font-bold text-slate-800 leading-snug line-clamp-2 group-hover:text-orange transition-colors duration-300">
             {evento.titulo}
           </h3>
+
+          {/* Date, time and location */}
+          <div className="mt-2 mb-auto flex flex-col gap-1">
+            <div className="flex items-center gap-1.5 text-sm text-slate-500">
+              <Calendar className="w-3.5 h-3.5 text-orange shrink-0" />
+              <span>{dataCompleta}{evento.horarioLargada ? ` - ${evento.horarioLargada}` : ''}</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-sm text-slate-500">
+              <MapPin className="w-3.5 h-3.5 text-orange shrink-0" />
+              <span>{evento.cidade} - {evento.estado}</span>
+            </div>
+          </div>
 
           {/* Divider with gradient */}
           <div className="my-4 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />

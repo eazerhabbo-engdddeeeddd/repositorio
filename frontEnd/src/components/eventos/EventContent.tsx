@@ -1,6 +1,26 @@
 import { useState } from "react";
 import { Info, AlertCircle, MapPin, Users, Trophy } from "lucide-react";
 
+interface TamanhoItem {
+    id: string;
+    nome: string;
+    ordem: number;
+}
+
+interface ItemKit {
+    id: string;
+    nome: string;
+    descricao: string | null;
+    temTamanhos: boolean;
+    tamanhos: TamanhoItem[];
+}
+
+interface KitGrupo {
+    id: string;
+    nome: string;
+    itens: ItemKit[];
+}
+
 interface Categoria {
     id: string;
     nome: string;
@@ -23,6 +43,7 @@ interface EventContentProps {
     kitImagemUrl: string | null;
     descricaoKit: string | null;
     tamanhosDisponiveis: string[];
+    kits: KitGrupo[];
     categorias: Categoria[];
     observacoes: string | null;
     contatoEvento: string | null;
@@ -38,6 +59,7 @@ export function EventContent({
     kitImagemUrl,
     descricaoKit,
     tamanhosDisponiveis,
+    kits,
     categorias,
     observacoes,
     contatoEvento,
@@ -116,45 +138,70 @@ export function EventContent({
                         </section>
 
                         {/* Kit Section */}
-                        {(kitImagemUrl || descricaoKit) && (
+                        {(kitImagemUrl || descricaoKit || kits.length > 0) && (
                             <section className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100">
                                 <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
                                     Kit do Atleta
                                     <span className="w-full h-px bg-slate-100 flex-1 ml-4" />
                                 </h3>
 
-                                <div className="flex flex-col md:flex-row gap-8">
-                                    {kitImagemUrl && (
-                                        <div className="w-full md:w-1/2 rounded-2xl overflow-hidden bg-slate-50 border border-slate-100 group">
-                                            <img
-                                                src={kitImagemUrl}
-                                                alt="Kit do evento"
-                                                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                                            />
-                                        </div>
-                                    )}
+                                {/* Imagem do kit */}
+                                {kitImagemUrl && (
+                                    <div className="rounded-2xl overflow-hidden bg-slate-50 border border-slate-100 mb-6 group">
+                                        <img
+                                            src={kitImagemUrl}
+                                            alt="Kit do evento"
+                                            className="w-full object-cover max-h-64 transition-transform duration-700 group-hover:scale-105"
+                                        />
+                                    </div>
+                                )}
 
-                                    <div className="flex-1">
-                                        {descricaoKit && (
-                                            <div className="prose prose-slate text-slate-600 mb-6">
-                                                <p className="whitespace-pre-line">{descricaoKit}</p>
-                                            </div>
-                                        )}
+                                {/* Descrição geral do kit */}
+                                {descricaoKit && (
+                                    <p className="text-slate-600 whitespace-pre-line mb-6">{descricaoKit}</p>
+                                )}
 
-                                        {tamanhosDisponiveis.length > 0 && (
-                                            <div>
-                                                <p className="text-sm font-bold text-slate-900 uppercase tracking-widest mb-3">Tamanhos</p>
-                                                <div className="flex flex-wrap gap-2">
-                                                    {tamanhosDisponiveis.map(t => (
-                                                        <span key={t} className="w-10 h-10 flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 font-bold text-sm bg-slate-50">
-                                                            {t}
-                                                        </span>
-                                                    ))}
+                                {/* Itens do kit (Camisa, Boné, etc.) */}
+                                {kits.length > 0 && (
+                                    <div className="space-y-5">
+                                        {kits.map(kit =>
+                                            kit.itens.map(item => (
+                                                <div key={item.id} className="border-t border-slate-100 pt-4 first:border-t-0 first:pt-0">
+                                                    <p className="font-semibold text-slate-900 mb-2">{item.nome}</p>
+                                                    {item.descricao && (
+                                                        <p className="text-sm text-slate-500 mb-2">{item.descricao}</p>
+                                                    )}
+                                                    {item.temTamanhos && item.tamanhos.length > 0 && (
+                                                        <div className="flex flex-wrap gap-2 mt-1">
+                                                            {item.tamanhos
+                                                                .slice()
+                                                                .sort((a, b) => a.ordem - b.ordem)
+                                                                .map(t => (
+                                                                    <span key={t.id} className="w-10 h-10 flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 font-bold text-sm bg-slate-50">
+                                                                        {t.nome}
+                                                                    </span>
+                                                                ))}
+                                                        </div>
+                                                    )}
                                                 </div>
-                                            </div>
+                                            ))
                                         )}
                                     </div>
-                                </div>
+                                )}
+
+                                {/* Fallback: tamanhos globais (se não tiver itens individuais) */}
+                                {kits.length === 0 && tamanhosDisponiveis.length > 0 && (
+                                    <div>
+                                        <p className="text-sm font-bold text-slate-900 uppercase tracking-widest mb-3">Tamanhos</p>
+                                        <div className="flex flex-wrap gap-2">
+                                            {tamanhosDisponiveis.map(t => (
+                                                <span key={t} className="w-10 h-10 flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 font-bold text-sm bg-slate-50">
+                                                    {t}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
                             </section>
                         )}
 

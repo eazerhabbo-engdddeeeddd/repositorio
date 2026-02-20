@@ -99,6 +99,26 @@ interface Inscricao {
   reservaExpiraEm: string;
 }
 
+interface TamanhoItem {
+  id: string;
+  nome: string;
+  ordem: number;
+}
+
+interface ItemKit {
+  id: string;
+  nome: string;
+  descricao: string | null;
+  temTamanhos: boolean;
+  tamanhos: TamanhoItem[];
+}
+
+interface KitGrupo {
+  id: string;
+  nome: string;
+  itens: ItemKit[];
+}
+
 interface PagamentoPix {
   id: string;
   status: string;
@@ -166,6 +186,9 @@ export default function InscricaoPage() {
   const [evento, setEvento] = useState<Evento | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [kitsData, setKitsData] = useState<KitGrupo[]>([]);
+  // kitSelecoes: { [itemId]: tamanhoNome | "" }
+  const [kitSelecoes, setKitSelecoes] = useState<Record<string, string>>({});
   const [currentStep, setCurrentStep] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [cupomAplicado, setCupomAplicado] = useState<{ codigo: string; desconto: number } | null>(null);
@@ -269,6 +292,21 @@ export default function InscricaoPage() {
       if (response.ok) {
         const data = await response.json();
         setEvento(data.evento);
+
+        // Fetch kit items for this event if it has a kit
+        if (data.evento?.id && data.evento?.possuiKit) {
+          fetch(`http://localhost:4000/api/kits/evento/${data.evento.id}`)
+            .then(r => r.ok ? r.json() : { kits: [] })
+            .then(d => {
+              const kits: KitGrupo[] = d.kits ?? [];
+              setKitsData(kits);
+              // Pre-initialize selections: items without sizes get empty string (auto-included)
+              const inicial: Record<string, string> = {};
+              kits.forEach(k => k.itens.forEach(item => { inicial[item.id] = ""; }));
+              setKitSelecoes(inicial);
+            })
+            .catch(() => { });
+        }
       } else if (response.status === 404) {
         router.push("/");
       }
@@ -505,9 +543,22 @@ export default function InscricaoPage() {
     }
 
     if (step === 3 && evento?.possuiKit) {
-      if (!formData.tamanhoKit) {
-        setError("Selecione o tamanho do kit");
-        return false;
+      // If we have structured kit data, validate each item that requires a size
+      if (kitsData.length > 0) {
+        for (const grupo of kitsData) {
+          for (const item of grupo.itens) {
+            if (item.temTamanhos && item.tamanhos.length > 0 && !kitSelecoes[item.id]) {
+              setError(`Selecione o tamanho para: ${item.nome}`);
+              return false;
+            }
+          }
+        }
+      } else {
+        // Fallback to legacy single-size field
+        if (!formData.tamanhoKit) {
+          setError("Selecione o tamanho do kit");
+          return false;
+        }
       }
     }
 
@@ -541,6 +592,13 @@ export default function InscricaoPage() {
         return;
       }
 
+      // Build kit selections payload
+      const kitSelecoesList = kitsData.length > 0
+        ? Object.entries(kitSelecoes)
+          .filter(([, v]) => v !== undefined)
+          .map(([itemId, tamanho]) => ({ itemId, tamanho: tamanho || null }))
+        : undefined;
+
       // 1. Criar inscrição (reservar vaga)
       const payload = {
         eventoId: evento.id,
@@ -557,7 +615,10 @@ export default function InscricaoPage() {
         equipe: formData.equipe || undefined,
         pcd: formData.pcd,
         tipoPcd: formData.pcd ? formData.tipoPcd : undefined,
-        tamanhoKit: evento.possuiKit ? formData.tamanhoKit : undefined,
+        // Structured kit selections (new format)
+        kitSelecoes: evento.possuiKit && kitSelecoesList ? kitSelecoesList : undefined,
+        // Legacy single-size field (fallback)
+        tamanhoKit: evento.possuiKit && kitsData.length === 0 ? formData.tamanhoKit : undefined,
         tempoEstimado: formData.tempoEstimado || undefined,
         cupomCodigo: formData.cupomCodigo || undefined,
       };
@@ -632,6 +693,12 @@ export default function InscricaoPage() {
         return null;
       }
 
+      const kitSelecoesList = kitsData.length > 0
+        ? Object.entries(kitSelecoes)
+          .filter(([, v]) => v !== undefined)
+          .map(([itemId, tamanho]) => ({ itemId, tamanho: tamanho || null }))
+        : undefined;
+
       const payload = {
         eventoId: evento.id,
         categoriaId: formData.categoriaId,
@@ -647,7 +714,8 @@ export default function InscricaoPage() {
         equipe: formData.equipe || undefined,
         pcd: formData.pcd,
         tipoPcd: formData.pcd ? formData.tipoPcd : undefined,
-        tamanhoKit: evento.possuiKit ? formData.tamanhoKit : undefined,
+        kitSelecoes: evento.possuiKit && kitSelecoesList ? kitSelecoesList : undefined,
+        tamanhoKit: evento.possuiKit && kitsData.length === 0 ? formData.tamanhoKit : undefined,
         tempoEstimado: formData.tempoEstimado || undefined,
         cupomCodigo: formData.cupomCodigo || undefined,
       };
@@ -691,7 +759,7 @@ export default function InscricaoPage() {
       // Se não tem inscrição ainda, cria primeiro
       let inscricaoId = inscricao?.id;
       if (!inscricaoId) {
-        inscricaoId = await criarInscricaoParaCartao();
+        inscricaoId = (await criarInscricaoParaCartao()) ?? undefined;
         if (!inscricaoId) {
           setSubmitting(false);
           return;
@@ -864,29 +932,26 @@ export default function InscricaoPage() {
                 <div key={step.id} className="flex items-center">
                   <div className="flex flex-col items-center">
                     <div
-                      className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
-                        isCompleted
-                          ? "bg-emerald-500 text-white"
-                          : isCurrent
+                      className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${isCompleted
+                        ? "bg-emerald-500 text-white"
+                        : isCurrent
                           ? "bg-[#ed7424] text-white"
                           : "bg-slate-200 text-slate-500"
-                      }`}
+                        }`}
                     >
                       {isCompleted ? <Check className="w-5 h-5" /> : <Icon className="w-5 h-5" />}
                     </div>
                     <span
-                      className={`text-xs mt-1 font-medium hidden sm:block ${
-                        isCurrent ? "text-[#ed7424]" : "text-slate-500"
-                      }`}
+                      className={`text-xs mt-1 font-medium hidden sm:block ${isCurrent ? "text-[#ed7424]" : "text-slate-500"
+                        }`}
                     >
                       {step.name}
                     </span>
                   </div>
                   {index < steps.length - 1 && (
                     <div
-                      className={`w-8 sm:w-16 h-1 mx-1 sm:mx-2 rounded ${
-                        currentStep > step.id ? "bg-emerald-500" : "bg-slate-200"
-                      }`}
+                      className={`w-8 sm:w-16 h-1 mx-1 sm:mx-2 rounded ${currentStep > step.id ? "bg-emerald-500" : "bg-slate-200"
+                        }`}
                     />
                   )}
                 </div>
@@ -939,13 +1004,12 @@ export default function InscricaoPage() {
                           name="cpf"
                           value={formData.cpf}
                           onChange={handleInputChange}
-                          className={`w-full px-4 py-3 pr-12 bg-slate-50 border rounded-xl text-slate-900 focus:outline-none focus:ring-1 ${
-                            formData.cpf.replace(/\D/g, "").length === 11
-                              ? validarCPF(formData.cpf)
-                                ? "border-emerald-300 focus:border-emerald-500 focus:ring-emerald-500"
-                                : "border-red-300 focus:border-red-500 focus:ring-red-500"
-                              : "border-slate-200 focus:border-[#ed7424] focus:ring-[#ed7424]"
-                          }`}
+                          className={`w-full px-4 py-3 pr-12 bg-slate-50 border rounded-xl text-slate-900 focus:outline-none focus:ring-1 ${formData.cpf.replace(/\D/g, "").length === 11
+                            ? validarCPF(formData.cpf)
+                              ? "border-emerald-300 focus:border-emerald-500 focus:ring-emerald-500"
+                              : "border-red-300 focus:border-red-500 focus:ring-red-500"
+                            : "border-slate-200 focus:border-[#ed7424] focus:ring-[#ed7424]"
+                            }`}
                           placeholder="000.000.000-00"
                         />
                         {formData.cpf.replace(/\D/g, "").length === 11 && (
@@ -1101,13 +1165,12 @@ export default function InscricaoPage() {
                       return (
                         <label
                           key={categoria.id}
-                          className={`block p-4 rounded-xl border-2 cursor-pointer transition-all ${
-                            esgotada
-                              ? "border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed"
-                              : selected
+                          className={`block p-4 rounded-xl border-2 cursor-pointer transition-all ${esgotada
+                            ? "border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed"
+                            : selected
                               ? "border-[#ed7424] bg-orange-50"
                               : "border-slate-200 hover:border-slate-300"
-                          }`}
+                            }`}
                         >
                           <div className="flex items-start gap-4">
                             <input
@@ -1165,31 +1228,86 @@ export default function InscricaoPage() {
                     </div>
                   )}
 
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-3">Tamanho da Camiseta *</label>
-                    <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
-                      {evento.tamanhosDisponiveis.map((tamanho) => (
-                        <label
-                          key={tamanho}
-                          className={`flex items-center justify-center p-4 rounded-xl border-2 cursor-pointer transition-all font-bold ${
-                            formData.tamanhoKit === tamanho
+                  {/* ── Structured kit items from API ─────────────── */}
+                  {kitsData.length > 0 ? (
+                    <div className="divide-y divide-slate-100">
+                      {kitsData.map(grupo =>
+                        grupo.itens.map(item => (
+                          <div key={item.id} className="py-5 first:pt-0">
+                            <div className="flex items-start gap-3 mb-3">
+                              <div className="w-2 h-2 rounded-full bg-[#ed7424] mt-1.5 shrink-0" />
+                              <div>
+                                <p className="font-semibold text-slate-900">{item.nome}</p>
+                                {item.descricao && (
+                                  <p className="text-sm text-slate-500 mt-0.5">{item.descricao}</p>
+                                )}
+                              </div>
+                            </div>
+
+                            {item.temTamanhos && item.tamanhos.length > 0 ? (
+                              <div className="ml-5">
+                                <p className="text-sm font-medium text-slate-600 mb-2">
+                                  Selecione o tamanho *
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                  {item.tamanhos
+                                    .slice()
+                                    .sort((a, b) => a.ordem - b.ordem)
+                                    .map(t => (
+                                      <button
+                                        key={t.id}
+                                        type="button"
+                                        onClick={() =>
+                                          setKitSelecoes(prev => ({ ...prev, [item.id]: t.nome }))
+                                        }
+                                        className={`w-12 h-12 rounded-xl border-2 font-bold text-sm transition-all ${kitSelecoes[item.id] === t.nome
+                                          ? "border-[#ed7424] bg-orange-50 text-[#ed7424]"
+                                          : "border-slate-200 hover:border-slate-300 text-slate-700"
+                                          }`}
+                                      >
+                                        {t.nome}
+                                      </button>
+                                    ))}
+                                </div>
+                              </div>
+                            ) : (
+                              <p className="ml-5 text-sm text-emerald-600 font-medium">
+                                ✓ Incluso automaticamente
+                              </p>
+                            )}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  ) : (
+                    /* ── Legacy fallback: single size field ─────── */
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-3">
+                        Tamanho da Camiseta *
+                      </label>
+                      <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
+                        {evento.tamanhosDisponiveis.map((tamanho) => (
+                          <label
+                            key={tamanho}
+                            className={`flex items-center justify-center p-4 rounded-xl border-2 cursor-pointer transition-all font-bold ${formData.tamanhoKit === tamanho
                               ? "border-[#ed7424] bg-orange-50 text-[#ed7424]"
                               : "border-slate-200 hover:border-slate-300 text-slate-700"
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name="tamanhoKit"
-                            value={tamanho}
-                            checked={formData.tamanhoKit === tamanho}
-                            onChange={handleInputChange}
-                            className="sr-only"
-                          />
-                          {tamanho}
-                        </label>
-                      ))}
+                              }`}
+                          >
+                            <input
+                              type="radio"
+                              name="tamanhoKit"
+                              value={tamanho}
+                              checked={formData.tamanhoKit === tamanho}
+                              onChange={handleInputChange}
+                              className="sr-only"
+                            />
+                            {tamanho}
+                          </label>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               )}
 
@@ -1216,11 +1334,10 @@ export default function InscricaoPage() {
                       <div className="flex gap-3">
                         <button
                           onClick={() => setMetodoPagamento("PIX")}
-                          className={`flex-1 p-4 rounded-xl border-2 transition-all ${
-                            metodoPagamento === "PIX"
-                              ? "border-[#ed7424] bg-orange-50"
-                              : "border-slate-200 hover:border-slate-300"
-                          }`}
+                          className={`flex-1 p-4 rounded-xl border-2 transition-all ${metodoPagamento === "PIX"
+                            ? "border-[#ed7424] bg-orange-50"
+                            : "border-slate-200 hover:border-slate-300"
+                            }`}
                         >
                           <QrCode className={`w-8 h-8 mx-auto mb-2 ${metodoPagamento === "PIX" ? "text-[#ed7424]" : "text-slate-400"}`} />
                           <p className="font-semibold text-slate-900">PIX</p>
@@ -1228,11 +1345,10 @@ export default function InscricaoPage() {
                         </button>
                         <button
                           onClick={() => setMetodoPagamento("CARTAO")}
-                          className={`flex-1 p-4 rounded-xl border-2 transition-all ${
-                            metodoPagamento === "CARTAO"
-                              ? "border-[#ed7424] bg-orange-50"
-                              : "border-slate-200 hover:border-slate-300"
-                          }`}
+                          className={`flex-1 p-4 rounded-xl border-2 transition-all ${metodoPagamento === "CARTAO"
+                            ? "border-[#ed7424] bg-orange-50"
+                            : "border-slate-200 hover:border-slate-300"
+                            }`}
                         >
                           <CreditCard className={`w-8 h-8 mx-auto mb-2 ${metodoPagamento === "CARTAO" ? "text-[#ed7424]" : "text-slate-400"}`} />
                           <p className="font-semibold text-slate-900">Cartão</p>
@@ -1545,10 +1661,26 @@ export default function InscricaoPage() {
                   </div>
                 )}
 
-                {evento.possuiKit && formData.tamanhoKit && (
+                {evento.possuiKit && (kitsData.length > 0 ? Object.values(kitSelecoes).some(v => v) : formData.tamanhoKit) && (
                   <div className="pb-4 border-b border-slate-100">
                     <p className="text-sm text-slate-500 mb-1">Kit</p>
-                    <p className="font-semibold text-slate-900">Tamanho {formData.tamanhoKit}</p>
+                    {kitsData.length > 0 ? (
+                      <div className="space-y-0.5">
+                        {kitsData.map(g => g.itens.map(item => (
+                          kitSelecoes[item.id] ? (
+                            <p key={item.id} className="text-sm font-semibold text-slate-900">
+                              {item.nome} — <span className="text-[#ed7424]">{kitSelecoes[item.id]}</span>
+                            </p>
+                          ) : !item.temTamanhos ? (
+                            <p key={item.id} className="text-sm font-semibold text-slate-900">
+                              {item.nome}
+                            </p>
+                          ) : null
+                        )))}
+                      </div>
+                    ) : (
+                      <p className="font-semibold text-slate-900">Tamanho {formData.tamanhoKit}</p>
+                    )}
                   </div>
                 )}
 

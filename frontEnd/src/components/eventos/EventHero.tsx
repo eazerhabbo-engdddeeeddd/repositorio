@@ -28,39 +28,40 @@ export function EventHero({
     localNome,
 }: EventHeroProps) {
     return (
-        <div className="relative w-full bg-slate-900 pb-12 pt-8 lg:pt-12">
-            {/* Background Decor */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl opacity-50" />
-                <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl opacity-50" />
-            </div>
-
-            <div className="container-custom relative z-10">
-                {/* Navigation & Actions */}
-                <div className="flex items-center justify-between mb-8">
-                    <Link
-                        href="/"
-                        className="group flex items-center gap-2 text-slate-400 hover:text-white transition-colors text-sm font-medium"
-                    >
-                        <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-colors">
-                            <ArrowLeft className="w-4 h-4" />
-                        </div>
-                        Voltar para eventos
-                    </Link>
-
-                    <div className="flex items-center gap-3">
-                        <button className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-full transition-all">
-                            <Share2 className="w-5 h-5" />
-                        </button>
-                        <button className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-full transition-all">
-                            <Heart className="w-5 h-5" />
-                        </button>
-                    </div>
+        <div className="w-full">
+            {/* ── Dark section: banner only ───────────────────────── */}
+            <div className="relative w-full bg-slate-900 pt-8 lg:pt-10 pb-6">
+                {/* Background Decor */}
+                <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                    <div className="absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl opacity-50" />
+                    <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl opacity-50" />
                 </div>
 
-                <div className="flex flex-col gap-8">
-                    {/* Banner Container */}
-                    <div className="relative w-full aspect-[21/9] lg:aspect-[21/7] rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/10 group">
+                <div className="container-custom relative z-10">
+                    {/* Navigation & Actions */}
+                    <div className="flex items-center justify-between mb-6">
+                        <Link
+                            href="/"
+                            className="group flex items-center gap-2 text-slate-400 hover:text-white transition-colors text-sm font-medium"
+                        >
+                            <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-colors">
+                                <ArrowLeft className="w-4 h-4" />
+                            </div>
+                            Voltar para eventos
+                        </Link>
+
+                        <div className="flex items-center gap-3">
+                            <button className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-full transition-all">
+                                <Share2 className="w-5 h-5" />
+                            </button>
+                            <button className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-full transition-all">
+                                <Heart className="w-5 h-5" />
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Banner — clean, no text overlay */}
+                    <div className="relative w-full aspect-[21/8] rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/10 group">
                         {bannerImagemUrl ? (
                             <div
                                 className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
@@ -71,66 +72,55 @@ export function EventHero({
                                 <span className="text-slate-600 font-bold text-xl uppercase tracking-widest">Sem imagem de capa</span>
                             </div>
                         )}
-                        {/* Subtle overlay only for depth, not for text anymore */}
-                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 to-transparent opacity-50" />
                     </div>
+                </div>
+            </div>
 
-                    {/* Content Below Banner */}
-                    <div className="w-full px-2">
-                        <div className="max-w-4xl">
-                            <div className="flex items-center gap-3 mb-4">
-                                <span className="px-3 py-1 bg-orange-500 text-white text-xs font-bold rounded-full uppercase tracking-wider shadow-lg shadow-orange-500/20">
-                                    Confirmado
-                                </span>
-                                <span className="px-3 py-1 bg-white/10 backdrop-blur-md text-white text-xs font-medium rounded-full border border-white/10">
-                                    {dataEvento.ano}
+            {/* ── Light section: title + event info ───────────────── */}
+            <div className="bg-gray-50 w-full border-b border-slate-200">
+                <div className="container-custom py-8">
+                    <h1 className="text-2xl md:text-3xl lg:text-4xl font-extrabold text-slate-900 mb-5 leading-tight tracking-tight">
+                        {titulo}
+                    </h1>
+
+                    <div className="flex flex-wrap items-center gap-6 text-sm md:text-base text-slate-700">
+                        {/* Data */}
+                        <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-500">
+                                <Calendar className="w-4 h-4" />
+                            </div>
+                            <span className="font-medium">
+                                <span className="block text-xs text-slate-400">Data</span>
+                                {dataEvento.diaSemana}, {dataEvento.dia} de {dataEvento.mesLongo}
+                            </span>
+                        </div>
+
+                        {horarioLargada && <div className="hidden md:block w-px h-8 bg-slate-200" />}
+
+                        {/* Horário */}
+                        {horarioLargada && (
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-500">
+                                    <Clock className="w-4 h-4" />
+                                </div>
+                                <span className="font-medium">
+                                    <span className="block text-xs text-slate-400">Horário</span>
+                                    {horarioLargada}
                                 </span>
                             </div>
+                        )}
 
-                            <h1 className="text-3xl md:text-4xl lg:text-5xl font-extrabold text-white mb-6 leading-tight tracking-tight">
-                                {titulo}
-                            </h1>
+                        <div className="hidden md:block w-px h-8 bg-slate-200" />
 
-                            {/* Key Info Row */}
-                            <div className="flex flex-wrap items-center gap-6 text-sm md:text-base text-slate-200">
-                                <div className="flex items-center gap-2.5">
-                                    <div className="w-8 h-8 rounded-lg bg-white/10 backdrop-blur-sm flex items-center justify-center text-orange-400">
-                                        <Calendar className="w-4 h-4" />
-                                    </div>
-                                    <span className="font-medium">
-                                        <span className="block text-xs text-slate-400">Data</span>
-                                        {dataEvento.diaSemana}, {dataEvento.dia} de {dataEvento.mesLongo}
-                                    </span>
-                                </div>
-
-                                {horarioLargada && (
-                                    <div className="hidden md:block w-px h-8 bg-white/10" />
-                                )}
-
-                                {horarioLargada && (
-                                    <div className="flex items-center gap-2.5">
-                                        <div className="w-8 h-8 rounded-lg bg-white/10 backdrop-blur-sm flex items-center justify-center text-orange-400">
-                                            <Clock className="w-4 h-4" />
-                                        </div>
-                                        <span className="font-medium">
-                                            <span className="block text-xs text-slate-400">Horário</span>
-                                            {horarioLargada}
-                                        </span>
-                                    </div>
-                                )}
-
-                                <div className="hidden md:block w-px h-8 bg-white/10" />
-
-                                <div className="flex items-center gap-2.5">
-                                    <div className="w-8 h-8 rounded-lg bg-white/10 backdrop-blur-sm flex items-center justify-center text-orange-400">
-                                        <MapPin className="w-4 h-4" />
-                                    </div>
-                                    <span className="font-medium">
-                                        <span className="block text-xs text-slate-400">Local</span>
-                                        {localNome} • {cidade}/{estado}
-                                    </span>
-                                </div>
+                        {/* Local */}
+                        <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-500">
+                                <MapPin className="w-4 h-4" />
                             </div>
+                            <span className="font-medium">
+                                <span className="block text-xs text-slate-400">Local</span>
+                                {localNome} • {cidade}/{estado}
+                            </span>
                         </div>
                     </div>
                 </div>

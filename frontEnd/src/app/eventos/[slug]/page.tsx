@@ -8,6 +8,26 @@ import { EventHero } from "@/components/eventos/EventHero";
 import { EventContent } from "@/components/eventos/EventContent";
 import { EventSidebar } from "@/components/eventos/EventSidebar";
 
+interface TamanhoItem {
+  id: string;
+  nome: string;
+  ordem: number;
+}
+
+interface ItemKit {
+  id: string;
+  nome: string;
+  descricao: string | null;
+  temTamanhos: boolean;
+  tamanhos: TamanhoItem[];
+}
+
+interface KitGrupo {
+  id: string;
+  nome: string;
+  itens: ItemKit[];
+}
+
 interface Categoria {
   id: string;
   nome: string;
@@ -72,6 +92,7 @@ export default function EventoDetalhesPage() {
   const router = useRouter();
   const [evento, setEvento] = useState<Evento | null>(null);
   const [loading, setLoading] = useState(true);
+  const [kitsData, setKitsData] = useState<KitGrupo[]>([]);
 
   useEffect(() => {
     if (params.slug) {
@@ -86,6 +107,14 @@ export default function EventoDetalhesPage() {
       if (response.ok) {
         const data = await response.json();
         setEvento(data.evento);
+
+        // Busca os itens do kit separadamente
+        if (data.evento?.id) {
+          fetch(`http://localhost:4000/api/kits/evento/${data.evento.id}`)
+            .then(r => r.ok ? r.json() : { kits: [] })
+            .then(d => setKitsData(d.kits ?? []))
+            .catch(() => {});
+        }
       } else if (response.status === 404) {
         router.push("/");
       }
@@ -97,14 +126,15 @@ export default function EventoDetalhesPage() {
   }
 
   function formatDate(dateString: string) {
+    const opts = { timeZone: "UTC" } as const;
     const date = new Date(dateString);
     return {
-      dia: date.getDate().toString().padStart(2, "0"),
-      mes: date.toLocaleDateString("pt-BR", { month: "short" }).toUpperCase().replace(".", ""),
-      mesLongo: date.toLocaleDateString("pt-BR", { month: "long" }),
-      ano: date.getFullYear(),
-      diaSemana: date.toLocaleDateString("pt-BR", { weekday: "long" }),
-      completa: date.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" }),
+      dia: date.toLocaleDateString("pt-BR", { ...opts, day: "2-digit" }),
+      mes: date.toLocaleDateString("pt-BR", { ...opts, month: "short" }).toUpperCase().replace(".", ""),
+      mesLongo: date.toLocaleDateString("pt-BR", { ...opts, month: "long" }),
+      ano: parseInt(date.toLocaleDateString("pt-BR", { ...opts, year: "numeric" })),
+      diaSemana: date.toLocaleDateString("pt-BR", { ...opts, weekday: "long" }),
+      completa: date.toLocaleDateString("pt-BR", { ...opts, day: "2-digit", month: "long", year: "numeric" }),
     };
   }
 
@@ -188,7 +218,7 @@ export default function EventoDetalhesPage() {
         localNome={evento.localNome}
       />
 
-      <div className="container-custom relative -mt-8 mx-auto px-4 z-20">
+      <div className="container-custom mx-auto px-4 py-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
           {/* 2. MAIN CONTENT (LEFT) */}
@@ -206,6 +236,7 @@ export default function EventoDetalhesPage() {
               categorias={evento.categorias}
               observacoes={evento.observacoes}
               contatoEvento={evento.contatoEvento}
+              kits={kitsData}
             />
           </div>
 

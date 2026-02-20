@@ -2944,7 +2944,7 @@ export default function EditarEventoPage() {
                   !loteForm.dataInicio ||
                   !loteForm.dataFim ||
                   !loteForm.valor ||
-                  (formData.limiteInscricoes && loteForm.quantidadeTotal && loteForm.quantidadeTotal > calcularVagasRestantes(modalLote.lote?.id))
+                  !!(formData.limiteInscricoes && loteForm.quantidadeTotal && loteForm.quantidadeTotal > calcularVagasRestantes(modalLote.lote?.id))
                 }
                 className="px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
               >

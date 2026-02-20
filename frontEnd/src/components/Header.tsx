@@ -30,8 +30,9 @@ export default function Header() {
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-50 bg-white transition-shadow duration-300 ${scrolled ? "shadow-md" : "border-b border-slate-100"
+        className={`fixed top-0 left-0 right-0 z-50 transition-shadow duration-300 ${scrolled ? "shadow-md" : "border-b border-slate-100"
           }`}
+        style={{ background: "linear-gradient(135deg, #e0e0e0 0%, #e0e0e0 27%, #ffffff 100%)" }}
       >
         <div className="container-custom">
           <div className="flex items-center justify-between h-20">

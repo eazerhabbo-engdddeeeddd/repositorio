@@ -113,7 +113,7 @@ export default function EventoDetalhesPage() {
           fetch(`http://localhost:4000/api/kits/evento/${data.evento.id}`)
             .then(r => r.ok ? r.json() : { kits: [] })
             .then(d => setKitsData(d.kits ?? []))
-            .catch(() => {});
+            .catch(() => { });
         }
       } else if (response.status === 404) {
         router.push("/");
@@ -244,6 +244,7 @@ export default function EventoDetalhesPage() {
           <div className="lg:col-span-4 order-1 lg:order-2">
             <EventSidebar
               eventoSlug={evento.slug}
+              tituloEvento={evento.titulo}
               lotes={evento.lotes}
               statusEvento={statusEvento}
               loteAtivo={loteAtivo}

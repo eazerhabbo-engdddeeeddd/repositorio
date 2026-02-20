@@ -15,6 +15,7 @@ interface Lote {
 
 interface EventSidebarProps {
     eventoSlug: string;
+    tituloEvento: string;
     lotes: Lote[];
     statusEvento: { label: string; color: string; canRegister: boolean } | null;
     loteAtivo: Lote | null;
@@ -24,12 +25,15 @@ interface EventSidebarProps {
 
 export function EventSidebar({
     eventoSlug,
+    tituloEvento,
     lotes,
     statusEvento,
     loteAtivo,
     vagas,
     possuiKit,
 }: EventSidebarProps) {
+
+    const whatsappUrl = `https://wa.me/5561998465985?text=${encodeURIComponent(`Olá, Gostaria de entender melhor sobre a ${tituloEvento}`)}`;
 
     // Logic to determine lot display helper
     const isLoteEsgotado = (lote: Lote) =>
@@ -202,7 +206,7 @@ export function EventSidebar({
                 {/* Support Link */}
                 <div className="bg-slate-50 p-4 border-t border-slate-100 text-center">
                     <p className="text-xs text-slate-500">
-                        Dúvidas? <a href="#" className="font-semibold text-slate-700 hover:text-[#ed7424] transition-colors underline decoration-slate-300 underline-offset-2">Falar com o organizador</a>
+                        Dúvidas? <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-700 hover:text-[#ed7424] transition-colors underline decoration-slate-300 underline-offset-2">Falar com o organizador</a>
                     </p>
                 </div>
             </div>

@@ -6,9 +6,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import LoginForm from "@/components/auth/LoginForm";
 import { API_BASE } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { refetch } = useAuth();
   const [loginError, setLoginError] = useState<string | null>(null);
 
   // Função de submit do formulário
@@ -30,6 +32,9 @@ export default function LoginPage() {
         setLoginError(result.error || "Email ou senha inválidos");
         return;
       }
+
+      // Atualiza o AuthContext antes de redirecionar
+      await refetch();
 
       if (result.usuario.tipo === "ADMIN") {
         router.push("/admin");

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Calendar, MapPin, Clock, ChevronRight, Ticket, Trophy, FileText, Plus, User, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
@@ -149,7 +149,7 @@ export default function AtletaDashboard() {
     },
   ];
 
-  const quickActions = [
+  const quickActions: { href: string; title: string; description: string; icon: React.ElementType; color: string; bgColor: string; disabled?: boolean }[] = [
     {
       href: "/",
       title: "Nova Inscrição",

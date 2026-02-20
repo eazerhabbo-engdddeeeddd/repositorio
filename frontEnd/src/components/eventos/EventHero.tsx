@@ -58,8 +58,7 @@ export function EventHero({
                     </div>
                 </div>
 
-                {/* Hero Content */}
-                <div className="grid grid-cols-1 lg:grid-cols-1 gap-8">
+                <div className="flex flex-col gap-8">
                     {/* Banner Container */}
                     <div className="relative w-full aspect-[21/9] lg:aspect-[21/7] rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/10 group">
                         {bannerImagemUrl ? (
@@ -72,65 +71,64 @@ export function EventHero({
                                 <span className="text-slate-600 font-bold text-xl uppercase tracking-widest">Sem imagem de capa</span>
                             </div>
                         )}
+                        {/* Subtle overlay only for depth, not for text anymore */}
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 to-transparent opacity-50" />
+                    </div>
 
-                        {/* Gradient Overlay for Text Readability */}
-                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent opacity-90" />
+                    {/* Content Below Banner */}
+                    <div className="w-full px-2">
+                        <div className="max-w-4xl">
+                            <div className="flex items-center gap-3 mb-4">
+                                <span className="px-3 py-1 bg-orange-500 text-white text-xs font-bold rounded-full uppercase tracking-wider shadow-lg shadow-orange-500/20">
+                                    Confirmado
+                                </span>
+                                <span className="px-3 py-1 bg-white/10 backdrop-blur-md text-white text-xs font-medium rounded-full border border-white/10">
+                                    {dataEvento.ano}
+                                </span>
+                            </div>
 
-                        {/* Content positioned at bottom left */}
-                        <div className="absolute bottom-0 left-0 w-full p-6 lg:p-10">
-                            <div className="max-w-4xl">
-                                <div className="flex items-center gap-3 mb-4">
-                                    <span className="px-3 py-1 bg-orange-500 text-white text-xs font-bold rounded-full uppercase tracking-wider shadow-lg shadow-orange-500/20">
-                                        Confirmado
-                                    </span>
-                                    <span className="px-3 py-1 bg-white/10 backdrop-blur-md text-white text-xs font-medium rounded-full border border-white/10">
-                                        {dataEvento.ano}
+                            <h1 className="text-3xl md:text-4xl lg:text-5xl font-extrabold text-white mb-6 leading-tight tracking-tight">
+                                {titulo}
+                            </h1>
+
+                            {/* Key Info Row */}
+                            <div className="flex flex-wrap items-center gap-6 text-sm md:text-base text-slate-200">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="w-8 h-8 rounded-lg bg-white/10 backdrop-blur-sm flex items-center justify-center text-orange-400">
+                                        <Calendar className="w-4 h-4" />
+                                    </div>
+                                    <span className="font-medium">
+                                        <span className="block text-xs text-slate-400">Data</span>
+                                        {dataEvento.diaSemana}, {dataEvento.dia} de {dataEvento.mesLongo}
                                     </span>
                                 </div>
 
-                                <h1 className="text-3xl md:text-4xl lg:text-5xl font-extrabold text-white mb-6 leading-tight tracking-tight">
-                                    {titulo}
-                                </h1>
-
-                                {/* Key Info Row */}
-                                <div className="flex flex-wrap items-center gap-6 text-sm md:text-base text-slate-200">
-                                    <div className="flex items-center gap-2.5">
-                                        <div className="w-8 h-8 rounded-lg bg-white/10 backdrop-blur-sm flex items-center justify-center text-orange-400">
-                                            <Calendar className="w-4 h-4" />
-                                        </div>
-                                        <span className="font-medium">
-                                            <span className="block text-xs text-slate-400">Data</span>
-                                            {dataEvento.diaSemana}, {dataEvento.dia} de {dataEvento.mesLongo}
-                                        </span>
-                                    </div>
-
-                                    {horarioLargada && (
-                                        <div className="hidden md:block w-px h-8 bg-white/10" />
-                                    )}
-
-                                    {horarioLargada && (
-                                        <div className="flex items-center gap-2.5">
-                                            <div className="w-8 h-8 rounded-lg bg-white/10 backdrop-blur-sm flex items-center justify-center text-orange-400">
-                                                <Clock className="w-4 h-4" />
-                                            </div>
-                                            <span className="font-medium">
-                                                <span className="block text-xs text-slate-400">Horário</span>
-                                                {horarioLargada}
-                                            </span>
-                                        </div>
-                                    )}
-
+                                {horarioLargada && (
                                     <div className="hidden md:block w-px h-8 bg-white/10" />
+                                )}
 
+                                {horarioLargada && (
                                     <div className="flex items-center gap-2.5">
                                         <div className="w-8 h-8 rounded-lg bg-white/10 backdrop-blur-sm flex items-center justify-center text-orange-400">
-                                            <MapPin className="w-4 h-4" />
+                                            <Clock className="w-4 h-4" />
                                         </div>
                                         <span className="font-medium">
-                                            <span className="block text-xs text-slate-400">Local</span>
-                                            {localNome} • {cidade}/{estado}
+                                            <span className="block text-xs text-slate-400">Horário</span>
+                                            {horarioLargada}
                                         </span>
                                     </div>
+                                )}
+
+                                <div className="hidden md:block w-px h-8 bg-white/10" />
+
+                                <div className="flex items-center gap-2.5">
+                                    <div className="w-8 h-8 rounded-lg bg-white/10 backdrop-blur-sm flex items-center justify-center text-orange-400">
+                                        <MapPin className="w-4 h-4" />
+                                    </div>
+                                    <span className="font-medium">
+                                        <span className="block text-xs text-slate-400">Local</span>
+                                        {localNome} • {cidade}/{estado}
+                                    </span>
                                 </div>
                             </div>
                         </div>

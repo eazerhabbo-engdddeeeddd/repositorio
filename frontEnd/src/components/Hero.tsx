@@ -241,10 +241,13 @@ export default function Hero() {
 
   // ── HAS featured events → banner carousel hero ────────────────────────────
   return (
-    <section className="flex flex-col bg-gray-50 pt-20">
+    <section className="flex flex-col bg-gray-50">
+
+      {/* Spacer to push content below fixed header */}
+      <div className="h-20 flex-shrink-0" />
 
       {/* Banner area */}
-      <div className="relative bg-gray-50 h-[365px] md:h-[590px] overflow-hidden rounded-2xl mx-4 md:mx-8">
+      <div className="relative bg-gray-50 h-[365px] md:h-[590px] overflow-hidden rounded-b-2xl">
         {eventosDestaque.map((evento, i) => (
           <img
             key={evento.id}

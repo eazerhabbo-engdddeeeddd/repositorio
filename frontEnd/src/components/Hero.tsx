@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Search, Calendar, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { API_BASE } from "@/lib/api";
 
 interface EventoDestaque {
   id: string;
@@ -110,7 +111,7 @@ export default function Hero() {
   const [fetchDone, setFetchDone] = useState(false);
 
   useEffect(() => {
-    fetch("http://localhost:4000/api/eventos")
+    fetch(`${API_BASE}/eventos`)
       .then((r) => r.json())
       .then((data) => {
         const destaques = (data.eventos ?? []).filter(

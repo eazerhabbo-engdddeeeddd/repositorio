@@ -37,7 +37,8 @@
       "Bash(grep:*)",
       "Bash(wc:*)",
       "Bash(git -C \"c:/Users/pedro/Documents/GitHub/ContaPassos\" checkout -- frontEnd/src/components/Hero.tsx)",
-      "Bash(git -C \"c:/Users/pedro/Documents/GitHub/ContaPassos\" checkout -- frontEnd/src/app/eventos/[slug]/page.tsx)"
+      "Bash(git -C \"c:/Users/pedro/Documents/GitHub/ContaPassos\" checkout -- frontEnd/src/app/eventos/[slug]/page.tsx)",
+      "Bash(test:*)"
     ]
   }
 }

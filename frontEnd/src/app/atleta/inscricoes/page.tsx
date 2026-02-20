@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { apiFetch } from "@/lib/api";
 import {
   Calendar,
   MapPin,
@@ -61,17 +62,7 @@ export default function MinhasInscricoesPage() {
 
   async function fetchInscricoes() {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
-      const response = await fetch("http://localhost:4000/api/inscricoes/usuario/minhas", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await apiFetch("/inscricoes/usuario/minhas");
 
       if (response.ok) {
         const data = await response.json();

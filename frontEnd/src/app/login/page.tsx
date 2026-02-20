@@ -2,31 +2,34 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import LoginForm from "@/components/auth/LoginForm";
+import { API_BASE } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [loginError, setLoginError] = useState<string | null>(null);
 
   // Função de submit do formulário
   const handleLogin = async (data: { email: string; senha: string }) => {
+    setLoginError(null);
     try {
-      const response = await fetch("http://localhost:4000/api/auth/login", {
+      const response = await fetch(`${API_BASE}/auth/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify(data),
       });
 
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || "Email ou senha inválidos");
+        setLoginError(result.error || "Email ou senha inválidos");
+        return;
       }
-
-      localStorage.setItem("token", result.token);
-      localStorage.setItem("user", JSON.stringify(result.usuario));
 
       if (result.usuario.tipo === "ADMIN") {
         router.push("/admin");
@@ -35,7 +38,7 @@ export default function LoginPage() {
       }
     } catch (err) {
       console.error("Erro no login:", err);
-      throw err;
+      setLoginError("Não foi possível conectar ao servidor. Verifique sua conexão.");
     }
   };
 
@@ -67,6 +70,16 @@ export default function LoginPage() {
               Entre na sua conta para continuar
             </p>
           </div>
+
+          {/* Erro de login */}
+          {loginError && (
+            <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl flex items-start gap-3">
+              <svg className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span className="text-sm text-red-700">{loginError}</span>
+            </div>
+          )}
 
           {/* Formulário de Login */}
           <LoginForm onSubmit={handleLogin} />

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { apiFetch } from "@/lib/api";
 import {
   Search,
   Users,
@@ -40,12 +41,7 @@ export default function InscricoesAdminPage() {
 
   async function fetchEventos() {
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch("http://localhost:4000/api/eventos/admin/todos", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await apiFetch("/eventos/admin/todos");
 
       if (response.ok) {
         const data = await response.json();

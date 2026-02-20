@@ -29,6 +29,7 @@ import {
   Upload,
 } from "lucide-react";
 import { GerenciadorKits, Kit } from "@/components/eventos/GerenciadorKits";
+import { apiFetch, API_BASE } from "@/lib/api";
 
 export default function NovoEventoPage() {
   const router = useRouter();
@@ -411,14 +412,13 @@ export default function NovoEventoPage() {
   async function uploadImagem(file: File, tipo: "card" | "kit" | "banner", eventoId: string) {
     setUploadingImage(prev => ({ ...prev, [tipo]: true }));
     try {
-      const token = localStorage.getItem("token");
       const fd = new FormData();
       fd.append("file", file);
       fd.append("eventoId", eventoId);
       fd.append("tipo", tipo);
-      const response = await fetch("http://localhost:4000/api/uploads/upload", {
+      const response = await fetch(`${API_BASE}/uploads/upload`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: "include",
         body: fd,
       });
       const data = await response.json();
@@ -439,8 +439,6 @@ export default function NovoEventoPage() {
     setErro("");
 
     try {
-      const token = localStorage.getItem("token");
-
       // Montar endereço completo
       const enderecoCompleto = formData.numero
         ? `${formData.endereco}, ${formData.numero}`
@@ -485,12 +483,8 @@ export default function NovoEventoPage() {
         destaque: formData.destaque,
       };
 
-      const response = await fetch("http://localhost:4000/api/eventos", {
+      const response = await apiFetch("/eventos", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify(dadosEvento),
       });
 
@@ -515,12 +509,8 @@ export default function NovoEventoPage() {
         const modalidadesSelecionadas = modalidades.filter((m) => m.ativo);
         for (const modalidade of modalidadesSelecionadas) {
           try {
-            await fetch(`http://localhost:4000/api/eventos/${eventoId}/categorias`, {
+            await apiFetch(`/eventos/${eventoId}/categorias`, {
               method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
               body: JSON.stringify({
                 nome: modalidade.nome,
                 distancia: modalidade.distancia,
@@ -537,12 +527,8 @@ export default function NovoEventoPage() {
         if (cupons.length > 0) {
           for (const cupom of cupons) {
             try {
-              await fetch("http://localhost:4000/api/cupons", {
+              await apiFetch("/cupons", {
                 method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
                 body: JSON.stringify({
                   codigo: cupom.codigo,
                   descricao: cupom.descricao || undefined,
@@ -566,12 +552,8 @@ export default function NovoEventoPage() {
         if (lotes.length > 0) {
           for (const lote of lotes) {
             try {
-              await fetch(`http://localhost:4000/api/eventos/${eventoId}/lotes`, {
+              await apiFetch(`/eventos/${eventoId}/lotes`, {
                 method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
                 body: JSON.stringify({
                   nome: lote.nome,
                   descricao: lote.descricao || undefined,
@@ -594,12 +576,8 @@ export default function NovoEventoPage() {
         if (kits.length > 0) {
           for (const kit of kits) {
             try {
-              await fetch("http://localhost:4000/api/kits", {
+              await apiFetch("/kits", {
                 method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
                 body: JSON.stringify({
                   eventoId: eventoId,
                   kit: {

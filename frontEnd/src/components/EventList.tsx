@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import EventCard, { type Evento } from "./EventCard";
 import { AlertTriangle, CalendarX, ChevronDown, Sparkles } from "lucide-react";
+import { API_BASE } from "@/lib/api";
 
 const INITIAL_VISIBLE = 4;
 
@@ -72,7 +73,7 @@ export default function EventList() {
       setLoading(true);
       setError(null);
       try {
-        const response = await fetch("http://localhost:4000/api/eventos");
+        const response = await fetch(`${API_BASE}/eventos`);
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }

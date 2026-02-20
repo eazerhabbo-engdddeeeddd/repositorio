@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { apiFetch } from "@/lib/api";
 import {
   Plus,
   Search,
@@ -66,12 +67,7 @@ export default function EventosAdminPage() {
 
   async function fetchEventos() {
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch("http://localhost:4000/api/eventos/admin/todos", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await apiFetch("/eventos/admin/todos");
 
       if (response.ok) {
         const data = await response.json();
@@ -93,12 +89,8 @@ export default function EventosAdminPage() {
     if (!modalConfirmar) return;
     setDeletando(true);
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(`http://localhost:4000/api/eventos/${modalConfirmar}`, {
+      const response = await apiFetch(`/eventos/${modalConfirmar}`, {
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
       });
 
       if (response.ok) {
@@ -119,13 +111,8 @@ export default function EventosAdminPage() {
 
   async function handleChangeStatus(id: string, novoStatus: string) {
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(`http://localhost:4000/api/eventos/${id}`, {
+      const response = await apiFetch(`/eventos/${id}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify({ status: novoStatus }),
       });
 
@@ -151,13 +138,8 @@ export default function EventosAdminPage() {
 
   async function handleNovoEvento() {
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch("http://localhost:4000/api/eventos", {
+      const response = await apiFetch("/eventos", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify({
           titulo: "Novo Evento",
           descricao: "Descrição do evento",

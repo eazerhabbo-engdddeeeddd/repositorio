@@ -7,6 +7,7 @@ import { Loader2, Ticket, ArrowLeft } from "lucide-react";
 import { EventHero } from "@/components/eventos/EventHero";
 import { EventContent } from "@/components/eventos/EventContent";
 import { EventSidebar } from "@/components/eventos/EventSidebar";
+import { API_BASE } from "@/lib/api";
 
 interface TamanhoItem {
   id: string;
@@ -102,7 +103,7 @@ export default function EventoDetalhesPage() {
 
   async function fetchEvento() {
     try {
-      const response = await fetch(`http://localhost:4000/api/eventos/${params.slug}`);
+      const response = await fetch(`${API_BASE}/eventos/${params.slug}`);
 
       if (response.ok) {
         const data = await response.json();
@@ -110,7 +111,7 @@ export default function EventoDetalhesPage() {
 
         // Busca os itens do kit separadamente
         if (data.evento?.id) {
-          fetch(`http://localhost:4000/api/kits/evento/${data.evento.id}`)
+          fetch(`${API_BASE}/kits/evento/${data.evento.id}`)
             .then(r => r.ok ? r.json() : { kits: [] })
             .then(d => setKitsData(d.kits ?? []))
             .catch(() => { });

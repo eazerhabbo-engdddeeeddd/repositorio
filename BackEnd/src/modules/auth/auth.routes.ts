@@ -2,9 +2,19 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { hashPassword, comparePassword } from '../../utils/hash.js';
-import { generateToken, verifyToken } from '../../utils/jwt.js';
+import {
+  generateAccessToken,
+  generateRefreshToken,
+  verifyRefreshToken,
+  verifyAccessToken,
+} from '../../utils/jwt.js';
+import { hashToken, generateJti } from '../../utils/crypto.js';
+import { getCookieOptions, getClearCookieOptions } from './cookies.js';
+import { env } from '../../config/env.js';
+import { rateLimitCritico } from '../../middlewares/rate-limit.middleware.js';
 
-// Schemas de validação
+// ─── Schemas ─────────────────────────────────────────────────────────────────
+
 const cadastroSchema = z.object({
   nome: z.string().min(3, 'Nome deve ter pelo menos 3 caracteres'),
   email: z.string().email('Email inválido'),
@@ -13,7 +23,6 @@ const cadastroSchema = z.object({
   telefone: z.string().optional(),
   dataNascimento: z.string().optional(),
   sexo: z.string().optional(),
-  // Endereço (opcionais)
   cep: z.string().optional(),
   logradouro: z.string().optional(),
   numero: z.string().optional(),
@@ -26,42 +35,70 @@ const cadastroSchema = z.object({
 const loginSchema = z.object({
   email: z.string().email('Email inválido'),
   senha: z.string().min(1, 'Senha é obrigatória'),
+  manterConectado: z.boolean().optional().default(false),
 });
 
+// ─── Helper: emitir par de cookies access + refresh ──────────────────────────
+
+async function emitirSessao(
+  reply: any,
+  usuario: { id: string; tipo: string },
+  manterConectado: boolean,
+  ip: string,
+  userAgent: string
+) {
+  const ttlDays = manterConectado
+    ? env.REFRESH_TOKEN_TTL_DAYS_PERSIST
+    : env.REFRESH_TOKEN_TTL_DAYS_TEMP;
+
+  const jti = generateJti();
+  const accessToken = generateAccessToken({ sub: usuario.id, tipo: usuario.tipo });
+  const refreshToken = generateRefreshToken({ sub: usuario.id, tipo: usuario.tipo, jti }, ttlDays);
+
+  await prisma.sessao.create({
+    data: {
+      usuarioId: usuario.id,
+      tokenHash: hashToken(refreshToken),
+      jti,
+      ipAddress: ip,
+      userAgent,
+      expiresEm: new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000),
+    },
+  });
+
+  reply.setCookie(
+    env.COOKIE_NAME_ACCESS,
+    accessToken,
+    getCookieOptions(env.ACCESS_TOKEN_TTL_MIN * 60)
+  );
+  reply.setCookie(
+    env.COOKIE_NAME_REFRESH,
+    refreshToken,
+    getCookieOptions(ttlDays * 24 * 60 * 60)
+  );
+}
+
+// ─── Rotas ───────────────────────────────────────────────────────────────────
+
 export async function authRoutes(app: FastifyInstance) {
-  // POST /api/auth/cadastro
+
+  // ── POST /api/auth/cadastro ────────────────────────────────────────────────
   app.post('/cadastro', async (request, reply) => {
     try {
       const body = cadastroSchema.parse(request.body);
 
-      // Verificar se email já existe
-      const emailExiste = await prisma.usuario.findUnique({
-        where: { email: body.email },
-      });
-
+      const emailExiste = await prisma.usuario.findUnique({ where: { email: body.email } });
       if (emailExiste) {
-        return reply.status(400).send({
-          error: 'Email já cadastrado',
-          statusCode: 400,
-        });
+        return reply.status(400).send({ error: 'Email já cadastrado', statusCode: 400 });
       }
 
-      // Verificar se CPF já existe
-      const cpfExiste = await prisma.usuario.findUnique({
-        where: { cpf: body.cpf },
-      });
-
+      const cpfExiste = await prisma.usuario.findUnique({ where: { cpf: body.cpf } });
       if (cpfExiste) {
-        return reply.status(400).send({
-          error: 'CPF já cadastrado',
-          statusCode: 400,
-        });
+        return reply.status(400).send({ error: 'CPF já cadastrado', statusCode: 400 });
       }
 
-      // Hash da senha
       const senhaHash = await hashPassword(body.senha);
 
-      // Criar usuário
       const usuario = await prisma.usuario.create({
         data: {
           nome: body.nome,
@@ -71,7 +108,6 @@ export async function authRoutes(app: FastifyInstance) {
           telefone: body.telefone,
           dataNascimento: body.dataNascimento ? new Date(body.dataNascimento) : undefined,
           sexo: body.sexo,
-          // Endereço
           cep: body.cep,
           logradouro: body.logradouro,
           numero: body.numero,
@@ -82,384 +118,236 @@ export async function authRoutes(app: FastifyInstance) {
           tipo: 'ATLETA',
           status: 'ATIVO',
         },
-        select: {
-          id: true,
-          nome: true,
-          email: true,
-          tipo: true,
-          criadoEm: true,
-        },
+        select: { id: true, nome: true, email: true, tipo: true, criadoEm: true },
       });
 
-      // Gerar token JWT
-      const token = generateToken({
-        sub: usuario.id,
-        tipo: usuario.tipo,
-      });
+      await emitirSessao(
+        reply,
+        { id: usuario.id, tipo: usuario.tipo },
+        false,
+        request.ip,
+        request.headers['user-agent'] || 'unknown'
+      );
 
-      // Criar sessão
-      await prisma.sessao.create({
-        data: {
-          usuarioId: usuario.id,
-          token,
-          dispositivo: request.headers['user-agent'] || 'unknown',
-          ipAddress: request.ip,
-          userAgent: request.headers['user-agent'] || 'unknown',
-          expiresEm: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 dias
-        },
-      });
-
-      return reply.status(201).send({
-        message: 'Usuário cadastrado com sucesso',
-        usuario,
-        token,
-      });
+      return reply.status(201).send({ success: true, usuario });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return reply.status(400).send({
-          error: 'Dados inválidos',
-          details: error.errors,
-          statusCode: 400,
-        });
+        return reply.status(400).send({ error: 'Dados inválidos', details: error.errors, statusCode: 400 });
       }
       console.error('Erro no cadastro:', error);
-      return reply.status(500).send({
-        error: 'Erro interno do servidor',
-        statusCode: 500,
-      });
+      return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
     }
   });
 
-  // POST /api/auth/login
-  app.post('/login', async (request, reply) => {
+  // ── POST /api/auth/login ───────────────────────────────────────────────────
+  app.post('/login', { config: { rateLimit: rateLimitCritico } }, async (request, reply) => {
     try {
       const body = loginSchema.parse(request.body);
 
-      // Buscar usuário pelo email
       const usuario = await prisma.usuario.findUnique({
         where: { email: body.email },
-        select: {
-          id: true,
-          nome: true,
-          email: true,
-          senha: true,
-          tipo: true,
-          status: true,
-          avatar: true,
-        },
+        select: { id: true, nome: true, email: true, senha: true, tipo: true, status: true, avatar: true },
       });
 
       if (!usuario) {
-        return reply.status(401).send({
-          error: 'Email ou senha incorretos',
-          statusCode: 401,
-        });
+        return reply.status(401).send({ error: 'Email ou senha incorretos', statusCode: 401 });
       }
 
-      // Verificar status do usuário
       if (usuario.status !== 'ATIVO') {
-        return reply.status(401).send({
-          error: 'Usuário inativo ou bloqueado',
-          statusCode: 401,
-        });
+        return reply.status(401).send({ error: 'Usuário inativo ou bloqueado', statusCode: 401 });
       }
 
-      // Verificar senha
       const senhaValida = await comparePassword(body.senha, usuario.senha);
-
       if (!senhaValida) {
-        return reply.status(401).send({
-          error: 'Email ou senha incorretos',
-          statusCode: 401,
-        });
+        return reply.status(401).send({ error: 'Email ou senha incorretos', statusCode: 401 });
       }
 
-      // Gerar token JWT
-      const token = generateToken({
-        sub: usuario.id,
-        tipo: usuario.tipo,
-      });
+      await emitirSessao(
+        reply,
+        { id: usuario.id, tipo: usuario.tipo },
+        body.manterConectado,
+        request.ip,
+        request.headers['user-agent'] || 'unknown'
+      );
 
-      // Criar sessão
-      await prisma.sessao.create({
-        data: {
-          usuarioId: usuario.id,
-          token,
-          dispositivo: request.headers['user-agent'] || 'unknown',
-          ipAddress: request.ip,
-          userAgent: request.headers['user-agent'] || 'unknown',
-          expiresEm: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 dias
-        },
-      });
-
-      // Atualizar último acesso
       await prisma.usuario.update({
         where: { id: usuario.id },
         data: { ultimoAcesso: new Date() },
       });
 
-      // Remover senha do retorno
       const { senha: _, ...usuarioSemSenha } = usuario;
 
-      return reply.send({
-        message: 'Login realizado com sucesso',
-        usuario: usuarioSemSenha,
-        token,
-      });
+      return reply.send({ success: true, usuario: usuarioSemSenha });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return reply.status(400).send({
-          error: 'Dados inválidos',
-          details: error.errors,
-          statusCode: 400,
-        });
+        return reply.status(400).send({ error: 'Dados inválidos', details: error.errors, statusCode: 400 });
       }
       console.error('Erro no login:', error);
-      return reply.status(500).send({
-        error: 'Erro interno do servidor',
-        statusCode: 500,
-      });
+      return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
     }
   });
 
-  // GET /api/auth/me - Retorna dados do usuário logado
-  app.get('/me', async (request, reply) => {
+  // ── GET /api/auth/me ───────────────────────────────────────────────────────
+  app.get('/me', async (request: any, reply) => {
     try {
-      const authHeader = request.headers.authorization;
+      // Cookie primeiro, depois Authorization header (Postman/testes)
+      const accessToken =
+        request.cookies?.[env.COOKIE_NAME_ACCESS] ??
+        request.headers.authorization?.split(' ')[1];
 
-      if (!authHeader) {
-        return reply.status(401).send({
-          error: 'Token não fornecido',
-          statusCode: 401,
-        });
+      if (!accessToken) {
+        return reply.status(401).send({ error: 'Não autenticado', statusCode: 401 });
       }
 
-      const [, token] = authHeader.split(' ');
-
-      if (!token) {
-        return reply.status(401).send({
-          error: 'Token mal formatado',
-          statusCode: 401,
-        });
-      }
-
-      const payload = verifyToken(token);
+      const payload = verifyAccessToken(accessToken);
 
       const usuario = await prisma.usuario.findUnique({
         where: { id: payload.sub },
         select: {
-          id: true,
-          nome: true,
-          email: true,
-          cpf: true,
-          telefone: true,
-          tipo: true,
-          status: true,
-          avatar: true,
-          dataNascimento: true,
-          sexo: true,
-          cep: true,
-          logradouro: true,
-          numero: true,
-          complemento: true,
-          bairro: true,
-          cidade: true,
-          estado: true,
-          equipe: true,
-          pcd: true,
-          tipoPcd: true,
-          newsletter: true,
-          criadoEm: true,
-        },
-      });
-
-      if (!usuario) {
-        return reply.status(401).send({
-          error: 'Usuário não encontrado',
-          statusCode: 401,
-        });
-      }
-
-      return reply.send({ usuario });
-    } catch (error) {
-      return reply.status(401).send({
-        error: 'Token inválido ou expirado',
-        statusCode: 401,
-      });
-    }
-  });
-
-  // POST /api/auth/refresh
-  app.post('/refresh', async (request, reply) => {
-    try {
-      const authHeader = request.headers.authorization;
-
-      if (!authHeader) {
-        return reply.status(401).send({
-          error: 'Token não fornecido',
-          statusCode: 401,
-        });
-      }
-
-      const [, oldToken] = authHeader.split(' ');
-
-      if (!oldToken) {
-        return reply.status(401).send({
-          error: 'Token mal formatado',
-          statusCode: 401,
-        });
-      }
-
-      const payload = verifyToken(oldToken);
-
-      const usuario = await prisma.usuario.findUnique({
-        where: { id: payload.sub },
-        select: {
-          id: true,
-          tipo: true,
-          status: true,
+          id: true, nome: true, email: true, cpf: true, telefone: true,
+          tipo: true, status: true, avatar: true, dataNascimento: true,
+          sexo: true, cep: true, logradouro: true, numero: true,
+          complemento: true, bairro: true, cidade: true, estado: true,
+          equipe: true, pcd: true, tipoPcd: true, newsletter: true, criadoEm: true,
         },
       });
 
       if (!usuario || usuario.status !== 'ATIVO') {
-        return reply.status(401).send({
-          error: 'Usuário não encontrado ou inativo',
-          statusCode: 401,
-        });
+        return reply.status(401).send({ error: 'Usuário não encontrado ou inativo', statusCode: 401 });
       }
 
-      // Gerar novo token
-      const newToken = generateToken({
-        sub: usuario.id,
-        tipo: usuario.tipo,
-      });
-
-      // Invalidar sessão antiga e criar nova
-      await prisma.sessao.deleteMany({
-        where: { token: oldToken },
-      });
-
-      await prisma.sessao.create({
-        data: {
-          usuarioId: usuario.id,
-          token: newToken,
-          dispositivo: request.headers['user-agent'] || 'unknown',
-          ipAddress: request.ip,
-          userAgent: request.headers['user-agent'] || 'unknown',
-          expiresEm: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        },
-      });
-
-      return reply.send({
-        message: 'Token renovado com sucesso',
-        token: newToken,
-      });
-    } catch (error) {
-      return reply.status(401).send({
-        error: 'Token inválido ou expirado',
-        statusCode: 401,
-      });
+      return reply.send({ usuario });
+    } catch {
+      return reply.status(401).send({ error: 'Token inválido ou expirado', statusCode: 401 });
     }
   });
 
-  // POST /api/auth/logout
-  app.post('/logout', async (request, reply) => {
+  // ── POST /api/auth/refresh ─────────────────────────────────────────────────
+  app.post('/refresh', { config: { rateLimit: { max: 30, timeWindow: '15 minutes' } } }, async (request: any, reply) => {
     try {
-      const authHeader = request.headers.authorization;
+      const refreshToken = request.cookies?.[env.COOKIE_NAME_REFRESH];
 
-      if (!authHeader) {
+      if (!refreshToken) {
+        return reply.status(401).send({ error: 'Refresh token ausente', statusCode: 401, code: 'MISSING_REFRESH_TOKEN' });
+      }
+
+      // 1. Verificar assinatura e expiração
+      let payload: { sub: string; tipo: string; jti: string };
+      try {
+        payload = verifyRefreshToken(refreshToken) as typeof payload;
+      } catch {
+        return reply.status(401).send({ error: 'Refresh token inválido', statusCode: 401, code: 'INVALID_REFRESH_TOKEN' });
+      }
+
+      const tokenHash = hashToken(refreshToken);
+
+      // 2. Buscar sessão pelo hash
+      const sessao = await prisma.sessao.findUnique({ where: { tokenHash } });
+
+      // 3. SESSÃO NÃO ENCONTRADA — token fabricado ou DB limpo
+      if (!sessao) {
+        return reply.status(401).send({ error: 'Sessão não encontrada', statusCode: 401, code: 'INVALID_SESSION' });
+      }
+
+      // 4. REUSE DETECTION — sessão já revogada → possível token roubado
+      if (sessao.revokedAt !== null) {
+        await prisma.sessao.updateMany({
+          where: { usuarioId: sessao.usuarioId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+        reply.clearCookie(env.COOKIE_NAME_ACCESS, getClearCookieOptions());
+        reply.clearCookie(env.COOKIE_NAME_REFRESH, getClearCookieOptions());
         return reply.status(401).send({
-          error: 'Token não fornecido',
+          error: 'Sessão comprometida. Faça login novamente.',
           statusCode: 401,
+          code: 'SESSION_COMPROMISED',
         });
       }
 
-      const [, token] = authHeader.split(' ');
-
-      if (token) {
-        // Remover sessão
-        await prisma.sessao.deleteMany({
-          where: { token },
-        });
+      // 5. Sessão expirada no banco
+      if (sessao.expiresEm < new Date()) {
+        await prisma.sessao.update({ where: { id: sessao.id }, data: { revokedAt: new Date() } });
+        reply.clearCookie(env.COOKIE_NAME_ACCESS, getClearCookieOptions());
+        reply.clearCookie(env.COOKIE_NAME_REFRESH, getClearCookieOptions());
+        return reply.status(401).send({ error: 'Sessão expirada', statusCode: 401, code: 'SESSION_EXPIRED' });
       }
 
-      return reply.send({
-        message: 'Logout realizado com sucesso',
-      });
-    } catch (error) {
-      return reply.status(500).send({
-        error: 'Erro ao realizar logout',
-        statusCode: 500,
-      });
-    }
-  });
-
-  // POST /api/auth/esqueci-senha
-  app.post('/esqueci-senha', async (request, reply) => {
-    const schema = z.object({
-      email: z.string().email('Email inválido'),
-    });
-
-    try {
-      const { email } = schema.parse(request.body);
-
+      // 6. Buscar usuário
       const usuario = await prisma.usuario.findUnique({
-        where: { email },
+        where: { id: sessao.usuarioId },
+        select: { id: true, nome: true, email: true, tipo: true, status: true, avatar: true },
       });
 
-      // Sempre retorna sucesso para não expor se o email existe
-      if (!usuario) {
-        return reply.send({
-          message: 'Se o email estiver cadastrado, você receberá um link para redefinir sua senha',
-        });
+      if (!usuario || usuario.status !== 'ATIVO') {
+        return reply.status(401).send({ error: 'Usuário inativo ou bloqueado', statusCode: 401 });
       }
 
-      // TODO: Implementar envio de email com token de reset
-      // Por enquanto, apenas retorna sucesso
+      // 7. Revogar sessão antiga (rotation)
+      await prisma.sessao.update({
+        where: { id: sessao.id },
+        data: { revokedAt: new Date(), lastUsedAt: new Date() },
+      });
+
+      // 8. Emitir nova sessão — detectar se era "manter conectado" pela duração original
+      const manterConectado =
+        sessao.expiresEm.getTime() - sessao.criadoEm.getTime() >
+        env.REFRESH_TOKEN_TTL_DAYS_TEMP * 24 * 60 * 60 * 1000;
+
+      await emitirSessao(
+        reply,
+        { id: usuario.id, tipo: usuario.tipo },
+        manterConectado,
+        request.ip,
+        request.headers['user-agent'] || 'unknown'
+      );
+
+      return reply.send({ success: true, usuario });
+    } catch (error) {
+      console.error('Erro no refresh:', error);
+      return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
+    }
+  });
+
+  // ── POST /api/auth/logout ──────────────────────────────────────────────────
+  app.post('/logout', async (request: any, reply) => {
+    try {
+      const refreshToken = request.cookies?.[env.COOKIE_NAME_REFRESH];
+
+      if (refreshToken) {
+        const tokenHash = hashToken(refreshToken);
+        await prisma.sessao.updateMany({
+          where: { tokenHash, revokedAt: null },
+          data: { revokedAt: new Date() },
+        }).catch(() => {});
+      }
+    } catch {
+      // best-effort
+    } finally {
+      reply.clearCookie(env.COOKIE_NAME_ACCESS, getClearCookieOptions());
+      reply.clearCookie(env.COOKIE_NAME_REFRESH, getClearCookieOptions());
+    }
+
+    return reply.send({ success: true, message: 'Logout realizado com sucesso' });
+  });
+
+  // ── POST /api/auth/esqueci-senha ───────────────────────────────────────────
+  app.post('/esqueci-senha', async (request, reply) => {
+    const schema = z.object({ email: z.string().email('Email inválido') });
+    try {
+      schema.parse(request.body);
       return reply.send({
         message: 'Se o email estiver cadastrado, você receberá um link para redefinir sua senha',
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return reply.status(400).send({
-          error: 'Email inválido',
-          statusCode: 400,
-        });
+        return reply.status(400).send({ error: 'Email inválido', statusCode: 400 });
       }
-      return reply.status(500).send({
-        error: 'Erro interno do servidor',
-        statusCode: 500,
-      });
+      return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
     }
   });
 
-  // POST /api/auth/reset-senha
-  app.post('/reset-senha', async (request, reply) => {
-    const schema = z.object({
-      token: z.string(),
-      novaSenha: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres'),
-    });
-
-    try {
-      const { token, novaSenha } = schema.parse(request.body);
-
-      // TODO: Implementar verificação do token de reset
-      // Por enquanto, retorna erro não implementado
-      return reply.status(501).send({
-        message: 'Reset de senha - Em desenvolvimento',
-      });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return reply.status(400).send({
-          error: 'Dados inválidos',
-          details: error.errors,
-          statusCode: 400,
-        });
-      }
-      return reply.status(500).send({
-        error: 'Erro interno do servidor',
-        statusCode: 500,
-      });
-    }
+  // ── POST /api/auth/reset-senha ─────────────────────────────────────────────
+  app.post('/reset-senha', async (_request, reply) => {
+    return reply.status(501).send({ message: 'Reset de senha - Em desenvolvimento' });
   });
 }

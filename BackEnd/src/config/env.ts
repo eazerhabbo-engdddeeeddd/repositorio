@@ -10,6 +10,23 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32),
   JWT_EXPIRES_IN: z.string().default('7d'),
 
+  // Access + Refresh tokens
+  JWT_ACCESS_SECRET: z.string().min(32),
+  JWT_REFRESH_SECRET: z.string().min(32),
+  ACCESS_TOKEN_TTL_MIN: z.coerce.number().default(15),
+  REFRESH_TOKEN_TTL_DAYS_TEMP: z.coerce.number().default(1),
+  REFRESH_TOKEN_TTL_DAYS_PERSIST: z.coerce.number().default(30),
+
+  // Cookies
+  COOKIE_NAME_ACCESS: z.string().default('cp_access'),
+  COOKIE_NAME_REFRESH: z.string().default('cp_refresh'),
+  COOKIE_SECURE: z.string().transform(v => v === 'true').default('false'),
+  COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+  COOKIE_DOMAIN: z.string().optional(),
+
+  // CSRF allowlist
+  ALLOWED_ORIGINS: z.string().default('http://localhost:3000'),
+
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
   BACKEND_URL: z.string().url().default('http://localhost:4000'),
 

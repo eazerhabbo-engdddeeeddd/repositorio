@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { apiFetch } from "@/lib/api";
 import {
   ArrowLeft,
   Search,
@@ -138,16 +139,8 @@ export default function InscritosEventoPage() {
 
   async function fetchDados() {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        router.push("/login");
-        return;
-      }
-
       // Buscar evento
-      const eventoRes = await fetch(`http://localhost:4000/api/eventos/admin/${params.id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const eventoRes = await apiFetch(`/eventos/admin/${params.id}`);
 
       if (eventoRes.ok) {
         const eventoData = await eventoRes.json();
@@ -155,9 +148,7 @@ export default function InscritosEventoPage() {
       }
 
       // Buscar inscrições
-      const inscricoesRes = await fetch(`http://localhost:4000/api/inscricoes/evento/${params.id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const inscricoesRes = await apiFetch(`/inscricoes/evento/${params.id}`);
 
       if (inscricoesRes.ok) {
         const data = await inscricoesRes.json();
@@ -176,10 +167,8 @@ export default function InscritosEventoPage() {
 
     setActionLoading(inscricaoId);
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(`http://localhost:4000/api/inscricoes/${inscricaoId}/confirmar`, {
+      const response = await apiFetch(`/inscricoes/${inscricaoId}/confirmar`, {
         method: "PUT",
-        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (response.ok) {
@@ -201,10 +190,8 @@ export default function InscritosEventoPage() {
 
     setActionLoading(inscricaoId);
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(`http://localhost:4000/api/inscricoes/${inscricaoId}/cancelar`, {
+      const response = await apiFetch(`/inscricoes/${inscricaoId}/cancelar`, {
         method: "PUT",
-        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (response.ok) {

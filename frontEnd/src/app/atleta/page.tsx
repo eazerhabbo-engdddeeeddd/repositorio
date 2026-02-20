@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Calendar, MapPin, Clock, ChevronRight, Ticket, Trophy, FileText, Plus, User, Loader2 } from "lucide-react";
+import { apiFetch } from "@/lib/api";
 
 interface UserData {
   nome: string;
@@ -48,11 +49,6 @@ export default function AtletaDashboard() {
   });
 
   useEffect(() => {
-    const userData = localStorage.getItem("user");
-    if (userData) {
-      setUser(JSON.parse(userData));
-    }
-
     const hour = new Date().getHours();
     if (hour < 12) setCurrentTime("Bom dia");
     else if (hour < 18) setCurrentTime("Boa tarde");
@@ -63,17 +59,7 @@ export default function AtletaDashboard() {
 
   async function fetchInscricoes() {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
-      const response = await fetch("http://localhost:4000/api/inscricoes/usuario/minhas", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await apiFetch("/inscricoes/usuario/minhas");
 
       if (response.ok) {
         const data = await response.json();

@@ -3,8 +3,10 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import multipart from '@fastify/multipart';
+import cookie from '@fastify/cookie';
 import { env } from './config/env.js';
 import { prisma } from './config/database.js';
+import { originMiddleware } from './middlewares/origin.middleware.js';
 
 // Modulos
 import { authRoutes } from './modules/auth/auth.routes.js';
@@ -24,11 +26,17 @@ export const app = fastify({
 });
 
 // Middlewares globais
+app.register(cookie);
+
 app.register(cors, {
-  origin: env.FRONTEND_URL,
+  origin: env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()),
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 });
+
+// CSRF: Origin check em rotas mutáveis (exceto webhooks)
+app.addHook('onRequest', originMiddleware);
 
 app.register(helmet);
 

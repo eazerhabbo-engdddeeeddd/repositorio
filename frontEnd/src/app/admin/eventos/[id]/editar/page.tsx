@@ -30,6 +30,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { GerenciadorKits, Kit } from "@/components/eventos/GerenciadorKits";
+import { apiFetch, API_BASE } from "@/lib/api";
 
 export default function EditarEventoPage() {
   const router = useRouter();
@@ -160,12 +161,6 @@ export default function EditarEventoPage() {
 
   // Função para fazer upload de imagem no R2
   async function uploadImagem(file: File, tipo: "card" | "kit" | "banner") {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      setErro("Você precisa estar logado para fazer upload");
-      return;
-    }
-
     setUploadingImage(prev => ({ ...prev, [tipo]: true }));
 
     try {
@@ -176,11 +171,9 @@ export default function EditarEventoPage() {
       formDataUpload.append("tipo", tipo);
 
       // Upload via backend (evita CORS do R2)
-      const response = await fetch("http://localhost:4000/api/uploads/upload", {
+      const response = await fetch(`${API_BASE}/uploads/upload`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        credentials: "include",
         body: formDataUpload,
       });
 
@@ -262,12 +255,7 @@ export default function EditarEventoPage() {
   useEffect(() => {
     async function carregarEvento() {
       try {
-        const token = localStorage.getItem("token");
-        const response = await fetch(`http://localhost:4000/api/eventos/admin/${eventoId}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const response = await apiFetch(`/eventos/admin/${eventoId}`);
 
         if (!response.ok) {
           setErro("Evento não encontrado");
@@ -400,11 +388,7 @@ export default function EditarEventoPage() {
 
         // Carregar kits do evento
         try {
-          const kitsResponse = await fetch(`http://localhost:4000/api/kits/evento/${eventoId}`, {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          });
+          const kitsResponse = await apiFetch(`/kits/evento/${eventoId}`);
           if (kitsResponse.ok) {
             const kitsData = await kitsResponse.json();
             if (kitsData.kits && kitsData.kits.length > 0) {
@@ -667,7 +651,6 @@ export default function EditarEventoPage() {
   const autoSave = useCallback(async (dataToSave: typeof formData) => {
     try {
       setSaving(true);
-      const token = localStorage.getItem("token");
 
       const enderecoCompleto = dataToSave.numero
         ? `${dataToSave.endereco}, ${dataToSave.numero}`
@@ -708,12 +691,8 @@ export default function EditarEventoPage() {
         destaque: dataToSave.destaque,
       };
 
-      await fetch(`http://localhost:4000/api/eventos/${eventoId}`, {
+      await apiFetch(`/eventos/${eventoId}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify(dadosEvento),
       });
     } catch (error) {
@@ -774,8 +753,6 @@ export default function EditarEventoPage() {
     setErro("");
 
     try {
-      const token = localStorage.getItem("token");
-
       const enderecoCompleto = formData.numero
         ? `${formData.endereco}, ${formData.numero}`
         : formData.endereco;
@@ -818,12 +795,8 @@ export default function EditarEventoPage() {
         destaque: formData.destaque,
       };
 
-      const response = await fetch(`http://localhost:4000/api/eventos/${eventoId}`, {
+      const response = await apiFetch(`/eventos/${eventoId}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify(dadosEvento),
       });
 
@@ -838,11 +811,8 @@ export default function EditarEventoPage() {
         for (const [distancia, categoriaId] of Object.entries(categoriasExistentes)) {
           if (!distanciasSelecionadas.includes(distancia)) {
             try {
-              await fetch(`http://localhost:4000/api/categorias/${categoriaId}`, {
+              await apiFetch(`/categorias/${categoriaId}`, {
                 method: "DELETE",
-                headers: {
-                  Authorization: `Bearer ${token}`,
-                },
               });
             } catch (error) {
               console.error("Erro ao deletar categoria:", error);
@@ -854,12 +824,8 @@ export default function EditarEventoPage() {
         for (const modalidade of modalidadesSelecionadas) {
           if (!categoriasExistentes[modalidade.distancia]) {
             try {
-              await fetch(`http://localhost:4000/api/eventos/${eventoId}/categorias`, {
+              await apiFetch(`/eventos/${eventoId}/categorias`, {
                 method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
                 body: JSON.stringify({
                   nome: modalidade.nome,
                   distancia: modalidade.distancia,
@@ -876,11 +842,8 @@ export default function EditarEventoPage() {
         // Deletar cupons marcados para deleção
         for (const cupomId of cuponsParaDeletar) {
           try {
-            await fetch(`http://localhost:4000/api/cupons/${cupomId}`, {
+            await apiFetch(`/cupons/${cupomId}`, {
               method: "DELETE",
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
             });
           } catch (error) {
             console.error("Erro ao deletar cupom:", error);
@@ -892,12 +855,8 @@ export default function EditarEventoPage() {
           try {
             if (cupom.isNew) {
               // Criar novo cupom
-              await fetch("http://localhost:4000/api/cupons", {
+              await apiFetch("/cupons", {
                 method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
                 body: JSON.stringify({
                   codigo: cupom.codigo,
                   descricao: cupom.descricao || undefined,
@@ -913,12 +872,8 @@ export default function EditarEventoPage() {
               });
             } else {
               // Atualizar cupom existente
-              await fetch(`http://localhost:4000/api/cupons/${cupom.id}`, {
+              await apiFetch(`/cupons/${cupom.id}`, {
                 method: "PUT",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
                 body: JSON.stringify({
                   codigo: cupom.codigo,
                   descricao: cupom.descricao || undefined,
@@ -940,11 +895,8 @@ export default function EditarEventoPage() {
         // Deletar lotes marcados para deleção
         for (const loteId of lotesParaDeletar) {
           try {
-            await fetch(`http://localhost:4000/api/lotes/${loteId}`, {
+            await apiFetch(`/lotes/${loteId}`, {
               method: "DELETE",
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
             });
           } catch (error) {
             console.error("Erro ao deletar lote:", error);
@@ -956,12 +908,8 @@ export default function EditarEventoPage() {
           try {
             if (lote.isNew) {
               // Criar novo lote
-              await fetch(`http://localhost:4000/api/eventos/${eventoId}/lotes`, {
+              await apiFetch(`/eventos/${eventoId}/lotes`, {
                 method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
                 body: JSON.stringify({
                   nome: lote.nome,
                   descricao: lote.descricao || undefined,
@@ -976,12 +924,8 @@ export default function EditarEventoPage() {
               });
             } else {
               // Atualizar lote existente
-              await fetch(`http://localhost:4000/api/lotes/${lote.id}`, {
+              await apiFetch(`/lotes/${lote.id}`, {
                 method: "PUT",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
                 body: JSON.stringify({
                   nome: lote.nome,
                   descricao: lote.descricao || undefined,
@@ -1008,11 +952,8 @@ export default function EditarEventoPage() {
         for (const kitId of kitsOriginaisIds) {
           if (!kitsAtuaisIds.includes(kitId)) {
             try {
-              await fetch(`http://localhost:4000/api/kits/${kitId}`, {
+              await apiFetch(`/kits/${kitId}`, {
                 method: "DELETE",
-                headers: {
-                  Authorization: `Bearer ${token}`,
-                },
               });
             } catch (error) {
               console.error("Erro ao deletar kit:", error);
@@ -1027,12 +968,8 @@ export default function EditarEventoPage() {
 
             if (isNovoKit) {
               // Criar novo kit
-              await fetch("http://localhost:4000/api/kits", {
+              await apiFetch("/kits", {
                 method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
                 body: JSON.stringify({
                   eventoId: eventoId,
                   kit: {
@@ -1054,12 +991,8 @@ export default function EditarEventoPage() {
               });
             } else {
               // Atualizar kit existente
-              await fetch(`http://localhost:4000/api/kits/${kit.id}`, {
+              await apiFetch(`/kits/${kit.id}`, {
                 method: "PUT",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
                 body: JSON.stringify({
                   kit: {
                     nome: kit.nome,

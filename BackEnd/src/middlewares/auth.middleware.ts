@@ -1,6 +1,7 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { verifyToken } from '../utils/jwt.js';
+import { verifyAccessToken } from '../utils/jwt.js';
 import { prisma } from '../config/database.js';
+import { env } from '../config/env.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -9,6 +10,7 @@ declare module 'fastify' {
       email: string;
       nome: string;
       tipo: string;
+      status: string;
     };
   }
 }
@@ -17,58 +19,36 @@ export async function authMiddleware(
   request: FastifyRequest,
   reply: FastifyReply
 ) {
-  const authHeader = request.headers.authorization;
+  // 1. Cookie HttpOnly (browser) — tem prioridade
+  // 2. Authorization: Bearer <token> (Postman / testes)
+  const cookies = (request as any).cookies;
+  const accessToken =
+    cookies?.[env.COOKIE_NAME_ACCESS] ??
+    request.headers.authorization?.split(' ')[1];
 
-  if (!authHeader) {
-    return reply.status(401).send({
-      error: 'Token nao fornecido',
-      statusCode: 401,
-    });
-  }
-
-  const [, token] = authHeader.split(' ');
-
-  if (!token) {
-    return reply.status(401).send({
-      error: 'Token mal formatado',
-      statusCode: 401,
-    });
+  if (!accessToken) {
+    return reply.status(401).send({ error: 'Não autenticado', statusCode: 401 });
   }
 
   try {
-    const payload = verifyToken(token);
+    const payload = verifyAccessToken(accessToken);
 
     const usuario = await prisma.usuario.findUnique({
       where: { id: payload.sub },
-      select: {
-        id: true,
-        email: true,
-        nome: true,
-        tipo: true,
-        status: true,
-      },
+      select: { id: true, email: true, nome: true, tipo: true, status: true },
     });
 
     if (!usuario) {
-      return reply.status(401).send({
-        error: 'Usuario nao encontrado',
-        statusCode: 401,
-      });
+      return reply.status(401).send({ error: 'Usuário não encontrado', statusCode: 401 });
     }
 
     if (usuario.status !== 'ATIVO') {
-      return reply.status(401).send({
-        error: 'Usuario inativo ou bloqueado',
-        statusCode: 401,
-      });
+      return reply.status(401).send({ error: 'Usuário inativo ou bloqueado', statusCode: 401 });
     }
 
     request.usuario = usuario;
-  } catch (error) {
-    return reply.status(401).send({
-      error: 'Token invalido ou expirado',
-      statusCode: 401,
-    });
+  } catch {
+    return reply.status(401).send({ error: 'Token inválido ou expirado', statusCode: 401 });
   }
 }
 
@@ -76,10 +56,8 @@ export async function adminMiddleware(
   request: FastifyRequest,
   reply: FastifyReply
 ) {
-  // Primeiro verifica autenticacao
   await authMiddleware(request, reply);
 
-  // Depois verifica se e admin
   if (request.usuario?.tipo !== 'ADMIN') {
     return reply.status(403).send({
       error: 'Acesso negado. Apenas administradores.',

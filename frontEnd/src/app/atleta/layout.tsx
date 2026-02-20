@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { API_BASE } from "@/lib/api";
 
 const menuItems = [
   {
@@ -34,24 +35,12 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
 
   useEffect(() => {
     const verifyAuth = async () => {
-      const token = localStorage.getItem("token");
-      const userData = localStorage.getItem("user");
-
-      if (!token || !userData) {
-        router.push("/login");
-        return;
-      }
-
       try {
-        const response = await fetch("http://localhost:4000/api/auth/me", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+        const response = await fetch(`${API_BASE}/auth/me`, {
+          credentials: "include",
         });
 
         if (!response.ok) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
           router.push("/login");
           return;
         }
@@ -64,10 +53,9 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
         }
 
         setUser(data.usuario);
-        localStorage.setItem("user", JSON.stringify(data.usuario));
-      } catch (error) {
-        const parsed = JSON.parse(userData);
-        setUser(parsed);
+      } catch {
+        router.push("/login");
+        return;
       }
 
       setLoading(false);
@@ -77,21 +65,15 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
   }, [router]);
 
   const handleLogout = async () => {
-    const token = localStorage.getItem("token");
-
     try {
-      await fetch("http://localhost:4000/api/auth/logout", {
+      await fetch(`${API_BASE}/auth/logout`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        credentials: "include",
       });
-    } catch (error) {
-      // Continue with logout
+    } catch {
+      // best-effort
     }
 
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
     router.push("/login");
   };
 

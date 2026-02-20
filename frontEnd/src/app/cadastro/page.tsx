@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { User, Mail, CreditCard, Phone, Calendar, Lock, Eye, EyeOff, ChevronDown, Shield, MapPin, Home, Building, Loader2 } from "lucide-react";
+import { API_BASE } from "@/lib/api";
 
 const estadosBrasileiros = [
   { sigla: "AC", nome: "Acre" }, { sigla: "AL", nome: "Alagoas" }, { sigla: "AP", nome: "Amapa" },
@@ -149,9 +150,10 @@ export default function CadastroPage() {
     try {
       const cpfLimpo = formData.cpf.replace(/\D/g, "");
 
-      const response = await fetch("http://localhost:4000/api/auth/cadastro", {
+      const response = await fetch(`${API_BASE}/auth/cadastro`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({
           nome: formData.nome,
           email: formData.email,
@@ -178,8 +180,6 @@ export default function CadastroPage() {
         return;
       }
 
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.usuario));
       router.push("/atleta");
     } catch {
       setError("Erro ao conectar com o servidor. Tente novamente.");

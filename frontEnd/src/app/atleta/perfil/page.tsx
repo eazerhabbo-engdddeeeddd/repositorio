@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { apiFetch } from "@/lib/api";
 import {
   User,
   Mail,
@@ -138,17 +139,7 @@ export default function PerfilPage() {
   useEffect(() => {
     async function fetchUser() {
       try {
-        const token = localStorage.getItem("token");
-        if (!token) {
-          setLoading(false);
-          return;
-        }
-
-        const response = await fetch("http://localhost:4000/api/auth/me", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const response = await apiFetch("/auth/me");
 
         if (response.ok) {
           const data = await response.json();
@@ -242,14 +233,8 @@ export default function PerfilPage() {
     setMessage(null);
 
     try {
-      const token = localStorage.getItem("token");
-
-      const response = await fetch("http://localhost:4000/api/usuarios/me", {
+      const response = await apiFetch("/usuarios/me", {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify({
           nome: formData.nome,
           telefone: formData.telefone.replace(/\D/g, "") || null,
@@ -269,7 +254,6 @@ export default function PerfilPage() {
       if (response.ok) {
         const data = await response.json();
         setUser(data.usuario);
-        localStorage.setItem("user", JSON.stringify(data.usuario));
         setMessage({ type: "success", text: "Perfil atualizado com sucesso!" });
 
         // Scroll para o topo para ver a mensagem

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { apiFetch } from "@/lib/api";
 import {
   Calendar,
   MapPin,
@@ -114,17 +115,7 @@ export default function DetalhesInscricaoPage() {
 
   async function fetchInscricao() {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        router.push("/login");
-        return;
-      }
-
-      const response = await fetch(`http://localhost:4000/api/inscricoes/${params.id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await apiFetch(`/inscricoes/${params.id}`);
 
       if (response.ok) {
         const data = await response.json();
@@ -144,12 +135,8 @@ export default function DetalhesInscricaoPage() {
 
     setCancelando(true);
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(`http://localhost:4000/api/inscricoes/${params.id}/cancelar`, {
+      const response = await apiFetch(`/inscricoes/${params.id}/cancelar`, {
         method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
       });
 
       if (response.ok) {

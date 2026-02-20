@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { apiFetch, API_BASE } from "@/lib/api";
 import {
   ArrowLeft,
   ArrowRight,
@@ -265,10 +266,7 @@ export default function InscricaoPage() {
 
     const interval = setInterval(async () => {
       try {
-        const token = localStorage.getItem("token");
-        const response = await fetch(`http://localhost:4000/api/pagamentos/${pagamentoPix.id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const response = await apiFetch(`/pagamentos/${pagamentoPix.id}`);
 
         if (response.ok) {
           const data = await response.json();
@@ -288,14 +286,14 @@ export default function InscricaoPage() {
 
   async function fetchEvento() {
     try {
-      const response = await fetch(`http://localhost:4000/api/eventos/${params.slug}`);
+      const response = await fetch(`${API_BASE}/eventos/${params.slug}`);
       if (response.ok) {
         const data = await response.json();
         setEvento(data.evento);
 
         // Fetch kit items for this event if it has a kit
         if (data.evento?.id && data.evento?.possuiKit) {
-          fetch(`http://localhost:4000/api/kits/evento/${data.evento.id}`)
+          fetch(`${API_BASE}/kits/evento/${data.evento.id}`)
             .then(r => r.ok ? r.json() : { kits: [] })
             .then(d => {
               const kits: KitGrupo[] = d.kits ?? [];
@@ -319,15 +317,7 @@ export default function InscricaoPage() {
 
   async function loadUserData() {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        router.push(`/login?redirect=/eventos/${params.slug}/inscricao`);
-        return;
-      }
-
-      const response = await fetch("http://localhost:4000/api/usuarios/me", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await apiFetch("/usuarios/me");
 
       if (response.ok) {
         const data = await response.json();
@@ -425,11 +415,8 @@ export default function InscricaoPage() {
       const lote = getLoteAtivo();
       const valorBase = lote ? (formData.pcd && lote.valorPcd ? lote.valorPcd : lote.valor) : 0;
 
-      const response = await fetch("http://localhost:4000/api/cupons/validar", {
+      const response = await apiFetch("/cupons/validar", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
         body: JSON.stringify({
           codigo: formData.cupomCodigo.toUpperCase(),
           eventoId: evento?.id,
@@ -586,12 +573,6 @@ export default function InscricaoPage() {
     setError(null);
 
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        router.push(`/login?redirect=/eventos/${params.slug}/inscricao`);
-        return;
-      }
-
       // Build kit selections payload
       const kitSelecoesList = kitsData.length > 0
         ? Object.entries(kitSelecoes)
@@ -623,12 +604,8 @@ export default function InscricaoPage() {
         cupomCodigo: formData.cupomCodigo || undefined,
       };
 
-      const inscricaoResponse = await fetch("http://localhost:4000/api/inscricoes", {
+      const inscricaoResponse = await apiFetch("/inscricoes", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify(payload),
       });
 
@@ -643,12 +620,8 @@ export default function InscricaoPage() {
       setInscricao(inscricaoData.inscricao);
 
       // 2. Gerar pagamento PIX
-      const pixResponse = await fetch("http://localhost:4000/api/pagamentos/pix", {
+      const pixResponse = await apiFetch("/pagamentos/pix", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify({ inscricaoId: inscricaoData.inscricao.id }),
       });
 
@@ -687,12 +660,6 @@ export default function InscricaoPage() {
     }
 
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        router.push(`/login?redirect=/eventos/${params.slug}/inscricao`);
-        return null;
-      }
-
       const kitSelecoesList = kitsData.length > 0
         ? Object.entries(kitSelecoes)
           .filter(([, v]) => v !== undefined)
@@ -720,12 +687,8 @@ export default function InscricaoPage() {
         cupomCodigo: formData.cupomCodigo || undefined,
       };
 
-      const inscricaoResponse = await fetch("http://localhost:4000/api/inscricoes", {
+      const inscricaoResponse = await apiFetch("/inscricoes", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify(payload),
       });
 
@@ -750,12 +713,6 @@ export default function InscricaoPage() {
     setSubmitting(true);
 
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        router.push(`/login?redirect=/eventos/${params.slug}/inscricao`);
-        return;
-      }
-
       // Se não tem inscrição ainda, cria primeiro
       let inscricaoId = inscricao?.id;
       if (!inscricaoId) {
@@ -767,12 +724,8 @@ export default function InscricaoPage() {
       }
 
       // Processa o pagamento com cartão
-      const response = await fetch("http://localhost:4000/api/pagamentos/cartao", {
+      const response = await apiFetch("/pagamentos/cartao", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify({
           inscricaoId,
           token: cardToken,
@@ -817,10 +770,7 @@ export default function InscricaoPage() {
     setVerificandoPagamento(true);
 
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(`http://localhost:4000/api/pagamentos/${pagamentoPix.id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await apiFetch(`/pagamentos/${pagamentoPix.id}`);
 
       if (response.ok) {
         const data = await response.json();

@@ -8,7 +8,7 @@ export async function apiFetch(path: string, options?: RequestInit): Promise<Res
   const isFormData = options?.body instanceof FormData;
 
   const headers: Record<string, string> = {};
-  if (!isFormData) {
+  if (!isFormData && options?.body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
   if (options?.headers) {

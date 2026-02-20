@@ -81,9 +81,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   const isActive = (item: typeof menuItems[0]) => {
-    if (item.exact) {
-      return pathname === item.href;
-    }
     return pathname.startsWith(item.href);
   };
 

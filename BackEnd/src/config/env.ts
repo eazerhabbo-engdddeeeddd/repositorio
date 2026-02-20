@@ -73,12 +73,14 @@ if (!_env.success) {
   throw new Error('Variaveis de ambiente invalidas');
 }
 
+const envData = _env.data;
+
 // Helper para obter credenciais do Mercado Pago
 function getMercadopagoAccessToken(): string {
-  const useTest = _env.data.MERCADOPAGO_USE_TEST;
+  const useTest = envData.MERCADOPAGO_USE_TEST;
   const token = useTest
-    ? _env.data.MERCADOPAGO_ACCESS_TOKEN_TEST
-    : _env.data.MERCADOPAGO_ACCESS_TOKEN_PROD;
+    ? envData.MERCADOPAGO_ACCESS_TOKEN_TEST
+    : envData.MERCADOPAGO_ACCESS_TOKEN_PROD;
 
   if (!token) {
     throw new Error(
@@ -90,10 +92,10 @@ function getMercadopagoAccessToken(): string {
 }
 
 function getMercadopagoPublicKey(): string {
-  const useTest = _env.data.MERCADOPAGO_USE_TEST;
+  const useTest = envData.MERCADOPAGO_USE_TEST;
   const key = useTest
-    ? _env.data.MERCADOPAGO_PUBLIC_KEY_TEST
-    : _env.data.MERCADOPAGO_PUBLIC_KEY_PROD;
+    ? envData.MERCADOPAGO_PUBLIC_KEY_TEST
+    : envData.MERCADOPAGO_PUBLIC_KEY_PROD;
 
   if (!key) {
     throw new Error(
@@ -105,7 +107,7 @@ function getMercadopagoPublicKey(): string {
 }
 
 export const env = {
-  ..._env.data,
+  ...envData,
 
   // Helpers para Mercado Pago
   get mercadopagoAccessToken(): string {
@@ -117,13 +119,13 @@ export const env = {
   },
 
   get mercadopagoModo(): 'TESTE' | 'PRODUÇÃO' {
-    return _env.data.MERCADOPAGO_USE_TEST ? 'TESTE' : 'PRODUÇÃO';
+    return envData.MERCADOPAGO_USE_TEST ? 'TESTE' : 'PRODUÇÃO';
   },
 
   // Helpers
-  isDevelopment: _env.data.NODE_ENV === 'development',
-  isProduction: _env.data.NODE_ENV === 'production',
-  uploadMaxBytes: _env.data.UPLOAD_MAX_BYTES,
+  isDevelopment: envData.NODE_ENV === 'development',
+  isProduction: envData.NODE_ENV === 'production',
+  uploadMaxBytes: envData.UPLOAD_MAX_BYTES,
 };
 
 // Log de inicialização

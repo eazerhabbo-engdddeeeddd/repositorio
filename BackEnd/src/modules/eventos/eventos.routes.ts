@@ -301,7 +301,7 @@ export async function eventosRoutes(app: FastifyInstance) {
 
       // Se status mudar para inscrições abertas e ainda não tem publicadoEm, definir agora
       const statusInscricoesAbertas = ['PRE_VENDA', 'INSCRICOES_ABERTAS', 'ULTIMAS_UNIDADES'];
-      if (statusInscricoesAbertas.includes(body.status) && !eventoExistente.publicadoEm) {
+      if (body.status && statusInscricoesAbertas.includes(body.status) && !eventoExistente.publicadoEm) {
         dadosAtualizacao.publicadoEm = new Date();
       }
 

@@ -82,8 +82,8 @@ export function EventContent({
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id as typeof activeTab)}
                             className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-all duration-300 whitespace-nowrap ${isActive
-                                    ? "bg-white text-slate-900 shadow-md shadow-slate-200"
-                                    : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"
+                                ? "bg-white text-slate-900 shadow-md shadow-slate-200"
+                                : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"
                                 }`}
                         >
                             <Icon className={`w-4 h-4 ${isActive ? 'text-[#ed7424]' : 'text-slate-400'}`} />
@@ -151,7 +151,7 @@ export function EventContent({
                                         <img
                                             src={kitImagemUrl}
                                             alt="Kit do evento"
-                                            className="w-full object-cover max-h-64 transition-transform duration-700 group-hover:scale-105"
+                                            className="w-full object-contain transition-transform duration-700 group-hover:scale-105"
                                         />
                                     </div>
                                 )}

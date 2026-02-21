@@ -3,6 +3,7 @@ import { prisma } from '../../config/database.js';
 import { paymentService } from '../../services/payment.service.js';
 import { reservationService } from '../../services/reservation.service.js';
 import { numeroPeitoService } from '../../services/numero-peito.service.js';
+import { criarTokenMagicLink } from '../auth/magic-link.service.js';
 
 // ============================================
 // WEBHOOK MERCADO PAGO (IDEMPOTENTE)
@@ -40,18 +41,21 @@ export async function webhooksRoutes(app: FastifyInstance) {
       console.log(`[Webhook MP] Status MP: ${mpPayment.status} - Ref: ${mpPayment.externalReference}`);
 
       // 2. Buscar pagamento no banco pelo mercadopagoId
+      const inscricaoSelect = {
+        id: true,
+        categoriaId: true,
+        eventoId: true,
+        status: true,
+        email: true,
+        nomeAtleta: true,
+        usuarioId: true,
+        numero: true,
+        evento: { select: { titulo: true } },
+      } as const;
+
       let pagamento = await prisma.pagamento.findUnique({
         where: { mercadopagoId },
-        include: {
-          inscricao: {
-            select: {
-              id: true,
-              categoriaId: true,
-              eventoId: true,
-              status: true,
-            }
-          }
-        }
+        include: { inscricao: { select: inscricaoSelect } },
       });
 
       // Se nao encontrar pelo mercadopagoId, tentar pelo external_reference (inscricaoId)
@@ -62,16 +66,7 @@ export async function webhooksRoutes(app: FastifyInstance) {
             mercadopagoId: null,
             status: 'PENDENTE',
           },
-          include: {
-            inscricao: {
-              select: {
-                id: true,
-                categoriaId: true,
-                eventoId: true,
-                status: true,
-              }
-            }
-          }
+          include: { inscricao: { select: inscricaoSelect } },
         });
 
         // Atualizar com o mercadopagoId
@@ -140,7 +135,30 @@ export async function webhooksRoutes(app: FastifyInstance) {
 
         console.log(`[Webhook MP] Inscricao confirmada! Numero: #${proximoNumero}`);
 
-        // TODO: Enviar email de confirmacao
+        // Criar EmailJob de confirmação com magic link embutido (dedupeKey evita duplicatas)
+        const dedupeKey = `INSCRICAO_CONFIRMADA:${pagamento.inscricao.id}`;
+        const jobExiste = await prisma.emailJob.findUnique({ where: { dedupeKey } });
+        if (!jobExiste) {
+          // Gerar magic link de acesso para embutir no email de confirmação
+          const linkAcesso = await criarTokenMagicLink(
+            pagamento.inscricao.usuarioId,
+            `/atleta/inscricoes/${pagamento.inscricao.id}`
+          );
+
+          await prisma.emailJob.create({
+            data: {
+              type: 'INSCRICAO_CONFIRMADA',
+              to: pagamento.inscricao.email,
+              dedupeKey,
+              payloadJson: {
+                nome: pagamento.inscricao.nomeAtleta,
+                nomeEvento: pagamento.inscricao.evento.titulo,
+                numeroPeito: proximoNumero,
+                linkAcesso,
+              },
+            },
+          });
+        }
       }
 
       // 6. Se CANCELADO/RECUSADO e inscricao estava reservada, liberar vaga

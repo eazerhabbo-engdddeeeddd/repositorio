@@ -29,8 +29,9 @@ export async function apiFetch(path: string, options?: RequestInit): Promise<Res
     });
 
     if (!refresh.ok) {
-      // Sessão expirada ou comprometida — redireciona para login
-      window.location.href = '/login';
+      // Sessão expirada — redireciona para login preservando destino atual
+      const currentPath = window.location.pathname + window.location.search;
+      window.location.href = `/login?redirect=${encodeURIComponent(currentPath)}`;
       throw new Error('SESSION_EXPIRED');
     }
 

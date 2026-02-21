@@ -25,6 +25,7 @@ import {
   Copy,
   QrCode,
   RefreshCw,
+  Mail,
 } from "lucide-react";
 import { CartaoForm } from "@/components/pagamento/CartaoForm";
 
@@ -91,6 +92,7 @@ interface FormData {
   tamanhoKit: string;
   cupomCodigo: string;
   tempoEstimado: string;
+  senha: string;
 }
 
 interface Inscricao {
@@ -205,6 +207,7 @@ export default function InscricaoPage() {
   const [tempoRestante, setTempoRestante] = useState<string>("");
   const [mostrarFormCartao, setMostrarFormCartao] = useState(false);
   const [pagamentoCartaoErro, setPagamentoCartaoErro] = useState<string | null>(null);
+  const [magicLinkEnviado, setMagicLinkEnviado] = useState(false);
 
   const [formData, setFormData] = useState<FormData>({
     nomeAtleta: "",
@@ -222,6 +225,7 @@ export default function InscricaoPage() {
     tamanhoKit: "",
     cupomCodigo: "",
     tempoEstimado: "",
+    senha: "",
   });
 
   // Steps: 1=Dados, 2=Categoria, 3=Kit(se tiver), 4=Pagamento, 5=Confirmado
@@ -266,7 +270,10 @@ export default function InscricaoPage() {
 
     const interval = setInterval(async () => {
       try {
-        const response = await apiFetch(`/pagamentos/${pagamentoPix.id}`);
+        // Usar fetch direto (não apiFetch) para evitar redirect de 401 em guest users
+        const response = await fetch(`${API_BASE}/pagamentos/${pagamentoPix.id}`, {
+          credentials: "include",
+        });
 
         if (response.ok) {
           const data = await response.json();
@@ -508,6 +515,10 @@ export default function InscricaoPage() {
         setError("Estado é obrigatório");
         return false;
       }
+      if (formData.senha.length < 6) {
+        setError("A senha deve ter pelo menos 6 caracteres");
+        return false;
+      }
     }
 
     if (step === 2) {
@@ -554,6 +565,33 @@ export default function InscricaoPage() {
 
   async function nextStep() {
     if (!validateStep(currentStep)) return;
+
+    if (currentStep === 1) {
+      setSubmitting(true);
+      try {
+        const res = await fetch(`${API_BASE}/auth/verificar-senha`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: formData.email, senha: formData.senha }),
+        });
+        if (!res.ok) {
+          const data = await res.json();
+          if (data.code === "SENHA_INCORRETA") {
+            setError("Senha incorreta para este email. Use a senha da sua conta existente.");
+          } else if (data.code === "USE_MAGIC_LINK") {
+            setError("Esta conta usa acesso por link. Acesse a página de login e solicite um novo link.");
+          } else {
+            setError(data.error || "Não foi possível verificar os dados. Tente novamente.");
+          }
+          return;
+        }
+      } catch {
+        // Erro de rede: deixa passar, o backend vai rejeitar no pagamento se necessário
+      } finally {
+        setSubmitting(false);
+      }
+    }
+
     setCurrentStep((prev) => Math.min(prev + 1, totalSteps));
   }
 
@@ -602,38 +640,47 @@ export default function InscricaoPage() {
         tamanhoKit: evento.possuiKit && kitsData.length === 0 ? formData.tamanhoKit : undefined,
         tempoEstimado: formData.tempoEstimado || undefined,
         cupomCodigo: formData.cupomCodigo || undefined,
+        senha: formData.senha,
       };
 
-      const inscricaoResponse = await apiFetch("/inscricoes", {
+      const guestResponse = await fetch(`${API_BASE}/inscricoes/guest`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
-      const inscricaoData = await inscricaoResponse.json();
+      const guestData = await guestResponse.json();
 
-      if (!inscricaoResponse.ok) {
-        setError(inscricaoData.error || "Erro ao criar inscrição");
+      if (!guestResponse.ok) {
+        if (guestData.code === "SENHA_INCORRETA") {
+          setError("Senha incorreta para este email. Caso tenha esquecido, acesse a página de login para redefinir.");
+        } else if (guestData.code === "USE_MAGIC_LINK") {
+          setError("Esta conta usa acesso por link. Acesse a página de login e solicite um novo link.");
+        } else {
+          setError(guestData.error || "Erro ao criar inscrição");
+        }
         setSubmitting(false);
         return;
       }
 
-      setInscricao(inscricaoData.inscricao);
-
-      // 2. Gerar pagamento PIX
-      const pixResponse = await apiFetch("/pagamentos/pix", {
-        method: "POST",
-        body: JSON.stringify({ inscricaoId: inscricaoData.inscricao.id }),
+      setInscricao({
+        id: guestData.inscricaoId,
+        status: "PENDENTE_PAGAMENTO",
+        valorFinal: guestData.pix.valorCentavos,
+        reservaExpiraEm: guestData.reservaExpiraEm,
       });
 
-      const pixData = await pixResponse.json();
+      setPagamentoPix({
+        id: guestData.pix.id,
+        status: "PENDENTE",
+        pixQrCode: guestData.pix.qrCode,
+        pixQrCodeBase64: guestData.pix.qrCodeBase64,
+        pixCopiaECola: guestData.pix.copiaECola,
+        vencimento: guestData.pix.vencimento,
+        valorCentavos: guestData.pix.valorCentavos,
+      });
 
-      if (!pixResponse.ok) {
-        setError(pixData.error || "Erro ao gerar PIX");
-        setSubmitting(false);
-        return;
-      }
-
-      setPagamentoPix(pixData.pagamento);
+      setMagicLinkEnviado(true);
       setCurrentStep(stepPagamento);
 
     } catch (error) {
@@ -770,7 +817,10 @@ export default function InscricaoPage() {
     setVerificandoPagamento(true);
 
     try {
-      const response = await apiFetch(`/pagamentos/${pagamentoPix.id}`);
+      // Usar fetch direto para evitar redirect de 401 em guest users
+      const response = await fetch(`${API_BASE}/pagamentos/${pagamentoPix.id}`, {
+        credentials: "include",
+      });
 
       if (response.ok) {
         const data = await response.json();
@@ -779,6 +829,8 @@ export default function InscricaoPage() {
         } else {
           setError("Pagamento ainda não confirmado. Aguarde alguns instantes.");
         }
+      } else {
+        setError("Pagamento ainda não confirmado. Aguarde alguns instantes.");
       }
     } catch (error) {
       setError("Erro ao verificar pagamento");
@@ -1054,6 +1106,32 @@ export default function InscricaoPage() {
                           <option key={uf} value={uf}>{uf}</option>
                         ))}
                       </select>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="block text-sm font-medium text-slate-700 mb-1">
+                        Senha <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="password"
+                        name="senha"
+                        value={formData.senha}
+                        onChange={handleInputChange}
+                        placeholder="Crie uma senha para acessar sua conta"
+                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
+                      />
+                      <div className="flex items-center justify-between mt-1">
+                        <p className="text-xs text-slate-400">
+                          Ainda não tem conta? Sem problemas, preencha os dados que uma será criada para você.
+                        </p>
+                        <Link
+                          href={`/forgot-password${formData.email ? `?email=${encodeURIComponent(formData.email)}` : ""}`}
+                          className="text-xs text-[#ed7424] hover:underline whitespace-nowrap ml-3"
+                          tabIndex={-1}
+                        >
+                          Esqueci minha senha
+                        </Link>
+                      </div>
                     </div>
 
                     <div className="sm:col-span-2">
@@ -1457,6 +1535,20 @@ export default function InscricaoPage() {
                           </div>
                         </div>
                       </div>
+
+                      {magicLinkEnviado && (
+                        <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl">
+                          <div className="flex items-start gap-3">
+                            <Mail className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                            <div>
+                              <p className="text-blue-800 font-medium">Link de acesso enviado!</p>
+                              <p className="text-blue-600 text-sm">
+                                Enviamos um link para <strong>{formData.email}</strong> para você acompanhar sua inscrição.
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
 
                       <button
                         onClick={verificarPagamentoManual}

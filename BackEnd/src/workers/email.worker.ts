@@ -9,16 +9,33 @@
  *   4. Processa e atualiza para SENT ou FAILED
  *
  * Backoff: 1, 5, 15, 30, 60 minutos por tentativa
+ * Timeout por envio: 30 segundos
+ * Recovery de orphaned jobs: feita no startup (server.ts)
  */
 
 import { prisma } from '../config/database.js';
-import { sendResetPasswordEmail } from '../services/email.service.js';
+import {
+  sendResetPasswordEmail,
+  sendMagicLinkEmail,
+  sendInscricaoConfirmadaEmail,
+} from '../services/email.service.js';
 
 const MAX_ATTEMPTS = 5;
 const BATCH_SIZE = 10;
 const BACKOFF_MINUTES = [1, 5, 15, 30, 60];
+const SEND_TIMEOUT_MS = 30_000; // 30s por envio
 
 let intervalId: NodeJS.Timeout | null = null;
+
+/** Wrapper que lança erro se a Promise demorar mais que `ms` ms. */
+function comTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error(`Timeout: envio de email excedeu ${ms / 1000}s`)), ms)
+    ),
+  ]);
+}
 
 async function processarLote() {
   // 1. Buscar jobs PENDING prontos para envio
@@ -49,12 +66,17 @@ async function processarLote() {
 
   for (const job of jobs) {
     try {
-      const payload = job.payloadJson as { nome: string; link: string };
-
       let providerId: string | null = null;
 
       if (job.type === 'RESET_PASSWORD') {
-        providerId = await sendResetPasswordEmail(job.to, payload.nome, payload.link);
+        const p = job.payloadJson as { nome: string; link: string };
+        providerId = await comTimeout(sendResetPasswordEmail(job.to, p.nome, p.link), SEND_TIMEOUT_MS);
+      } else if (job.type === 'MAGIC_LINK') {
+        const p = job.payloadJson as { link: string };
+        providerId = await comTimeout(sendMagicLinkEmail(job.to, p.link), SEND_TIMEOUT_MS);
+      } else if (job.type === 'INSCRICAO_CONFIRMADA') {
+        const p = job.payloadJson as { nome: string; nomeEvento: string; numeroPeito: number | null; linkAcesso: string };
+        providerId = await comTimeout(sendInscricaoConfirmadaEmail(job.to, p.nome, p.nomeEvento, p.numeroPeito, p.linkAcesso), SEND_TIMEOUT_MS);
       }
 
       await prisma.emailJob.update({

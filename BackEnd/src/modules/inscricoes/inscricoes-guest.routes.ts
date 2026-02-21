@@ -1,0 +1,385 @@
+import { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { prisma } from '../../config/database.js';
+import { reservationService } from '../../services/reservation.service.js';
+import { paymentService } from '../../services/payment.service.js';
+import { gerarMagicLink } from '../auth/magic-link.service.js';
+import { hashPassword, comparePassword } from '../../utils/hash.js';
+import { env } from '../../config/env.js';
+import { addMinutes } from 'date-fns';
+
+// ─── Helpers (copiados de inscricoes.routes.ts) ───────────────────────────────
+
+function validarCPF(cpf: string): boolean {
+  const c = cpf.replace(/\D/g, '');
+  if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+  let soma = 0;
+  for (let i = 0; i < 9; i++) soma += parseInt(c[i]) * (10 - i);
+  let r = (soma * 10) % 11;
+  if (r === 10 || r === 11) r = 0;
+  if (r !== parseInt(c[9])) return false;
+  soma = 0;
+  for (let i = 0; i < 10; i++) soma += parseInt(c[i]) * (11 - i);
+  r = (soma * 10) % 11;
+  if (r === 10 || r === 11) r = 0;
+  return r === parseInt(c[10]);
+}
+
+function calcularIdade(dataNascimento: Date): number {
+  const hoje = new Date();
+  let idade = hoje.getFullYear() - dataNascimento.getFullYear();
+  if (
+    hoje.getMonth() < dataNascimento.getMonth() ||
+    (hoje.getMonth() === dataNascimento.getMonth() && hoje.getDate() < dataNascimento.getDate())
+  ) idade--;
+  return idade;
+}
+
+// ─── Schema ──────────────────────────────────────────────────────────────────
+
+const guestInscricaoSchema = z.object({
+  eventoId: z.string().min(1),
+  categoriaId: z.string().min(1),
+  loteId: z.string().min(1),
+  cupomCodigo: z.string().optional(),
+  nomeAtleta: z.string().min(3, 'Nome deve ter pelo menos 3 caracteres'),
+  cpf: z.string().length(11, 'CPF deve ter 11 dígitos'),
+  email: z.string().email('Email inválido'),
+  telefone: z.string().min(10, 'Telefone inválido'),
+  dataNascimento: z.string().transform((str) => new Date(str)),
+  sexo: z.enum(['M', 'F']),
+  cidade: z.string().min(2),
+  estado: z.string().length(2),
+  equipe: z.string().optional(),
+  pcd: z.boolean().optional(),
+  tipoPcd: z.string().optional(),
+  tempoEstimado: z.string().optional(),
+  tamanhoKit: z.string().optional(),
+  senha: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres'),
+});
+
+// ─── Rotas ────────────────────────────────────────────────────────────────────
+
+export async function inscricoesGuestRoutes(app: FastifyInstance) {
+
+  /**
+   * POST /api/inscricoes/guest
+   * Cria inscrição + PIX sem exigir conta existente.
+   * Cria/vincula usuário por email e envia magic link de acesso.
+   */
+  app.post(
+    '/guest',
+    { config: { rateLimit: { max: 3, timeWindow: '15 minutes' } } },
+    async (request, reply) => {
+      try {
+        const body = guestInscricaoSchema.parse(request.body);
+
+        // ── 1. Validar CPF ────────────────────────────────────────────────────
+        if (!validarCPF(body.cpf)) {
+          return reply.status(400).send({ error: 'CPF inválido', statusCode: 400 });
+        }
+
+        // ── 2. Validar idade ──────────────────────────────────────────────────
+        const idade = calcularIdade(body.dataNascimento);
+        if (idade < 18) {
+          return reply.status(400).send({
+            error: 'É necessário ter pelo menos 18 anos para se inscrever.',
+            statusCode: 400,
+          });
+        }
+
+        // ── 3. Verificar evento ───────────────────────────────────────────────
+        const evento = await prisma.evento.findUnique({ where: { id: body.eventoId } });
+        if (!evento) {
+          return reply.status(404).send({ error: 'Evento não encontrado', statusCode: 404 });
+        }
+        const statusPermitidos = ['PRE_VENDA', 'INSCRICOES_ABERTAS', 'ULTIMAS_UNIDADES'];
+        if (!statusPermitidos.includes(evento.status)) {
+          return reply.status(400).send({ error: 'Evento não está aberto para inscrições', statusCode: 400 });
+        }
+        if (evento.idadeMinima && idade < evento.idadeMinima) {
+          return reply.status(400).send({
+            error: `Idade mínima para este evento é ${evento.idadeMinima} anos.`,
+            statusCode: 400,
+          });
+        }
+
+        // ── 4. Verificar categoria ────────────────────────────────────────────
+        const categoria = await prisma.categoria.findFirst({
+          where: { id: body.categoriaId, eventoId: body.eventoId, ativo: true },
+        });
+        if (!categoria) {
+          return reply.status(404).send({ error: 'Categoria não encontrada ou inativa', statusCode: 404 });
+        }
+        if (categoria.idadeMinima && idade < categoria.idadeMinima) {
+          return reply.status(400).send({
+            error: `Esta categoria exige idade mínima de ${categoria.idadeMinima} anos.`,
+            statusCode: 400,
+          });
+        }
+        if (categoria.idadeMaxima && idade > categoria.idadeMaxima) {
+          return reply.status(400).send({
+            error: `Esta categoria exige idade máxima de ${categoria.idadeMaxima} anos.`,
+            statusCode: 400,
+          });
+        }
+
+        // ── 5. Verificar lote ─────────────────────────────────────────────────
+        const lote = await prisma.lote.findFirst({
+          where: { id: body.loteId, eventoId: body.eventoId, status: 'ATIVO' },
+        });
+        if (!lote) {
+          return reply.status(404).send({ error: 'Lote não encontrado ou inativo', statusCode: 404 });
+        }
+        const agora = new Date();
+        if (agora < lote.dataInicio || agora > lote.dataFim) {
+          return reply.status(400).send({ error: 'Lote fora do período de vendas', statusCode: 400 });
+        }
+        if (lote.quantidadeTotal && lote.quantidadeVendida >= lote.quantidadeTotal) {
+          return reply.status(400).send({ error: 'Lote esgotado', statusCode: 400 });
+        }
+
+        // ── 6. Verificar disponibilidade ──────────────────────────────────────
+        const disponibilidade = await reservationService.verificarDisponibilidade(body.categoriaId);
+        if (!disponibilidade.disponivel) {
+          return reply.status(400).send({ error: 'Categoria sem vagas disponíveis', statusCode: 400 });
+        }
+
+        // ── 7. Resolver usuário (criar se não existe) ─────────────────────────
+        let usuario = await prisma.usuario.findUnique({
+          where: { email: body.email },
+          select: { id: true, email: true, status: true },
+        });
+
+        if (!usuario) {
+          // Verificar se CPF já está cadastrado com outro email
+          const cpfExiste = await prisma.usuario.findUnique({ where: { cpf: body.cpf } });
+          if (cpfExiste) {
+            return reply.status(409).send({
+              error: 'CPF já cadastrado com outro email. Faça login para prosseguir.',
+              code: 'CPF_DUPLICADO',
+              statusCode: 409,
+            });
+          }
+
+          // Criar usuário com senha
+          const senhaHash = await hashPassword(body.senha);
+          usuario = await prisma.usuario.create({
+            data: {
+              email: body.email,
+              nome: body.nomeAtleta,
+              cpf: body.cpf,
+              telefone: body.telefone,
+              dataNascimento: body.dataNascimento,
+              sexo: body.sexo,
+              cidade: body.cidade,
+              estado: body.estado.toUpperCase(),
+              senha: senhaHash,
+              emailVerificado: false,
+              status: 'ATIVO',
+              tipo: 'ATLETA',
+            },
+            select: { id: true, email: true, status: true },
+          });
+        } else if (usuario.status !== 'ATIVO') {
+          return reply.status(403).send({ error: 'Conta bloqueada. Entre em contato com o suporte.', statusCode: 403 });
+        } else {
+          // Usuário existente — verificar senha
+          const senhaAtual = (await prisma.usuario.findUnique({
+            where: { id: usuario.id },
+            select: { senha: true },
+          }))?.senha;
+
+          if (!senhaAtual) {
+            return reply.status(401).send({
+              error: 'Esta conta usa acesso por link. Acesse /login e solicite um novo link.',
+              code: 'USE_MAGIC_LINK',
+              statusCode: 401,
+            });
+          }
+
+          const senhaValida = await comparePassword(body.senha, senhaAtual);
+          if (!senhaValida) {
+            return reply.status(401).send({
+              error: 'Senha incorreta para este email.',
+              code: 'SENHA_INCORRETA',
+              statusCode: 401,
+            });
+          }
+        }
+
+        const usuarioId = usuario.id;
+
+        // ── 8. Verificar inscrição duplicada ──────────────────────────────────
+        const inscricaoExistente = await prisma.inscricao.findFirst({
+          where: {
+            usuarioId,
+            eventoId: body.eventoId,
+            categoriaId: body.categoriaId,
+            status: { in: ['RESERVADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO', 'CONFIRMADA'] },
+          },
+        });
+        if (inscricaoExistente) {
+          return reply.status(409).send({
+            error: 'Já existe uma inscrição ativa nesta categoria para este email.',
+            code: 'INSCRICAO_DUPLICADA',
+            statusCode: 409,
+          });
+        }
+
+        // ── 9. Reservar vaga atomicamente ─────────────────────────────────────
+        const vagaReservada = await reservationService.reservarVagaAtomica(body.categoriaId);
+        if (!vagaReservada) {
+          return reply.status(400).send({ error: 'Não foi possível reservar vaga. Tente novamente.', statusCode: 400 });
+        }
+
+        // ── 10. Calcular valor ────────────────────────────────────────────────
+        let valorInscricao = lote.valor;
+        if (body.pcd && lote.valorPcd) valorInscricao = lote.valorPcd;
+
+        let valorDesconto = 0;
+        let cupomId: string | null = null;
+        if (body.cupomCodigo) {
+          const cupom = await prisma.cupom.findFirst({
+            where: {
+              codigo: body.cupomCodigo.toUpperCase(),
+              ativo: true,
+              OR: [{ eventoId: body.eventoId }, { eventoId: null }],
+            },
+          });
+          if (cupom && agora >= cupom.dataInicio && agora <= cupom.dataFim) {
+            if (!cupom.quantidadeTotal || cupom.quantidadeUsada < cupom.quantidadeTotal) {
+              if (!cupom.valorMinimo || valorInscricao >= cupom.valorMinimo) {
+                valorDesconto = cupom.tipo === 'PORCENTAGEM'
+                  ? Math.floor(valorInscricao * (cupom.valor / 100))
+                  : cupom.valor;
+                cupomId = cupom.id;
+              }
+            }
+          }
+        }
+
+        const valorFinal = Math.max(0, valorInscricao - valorDesconto);
+        const reservaExpiraEm = addMinutes(new Date(), env.TEMPO_RESERVA_MINUTOS);
+
+        // ── 11. Criar inscrição em transação ──────────────────────────────────
+        let inscricao;
+        try {
+          inscricao = await prisma.$transaction(async (tx) => {
+            const nova = await tx.inscricao.create({
+              data: {
+                usuarioId,
+                eventoId: body.eventoId,
+                categoriaId: body.categoriaId,
+                loteId: body.loteId,
+                cupomId,
+                nomeAtleta: body.nomeAtleta,
+                cpf: body.cpf,
+                email: body.email,
+                telefone: body.telefone,
+                dataNascimento: body.dataNascimento,
+                sexo: body.sexo,
+                cidade: body.cidade,
+                estado: body.estado.toUpperCase(),
+                equipe: body.equipe,
+                pcd: body.pcd ?? false,
+                tipoPcd: body.tipoPcd,
+                tempoEstimado: body.tempoEstimado,
+                tamanhoKit: body.tamanhoKit,
+                valorInscricao,
+                valorDesconto,
+                valorFinal,
+                status: 'RESERVADA',
+                reservaExpiraEm,
+              },
+              include: {
+                evento: { select: { id: true, titulo: true, slug: true, dataEvento: true } },
+                categoria: { select: { id: true, nome: true, distancia: true } },
+                lote: { select: { id: true, nome: true, valor: true } },
+              },
+            });
+
+            if (cupomId) {
+              await tx.cupom.update({
+                where: { id: cupomId },
+                data: { quantidadeUsada: { increment: 1 } },
+              });
+            }
+
+            return nova;
+          });
+        } catch (err) {
+          await reservationService.liberarVagaReservada(body.categoriaId);
+          throw err;
+        }
+
+        // ── 12. Criar pagamento PIX ───────────────────────────────────────────
+        const descricao = `${inscricao.evento.titulo} - ${inscricao.categoria.nome} ${inscricao.categoria.distancia}`;
+        const pixResult = await paymentService.criarPagamentoPix({
+          inscricaoId: inscricao.id,
+          valorCentavos: inscricao.valorFinal,
+          email: inscricao.email,
+          cpf: inscricao.cpf,
+          nomeCompleto: inscricao.nomeAtleta,
+          descricao,
+        });
+
+        const pagamento = await prisma.pagamento.create({
+          data: {
+            inscricaoId: inscricao.id,
+            mercadopagoId: pixResult.mercadopagoId,
+            valor: inscricao.valorFinal,
+            valorLiquido: inscricao.valorFinal,
+            metodoPagamento: 'PIX',
+            status: 'PENDENTE',
+            pixQrCode: pixResult.qrCode,
+            pixQrCodeBase64: pixResult.qrCodeBase64,
+            pixCopiaECola: pixResult.copiaECola,
+            pixExpiresEm: pixResult.vencimento,
+            expiresEm: pixResult.vencimento,
+          },
+        });
+
+        await prisma.inscricao.update({
+          where: { id: inscricao.id },
+          data: { status: 'PENDENTE_PAGAMENTO' },
+        });
+
+        // ── 13. Enviar magic link de acompanhamento ───────────────────────────
+        await gerarMagicLink(
+          usuarioId,
+          body.email,
+          '/atleta/inscricoes',
+          request.ip,
+          request.headers['user-agent'] || 'unknown'
+        );
+
+        console.log(`[GuestInscricao] Criada: ${inscricao.id} → usuário ${usuarioId}`);
+
+        return reply.status(201).send({
+          inscricaoId: inscricao.id,
+          reservaExpiraEm,
+          pix: {
+            id: pagamento.id,
+            qrCode: pagamento.pixQrCode,
+            qrCodeBase64: pagamento.pixQrCodeBase64,
+            copiaECola: pagamento.pixCopiaECola,
+            vencimento: pagamento.pixExpiresEm,
+            valorCentavos: pagamento.valor,
+          },
+        });
+
+      } catch (error: any) {
+        if (error instanceof z.ZodError) {
+          return reply.status(400).send({ error: 'Dados inválidos', details: error.errors, statusCode: 400 });
+        }
+        // Capturar violação de constraint única (inscrição duplicada via race condition)
+        if (error?.code === 'P2002') {
+          return reply.status(409).send({ error: 'Já existe uma inscrição ativa nesta categoria.', code: 'INSCRICAO_DUPLICADA', statusCode: 409 });
+        }
+        console.error('[GuestInscricao] Erro:', error);
+        return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
+      }
+    }
+  );
+}

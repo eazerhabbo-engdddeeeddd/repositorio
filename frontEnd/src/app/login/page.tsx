@@ -2,14 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import LoginForm from "@/components/auth/LoginForm";
 import { API_BASE } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { refetch } = useAuth();
   const [loginError, setLoginError] = useState<string | null>(null);
 
@@ -29,14 +30,23 @@ export default function LoginPage() {
       const result = await response.json();
 
       if (!response.ok) {
-        setLoginError(result.error || "Email ou senha inválidos");
+        // Conta sem senha — criada via guest checkout
+        if (result.code === "USE_MAGIC_LINK") {
+          setLoginError("Esta conta usa acesso por link. Verifique seu email ou redefina sua senha.");
+        } else {
+          setLoginError(result.error || "Email ou senha inválidos");
+        }
         return;
       }
 
       // Atualiza o AuthContext antes de redirecionar
       await refetch();
 
-      if (result.usuario.tipo === "ADMIN") {
+      // Respeitar parâmetro ?redirect= (sessão expirada ou guest checkout)
+      const redirect = searchParams.get("redirect");
+      if (redirect && redirect.startsWith("/")) {
+        router.push(redirect);
+      } else if (result.usuario.tipo === "ADMIN") {
         router.push("/admin");
       } else {
         router.push("/atleta");
@@ -164,5 +174,13 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+      <LoginContent />
+    </Suspense>
   );
 }

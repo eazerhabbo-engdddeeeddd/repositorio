@@ -10,9 +10,11 @@ import { originMiddleware } from './middlewares/origin.middleware.js';
 
 // Modulos
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { magicLinkRoutes } from './modules/auth/magic-link.routes.js';
 import { usuariosRoutes } from './modules/usuarios/usuarios.routes.js';
 import { eventosRoutes } from './modules/eventos/eventos.routes.js';
 import { inscricoesRoutes } from './modules/inscricoes/inscricoes.routes.js';
+import { inscricoesGuestRoutes } from './modules/inscricoes/inscricoes-guest.routes.js';
 import { lotesRoutes } from './modules/lotes/lotes.routes.js';
 import { categoriasRoutes } from './modules/categorias/categorias.routes.js';
 import { cuponsRoutes } from './modules/cupons/cupons.routes.js';
@@ -80,9 +82,11 @@ app.get('/health/db', async () => {
 
 // Rotas da API
 app.register(authRoutes, { prefix: '/api/auth' });
+app.register(magicLinkRoutes, { prefix: '/api/auth' });
 app.register(usuariosRoutes, { prefix: '/api/usuarios' });
 app.register(eventosRoutes, { prefix: '/api/eventos' });
 app.register(inscricoesRoutes, { prefix: '/api/inscricoes' });
+app.register(inscricoesGuestRoutes, { prefix: '/api/inscricoes' });
 app.register(lotesRoutes, { prefix: '/api' });
 app.register(categoriasRoutes, { prefix: '/api' });
 app.register(cuponsRoutes, { prefix: '/api' });

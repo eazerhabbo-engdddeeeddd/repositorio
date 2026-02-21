@@ -1,6 +1,6 @@
 import { app } from './app.js';
 import { env } from './config/env.js';
-import { connectDatabase, disconnectDatabase } from './config/database.js';
+import { prisma, connectDatabase, disconnectDatabase } from './config/database.js';
 import { iniciarWorker, pararWorker } from './workers/expiration.worker.js';
 import { iniciarEmailWorker, pararEmailWorker } from './workers/email.worker.js';
 
@@ -8,6 +8,15 @@ async function start() {
   try {
     // Conectar ao banco de dados
     await connectDatabase();
+
+    // Recuperar jobs travados em PROCESSING de um restart/crash anterior
+    const { count } = await prisma.emailJob.updateMany({
+      where: { status: 'PROCESSING' },
+      data: { status: 'PENDING' },
+    });
+    if (count > 0) {
+      console.log(`🔄 ${count} EmailJob(s) orphanizados em PROCESSING → recolocados em PENDING`);
+    }
 
     // Iniciar servidor
     await app.listen({

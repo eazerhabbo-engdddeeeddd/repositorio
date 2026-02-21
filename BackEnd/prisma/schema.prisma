@@ -9,36 +9,38 @@ datasource db {
 }
 
 model Usuario {
-  id              String        @id @default(cuid())
-  email           String        @unique
-  senha           String
-  nome            String
-  cpf             String        @unique
-  telefone        String?
-  tipo            TipoUsuario   @default(ATLETA)
-  status          StatusUsuario @default(ATIVO)
-  dataNascimento  DateTime?     @map("data_nascimento")
-  sexo            String?
-  cep             String?
-  logradouro      String?
-  numero          String?
-  complemento     String?
-  bairro          String?
-  cidade          String?
-  estado          String?
-  equipe          String?
-  pcd             Boolean       @default(false)
-  tipoPcd         String?       @map("tipo_pcd")
-  avatar          String?
-  newsletter      Boolean       @default(true)
-  criadoEm        DateTime      @default(now()) @map("criado_em")
-  atualizadoEm    DateTime      @updatedAt @map("atualizado_em")
-  ultimoAcesso    DateTime?     @map("ultimo_acesso")
+  id               String        @id @default(cuid())
+  email            String        @unique
+  senha            String?
+  emailVerificado  Boolean       @default(false) @map("email_verificado")
+  nome             String
+  cpf              String        @unique
+  telefone         String?
+  tipo             TipoUsuario   @default(ATLETA)
+  status           StatusUsuario @default(ATIVO)
+  dataNascimento   DateTime?     @map("data_nascimento")
+  sexo             String?
+  cep              String?
+  logradouro       String?
+  numero           String?
+  complemento      String?
+  bairro           String?
+  cidade           String?
+  estado           String?
+  equipe           String?
+  pcd              Boolean       @default(false)
+  tipoPcd          String?       @map("tipo_pcd")
+  avatar           String?
+  newsletter       Boolean       @default(true)
+  criadoEm         DateTime      @default(now()) @map("criado_em")
+  atualizadoEm     DateTime      @updatedAt @map("atualizado_em")
+  ultimoAcesso     DateTime?     @map("ultimo_acesso")
   eventosEditados     Evento[]             @relation("EventoEditor")
   inscricoes          Inscricao[]
   sessoes             Sessao[]
   filas               Fila[]
   passwordResetTokens PasswordResetToken[]
+  magicLinkTokens     MagicLinkToken[]
 
   @@map("usuarios")
 }
@@ -248,6 +250,7 @@ model Inscricao {
   pagamentos           Pagamento[]
 
   @@unique([eventoId, numero])
+  @@unique([eventoId, categoriaId, usuarioId])
   @@index([usuarioId])
   @@index([eventoId])
   @@index([status])
@@ -529,8 +532,29 @@ enum EmailJobStatus {
   FAILED
 }
 
+// ─── Magic Link (autenticação sem senha) ─────────────────────────────────────
+
+model MagicLinkToken {
+  id        String    @id @default(cuid())
+  usuarioId String    @map("usuario_id")
+  tokenHash String    @map("token_hash")   // SHA-256 — sem @unique (reemissões possíveis)
+  redirect  String?                         // URL pós-autenticação
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")      // null = ainda válido
+  ip        String?
+  userAgent String?   @map("user_agent")
+  criadoEm  DateTime  @default(now()) @map("criado_em")
+  usuario   Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([tokenHash])
+  @@index([usuarioId])
+  @@map("magic_link_tokens")
+}
+
 enum EmailJobType {
   RESET_PASSWORD
+  MAGIC_LINK
+  INSCRICAO_CONFIRMADA
 }
 
 model EmailJob {
@@ -542,6 +566,7 @@ model EmailJob {
   attempts    Int            @default(0)
   lastError   String?        @map("last_error")
   providerId  String?        @map("provider_id")   // ID retornado pelo Resend
+  dedupeKey   String?        @unique @map("dedupe_key")  // Evitar emails duplicados
   scheduledAt DateTime       @default(now()) @map("scheduled_at")
   sentAt      DateTime?      @map("sent_at")
   createdAt   DateTime       @default(now()) @map("created_at")

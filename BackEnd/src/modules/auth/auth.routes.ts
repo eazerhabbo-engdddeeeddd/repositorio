@@ -3,16 +3,15 @@ import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { hashPassword, comparePassword } from '../../utils/hash.js';
 import {
-  generateAccessToken,
-  generateRefreshToken,
   verifyRefreshToken,
   verifyAccessToken,
 } from '../../utils/jwt.js';
-import { hashToken, generateJti } from '../../utils/crypto.js';
-import { getCookieOptions, getClearCookieOptions } from './cookies.js';
+import { hashToken } from '../../utils/crypto.js';
+import { getClearCookieOptions } from './cookies.js';
 import { env } from '../../config/env.js';
 import { rateLimitCritico } from '../../middlewares/rate-limit.middleware.js';
 import { passwordResetService } from './password-reset.service.js';
+import { emitirSessao } from './session.service.js';
 
 // ─── Schemas ─────────────────────────────────────────────────────────────────
 
@@ -38,46 +37,6 @@ const loginSchema = z.object({
   senha: z.string().min(1, 'Senha é obrigatória'),
   manterConectado: z.boolean().optional().default(false),
 });
-
-// ─── Helper: emitir par de cookies access + refresh ──────────────────────────
-
-async function emitirSessao(
-  reply: any,
-  usuario: { id: string; tipo: string },
-  manterConectado: boolean,
-  ip: string,
-  userAgent: string
-) {
-  const ttlDays = manterConectado
-    ? env.REFRESH_TOKEN_TTL_DAYS_PERSIST
-    : env.REFRESH_TOKEN_TTL_DAYS_TEMP;
-
-  const jti = generateJti();
-  const accessToken = generateAccessToken({ sub: usuario.id, tipo: usuario.tipo });
-  const refreshToken = generateRefreshToken({ sub: usuario.id, tipo: usuario.tipo, jti }, ttlDays);
-
-  await prisma.sessao.create({
-    data: {
-      usuarioId: usuario.id,
-      tokenHash: hashToken(refreshToken),
-      jti,
-      ipAddress: ip,
-      userAgent,
-      expiresEm: new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000),
-    },
-  });
-
-  reply.setCookie(
-    env.COOKIE_NAME_ACCESS,
-    accessToken,
-    getCookieOptions(env.ACCESS_TOKEN_TTL_MIN * 60)
-  );
-  reply.setCookie(
-    env.COOKIE_NAME_REFRESH,
-    refreshToken,
-    getCookieOptions(ttlDays * 24 * 60 * 60)
-  );
-}
 
 // ─── Rotas ───────────────────────────────────────────────────────────────────
 
@@ -156,6 +115,15 @@ export async function authRoutes(app: FastifyInstance) {
 
       if (usuario.status !== 'ATIVO') {
         return reply.status(401).send({ error: 'Usuário inativo ou bloqueado', statusCode: 401 });
+      }
+
+      // Conta sem senha — criada via guest checkout, usar magic link
+      if (!usuario.senha) {
+        return reply.status(401).send({
+          error: 'Esta conta usa acesso por link. Verifique seu email ou redefina sua senha.',
+          code: 'USE_MAGIC_LINK',
+          statusCode: 401,
+        });
       }
 
       const senhaValida = await comparePassword(body.senha, usuario.senha);
@@ -414,5 +382,48 @@ export async function authRoutes(app: FastifyInstance) {
       // Erro genérico — não revelar motivo (token inválido, expirado, já usado)
       return reply.status(400).send({ success: false, error: 'Token inválido ou expirado' });
     }
+  });
+
+  // ── POST /api/auth/verificar-senha ─────────────────────────────────────────
+  // Verifica antecipadamente se email+senha são válidos para contas existentes.
+  // Usado pelo formulário de inscrição para detectar senha errada antes do step 2.
+  app.post('/verificar-senha', async (request, reply) => {
+    const schema = z.object({
+      email: z.string().email(),
+      senha: z.string().min(1),
+    });
+
+    let body: z.infer<typeof schema>;
+    try {
+      body = schema.parse(request.body);
+    } catch {
+      return reply.status(400).send({ error: 'Dados inválidos' });
+    }
+
+    const usuario = await prisma.usuario.findUnique({
+      where: { email: body.email },
+      select: { senha: true, status: true },
+    });
+
+    // Email não existe → conta nova será criada, senha é válida
+    if (!usuario) return reply.send({ existe: false });
+
+    if (usuario.status !== 'ATIVO') {
+      return reply.status(403).send({ error: 'Conta bloqueada.', code: 'CONTA_BLOQUEADA' });
+    }
+
+    if (!usuario.senha) {
+      return reply.status(401).send({
+        error: 'Esta conta usa acesso por link. Acesse /login e solicite um novo link.',
+        code: 'USE_MAGIC_LINK',
+      });
+    }
+
+    const valida = await comparePassword(body.senha, usuario.senha);
+    if (!valida) {
+      return reply.status(401).send({ error: 'Senha incorreta para este email.', code: 'SENHA_INCORRETA' });
+    }
+
+    return reply.send({ existe: true });
   });
 }

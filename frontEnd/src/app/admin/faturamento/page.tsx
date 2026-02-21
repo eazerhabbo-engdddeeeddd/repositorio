@@ -6,7 +6,6 @@ import { apiFetch } from "@/lib/api";
 import {
   Search,
   CheckCircle,
-  CreditCard,
   XCircle,
   RefreshCw,
   Calendar,
@@ -27,7 +26,6 @@ interface EventoFaturamento {
   cidade: string;
   estado: string;
   confirmadas: VendasResumo;
-  pendentes: VendasResumo;
   naoFinalizadas: VendasResumo;
   reembolsadas: VendasResumo;
 }
@@ -35,7 +33,6 @@ interface EventoFaturamento {
 interface FaturamentoData {
   totais: {
     confirmadas: VendasResumo;
-    pendentes: VendasResumo;
     naoFinalizadas: VendasResumo;
     reembolsadas: VendasResumo;
   };
@@ -113,7 +110,7 @@ export default function FaturamentoAdminPage() {
       </div>
 
       {/* Cards de Totais */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl p-5 border border-slate-100">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center">
@@ -123,17 +120,6 @@ export default function FaturamentoAdminPage() {
           </div>
           <p className="text-2xl font-bold text-emerald-600">{formatCurrency(totais?.confirmadas.valor ?? 0)}</p>
           <p className="text-xs text-slate-400 mt-1">{totais?.confirmadas.quantidade ?? 0} transações</p>
-        </div>
-
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-yellow-50 rounded-xl flex items-center justify-center">
-              <CreditCard className="w-5 h-5 text-yellow-600" />
-            </div>
-            <span className="text-slate-500 text-sm">Pendentes</span>
-          </div>
-          <p className="text-2xl font-bold text-yellow-600">{formatCurrency(totais?.pendentes.valor ?? 0)}</p>
-          <p className="text-xs text-slate-400 mt-1">{totais?.pendentes.quantidade ?? 0} transações</p>
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-slate-100">
@@ -186,7 +172,6 @@ export default function FaturamentoAdminPage() {
             const totalConfirmado = evento.confirmadas.valor;
             const totalGeral =
               evento.confirmadas.valor +
-              evento.pendentes.valor +
               evento.naoFinalizadas.valor +
               evento.reembolsadas.valor;
             const isPast = new Date(evento.dataEvento) < new Date();
@@ -226,12 +211,6 @@ export default function FaturamentoAdminPage() {
                         <p className="text-lg font-bold text-emerald-600">{formatCurrency(evento.confirmadas.valor)}</p>
                         <p className="text-xs text-slate-500">Confirmadas ({evento.confirmadas.quantidade})</p>
                       </div>
-                      {evento.pendentes.quantidade > 0 && (
-                        <div className="text-center">
-                          <p className="text-lg font-bold text-yellow-600">{formatCurrency(evento.pendentes.valor)}</p>
-                          <p className="text-xs text-slate-500">Pendentes ({evento.pendentes.quantidade})</p>
-                        </div>
-                      )}
                       {evento.naoFinalizadas.quantidade > 0 && (
                         <div className="text-center">
                           <p className="text-lg font-bold text-red-500">{formatCurrency(evento.naoFinalizadas.valor)}</p>
@@ -260,12 +239,6 @@ export default function FaturamentoAdminPage() {
                           <div
                             className="bg-emerald-500"
                             style={{ width: `${(totalConfirmado / totalGeral) * 100}%` }}
-                          />
-                        )}
-                        {evento.pendentes.valor > 0 && (
-                          <div
-                            className="bg-yellow-500"
-                            style={{ width: `${(evento.pendentes.valor / totalGeral) * 100}%` }}
                           />
                         )}
                         {evento.naoFinalizadas.valor > 0 && (

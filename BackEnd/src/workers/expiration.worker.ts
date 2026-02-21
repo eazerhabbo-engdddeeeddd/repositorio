@@ -223,6 +223,47 @@ async function expirarOfertasFila(): Promise<number> {
 }
 
 /**
+ * Sincronizar pagamentos de inscricoes CONFIRMADAS.
+ * Se a inscricao esta CONFIRMADA mas o pagamento nao esta APROVADO
+ * (pode ter sido expirado pelo worker antes da confirmacao manual),
+ * corrige o status do pagamento para APROVADO.
+ */
+async function sincronizarPagamentosConfirmados(): Promise<number> {
+  try {
+    // 1. Buscar IDs das inscricoes CONFIRMADAS
+    const inscricoesConfirmadas = await prisma.inscricao.findMany({
+      where: { status: 'CONFIRMADA' },
+      select: { id: true },
+    });
+
+    if (inscricoesConfirmadas.length === 0) return 0;
+
+    const ids = inscricoesConfirmadas.map((i) => i.id);
+
+    // 2. Atualizar pagamentos dessas inscricoes que nao estao APROVADO
+    const resultado = await prisma.pagamento.updateMany({
+      where: {
+        inscricaoId: { in: ids },
+        status: { in: ['PENDENTE', 'PROCESSANDO', 'EXPIRADO', 'CANCELADO'] },
+      },
+      data: {
+        status: 'APROVADO',
+        pagamentoEm: new Date(),
+      },
+    });
+
+    if (resultado.count > 0) {
+      console.log(`[Worker] ${resultado.count} pagamento(s) sincronizado(s) para APROVADO (inscricao CONFIRMADA)`);
+    }
+
+    return resultado.count;
+  } catch (error) {
+    console.error('[Worker] Erro ao sincronizar pagamentos confirmados:', error);
+    return 0;
+  }
+}
+
+/**
  * Executar ciclo do worker
  */
 async function executarCiclo(): Promise<void> {
@@ -236,10 +277,11 @@ async function executarCiclo(): Promise<void> {
   try {
     const reservasExpiradas = await expirarReservas();
     const pixExpirados = await expirarPagamentosPix();
+    const pagamentosSincronizados = await sincronizarPagamentosConfirmados();
     const ofertasExpiradas = await expirarOfertasFila();
 
-    if (reservasExpiradas > 0 || pixExpirados > 0 || ofertasExpiradas > 0) {
-      console.log(`[Worker] Ciclo concluido: ${reservasExpiradas} reservas, ${pixExpirados} PIX, ${ofertasExpiradas} ofertas expiradas`);
+    if (reservasExpiradas > 0 || pixExpirados > 0 || pagamentosSincronizados > 0 || ofertasExpiradas > 0) {
+      console.log(`[Worker] Ciclo concluido: ${reservasExpiradas} reservas, ${pixExpirados} PIX expirados, ${pagamentosSincronizados} pagamentos sincronizados, ${ofertasExpiradas} ofertas expiradas`);
     }
 
   } catch (error) {
@@ -279,15 +321,18 @@ export function pararWorker(): void {
 export async function executarWorkerUmaVez(): Promise<{
   reservasExpiradas: number;
   pixExpirados: number;
+  pagamentosSincronizados: number;
   ofertasExpiradas: number;
 }> {
   const reservasExpiradas = await expirarReservas();
   const pixExpirados = await expirarPagamentosPix();
+  const pagamentosSincronizados = await sincronizarPagamentosConfirmados();
   const ofertasExpiradas = await expirarOfertasFila();
 
   return {
     reservasExpiradas,
     pixExpirados,
+    pagamentosSincronizados,
     ofertasExpiradas,
   };
 }

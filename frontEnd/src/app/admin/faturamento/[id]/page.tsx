@@ -5,7 +5,6 @@ import { useParams, useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import {
   CheckCircle,
-  CreditCard,
   XCircle,
   TrendingDown,
   Calendar,
@@ -13,6 +12,10 @@ import {
   ArrowLeft,
   Loader2,
   RefreshCw,
+  X,
+  CreditCard,
+  Phone,
+  Mail,
 } from "lucide-react";
 
 interface VendasResumo {
@@ -23,12 +26,22 @@ interface VendasResumo {
 interface Transacao {
   id: string;
   valor: number;
+  valorLiquido: number;
+  taxaGateway: number;
   metodoPagamento: string;
   status: string;
   criadoEm: string;
   pagamentoEm: string | null;
   inscricao: {
     nomeAtleta: string;
+    cpf: string;
+    email: string;
+    telefone: string;
+    dataNascimento: string;
+    cidade: string;
+    estado: string;
+    categoria: { nome: string; distancia: string };
+    lote: { nome: string };
   };
 }
 
@@ -42,7 +55,6 @@ interface EventoDetalhe {
   };
   resumo: {
     confirmadas: VendasResumo;
-    pendentes: VendasResumo;
     naoFinalizadas: VendasResumo;
     reembolsadas: VendasResumo;
   };
@@ -84,12 +96,24 @@ function formatMetodo(metodo: string) {
   return map[metodo] ?? metodo;
 }
 
+function formatCpf(cpf: string) {
+  return cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+}
+
+function formatTelefone(tel: string) {
+  const d = tel.replace(/\D/g, "");
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return tel;
+}
+
 const statusConfig: Record<string, { label: string; className: string }> = {
   APROVADO: { label: "Aprovado", className: "bg-emerald-100 text-emerald-700" },
   PENDENTE: { label: "Pendente", className: "bg-yellow-100 text-yellow-700" },
   PROCESSANDO: { label: "Processando", className: "bg-blue-100 text-blue-700" },
   EXPIRADO: { label: "Expirado", className: "bg-red-100 text-red-600" },
   RECUSADO: { label: "Recusado", className: "bg-red-100 text-red-600" },
+  CANCELADO: { label: "Cancelado", className: "bg-slate-100 text-slate-600" },
   REEMBOLSADO: { label: "Reembolsado", className: "bg-purple-100 text-purple-700" },
   ESTORNADO: { label: "Estornado", className: "bg-purple-100 text-purple-700" },
 };
@@ -101,6 +125,7 @@ export default function FaturamentoEventoPage() {
 
   const [data, setData] = useState<EventoDetalhe | null>(null);
   const [loading, setLoading] = useState(true);
+  const [modalTransacao, setModalTransacao] = useState<Transacao | null>(null);
 
   useEffect(() => {
     fetchDetalhe();
@@ -136,7 +161,6 @@ export default function FaturamentoEventoPage() {
   const { evento, resumo, transacoes } = data;
   const totalGeral =
     resumo.confirmadas.valor +
-    resumo.pendentes.valor +
     resumo.naoFinalizadas.valor +
     resumo.reembolsadas.valor;
 
@@ -175,7 +199,7 @@ export default function FaturamentoEventoPage() {
       </div>
 
       {/* Cards de Resumo */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl p-5 border border-slate-100">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center">
@@ -185,17 +209,6 @@ export default function FaturamentoEventoPage() {
           </div>
           <p className="text-2xl font-bold text-emerald-600">{formatCurrency(resumo.confirmadas.valor)}</p>
           <p className="text-xs text-slate-400 mt-1">{resumo.confirmadas.quantidade} transações</p>
-        </div>
-
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-yellow-50 rounded-xl flex items-center justify-center">
-              <CreditCard className="w-5 h-5 text-yellow-600" />
-            </div>
-            <span className="text-slate-500 text-sm">Pendentes</span>
-          </div>
-          <p className="text-2xl font-bold text-yellow-600">{formatCurrency(resumo.pendentes.valor)}</p>
-          <p className="text-xs text-slate-400 mt-1">{resumo.pendentes.quantidade} transações</p>
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-slate-100">
@@ -229,9 +242,6 @@ export default function FaturamentoEventoPage() {
             {resumo.confirmadas.valor > 0 && (
               <div className="bg-emerald-500" style={{ width: `${(resumo.confirmadas.valor / totalGeral) * 100}%` }} />
             )}
-            {resumo.pendentes.valor > 0 && (
-              <div className="bg-yellow-500" style={{ width: `${(resumo.pendentes.valor / totalGeral) * 100}%` }} />
-            )}
             {resumo.naoFinalizadas.valor > 0 && (
               <div className="bg-red-400" style={{ width: `${(resumo.naoFinalizadas.valor / totalGeral) * 100}%` }} />
             )}
@@ -241,7 +251,6 @@ export default function FaturamentoEventoPage() {
           </div>
           <div className="flex flex-wrap gap-4 text-xs text-slate-500">
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />Confirmadas</span>
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-yellow-500 inline-block" />Pendentes</span>
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-red-400 inline-block" />Não Finalizadas</span>
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block" />Reembolsadas</span>
           </div>
@@ -276,7 +285,11 @@ export default function FaturamentoEventoPage() {
                 {transacoes.map((t) => {
                   const status = statusConfig[t.status] ?? { label: t.status, className: "bg-slate-100 text-slate-600" };
                   return (
-                    <tr key={t.id} className="hover:bg-slate-50/50 transition-colors">
+                    <tr
+                      key={t.id}
+                      onClick={() => setModalTransacao(t)}
+                      className="hover:bg-slate-50 transition-colors cursor-pointer"
+                    >
                       <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">
                         {formatDateTime(t.criadoEm)}
                       </td>
@@ -302,6 +315,141 @@ export default function FaturamentoEventoPage() {
           </div>
         )}
       </div>
+
+      {/* Modal de Detalhes da Transação */}
+      {modalTransacao && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            {/* Header do modal */}
+            <div className="flex items-center justify-between p-6 border-b border-slate-100">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Detalhes da Transação</h2>
+                <p className="text-sm text-slate-500 mt-0.5">{formatDateTime(modalTransacao.criadoEm)}</p>
+              </div>
+              <button
+                onClick={() => setModalTransacao(null)}
+                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5">
+              {/* Dados do Atleta */}
+              <div>
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Dados do Atleta</p>
+                <div className="bg-slate-50 rounded-xl p-4 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center shrink-0">
+                      <span className="text-white font-bold text-sm">
+                        {modalTransacao.inscricao.nomeAtleta.charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-slate-900">{modalTransacao.inscricao.nomeAtleta}</p>
+                      <p className="text-sm text-slate-500">{formatCpf(modalTransacao.inscricao.cpf)}</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 pt-1">
+                    <div className="flex items-center gap-2 text-sm text-slate-600">
+                      <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+                      <span>{modalTransacao.inscricao.email}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-slate-600">
+                      <Phone className="w-4 h-4 text-slate-400 shrink-0" />
+                      <span>{formatTelefone(modalTransacao.inscricao.telefone)}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-slate-600">
+                      <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+                      <span>{modalTransacao.inscricao.cidade}/{modalTransacao.inscricao.estado}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Dados da Inscrição */}
+              <div>
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Inscrição</p>
+                <div className="bg-slate-50 rounded-xl p-4 space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">Categoria</span>
+                    <span className="font-medium text-slate-900">{modalTransacao.inscricao.categoria.nome}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">Distância</span>
+                    <span className="font-medium text-slate-900">{modalTransacao.inscricao.categoria.distancia}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">Lote</span>
+                    <span className="font-medium text-slate-900">{modalTransacao.inscricao.lote.nome}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Dados do Pagamento */}
+              <div>
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Pagamento</p>
+                <div className="bg-slate-50 rounded-xl p-4 space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">Status</span>
+                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${(statusConfig[modalTransacao.status] ?? { className: "bg-slate-100 text-slate-600" }).className}`}>
+                      {(statusConfig[modalTransacao.status] ?? { label: modalTransacao.status }).label}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">Método</span>
+                    <span className="font-medium text-slate-900">{formatMetodo(modalTransacao.metodoPagamento)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">Valor Bruto</span>
+                    <span className="font-semibold text-slate-900">{formatCurrency(modalTransacao.valor)}</span>
+                  </div>
+                  {modalTransacao.taxaGateway > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-500">Taxa Gateway</span>
+                      <span className="font-medium text-red-500">- {formatCurrency(modalTransacao.taxaGateway)}</span>
+                    </div>
+                  )}
+                  {modalTransacao.taxaGateway > 0 && (
+                    <div className="flex justify-between text-sm border-t border-slate-200 pt-2 mt-1">
+                      <span className="text-slate-500">Valor Líquido</span>
+                      <span className="font-bold text-emerald-600">{formatCurrency(modalTransacao.valorLiquido)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-sm border-t border-slate-200 pt-2 mt-1">
+                    <span className="text-slate-500">Criado em</span>
+                    <span className="text-slate-700">{formatDateTime(modalTransacao.criadoEm)}</span>
+                  </div>
+                  {modalTransacao.pagamentoEm && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-500">Pago em</span>
+                      <span className="text-slate-700">{formatDateTime(modalTransacao.pagamentoEm)}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Ações */}
+              <div className="flex gap-3 pt-1">
+                <a
+                  href={`mailto:${modalTransacao.inscricao.email}`}
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition-colors"
+                >
+                  <Mail className="w-4 h-4" />
+                  Enviar Email
+                </a>
+                <a
+                  href={`tel:${modalTransacao.inscricao.telefone}`}
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition-colors"
+                >
+                  <Phone className="w-4 h-4" />
+                  Ligar
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

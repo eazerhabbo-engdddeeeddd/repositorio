@@ -345,19 +345,14 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         };
       }
 
-      const [confirmadas, pendentes, naoFinalizadas, reembolsadas, eventos] = await Promise.all([
+      const [confirmadas, naoFinalizadas, reembolsadas, eventos] = await Promise.all([
         prisma.pagamento.aggregate({
           where: { status: 'APROVADO' },
           _sum: { valor: true },
           _count: { _all: true },
         }),
         prisma.pagamento.aggregate({
-          where: { status: { in: ['PENDENTE', 'PROCESSANDO'] } },
-          _sum: { valor: true },
-          _count: { _all: true },
-        }),
-        prisma.pagamento.aggregate({
-          where: { status: { in: ['EXPIRADO', 'RECUSADO'] } },
+          where: { status: { in: ['EXPIRADO', 'RECUSADO', 'CANCELADO'] } },
           _sum: { valor: true },
           _count: { _all: true },
         }),
@@ -394,8 +389,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
           cidade: evento.cidade,
           estado: evento.estado,
           confirmadas: sumarizar(todos.filter((p) => p.status === 'APROVADO')),
-          pendentes: sumarizar(todos.filter((p) => ['PENDENTE', 'PROCESSANDO'].includes(p.status))),
-          naoFinalizadas: sumarizar(todos.filter((p) => ['EXPIRADO', 'RECUSADO'].includes(p.status))),
+          naoFinalizadas: sumarizar(todos.filter((p) => ['EXPIRADO', 'RECUSADO', 'CANCELADO'].includes(p.status))),
           reembolsadas: sumarizar(todos.filter((p) => ['REEMBOLSADO', 'ESTORNADO'].includes(p.status))),
         };
       });
@@ -403,7 +397,6 @@ export async function pagamentosRoutes(app: FastifyInstance) {
       return reply.send({
         totais: {
           confirmadas: { valor: confirmadas._sum.valor ?? 0, quantidade: confirmadas._count._all },
-          pendentes: { valor: pendentes._sum.valor ?? 0, quantidade: pendentes._count._all },
           naoFinalizadas: { valor: naoFinalizadas._sum.valor ?? 0, quantidade: naoFinalizadas._count._all },
           reembolsadas: { valor: reembolsadas._sum.valor ?? 0, quantidade: reembolsadas._count._all },
         },
@@ -457,12 +450,24 @@ export async function pagamentosRoutes(app: FastifyInstance) {
           select: {
             id: true,
             valor: true,
+            valorLiquido: true,
+            taxaGateway: true,
             metodoPagamento: true,
             status: true,
             criadoEm: true,
             pagamentoEm: true,
             inscricao: {
-              select: { nomeAtleta: true },
+              select: {
+                nomeAtleta: true,
+                cpf: true,
+                email: true,
+                telefone: true,
+                dataNascimento: true,
+                cidade: true,
+                estado: true,
+                categoria: { select: { nome: true, distancia: true } },
+                lote: { select: { nome: true } },
+              },
             },
           },
         }),
@@ -484,8 +489,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         },
         resumo: {
           confirmadas: sumarizar(todos.filter((p) => p.status === 'APROVADO')),
-          pendentes: sumarizar(todos.filter((p) => ['PENDENTE', 'PROCESSANDO'].includes(p.status))),
-          naoFinalizadas: sumarizar(todos.filter((p) => ['EXPIRADO', 'RECUSADO'].includes(p.status))),
+          naoFinalizadas: sumarizar(todos.filter((p) => ['EXPIRADO', 'RECUSADO', 'CANCELADO'].includes(p.status))),
           reembolsadas: sumarizar(todos.filter((p) => ['REEMBOLSADO', 'ESTORNADO'].includes(p.status))),
         },
         transacoes,

@@ -732,6 +732,18 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         await reservationService.confirmarInscricao(inscricao.categoriaId);
       }
 
+      // Marcar pagamento(s) pendentes como APROVADO
+      await prisma.pagamento.updateMany({
+        where: {
+          inscricaoId: id,
+          status: { in: ['PENDENTE', 'PROCESSANDO', 'EXPIRADO'] },
+        },
+        data: {
+          status: 'APROVADO',
+          pagamentoEm: new Date(),
+        },
+      });
+
       // Gerar número do peito (com lock para evitar duplicados)
       const proximoNumero = await numeroPeitoService.gerarNumero(id, inscricao.eventoId);
 

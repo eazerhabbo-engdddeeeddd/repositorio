@@ -2,7 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { env } from '../../config/env.js';
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { authMiddleware, adminMiddleware } from '../../middlewares/auth.middleware.js';
 import { paymentService } from '../../services/payment.service.js';
 import { reservationService } from '../../services/reservation.service.js';
 import { numeroPeitoService } from '../../services/numero-peito.service.js';
@@ -325,6 +325,174 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         error: 'Erro ao processar pagamento',
         message: error.message
       });
+    }
+  });
+
+  // ============================================
+  // ROTAS ADMIN — FATURAMENTO
+  // ============================================
+
+  /**
+   * GET /api/pagamentos/admin/faturamento
+   * Resumo de faturamento geral + breakdown por evento
+   */
+  app.get('/admin/faturamento', { preHandler: [adminMiddleware] }, async (_request, reply) => {
+    try {
+      function sumarizar(pagamentos: { valor: number }[]) {
+        return {
+          valor: pagamentos.reduce((acc, p) => acc + p.valor, 0),
+          quantidade: pagamentos.length,
+        };
+      }
+
+      const [confirmadas, pendentes, naoFinalizadas, reembolsadas, eventos] = await Promise.all([
+        prisma.pagamento.aggregate({
+          where: { status: 'APROVADO' },
+          _sum: { valor: true },
+          _count: { _all: true },
+        }),
+        prisma.pagamento.aggregate({
+          where: { status: { in: ['PENDENTE', 'PROCESSANDO'] } },
+          _sum: { valor: true },
+          _count: { _all: true },
+        }),
+        prisma.pagamento.aggregate({
+          where: { status: { in: ['EXPIRADO', 'RECUSADO'] } },
+          _sum: { valor: true },
+          _count: { _all: true },
+        }),
+        prisma.pagamento.aggregate({
+          where: { status: { in: ['REEMBOLSADO', 'ESTORNADO'] } },
+          _sum: { valor: true },
+          _count: { _all: true },
+        }),
+        prisma.evento.findMany({
+          orderBy: { dataEvento: 'desc' },
+          select: {
+            id: true,
+            titulo: true,
+            dataEvento: true,
+            cidade: true,
+            estado: true,
+            inscricoes: {
+              select: {
+                pagamentos: {
+                  select: { status: true, valor: true },
+                },
+              },
+            },
+          },
+        }),
+      ]);
+
+      const eventosData = eventos.map((evento) => {
+        const todos = evento.inscricoes.flatMap((i) => i.pagamentos);
+        return {
+          id: evento.id,
+          titulo: evento.titulo,
+          dataEvento: evento.dataEvento,
+          cidade: evento.cidade,
+          estado: evento.estado,
+          confirmadas: sumarizar(todos.filter((p) => p.status === 'APROVADO')),
+          pendentes: sumarizar(todos.filter((p) => ['PENDENTE', 'PROCESSANDO'].includes(p.status))),
+          naoFinalizadas: sumarizar(todos.filter((p) => ['EXPIRADO', 'RECUSADO'].includes(p.status))),
+          reembolsadas: sumarizar(todos.filter((p) => ['REEMBOLSADO', 'ESTORNADO'].includes(p.status))),
+        };
+      });
+
+      return reply.send({
+        totais: {
+          confirmadas: { valor: confirmadas._sum.valor ?? 0, quantidade: confirmadas._count._all },
+          pendentes: { valor: pendentes._sum.valor ?? 0, quantidade: pendentes._count._all },
+          naoFinalizadas: { valor: naoFinalizadas._sum.valor ?? 0, quantidade: naoFinalizadas._count._all },
+          reembolsadas: { valor: reembolsadas._sum.valor ?? 0, quantidade: reembolsadas._count._all },
+        },
+        eventos: eventosData,
+      });
+    } catch (error) {
+      console.error('[Faturamento Admin] Erro:', error);
+      return reply.status(500).send({ error: 'Erro ao buscar dados de faturamento' });
+    }
+  });
+
+  /**
+   * GET /api/pagamentos/admin/faturamento/:eventoId
+   * Faturamento detalhado de um evento específico
+   */
+  app.get<{ Params: { eventoId: string } }>('/admin/faturamento/:eventoId', { preHandler: [adminMiddleware] }, async (request, reply) => {
+    try {
+      const { eventoId } = request.params;
+
+      function sumarizar(pagamentos: { valor: number }[]) {
+        return {
+          valor: pagamentos.reduce((acc, p) => acc + p.valor, 0),
+          quantidade: pagamentos.length,
+        };
+      }
+
+      const [evento, transacoes] = await Promise.all([
+        prisma.evento.findUnique({
+          where: { id: eventoId },
+          select: {
+            id: true,
+            titulo: true,
+            dataEvento: true,
+            cidade: true,
+            estado: true,
+            inscricoes: {
+              select: {
+                pagamentos: {
+                  select: { status: true, valor: true },
+                },
+              },
+            },
+          },
+        }),
+        prisma.pagamento.findMany({
+          where: {
+            inscricao: { eventoId },
+          },
+          orderBy: { criadoEm: 'desc' },
+          take: 50,
+          select: {
+            id: true,
+            valor: true,
+            metodoPagamento: true,
+            status: true,
+            criadoEm: true,
+            pagamentoEm: true,
+            inscricao: {
+              select: { nomeAtleta: true },
+            },
+          },
+        }),
+      ]);
+
+      if (!evento) {
+        return reply.status(404).send({ error: 'Evento não encontrado' });
+      }
+
+      const todos = evento.inscricoes.flatMap((i) => i.pagamentos);
+
+      return reply.send({
+        evento: {
+          id: evento.id,
+          titulo: evento.titulo,
+          dataEvento: evento.dataEvento,
+          cidade: evento.cidade,
+          estado: evento.estado,
+        },
+        resumo: {
+          confirmadas: sumarizar(todos.filter((p) => p.status === 'APROVADO')),
+          pendentes: sumarizar(todos.filter((p) => ['PENDENTE', 'PROCESSANDO'].includes(p.status))),
+          naoFinalizadas: sumarizar(todos.filter((p) => ['EXPIRADO', 'RECUSADO'].includes(p.status))),
+          reembolsadas: sumarizar(todos.filter((p) => ['REEMBOLSADO', 'ESTORNADO'].includes(p.status))),
+        },
+        transacoes,
+      });
+    } catch (error) {
+      console.error('[Faturamento Evento Admin] Erro:', error);
+      return reply.status(500).send({ error: 'Erro ao buscar faturamento do evento' });
     }
   });
 

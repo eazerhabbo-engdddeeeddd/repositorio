@@ -87,6 +87,33 @@ async function expirarReservas(): Promise<number> {
 }
 
 /**
+ * Expirar pagamentos PIX cujo QR Code ja venceu mas ainda estao PENDENTE.
+ * Cobre o caso em que pixExpiresEm passou mas a reserva da inscricao ainda
+ * nao expirou pelo timer principal (reservaExpiraEm).
+ */
+async function expirarPagamentosPix(): Promise<number> {
+  try {
+    const resultado = await prisma.pagamento.updateMany({
+      where: {
+        status: 'PENDENTE',
+        metodoPagamento: 'PIX',
+        pixExpiresEm: { lt: new Date() },
+      },
+      data: { status: 'EXPIRADO' },
+    });
+
+    if (resultado.count > 0) {
+      console.log(`[Worker] ${resultado.count} pagamento(s) PIX expirado(s) por pixExpiresEm`);
+    }
+
+    return resultado.count;
+  } catch (error) {
+    console.error('[Worker] Erro ao expirar pagamentos PIX:', error);
+    return 0;
+  }
+}
+
+/**
  * Processar fila de espera para uma categoria especifica
  */
 async function processarFilaCategoria(eventoId: string, categoriaId: string): Promise<void> {
@@ -208,10 +235,11 @@ async function executarCiclo(): Promise<void> {
 
   try {
     const reservasExpiradas = await expirarReservas();
+    const pixExpirados = await expirarPagamentosPix();
     const ofertasExpiradas = await expirarOfertasFila();
 
-    if (reservasExpiradas > 0 || ofertasExpiradas > 0) {
-      console.log(`[Worker] Ciclo concluido: ${reservasExpiradas} reservas expiradas, ${ofertasExpiradas} ofertas expiradas`);
+    if (reservasExpiradas > 0 || pixExpirados > 0 || ofertasExpiradas > 0) {
+      console.log(`[Worker] Ciclo concluido: ${reservasExpiradas} reservas, ${pixExpirados} PIX, ${ofertasExpiradas} ofertas expiradas`);
     }
 
   } catch (error) {
@@ -250,13 +278,16 @@ export function pararWorker(): void {
  */
 export async function executarWorkerUmaVez(): Promise<{
   reservasExpiradas: number;
+  pixExpirados: number;
   ofertasExpiradas: number;
 }> {
   const reservasExpiradas = await expirarReservas();
+  const pixExpirados = await expirarPagamentosPix();
   const ofertasExpiradas = await expirarOfertasFila();
 
   return {
     reservasExpiradas,
+    pixExpirados,
     ofertasExpiradas,
   };
 }

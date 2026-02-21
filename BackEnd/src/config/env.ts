@@ -51,7 +51,16 @@ const envSchema = z.object({
   ASAAS_API_KEY: z.string().optional(),
   ASAAS_ENVIRONMENT: z.enum(['sandbox', 'production']).default('sandbox'),
 
+  // Resend (Email)
   RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().default('ContaPassos <no-reply@contapassos.com.br>'),
+
+  // Recuperação de senha
+  RESET_TOKEN_TTL_MIN: z.coerce.number().default(30),
+  FORGOT_RATE_LIMIT_MAX: z.coerce.number().default(5),
+  FORGOT_RATE_LIMIT_WINDOW_MIN: z.coerce.number().default(15),
+  RESET_RATE_LIMIT_MAX: z.coerce.number().default(10),
+  RESET_RATE_LIMIT_WINDOW_MIN: z.coerce.number().default(15),
 
   // Cloudflare R2
   R2_ACCOUNT_ID: z.string().optional(),

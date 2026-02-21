@@ -9,3 +9,8 @@ export function hashToken(token: string): string {
 export function generateJti(): string {
   return randomBytes(16).toString('hex');
 }
+
+/** Gera um token opaco de 32 bytes para recuperação de senha */
+export function generateOpaqueToken(): string {
+  return randomBytes(32).toString('hex');
+}

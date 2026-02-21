@@ -34,10 +34,11 @@ model Usuario {
   criadoEm        DateTime      @default(now()) @map("criado_em")
   atualizadoEm    DateTime      @updatedAt @map("atualizado_em")
   ultimoAcesso    DateTime?     @map("ultimo_acesso")
-  eventosEditados Evento[]      @relation("EventoEditor")
-  inscricoes      Inscricao[]
-  sessoes         Sessao[]
-  filas           Fila[]
+  eventosEditados     Evento[]             @relation("EventoEditor")
+  inscricoes          Inscricao[]
+  sessoes             Sessao[]
+  filas               Fila[]
+  passwordResetTokens PasswordResetToken[]
 
   @@map("usuarios")
 }
@@ -500,4 +501,52 @@ enum StatusFila {
   ACEITO
   EXPIRADO
   DESISTIU
+}
+
+// ─── Recuperação de Senha ────────────────────────────────────────────────────
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  usuarioId String    @map("usuario_id")
+  tokenHash String    @map("token_hash")   // SHA-256 — sem @unique (múltiplos pedidos possíveis)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")      // null = ainda válido
+  createdAt DateTime  @default(now()) @map("created_at")
+  ip        String?
+  userAgent String?   @map("user_agent")
+  usuario   Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([tokenHash])
+  @@index([usuarioId])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+enum EmailJobStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
+enum EmailJobType {
+  RESET_PASSWORD
+}
+
+model EmailJob {
+  id          String         @id @default(cuid())
+  type        EmailJobType
+  to          String
+  payloadJson Json           @map("payload_json")
+  status      EmailJobStatus @default(PENDING)
+  attempts    Int            @default(0)
+  lastError   String?        @map("last_error")
+  providerId  String?        @map("provider_id")   // ID retornado pelo Resend
+  scheduledAt DateTime       @default(now()) @map("scheduled_at")
+  sentAt      DateTime?      @map("sent_at")
+  createdAt   DateTime       @default(now()) @map("created_at")
+
+  @@index([status])
+  @@index([scheduledAt])
+  @@map("email_jobs")
 }

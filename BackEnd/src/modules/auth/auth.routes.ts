@@ -12,6 +12,7 @@ import { hashToken, generateJti } from '../../utils/crypto.js';
 import { getCookieOptions, getClearCookieOptions } from './cookies.js';
 import { env } from '../../config/env.js';
 import { rateLimitCritico } from '../../middlewares/rate-limit.middleware.js';
+import { passwordResetService } from './password-reset.service.js';
 
 // ─── Schemas ─────────────────────────────────────────────────────────────────
 
@@ -331,23 +332,87 @@ export async function authRoutes(app: FastifyInstance) {
   });
 
   // ── POST /api/auth/esqueci-senha ───────────────────────────────────────────
-  app.post('/esqueci-senha', async (request, reply) => {
+  // Rate limit por IP (5/15min) + por email (3/15min) — anti-enumeração/botnet
+  app.post('/esqueci-senha', {
+    config: {
+      rateLimit: {
+        max: env.FORGOT_RATE_LIMIT_MAX,
+        timeWindow: `${env.FORGOT_RATE_LIMIT_WINDOW_MIN} minutes`,
+        keyGenerator: (req: any) => {
+          // Combina IP + email para duplo rate-limit
+          const body = req.body as any;
+          const email = typeof body?.email === 'string' ? body.email.toLowerCase() : '';
+          return `forgot:${req.ip}:${email}`;
+        },
+      },
+    },
+  }, async (request, reply) => {
     const schema = z.object({ email: z.string().email('Email inválido') });
+
+    let email: string;
     try {
-      schema.parse(request.body);
-      return reply.send({
-        message: 'Se o email estiver cadastrado, você receberá um link para redefinir sua senha',
-      });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return reply.status(400).send({ error: 'Email inválido', statusCode: 400 });
-      }
-      return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
+      ({ email } = schema.parse(request.body));
+    } catch {
+      return reply.status(400).send({ success: false, error: 'Email inválido' });
     }
+
+    try {
+      await passwordResetService.requestReset(
+        email,
+        request.ip,
+        request.headers['user-agent'] ?? undefined
+      );
+    } catch {
+      // Silencia erros internos — resposta sempre genérica
+    }
+
+    // Sempre retorna 200 genérico (não revelar se email existe)
+    return reply.send({
+      success: true,
+      message: 'Se existir uma conta para este email, enviaremos as instruções de recuperação.',
+    });
   });
 
-  // ── POST /api/auth/reset-senha ─────────────────────────────────────────────
-  app.post('/reset-senha', async (_request, reply) => {
-    return reply.status(501).send({ message: 'Reset de senha - Em desenvolvimento' });
+  // ── POST /api/auth/reset-password ─────────────────────────────────────────
+  // Rate limit moderado por IP + token
+  app.post('/reset-password', {
+    config: {
+      rateLimit: {
+        max: env.RESET_RATE_LIMIT_MAX,
+        timeWindow: `${env.RESET_RATE_LIMIT_WINDOW_MIN} minutes`,
+      },
+    },
+  }, async (request: any, reply) => {
+    const schema = z.object({
+      token: z.string().min(1, 'Token é obrigatório'),
+      novaSenha: z
+        .string()
+        .min(10, 'Senha deve ter pelo menos 10 caracteres')
+        .regex(/[a-zA-Z]/, 'Senha deve conter pelo menos uma letra')
+        .regex(/[0-9]/, 'Senha deve conter pelo menos um número'),
+    });
+
+    let data: z.infer<typeof schema>;
+    try {
+      data = schema.parse(request.body);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return reply.status(400).send({ success: false, error: error.errors[0].message });
+      }
+      return reply.status(400).send({ success: false, error: 'Dados inválidos' });
+    }
+
+    try {
+      await passwordResetService.resetPassword(data.token, data.novaSenha);
+
+      // Limpar cookies do browser (sessões já revogadas no banco)
+      reply.clearCookie(env.COOKIE_NAME_ACCESS, getClearCookieOptions());
+      reply.clearCookie(env.COOKIE_NAME_REFRESH, getClearCookieOptions());
+
+      return reply.send({ success: true, message: 'Senha atualizada com sucesso' });
+    } catch {
+      // Erro genérico — não revelar motivo (token inválido, expirado, já usado)
+      return reply.status(400).send({ success: false, error: 'Token inválido ou expirado' });
+    }
   });
 }

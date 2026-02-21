@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "dev:worker": "tsx watch src/workers/expiration.worker.ts",
+    "dev:email-worker": "tsx watch src/workers/email.worker.ts",
     "build": "tsc",
     "start": "node dist/server.js",
+    "worker:email": "node dist/workers/email.worker.js",
     "start:worker": "node dist/workers/expiration.worker.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
@@ -40,6 +42,7 @@
     "fastify": "^5.7.2",
     "jsonwebtoken": "^9.0.2",
     "mercadopago": "^2.12.0",
+    "resend": "^6.9.2",
     "zod": "^3.23.8"
   },
   "devDependencies": {

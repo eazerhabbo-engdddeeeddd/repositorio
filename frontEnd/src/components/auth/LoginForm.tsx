@@ -148,18 +148,9 @@ export default function LoginForm({ onSubmit }: LoginFormProps) {
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* LINKS */}
       {/* ═══════════════════════════════════════════════════════════════ */}
-      <div className="flex justify-between items-center mt-4">
-        {/* Link esquerda */}
+      <div className="flex justify-end items-center mt-4">
         <Link
-          href="/recuperar-email"
-          className="text-sm text-gray-700 underline underline-offset-2 hover:text-gray-900 transition-colors"
-        >
-          Não sei meu e-mail
-        </Link>
-
-        {/* Link direita */}
-        <Link
-          href="/esqueci-senha"
+          href="/forgot-password"
           className="text-sm text-gray-700 underline underline-offset-2 hover:text-gray-900 transition-colors"
         >
           Esqueci minha senha

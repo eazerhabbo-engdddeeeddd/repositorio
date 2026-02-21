@@ -1,0 +1,78 @@
+import { Resend } from 'resend';
+import { env } from '../config/env.js';
+
+const resend = new Resend(env.RESEND_API_KEY);
+
+/**
+ * Envia email de recuperação de senha via Resend.
+ * Retorna o providerId para rastreabilidade.
+ */
+export async function sendResetPasswordEmail(
+  to: string,
+  nome: string,
+  link: string
+): Promise<string | null> {
+  const { data, error } = await resend.emails.send({
+    from: env.EMAIL_FROM,
+    to,
+    subject: 'Recuperação de senha — ContaPassos',
+    html: `
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:32px 0;">
+    <tr><td align="center">
+      <table width="520" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+        <!-- Header -->
+        <tr>
+          <td style="background:#ed7424;padding:32px 40px;text-align:center;">
+            <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:700;">ContaPassos</h1>
+          </td>
+        </tr>
+        <!-- Body -->
+        <tr>
+          <td style="padding:40px 40px 32px;">
+            <p style="margin:0 0 16px;font-size:16px;color:#111827;">Olá, <strong>${nome}</strong>!</p>
+            <p style="margin:0 0 24px;font-size:15px;color:#374151;line-height:1.6;">
+              Recebemos uma solicitação para redefinir a senha da sua conta.
+              Clique no botão abaixo para criar uma nova senha.
+            </p>
+            <table cellpadding="0" cellspacing="0" style="margin:0 auto 24px;">
+              <tr>
+                <td style="background:#ed7424;border-radius:8px;">
+                  <a href="${link}" style="display:inline-block;padding:14px 32px;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;">
+                    Redefinir minha senha
+                  </a>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:0 0 8px;font-size:13px;color:#6b7280;">
+              O link expira em <strong>30 minutos</strong>.
+            </p>
+            <p style="margin:0;font-size:13px;color:#6b7280;">
+              Se você não solicitou a redefinição de senha, ignore este email. Sua senha permanece a mesma.
+            </p>
+          </td>
+        </tr>
+        <!-- Footer -->
+        <tr>
+          <td style="background:#f9fafb;padding:20px 40px;border-top:1px solid #e5e7eb;">
+            <p style="margin:0;font-size:12px;color:#9ca3af;text-align:center;">
+              ContaPassos — Produções e Eventos · Este é um email automático, não responda.
+            </p>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+  });
+
+  if (error) {
+    throw new Error(`Resend error: ${error.message}`);
+  }
+
+  return data?.id ?? null;
+}

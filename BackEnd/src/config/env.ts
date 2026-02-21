@@ -52,7 +52,7 @@ const envSchema = z.object({
   ASAAS_ENVIRONMENT: z.enum(['sandbox', 'production']).default('sandbox'),
 
   // Resend (Email)
-  RESEND_API_KEY: z.string().optional(),
+  RESEND_API_KEY: z.string().min(1, 'RESEND_API_KEY é obrigatória'),
   EMAIL_FROM: z.string().default('ContaPassos <no-reply@contapassos.com.br>'),
 
   // Recuperação de senha

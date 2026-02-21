@@ -22,6 +22,8 @@ import {
   Calendar,
   MapPin,
   ChevronDown,
+  ChevronRight,
+  RefreshCw,
   X,
   FileSpreadsheet,
   UserCheck,
@@ -58,11 +60,11 @@ interface Inscricao {
     id: string;
     nome: string;
   };
-  pagamento?: {
+  pagamentos?: Array<{
     id: string;
     status: string;
     metodoPagamento: string;
-  } | null;
+  }>;
 }
 
 interface Evento {
@@ -112,6 +114,27 @@ const statusConfig: Record<string, { label: string; color: string; bgColor: stri
   },
 };
 
+function calcularIdade(dataNascimento: string): number {
+  const hoje = new Date();
+  const nasc = new Date(dataNascimento);
+  let idade = hoje.getFullYear() - nasc.getFullYear();
+  if (
+    hoje.getMonth() < nasc.getMonth() ||
+    (hoje.getMonth() === nasc.getMonth() && hoje.getDate() < nasc.getDate())
+  ) idade--;
+  return idade;
+}
+
+function formatMetodoPagamento(metodo: string): string {
+  const mapa: Record<string, string> = {
+    PIX: "PIX",
+    CARTAO_CREDITO: "Cartão de Crédito",
+    CARTAO_DEBITO: "Cartão de Débito",
+    BOLETO: "Boleto Bancário",
+  };
+  return mapa[metodo] ?? metodo;
+}
+
 export default function InscritosEventoPage() {
   const params = useParams();
   const router = useRouter();
@@ -126,6 +149,7 @@ export default function InscritosEventoPage() {
   const [filtroCategoria, setFiltroCategoria] = useState<string>("TODAS");
   const [busca, setBusca] = useState("");
   const [menuAberto, setMenuAberto] = useState<string | null>(null);
+  const [submenuStatus, setSubmenuStatus] = useState<string | null>(null);
   const [modalDetalhes, setModalDetalhes] = useState<Inscricao | null>(null);
 
   // Categorias únicas para o filtro
@@ -453,8 +477,8 @@ export default function InscritosEventoPage() {
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl overflow-hidden border border-slate-100">
-          <div className="overflow-x-auto">
+        <div className="bg-white rounded-2xl border border-slate-100">
+          <div>
             <table className="w-full">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
@@ -473,7 +497,11 @@ export default function InscritosEventoPage() {
                   const StatusIcon = config.icon;
 
                   return (
-                    <tr key={inscricao.id} className="hover:bg-slate-50/50 transition-colors">
+                    <tr
+                      key={inscricao.id}
+                      onClick={() => setModalDetalhes(inscricao)}
+                      className="hover:bg-slate-50/50 transition-colors cursor-pointer"
+                    >
                       <td className="py-4 px-4">
                         <span className="text-slate-500 font-mono text-sm">{inscricao.numero || "-"}</span>
                       </td>
@@ -504,63 +532,86 @@ export default function InscritosEventoPage() {
                       <td className="py-4 px-4">
                         <span className="text-slate-600 text-sm">{formatDate(inscricao.criadoEm)}</span>
                       </td>
-                      <td className="py-4 px-4">
+                      <td className="py-4 px-4" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1 relative">
                           <button
                             onClick={() => setModalDetalhes(inscricao)}
-                            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
                             title="Ver detalhes"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => setMenuAberto(menuAberto === inscricao.id ? null : inscricao.id)}
-                            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
                           >
                             <MoreVertical className="w-4 h-4" />
                           </button>
 
                           {/* Menu dropdown */}
                           {menuAberto === inscricao.id && (
-                            <div className="absolute right-0 top-full mt-1 w-48 bg-slate-50 border border-slate-100 rounded-xl shadow-lg z-20 overflow-hidden">
-                              {inscricao.status !== "CONFIRMADA" && inscricao.status !== "CANCELADA" && (
-                                <button
-                                  onClick={() => handleConfirmar(inscricao.id)}
-                                  disabled={actionLoading === inscricao.id}
-                                  className="w-full flex items-center gap-2 px-4 py-2.5 text-emerald-600 hover:bg-slate-100 transition-colors disabled:opacity-50"
-                                >
-                                  {actionLoading === inscricao.id ? (
-                                    <Loader2 className="w-4 h-4 animate-spin" />
-                                  ) : (
-                                    <UserCheck className="w-4 h-4" />
-                                  )}
-                                  Confirmar Manual
+                            <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-slate-200 rounded-xl shadow-lg z-50">
+                              {/* Mudar Status com submenu hover */}
+                              <div
+                                className="relative"
+                                onMouseEnter={() => setSubmenuStatus(inscricao.id)}
+                                onMouseLeave={() => setSubmenuStatus(null)}
+                              >
+                                <button className="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-slate-700 hover:bg-slate-50 transition-colors rounded-t-xl">
+                                  <div className="flex items-center gap-2">
+                                    <RefreshCw className="w-4 h-4" />
+                                    Mudar Status
+                                  </div>
+                                  <ChevronRight className="w-4 h-4" />
                                 </button>
-                              )}
-                              {inscricao.status !== "CANCELADA" && (
-                                <button
-                                  onClick={() => handleCancelar(inscricao.id)}
-                                  disabled={actionLoading === inscricao.id}
-                                  className="w-full flex items-center gap-2 px-4 py-2.5 text-red-600 hover:bg-slate-100 transition-colors disabled:opacity-50"
-                                >
-                                  {actionLoading === inscricao.id ? (
-                                    <Loader2 className="w-4 h-4 animate-spin" />
-                                  ) : (
-                                    <UserX className="w-4 h-4" />
-                                  )}
-                                  Cancelar Inscrição
-                                </button>
-                              )}
+
+                                {submenuStatus === inscricao.id && (
+                                  <div className="absolute right-full top-0 mr-1 w-52 bg-white border border-slate-200 rounded-xl shadow-lg z-50">
+                                    <div className="py-1">
+                                      {inscricao.status !== "CONFIRMADA" && inscricao.status !== "CANCELADA" && (
+                                        <button
+                                          onClick={() => handleConfirmar(inscricao.id)}
+                                          disabled={actionLoading === inscricao.id}
+                                          className="w-full flex items-center gap-2 px-4 py-2.5 text-emerald-600 hover:bg-slate-50 transition-colors disabled:opacity-50"
+                                        >
+                                          {actionLoading === inscricao.id ? (
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                          ) : (
+                                            <UserCheck className="w-4 h-4" />
+                                          )}
+                                          Confirmar Manual
+                                        </button>
+                                      )}
+                                      {inscricao.status !== "CANCELADA" && (
+                                        <button
+                                          onClick={() => handleCancelar(inscricao.id)}
+                                          disabled={actionLoading === inscricao.id}
+                                          className="w-full flex items-center gap-2 px-4 py-2.5 text-red-600 hover:bg-slate-50 transition-colors disabled:opacity-50"
+                                        >
+                                          {actionLoading === inscricao.id ? (
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                          ) : (
+                                            <UserX className="w-4 h-4" />
+                                          )}
+                                          Cancelar Inscrição
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Contato */}
                               <a
                                 href={`mailto:${inscricao.email}`}
-                                className="w-full flex items-center gap-2 px-4 py-2.5 text-slate-600 hover:bg-slate-100 transition-colors"
+                                className="w-full flex items-center gap-2 px-4 py-2.5 text-slate-600 hover:bg-slate-50 transition-colors border-t border-slate-100"
                               >
                                 <Mail className="w-4 h-4" />
                                 Enviar Email
                               </a>
                               <a
                                 href={`tel:${inscricao.telefone}`}
-                                className="w-full flex items-center gap-2 px-4 py-2.5 text-slate-600 hover:bg-slate-100 transition-colors"
+                                className="w-full flex items-center gap-2 px-4 py-2.5 text-slate-600 hover:bg-slate-50 transition-colors rounded-b-xl"
                               >
                                 <Phone className="w-4 h-4" />
                                 Ligar
@@ -634,6 +685,18 @@ export default function InscritosEventoPage() {
                     <span className="text-slate-900 font-medium">{modalDetalhes.sexo === "M" ? "Masculino" : "Feminino"}</span>
                   </div>
                   <div>
+                    <span className="text-slate-500 block mb-1">Data de Nascimento</span>
+                    <span className="text-slate-900 font-medium">
+                      {new Date(modalDetalhes.dataNascimento).toLocaleDateString("pt-BR")}
+                    </span>
+                  </div>
+                  {calcularIdade(modalDetalhes.dataNascimento) >= 60 && (
+                    <div>
+                      <span className="text-slate-500 block mb-1">Idoso</span>
+                      <span className="text-blue-600 font-medium">Sim</span>
+                    </div>
+                  )}
+                  <div>
                     <span className="text-slate-500 block mb-1">Cidade/Estado</span>
                     <span className="text-slate-900 font-medium">{modalDetalhes.cidade}/{modalDetalhes.estado}</span>
                   </div>
@@ -668,6 +731,14 @@ export default function InscritosEventoPage() {
                     <span className="text-slate-500 block mb-1">Lote</span>
                     <span className="text-slate-900 font-medium">{modalDetalhes.lote.nome}</span>
                   </div>
+                  {modalDetalhes.pagamentos?.[0] && (
+                    <div>
+                      <span className="text-slate-500 block mb-1">Forma de Pagamento</span>
+                      <span className="text-slate-900 font-medium">
+                        {formatMetodoPagamento(modalDetalhes.pagamentos[0].metodoPagamento)}
+                      </span>
+                    </div>
+                  )}
                   {modalDetalhes.tamanhoKit && (
                     <div>
                       <span className="text-slate-500 block mb-1">Tamanho Kit</span>

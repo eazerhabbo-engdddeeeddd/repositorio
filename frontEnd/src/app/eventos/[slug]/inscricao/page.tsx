@@ -194,6 +194,7 @@ export default function InscricaoPage() {
   const [kitSelecoes, setKitSelecoes] = useState<Record<string, string>>({});
   const [currentStep, setCurrentStep] = useState(1);
   const [error, setError] = useState<string | null>(null);
+  const [isDuplicataError, setIsDuplicataError] = useState(false);
   const [cupomAplicado, setCupomAplicado] = useState<{ codigo: string; desconto: number } | null>(null);
   const [validandoCupom, setValidandoCupom] = useState(false);
 
@@ -472,6 +473,7 @@ export default function InscricaoPage() {
 
   function validateStep(step: number): boolean {
     setError(null);
+    setIsDuplicataError(false);
 
     if (step === 1) {
       if (!formData.nomeAtleta.trim() || formData.nomeAtleta.length < 3) {
@@ -589,6 +591,29 @@ export default function InscricaoPage() {
         // Erro de rede: deixa passar, o backend vai rejeitar no pagamento se necessário
       } finally {
         setSubmitting(false);
+      }
+
+      // Verificar inscrição duplicada antes de avançar
+      if (evento?.id) {
+        try {
+          const checkRes = await fetch(
+            `${API_BASE}/inscricoes/check-duplicata?eventoId=${evento.id}&email=${encodeURIComponent(formData.email)}`
+          );
+          if (checkRes.ok) {
+            const checkData = await checkRes.json();
+            if (checkData.duplicata) {
+              const statusLabel =
+                checkData.status === "CONFIRMADA" ? "confirmada" :
+                checkData.status === "RESERVADA" ? "reservada (aguardando pagamento)" :
+                "ativa";
+              setError(`Você já possui uma inscrição ${statusLabel} neste evento.`);
+              setIsDuplicataError(true);
+              return;
+            }
+          }
+        } catch {
+          // Erro de rede: deixa passar
+        }
       }
     }
 
@@ -973,7 +998,14 @@ export default function InscricaoPage() {
               {error && (
                 <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3">
                   <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-                  <p className="text-red-700 text-sm">{error}</p>
+                  <div className="text-red-700 text-sm">
+                    <p>{error}</p>
+                    {isDuplicataError && (
+                      <Link href="/atleta/inscricoes" className="inline-block mt-2 font-semibold underline hover:text-red-900">
+                        Ver minhas inscrições →
+                      </Link>
+                    )}
+                  </div>
                 </div>
               )}
 

@@ -71,6 +71,36 @@ const criarInscricaoSchema = z.object({
 });
 
 export async function inscricoesRoutes(app: FastifyInstance) {
+  // GET /api/inscricoes/check-duplicata?eventoId=xxx&email=xxx
+  app.get('/check-duplicata', async (request, reply) => {
+    const { eventoId, email } = request.query as { eventoId?: string; email?: string };
+
+    if (!eventoId || !email) {
+      return reply.status(400).send({ error: 'eventoId e email são obrigatórios', statusCode: 400 });
+    }
+
+    const usuario = await prisma.usuario.findUnique({ where: { email }, select: { id: true } });
+
+    if (!usuario) {
+      return reply.send({ duplicata: false });
+    }
+
+    const inscricaoExistente = await prisma.inscricao.findFirst({
+      where: {
+        usuarioId: usuario.id,
+        eventoId,
+        status: { in: ['RESERVADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO', 'CONFIRMADA'] },
+      },
+      select: { status: true },
+    });
+
+    if (!inscricaoExistente) {
+      return reply.send({ duplicata: false });
+    }
+
+    return reply.send({ duplicata: true, status: inscricaoExistente.status });
+  });
+
   // POST /api/inscricoes - Criar inscrição
   app.post('/', { preHandler: [authMiddleware] }, async (request, reply) => {
     try {

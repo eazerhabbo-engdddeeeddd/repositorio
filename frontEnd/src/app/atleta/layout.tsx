@@ -73,19 +73,19 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
       >
         <div className="flex flex-col h-full">
           {/* Logo */}
-          <div className={`flex items-center h-20 border-b border-slate-100 ${sidebarCollapsed ? "justify-center px-2" : "justify-between px-6"}`}>
+          <div className={`relative flex items-center h-20 border-b border-slate-100 ${sidebarCollapsed ? "justify-center px-2" : "justify-center px-6"}`}>
             <Link href="/" className="flex items-center gap-2">
               {sidebarCollapsed ? (
                 <div className="w-10 h-10 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/20">
                   <span className="text-white font-bold text-sm">CP</span>
                 </div>
               ) : (
-                <Image src="/CP_Horizontal.png" alt="Conta Passos" width={140} height={40} className="h-9 w-auto" />
+                <Image src="/CP_Horizontal.png" alt="Conta Passos" width={140} height={40} className="h-13 w-auto" style={{ filter: 'brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)' }} />
               )}
             </Link>
             <button
               onClick={() => setSidebarOpen(false)}
-              className={`lg:hidden p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors ${sidebarCollapsed ? "hidden" : ""}`}
+              className={`lg:hidden absolute right-4 p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors ${sidebarCollapsed ? "hidden" : ""}`}
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

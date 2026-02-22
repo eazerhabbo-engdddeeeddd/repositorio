@@ -72,14 +72,14 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
             <button
               type="button"
               onClick={onClear}
-              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 font-bold text-slate-700 text-sm transition-all hover:border-orange-400 hover:text-orange-500 active:scale-95"
+              className="flex items-center justify-center gap-2 h-12 md:h-auto rounded-xl border border-slate-200 bg-white px-5 font-bold text-slate-700 text-sm transition-all hover:border-orange-400 hover:text-orange-500 active:scale-95"
             >
               <span>Limpar</span>
               <X className="h-4 w-4" />
             </button>
             <button
               type="submit"
-              className="flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 font-bold text-white text-sm transition-all hover:bg-orange-600 active:scale-95"
+              className="flex-1 md:flex-none flex items-center justify-center gap-2 h-12 md:h-auto rounded-xl bg-orange-500 px-6 font-bold text-white text-sm transition-all hover:bg-orange-600 active:scale-95"
             >
               <span>Buscar</span>
               <Search className="h-4 w-4" />
@@ -87,7 +87,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
             {!hideExplore && (
               <Link
                 href="#events"
-                className="flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 font-bold text-white text-sm transition-all hover:bg-orange-600 active:scale-95"
+                className="flex-1 md:flex-none flex items-center justify-center gap-2 h-12 md:h-auto rounded-xl bg-orange-500 px-6 font-bold text-white text-sm transition-all hover:bg-orange-600 active:scale-95"
               >
                 <span>Explorar</span>
                 <ArrowRight className="h-4 w-4" />

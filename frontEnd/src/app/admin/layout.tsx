@@ -77,13 +77,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       >
         <div className="flex flex-col h-full">
           {/* Logo */}
-          <div className="flex items-center justify-between h-20 px-6 border-b border-slate-800">
+          <div className="relative flex items-center justify-center h-20 px-6 border-b border-slate-800">
             <Link href="/" className="flex items-center gap-2">
-              <Image src="/CP_Horizontal.png" alt="Conta Passos" width={160} height={40} className="h-12 w-auto" />
+              <Image src="/CP_Horizontal.png" alt="Conta Passos" width={160} height={40} className="h-13 w-auto" />
             </Link>
             <button
               onClick={() => setSidebarOpen(false)}
-              className="lg:hidden p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors"
+              className="lg:hidden absolute right-4 p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

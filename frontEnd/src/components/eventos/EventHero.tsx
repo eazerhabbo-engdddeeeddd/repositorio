@@ -30,36 +30,39 @@ export function EventHero({
     return (
         <div className="w-full">
             {/* ── Dark section: banner only ───────────────────────── */}
-            <div className="relative w-full bg-slate-900 pt-8 lg:pt-10 pb-6">
+            <div className="relative w-full bg-slate-900 pt-4 pb-8">
                 {/* Background Decor */}
                 <div className="absolute inset-0 overflow-hidden pointer-events-none">
                     <div className="absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl opacity-50" />
                     <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl opacity-50" />
                 </div>
 
+                {/* Navigation */}
                 <div className="container-custom relative z-10">
-                    {/* Navigation */}
-                    <div className="flex items-center mb-6">
+                    <div className="flex items-center mb-4">
                         <Link
                             href="/"
-                            className="group flex items-center gap-2 text-slate-400 hover:text-white transition-colors text-sm font-medium"
+                            className="group flex items-center gap-1.5 text-slate-500 hover:text-white transition-colors text-xs font-medium"
                         >
-                            <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-colors">
-                                <ArrowLeft className="w-4 h-4" />
+                            <div className="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-colors">
+                                <ArrowLeft className="w-3 h-3" />
                             </div>
                             Voltar para eventos
                         </Link>
                     </div>
+                </div>
 
-                    {/* Banner — clean, no text overlay */}
-                    <div className="relative w-full aspect-[21/8] rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/10 group">
+                {/* Banner — container mais largo para banner maior */}
+                <div className="w-full max-w-6xl mx-auto px-2 relative z-10">
+                    <div className="overflow-hidden shadow-2xl ring-1 ring-white/10">
                         {bannerImagemUrl ? (
-                            <div
-                                className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-                                style={{ backgroundImage: `url(${bannerImagemUrl})` }}
+                            <img
+                                src={bannerImagemUrl}
+                                alt="Banner do evento"
+                                className="w-full h-auto object-contain"
                             />
                         ) : (
-                            <div className="absolute inset-0 bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center">
+                            <div className="aspect-[16/9] bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center">
                                 <span className="text-slate-600 font-bold text-xl uppercase tracking-widest">Sem imagem de capa</span>
                             </div>
                         )}

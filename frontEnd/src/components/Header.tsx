@@ -199,7 +199,8 @@ export default function Header() {
                   alt="Conta Passos"
                   width={140}
                   height={40}
-                  className="h-10 w-auto"
+                  className="h-12 w-auto"
+                  style={{ filter: 'brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)' }}
                 />
               </Link>
               <button
@@ -211,30 +212,33 @@ export default function Header() {
               </button>
             </div>
 
-            <nav className="flex-1 p-6 space-y-1">
-              {navLinks.map((link) =>
-                link.external ? (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-orange-500 rounded-lg transition-colors"
-                  >
-                    {link.label}
-                  </a>
-                ) : (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-orange-500 rounded-lg transition-colors"
-                  >
-                    {link.label}
-                  </Link>
-                )
-              )}
+            <nav className="flex-1 p-6">
+              {navLinks.map((link, index) => (
+                <div key={link.href}>
+                  {link.external ? (
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="block px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-orange-500 rounded-lg transition-colors"
+                    >
+                      {link.label}
+                    </a>
+                  ) : (
+                    <Link
+                      href={link.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="block px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-orange-500 rounded-lg transition-colors"
+                    >
+                      {link.label}
+                    </Link>
+                  )}
+                  {index < navLinks.length - 1 && (
+                    <div className="border-b border-slate-200 mx-4" />
+                  )}
+                </div>
+              ))}
             </nav>
 
             <div className="p-6 space-y-3 border-t border-slate-100">

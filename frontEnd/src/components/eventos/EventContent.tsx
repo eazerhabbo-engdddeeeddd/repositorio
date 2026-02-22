@@ -69,7 +69,7 @@ export function EventContent({
     return (
         <div className="space-y-8">
             {/* Modern Segmented Control Tabs */}
-            <div className="bg-slate-100/80 p-1.5 rounded-2xl inline-flex w-full md:w-auto overflow-x-auto no-scrollbar">
+            <div className="bg-slate-100/80 p-1.5 rounded-2xl flex w-full">
                 {[
                     { id: "info", label: "Informações", icon: Info },
                     { id: "categorias", label: "Categorias", icon: Trophy },
@@ -81,12 +81,12 @@ export function EventContent({
                         <button
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                            className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-all duration-300 whitespace-nowrap ${isActive
+                            className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-2.5 sm:px-4 sm:py-3 md:px-6 rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 whitespace-nowrap ${isActive
                                 ? "bg-white text-slate-900 shadow-md shadow-slate-200"
                                 : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"
                                 }`}
                         >
-                            <Icon className={`w-4 h-4 ${isActive ? 'text-[#ed7424]' : 'text-slate-400'}`} />
+                            <Icon className={`hidden sm:block w-4 h-4 ${isActive ? 'text-[#ed7424]' : 'text-slate-400'}`} />
                             {tab.label}
                         </button>
                     );

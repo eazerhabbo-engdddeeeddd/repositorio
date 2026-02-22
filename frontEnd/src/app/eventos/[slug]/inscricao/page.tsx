@@ -93,6 +93,7 @@ interface FormData {
   tamanhoKit: string;
   cupomCodigo: string;
   tempoEstimado: string;
+  equipe: string;
   senha: string;
 }
 
@@ -228,6 +229,7 @@ export default function InscricaoPage() {
     tamanhoKit: "",
     cupomCodigo: "",
     tempoEstimado: "",
+    equipe: "",
     senha: "",
   });
 

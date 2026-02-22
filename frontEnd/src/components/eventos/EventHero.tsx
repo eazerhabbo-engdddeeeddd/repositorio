@@ -52,9 +52,9 @@ export function EventHero({
                     </div>
                 </div>
 
-                {/* Banner — container mais largo para banner maior */}
-                <div className="w-full max-w-6xl mx-auto px-2 relative z-10">
-                    <div className="overflow-hidden shadow-2xl ring-1 ring-white/10">
+                {/* Banner — alinhado com container-custom (1280px) */}
+                <div className="w-full max-w-[1280px] mx-auto px-0 sm:px-6 relative z-10">
+                    <div className="overflow-hidden shadow-2xl ring-1 ring-white/10 sm:rounded-2xl">
                         {bannerImagemUrl ? (
                             <img
                                 src={bannerImagemUrl}

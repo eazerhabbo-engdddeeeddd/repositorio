@@ -1815,20 +1815,20 @@ export default function InscricaoPage() {
                         </button>
                       </div>
                     ) : (
-                      <div className="flex gap-2">
+                      <div className="space-y-2">
                         <input
                           type="text"
                           name="cupomCodigo"
                           value={formData.cupomCodigo}
                           onChange={handleInputChange}
                           placeholder="CODIGO"
-                          className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] text-sm uppercase"
+                          className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] text-sm uppercase"
                         />
                         <button
                           type="button"
                           onClick={validarCupom}
                           disabled={validandoCupom || !formData.cupomCodigo.trim()}
-                          className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg transition-colors disabled:opacity-50 text-sm"
+                          className="w-full px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg transition-colors disabled:opacity-50 text-sm"
                         >
                           {validandoCupom ? (
                             <Loader2 className="w-4 h-4 animate-spin" />

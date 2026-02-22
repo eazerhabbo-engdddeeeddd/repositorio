@@ -1,4 +1,9 @@
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
+// Em produção (Vercel), sempre usa /api para passar pelo proxy Next.js → Railway.
+// Em desenvolvimento, usa a URL direta do backend local.
+export const API_BASE =
+  process.env.NODE_ENV === 'production'
+    ? '/api'
+    : (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api');
 
 /**
  * Fetch wrapper autenticado com credentials: include.

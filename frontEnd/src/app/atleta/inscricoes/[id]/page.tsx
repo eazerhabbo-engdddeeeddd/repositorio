@@ -26,6 +26,9 @@ import {
   ExternalLink,
   PartyPopper,
   X,
+  QrCode,
+  Copy,
+  Check,
 } from "lucide-react";
 
 interface InscricaoDetalhes {
@@ -100,6 +103,15 @@ export default function DetalhesInscricaoPage() {
   const [loading, setLoading] = useState(true);
   const [cancelando, setCancelando] = useState(false);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+  const [showPixModal, setShowPixModal] = useState(false);
+  const [pixModalData, setPixModalData] = useState<{
+    pixQrCodeBase64: string | null;
+    pixCopiaECola: string | null;
+    pixExpiresEm: string | null;
+  } | null>(null);
+  const [loadingPix, setLoadingPix] = useState(false);
+  const [pixCopiado, setPixCopiado] = useState(false);
+  const [tempoRestante, setTempoRestante] = useState<string | null>(null);
 
   const isNovaInscricao = searchParams.get("nova") === "true";
 
@@ -119,7 +131,12 @@ export default function DetalhesInscricaoPage() {
 
       if (response.ok) {
         const data = await response.json();
-        setInscricao(data.inscricao);
+        // Backend retorna pagamentos[] (array), normalizar para pagamento singular
+        const raw = data.inscricao;
+        setInscricao({
+          ...raw,
+          pagamento: raw.pagamentos?.[0] ?? null,
+        });
       } else if (response.status === 404) {
         router.push("/atleta/inscricoes");
       }
@@ -129,6 +146,57 @@ export default function DetalhesInscricaoPage() {
       setLoading(false);
     }
   }
+
+  async function handleRealizarPagamento() {
+    if (!inscricao?.pagamento?.id) return;
+    setShowPixModal(true);
+    setLoadingPix(true);
+    try {
+      const res = await apiFetch(`/pagamentos/${inscricao.pagamento.id}`);
+      if (res.ok) {
+        const data = await res.json();
+        setPixModalData({
+          pixQrCodeBase64: data.pagamento.pixQrCodeBase64 ?? null,
+          pixCopiaECola: data.pagamento.pixCopiaECola ?? null,
+          pixExpiresEm: data.pagamento.pixExpiresEm ?? null,
+        });
+      }
+    } catch {
+      // silencia erro de rede
+    } finally {
+      setLoadingPix(false);
+    }
+  }
+
+  async function copiarCodigoPix() {
+    if (!pixModalData?.pixCopiaECola) return;
+    await navigator.clipboard.writeText(pixModalData.pixCopiaECola);
+    setPixCopiado(true);
+    setTimeout(() => setPixCopiado(false), 3000);
+  }
+
+  useEffect(() => {
+    if (!pixModalData?.pixExpiresEm) return;
+
+    function calcular() {
+      const diff = new Date(pixModalData!.pixExpiresEm!).getTime() - Date.now();
+      if (diff <= 0) {
+        setTempoRestante("Expirado");
+        return false;
+      }
+      const min = Math.floor(diff / 60000);
+      const seg = Math.floor((diff % 60000) / 1000);
+      setTempoRestante(`${min}:${seg.toString().padStart(2, "0")}`);
+      return true;
+    }
+
+    if (!calcular()) return;
+    const interval = setInterval(() => {
+      if (!calcular()) clearInterval(interval);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [pixModalData?.pixExpiresEm]);
 
   async function handleCancelar() {
     if (!confirm("Tem certeza que deseja cancelar esta inscrição?")) return;
@@ -306,6 +374,17 @@ export default function DetalhesInscricaoPage() {
           </div>
         </div>
       </div>
+
+      {/* Botão de pagamento logo abaixo do banner */}
+      {inscricao.status === "PENDENTE_PAGAMENTO" && (
+        <button
+          onClick={handleRealizarPagamento}
+          className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity"
+        >
+          <CreditCard className="w-5 h-5" />
+          Realizar Pagamento
+        </button>
+      )}
 
       {/* Evento Info */}
       <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
@@ -489,13 +568,6 @@ export default function DetalhesInscricaoPage() {
 
       {/* Ações */}
       <div className="flex flex-col sm:flex-row gap-4">
-        {inscricao.status === "PENDENTE_PAGAMENTO" && (
-          <button className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity">
-            <CreditCard className="w-5 h-5" />
-            Realizar Pagamento
-          </button>
-        )}
-
         {(inscricao.status === "PENDENTE_PAGAMENTO" || inscricao.status === "AGUARDANDO_CONFIRMACAO") && (
           <button
             onClick={handleCancelar}
@@ -507,7 +579,7 @@ export default function DetalhesInscricaoPage() {
             ) : (
               <XCircle className="w-5 h-5" />
             )}
-            Cancelar Inscrição
+            {inscricao.status === "PENDENTE_PAGAMENTO" ? "Cancelar Pagamento" : "Cancelar Inscrição"}
           </button>
         )}
 
@@ -519,6 +591,86 @@ export default function DetalhesInscricaoPage() {
           Voltar
         </Link>
       </div>
+      {/* Modal PIX */}
+      {showPixModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowPixModal(false)} />
+          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-bold text-slate-900">Pagamento PIX</h3>
+              <button
+                onClick={() => setShowPixModal(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {loadingPix ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="w-8 h-8 animate-spin text-[#ed7424]" />
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="p-6 bg-slate-50 rounded-xl text-center">
+                  {pixModalData?.pixQrCodeBase64 ? (
+                    <img
+                      src={`data:image/png;base64,${pixModalData.pixQrCodeBase64}`}
+                      alt="QR Code PIX"
+                      className="w-48 h-48 mx-auto mb-4 rounded-lg"
+                    />
+                  ) : (
+                    <div className="w-48 h-48 mx-auto mb-4 bg-slate-200 rounded-lg flex items-center justify-center">
+                      <QrCode className="w-16 h-16 text-slate-400" />
+                    </div>
+                  )}
+                  <p className="text-sm text-slate-600 mb-2">
+                    Escaneie o QR Code acima ou copie o código PIX abaixo
+                  </p>
+                  {tempoRestante && (
+                    <p className="text-sm mb-4">
+                      Expira em{" "}
+                      <span className={`font-semibold ${tempoRestante === "Expirado" ? "text-red-500" : "text-orange-500"}`}>
+                        {tempoRestante}
+                      </span>
+                    </p>
+                  )}
+                  {pixModalData?.pixCopiaECola && (
+                    <div className="relative">
+                      <input
+                        type="text"
+                        readOnly
+                        value={pixModalData.pixCopiaECola}
+                        className="w-full px-4 py-3 pr-24 bg-white border border-slate-200 rounded-xl text-slate-700 text-sm"
+                      />
+                      <button
+                        onClick={copiarCodigoPix}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-1.5 bg-[#ed7424] text-white text-sm font-medium rounded-lg hover:bg-[#de5a1a] transition-colors flex items-center gap-1"
+                      >
+                        {pixCopiado ? (
+                          <><Check className="w-4 h-4" />Copiado!</>
+                        ) : (
+                          <><Copy className="w-4 h-4" />Copiar</>
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-3">
+                  <Loader2 className="w-5 h-5 text-emerald-600 animate-spin flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-emerald-800 font-medium">Aguardando pagamento...</p>
+                    <p className="text-emerald-600 text-sm">
+                      Após o pagamento, sua inscrição será confirmada automaticamente.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

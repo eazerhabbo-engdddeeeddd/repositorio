@@ -247,7 +247,9 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
               OR: [{ eventoId: body.eventoId }, { eventoId: null }],
             },
           });
-          if (cupom && agora >= cupom.dataInicio && agora <= cupom.dataFim) {
+          const fimDoDia = cupom ? new Date(cupom.dataFim) : null;
+          if (fimDoDia) fimDoDia.setUTCHours(23, 59, 59, 999);
+          if (cupom && fimDoDia && agora >= cupom.dataInicio && agora <= fimDoDia) {
             if (!cupom.quantidadeTotal || cupom.quantidadeUsada < cupom.quantidadeTotal) {
               if (!cupom.valorMinimo || valorInscricao >= cupom.valorMinimo) {
                 valorDesconto = cupom.tipo === 'PORCENTAGEM'

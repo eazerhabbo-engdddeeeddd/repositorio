@@ -296,7 +296,9 @@ export async function inscricoesRoutes(app: FastifyInstance) {
 
         if (cupom) {
           const agora = new Date();
-          if (agora >= cupom.dataInicio && agora <= cupom.dataFim) {
+          const fimDoDia = new Date(cupom.dataFim);
+          fimDoDia.setUTCHours(23, 59, 59, 999);
+          if (agora >= cupom.dataInicio && agora <= fimDoDia) {
             // Verificar quantidade disponível
             if (!cupom.quantidadeTotal || cupom.quantidadeUsada < cupom.quantidadeTotal) {
               // Verificar valor mínimo

@@ -57,7 +57,9 @@ export async function cuponsRoutes(app: FastifyInstance) {
       // Adicionar informações calculadas
       const cuponsComInfo = cupons.map((cupom) => {
         const agora = new Date();
-        const expirado = cupom.dataFim < agora;
+        const fimDoDia = new Date(cupom.dataFim);
+        fimDoDia.setUTCHours(23, 59, 59, 999);
+        const expirado = fimDoDia < agora;
         const aindaNaoIniciou = cupom.dataInicio > agora;
         const esgotado = cupom.quantidadeTotal
           ? cupom.quantidadeUsada >= cupom.quantidadeTotal
@@ -353,7 +355,9 @@ export async function cuponsRoutes(app: FastifyInstance) {
         });
       }
 
-      if (cupom.dataFim < agora) {
+      const fimDoDia = new Date(cupom.dataFim);
+      fimDoDia.setUTCHours(23, 59, 59, 999);
+      if (fimDoDia < agora) {
         return reply.status(400).send({
           valido: false,
           error: 'Este cupom expirou',

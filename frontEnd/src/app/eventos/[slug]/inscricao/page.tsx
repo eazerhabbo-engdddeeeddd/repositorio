@@ -26,6 +26,7 @@ import {
   QrCode,
   RefreshCw,
   Mail,
+  X,
 } from "lucide-react";
 import { CartaoForm } from "@/components/pagamento/CartaoForm";
 
@@ -74,6 +75,7 @@ interface Evento {
   permiteIdoso: boolean;
   categorias: Categoria[];
   lotes: Lote[];
+  regulamento: string;
 }
 
 interface FormData {
@@ -85,7 +87,6 @@ interface FormData {
   sexo: "M" | "F" | "";
   cidade: string;
   estado: string;
-  equipe: string;
   pcd: boolean;
   tipoPcd: string;
   categoriaId: string;
@@ -209,6 +210,8 @@ export default function InscricaoPage() {
   const [mostrarFormCartao, setMostrarFormCartao] = useState(false);
   const [pagamentoCartaoErro, setPagamentoCartaoErro] = useState<string | null>(null);
   const [magicLinkEnviado, setMagicLinkEnviado] = useState(false);
+  const [aceitouRegulamento, setAceitouRegulamento] = useState(false);
+  const [modalRegulamento, setModalRegulamento] = useState(false);
 
   const [formData, setFormData] = useState<FormData>({
     nomeAtleta: "",
@@ -219,7 +222,6 @@ export default function InscricaoPage() {
     sexo: "",
     cidade: "",
     estado: "",
-    equipe: "",
     pcd: false,
     tipoPcd: "",
     categoriaId: "",
@@ -519,6 +521,10 @@ export default function InscricaoPage() {
       }
       if (formData.senha.length < 6) {
         setError("A senha deve ter pelo menos 6 caracteres");
+        return false;
+      }
+      if (!aceitouRegulamento) {
+        setError("Você precisa aceitar o regulamento para continuar.");
         return false;
       }
     }
@@ -919,6 +925,31 @@ export default function InscricaoPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      {/* Modal Regulamento */}
+      {modalRegulamento && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setModalRegulamento(false)} />
+          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col">
+            <div className="flex items-center justify-between p-6 border-b border-slate-100">
+              <h3 className="text-lg font-bold text-slate-900">Regulamento</h3>
+              <button onClick={() => setModalRegulamento(false)} className="p-1 text-slate-400 hover:text-slate-600 transition-colors">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 overflow-y-auto whitespace-pre-wrap text-slate-700 text-sm leading-relaxed">
+              {evento?.regulamento || "Regulamento não disponível."}
+            </div>
+            <div className="p-4 border-t border-slate-100 flex justify-end">
+              <button
+                onClick={() => { setAceitouRegulamento(true); setModalRegulamento(false); }}
+                className="px-5 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl text-sm shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 transition-all"
+              >
+                Li e aceito o regulamento
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Header */}
       <div className="bg-white border-b border-slate-200 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4">
@@ -1167,18 +1198,6 @@ export default function InscricaoPage() {
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Equipe/Assessoria (opcional)</label>
-                      <input
-                        type="text"
-                        name="equipe"
-                        value={formData.equipe}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
-                        placeholder="Nome da equipe ou assessoria"
-                      />
-                    </div>
-
-                    <div className="sm:col-span-2">
                       <label className="flex items-center gap-3 cursor-pointer">
                         <input
                           type="checkbox"
@@ -1204,6 +1223,25 @@ export default function InscricaoPage() {
                         />
                       </div>
                     )}
+
+                    <div className="sm:col-span-2">
+                      <label className="flex items-center gap-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={aceitouRegulamento}
+                          onChange={(e) => setAceitouRegulamento(e.target.checked)}
+                          className="w-5 h-5 text-[#ed7424] border-slate-300 rounded focus:ring-[#ed7424]"
+                        />
+                        <span className="text-sm text-slate-700">Li e concordo com o regulamento da corrida</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setModalRegulamento(true)}
+                        className="mt-1 ml-8 text-xs text-blue-600 hover:text-blue-800 hover:underline"
+                      >
+                        Clique aqui e leia o regulamento
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

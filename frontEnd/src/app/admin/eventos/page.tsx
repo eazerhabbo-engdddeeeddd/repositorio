@@ -20,6 +20,8 @@ import {
   AlertTriangle,
   XCircle,
   X,
+  CheckCircle,
+  TrendingUp,
 } from "lucide-react";
 
 interface Evento {
@@ -50,6 +52,14 @@ const statusLabels: Record<string, { label: string; color: string }> = {
   INSCRICOES_CANCELADAS: { label: "Cancelado", color: "bg-slate-500" },
 };
 
+interface ResumoVendas {
+  confirmadas: { valor: number; quantidade: number };
+}
+
+function formatCurrency(valor: number) {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(valor / 100);
+}
+
 export default function EventosAdminPage() {
   const router = useRouter();
   const [eventos, setEventos] = useState<Evento[]>([]);
@@ -60,10 +70,24 @@ export default function EventosAdminPage() {
   const [modalConfirmar, setModalConfirmar] = useState<string | null>(null);
   const [modalErro, setModalErro] = useState<string | null>(null);
   const [deletando, setDeletando] = useState(false);
+  const [resumo, setResumo] = useState<ResumoVendas | null>(null);
 
   useEffect(() => {
     fetchEventos();
+    fetchResumo();
   }, []);
+
+  async function fetchResumo() {
+    try {
+      const res = await apiFetch("/pagamentos/admin/faturamento");
+      if (res.ok) {
+        const json = await res.json();
+        setResumo({ confirmadas: json.totais.confirmadas });
+      }
+    } catch {
+      // silencioso
+    }
+  }
 
   async function fetchEventos() {
     try {
@@ -280,6 +304,36 @@ export default function EventosAdminPage() {
           <Plus className="w-5 h-5" />
           Novo Evento
         </button>
+      </div>
+
+      {/* Cards de resumo */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="bg-white rounded-2xl p-5 border border-slate-100">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center">
+              <CheckCircle className="w-5 h-5 text-emerald-600" />
+            </div>
+            <span className="text-slate-500 text-sm">Inscrições Confirmadas</span>
+          </div>
+          <p className="text-3xl font-bold text-emerald-600">
+            {resumo ? resumo.confirmadas.quantidade : "—"}
+          </p>
+        </div>
+
+        <div className="bg-white rounded-2xl p-5 border border-slate-100">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center">
+              <TrendingUp className="w-5 h-5 text-emerald-600" />
+            </div>
+            <span className="text-slate-500 text-sm">Faturamento</span>
+          </div>
+          <p className="text-2xl font-bold text-emerald-600">
+            {resumo ? formatCurrency(resumo.confirmadas.valor) : "—"}
+          </p>
+          <p className="text-xs text-slate-400 mt-1">
+            {resumo ? `${resumo.confirmadas.quantidade} transações` : ""}
+          </p>
+        </div>
       </div>
 
       {/* Barra de pesquisa */}

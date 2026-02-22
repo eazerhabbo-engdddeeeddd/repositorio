@@ -116,7 +116,7 @@ export default function FaturamentoAdminPage() {
             <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center">
               <CheckCircle className="w-5 h-5 text-emerald-600" />
             </div>
-            <span className="text-slate-500 text-sm">Confirmadas</span>
+            <span className="text-slate-500 text-sm">Faturamento</span>
           </div>
           <p className="text-2xl font-bold text-emerald-600">{formatCurrency(totais?.confirmadas.valor ?? 0)}</p>
           <p className="text-xs text-slate-400 mt-1">{totais?.confirmadas.quantidade ?? 0} transações</p>

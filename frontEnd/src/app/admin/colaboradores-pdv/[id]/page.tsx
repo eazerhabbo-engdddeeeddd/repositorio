@@ -6,7 +6,7 @@ import Link from "next/link";
 import {
   ArrowLeft, User, MapPin, Building2, CalendarDays,
   Plus, X, Loader2, Trash2, AlertTriangle, Pencil,
-  Hash, Package,
+  Hash, Package, QrCode, CreditCard, Banknote, ShoppingCart,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
@@ -25,6 +25,10 @@ interface Vinculo {
   id: string;
   eventoId: string;
   remessa: number;
+  inscricoesVendidas: number;
+  valorPix: number;
+  valorCartao: number;
+  valorDinheiro: number;
   criadoEm: string;
   evento: EventoResumo;
 }
@@ -52,6 +56,7 @@ interface EventoAdmin {
 
 const FORM_VAZIO = { nome: "", cpfCnpj: "", endereco: "", cep: "", cidade: "", estado: "" };
 const ADD_EVENTO_VAZIO = { eventoId: "", remessa: 0 };
+const VENDAS_VAZIO = { remessa: 0, inscricoesVendidas: 0, valorPix: 0, valorCartao: 0, valorDinheiro: 0 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -67,13 +72,18 @@ function mascaraCpfCnpj(valor: string) {
   return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
 }
 
+function formatarMoeda(valor: number) {
+  if (valor === 0) return "—";
+  return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
 const STATUS_LABEL: Record<string, { label: string; color: string }> = {
-  PRE_VENDA:            { label: "Pré-venda",      color: "bg-blue-100 text-blue-700" },
-  INSCRICOES_ABERTAS:   { label: "Abertas",         color: "bg-green-100 text-green-700" },
-  ULTIMAS_UNIDADES:     { label: "Últimas vagas",   color: "bg-yellow-100 text-yellow-700" },
-  INSCRICOES_ESGOTADAS: { label: "Esgotado",        color: "bg-red-100 text-red-700" },
-  EM_BREVE:             { label: "Em breve",        color: "bg-purple-100 text-purple-700" },
-  RASCUNHO:             { label: "Rascunho",        color: "bg-slate-100 text-slate-600" },
+  PRE_VENDA:            { label: "Pré-venda",    color: "bg-blue-100 text-blue-700" },
+  INSCRICOES_ABERTAS:   { label: "Abertas",       color: "bg-green-100 text-green-700" },
+  ULTIMAS_UNIDADES:     { label: "Últimas vagas", color: "bg-yellow-100 text-yellow-700" },
+  INSCRICOES_ESGOTADAS: { label: "Esgotado",      color: "bg-red-100 text-red-700" },
+  EM_BREVE:             { label: "Em breve",      color: "bg-purple-100 text-purple-700" },
+  RASCUNHO:             { label: "Rascunho",      color: "bg-slate-100 text-slate-600" },
 };
 
 // ─── Componente ──────────────────────────────────────────────────────────────
@@ -87,13 +97,13 @@ export default function ColaboradorDetalhePage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
-  // Modal Editar
+  // Modal Editar colaborador
   const [showEditModal, setShowEditModal] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [form, setForm] = useState(FORM_VAZIO);
   const [buscandoCep, setBuscandoCep] = useState(false);
 
-  // Modal Deletar
+  // Modal Deletar colaborador
   const [showDeletarModal, setShowDeletarModal] = useState(false);
   const [deletando, setDeletando] = useState(false);
 
@@ -103,8 +113,17 @@ export default function ColaboradorDetalhePage() {
   const [addEventoForm, setAddEventoForm] = useState(ADD_EVENTO_VAZIO);
   const [adicionandoEvento, setAdicionandoEvento] = useState(false);
 
+  // Modal Registrar Vendas
+  const [vinculoSelecionado, setVinculoSelecionado] = useState<Vinculo | null>(null);
+  const [showVendasModal, setShowVendasModal] = useState(false);
+  const [vendasForm, setVendasForm] = useState(VENDAS_VAZIO);
+  const [salvandoVendas, setSalvandoVendas] = useState(false);
+
   // Remover vínculo
   const [removendoVinculo, setRemovendoVinculo] = useState<string | null>(null);
+
+  // Filtro do resumo
+  const [filtroEventoId, setFiltroEventoId] = useState("");
 
   // ─── Fetch ───────────────────────────────────────────────────────────────
 
@@ -163,7 +182,7 @@ export default function ColaboradorDetalhePage() {
     }
   }
 
-  // ─── Editar ──────────────────────────────────────────────────────────────
+  // ─── Editar colaborador ──────────────────────────────────────────────────
 
   function abrirEditar() {
     if (!colaborador) return;
@@ -213,7 +232,7 @@ export default function ColaboradorDetalhePage() {
     }
   }
 
-  // ─── Eventos ─────────────────────────────────────────────────────────────
+  // ─── Adicionar Evento ────────────────────────────────────────────────────
 
   async function abrirAddEvento() {
     await fetchEventosAdmin();
@@ -244,9 +263,7 @@ export default function ColaboradorDetalhePage() {
     setRemovendoVinculo(eventoId);
     try {
       const res = await apiFetch(`/colaboradores-pdv/${id}/eventos/${eventoId}`, { method: "DELETE" });
-      if (res.ok) {
-        await fetchColaborador();
-      }
+      if (res.ok) await fetchColaborador();
     } catch {
       // silencia
     } finally {
@@ -254,11 +271,53 @@ export default function ColaboradorDetalhePage() {
     }
   }
 
+  // ─── Registrar Vendas ────────────────────────────────────────────────────
+
+  function abrirVendas(v: Vinculo) {
+    setVinculoSelecionado(v);
+    setVendasForm({
+      remessa:            v.remessa,
+      inscricoesVendidas: v.inscricoesVendidas,
+      valorPix:           v.valorPix,
+      valorCartao:        v.valorCartao,
+      valorDinheiro:      v.valorDinheiro,
+    });
+    setShowVendasModal(true);
+  }
+
+  async function salvarVendas() {
+    if (!vinculoSelecionado) return;
+    setSalvandoVendas(true);
+    try {
+      const res = await apiFetch(`/colaboradores-pdv/${id}/eventos/${vinculoSelecionado.eventoId}`, {
+        method: "PATCH",
+        body: JSON.stringify(vendasForm),
+      });
+      if (res.ok) {
+        setShowVendasModal(false);
+        await fetchColaborador();
+      }
+    } catch {
+      // silencia
+    } finally {
+      setSalvandoVendas(false);
+    }
+  }
+
   const eventosDisponiveis = eventosAdmin.filter(
     (e) => !colaborador?.eventos.some((v) => v.eventoId === e.id)
   );
 
-  const totalRemessa = colaborador?.eventos.reduce((acc, v) => acc + v.remessa, 0) ?? 0;
+  const totalRemessa  = colaborador?.eventos.reduce((a, v) => a + v.remessa, 0) ?? 0;
+  const totalVendidas = colaborador?.eventos.reduce((a, v) => a + v.inscricoesVendidas, 0) ?? 0;
+
+  const resumoEvento  = filtroEventoId ? colaborador?.eventos.find((v) => v.eventoId === filtroEventoId) : null;
+  const resumoRemessa  = resumoEvento ? resumoEvento.remessa  : totalRemessa;
+  const resumoVendidas = resumoEvento ? resumoEvento.inscricoesVendidas : totalVendidas;
+  const resumoPix      = resumoEvento ? resumoEvento.valorPix     : (colaborador?.eventos.reduce((a, v) => a + v.valorPix,      0) ?? 0);
+  const resumoCartao   = resumoEvento ? resumoEvento.valorCartao  : (colaborador?.eventos.reduce((a, v) => a + v.valorCartao,   0) ?? 0);
+  const resumoDinheiro = resumoEvento ? resumoEvento.valorDinheiro: (colaborador?.eventos.reduce((a, v) => a + v.valorDinheiro, 0) ?? 0);
+  const resumoTotal    = resumoPix + resumoCartao + resumoDinheiro;
 
   // ─── Render ──────────────────────────────────────────────────────────────
 
@@ -358,30 +417,96 @@ export default function ColaboradorDetalhePage() {
 
           {/* Estatísticas */}
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-            <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-4">Resumo</h3>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-blue-100 flex items-center justify-center">
-                    <CalendarDays className="w-3.5 h-3.5 text-blue-600" />
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider">Resumo Geral</h3>
+              {colaborador.eventos.length > 0 && (
+                <select
+                  value={filtroEventoId}
+                  onChange={(e) => setFiltroEventoId(e.target.value)}
+                  className="text-xs font-medium text-slate-600 border border-slate-200 rounded-lg px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424] max-w-[130px] truncate"
+                  style={{ color: "#0f172a" }}
+                >
+                  <option value="" style={{ color: "#000" }}>Todos os eventos</option>
+                  {colaborador.eventos.map((v) => (
+                    <option key={v.eventoId} value={v.eventoId} style={{ color: "#000" }}>
+                      {v.evento.titulo}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <div className="space-y-2">
+              {!filtroEventoId && (
+                <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-blue-100 flex items-center justify-center">
+                      <CalendarDays className="w-3.5 h-3.5 text-blue-600" />
+                    </div>
+                    <span className="text-sm text-slate-600">Eventos</span>
                   </div>
-                  <span className="text-sm text-slate-600">Eventos</span>
+                  <span className="text-lg font-bold text-slate-900">{colaborador.eventos.length}</span>
                 </div>
-                <span className="text-lg font-bold text-slate-900">{colaborador.eventos.length}</span>
-              </div>
+              )}
               <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
                 <div className="flex items-center gap-2.5">
                   <div className="w-7 h-7 rounded-lg bg-orange-100 flex items-center justify-center">
                     <Package className="w-3.5 h-3.5 text-[#ed7424]" />
                   </div>
-                  <span className="text-sm text-slate-600">Total remessa</span>
+                  <span className="text-sm text-slate-600">Remessa</span>
                 </div>
-                <span className="text-lg font-bold text-[#ed7424]">{totalRemessa}</span>
+                <span className="text-lg font-bold text-[#ed7424]">{resumoRemessa}</span>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-green-100 flex items-center justify-center">
+                    <ShoppingCart className="w-3.5 h-3.5 text-green-600" />
+                  </div>
+                  <span className="text-sm text-slate-600">Vendidas</span>
+                </div>
+                <span className="text-lg font-bold text-green-600">{resumoVendidas}</span>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-purple-100 flex items-center justify-center">
+                    <QrCode className="w-3.5 h-3.5 text-purple-600" />
+                  </div>
+                  <span className="text-sm text-slate-600">PIX</span>
+                </div>
+                <span className={`text-sm font-bold ${resumoPix > 0 ? "text-slate-800" : "text-slate-300"}`}>
+                  {resumoPix > 0 ? resumoPix.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-blue-100 flex items-center justify-center">
+                    <CreditCard className="w-3.5 h-3.5 text-blue-600" />
+                  </div>
+                  <span className="text-sm text-slate-600">Cartão</span>
+                </div>
+                <span className={`text-sm font-bold ${resumoCartao > 0 ? "text-slate-800" : "text-slate-300"}`}>
+                  {resumoCartao > 0 ? resumoCartao.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-green-100 flex items-center justify-center">
+                    <Banknote className="w-3.5 h-3.5 text-green-600" />
+                  </div>
+                  <span className="text-sm text-slate-600">Dinheiro</span>
+                </div>
+                <span className={`text-sm font-bold ${resumoDinheiro > 0 ? "text-slate-800" : "text-slate-300"}`}>
+                  {resumoDinheiro > 0 ? resumoDinheiro.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-green-50 rounded-xl border border-green-100">
+                <span className="text-sm font-bold text-slate-700">Total recebido</span>
+                <span className={`text-sm font-bold ${resumoTotal > 0 ? "text-green-700" : "text-slate-300"}`}>
+                  {resumoTotal > 0 ? resumoTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Cadastrado em */}
           <p className="text-xs text-slate-400 text-center px-2">
             Cadastrado em {formatarData(colaborador.criadoEm)}
           </p>
@@ -389,14 +514,14 @@ export default function ColaboradorDetalhePage() {
 
         {/* Coluna direita — Eventos */}
         <div className="lg:col-span-2">
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm h-full">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm">
             <div className="flex items-center justify-between p-6 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-bold text-slate-900">Eventos Vinculados</h3>
                 <p className="text-sm text-slate-400 mt-0.5">
                   {colaborador.eventos.length === 0
                     ? "Nenhum evento associado ainda"
-                    : `${colaborador.eventos.length} evento${colaborador.eventos.length !== 1 ? "s" : ""} associado${colaborador.eventos.length !== 1 ? "s" : ""}`}
+                    : `${colaborador.eventos.length} evento${colaborador.eventos.length !== 1 ? "s" : ""} • clique para registrar vendas`}
                 </p>
               </div>
               <button
@@ -408,66 +533,271 @@ export default function ColaboradorDetalhePage() {
               </button>
             </div>
 
-            <div className="p-6">
-              {colaborador.eventos.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16 text-center">
-                  <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mb-4">
-                    <CalendarDays className="w-7 h-7 text-slate-400" />
-                  </div>
-                  <p className="text-sm font-semibold text-slate-700 mb-1">Nenhum evento vinculado</p>
-                  <p className="text-xs text-slate-400 max-w-xs">
-                    Clique em "Adicionar Evento" para associar um evento e definir a remessa de inscrições deste PDV.
-                  </p>
+            {colaborador.eventos.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16 text-center p-6">
+                <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mb-4">
+                  <CalendarDays className="w-7 h-7 text-slate-400" />
                 </div>
-              ) : (
-                <div className="space-y-3">
-                  {colaborador.eventos.map((v) => {
-                    const status = STATUS_LABEL[v.evento.status] ?? { label: v.evento.status, color: "bg-slate-100 text-slate-600" };
-                    return (
-                      <div
-                        key={v.id}
-                        className="flex items-center gap-4 p-4 border border-slate-100 rounded-xl hover:border-slate-200 hover:bg-slate-50/50 transition-colors group"
-                      >
-                        <div className="w-10 h-10 bg-orange-50 rounded-xl flex items-center justify-center flex-shrink-0">
-                          <CalendarDays className="w-5 h-5 text-[#ed7424]" />
+                <p className="text-sm font-semibold text-slate-700 mb-1">Nenhum evento vinculado</p>
+                <p className="text-xs text-slate-400 max-w-xs">
+                  Clique em "Adicionar Evento" para associar um evento e registrar as vendas deste PDV.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-100">
+                      <th className="text-left px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Evento</th>
+                      <th className="text-center px-3 py-3 text-xs font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
+                        <div className="flex items-center justify-center gap-1">
+                          <Package className="w-3 h-3" /> Remessa
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-sm font-semibold text-slate-900 truncate">{v.evento.titulo}</p>
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${status.color}`}>
-                              {status.label}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-500 mt-0.5">
-                            {formatarData(v.evento.dataEvento)} &bull; {v.evento.cidade}/{v.evento.estado}
-                          </p>
+                      </th>
+                      <th className="text-center px-3 py-3 text-xs font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
+                        <div className="flex items-center justify-center gap-1">
+                          <ShoppingCart className="w-3 h-3" /> Vendidas
                         </div>
-                        <div className="text-right flex-shrink-0 mr-2">
-                          <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">Remessa</p>
-                          <p className="text-xl font-bold text-[#ed7424] leading-tight">{v.remessa}</p>
+                      </th>
+                      <th className="text-center px-3 py-3 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                        <div className="flex items-center justify-center gap-1">
+                          <QrCode className="w-3 h-3" /> PIX
                         </div>
-                        <button
-                          onClick={() => removerVinculo(v.eventoId)}
-                          disabled={removendoVinculo === v.eventoId}
-                          className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 opacity-0 group-hover:opacity-100"
-                          title="Remover vínculo"
+                      </th>
+                      <th className="text-center px-3 py-3 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                        <div className="flex items-center justify-center gap-1">
+                          <CreditCard className="w-3 h-3" /> Cartão
+                        </div>
+                      </th>
+                      <th className="text-center px-3 py-3 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                        <div className="flex items-center justify-center gap-1">
+                          <Banknote className="w-3 h-3" /> Dinheiro
+                        </div>
+                      </th>
+                      <th className="text-center px-3 py-3 text-xs font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
+                        Total
+                      </th>
+                      <th className="px-4 py-3" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-50">
+                    {colaborador.eventos.map((v) => {
+                      const status = STATUS_LABEL[v.evento.status] ?? { label: v.evento.status, color: "bg-slate-100 text-slate-600" };
+                      return (
+                        <tr
+                          key={v.id}
+                          onClick={() => abrirVendas(v)}
+                          className="hover:bg-orange-50/40 cursor-pointer transition-colors group"
                         >
-                          {removendoVinculo === v.eventoId
-                            ? <Loader2 className="w-4 h-4 animate-spin" />
-                            : <X className="w-4 h-4" />
-                          }
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                                <CalendarDays className="w-4 h-4 text-[#ed7424]" />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="font-semibold text-slate-900 truncate max-w-[160px]">{v.evento.titulo}</p>
+                                <div className="flex items-center gap-1.5 mt-0.5">
+                                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${status.color}`}>{status.label}</span>
+                                  <span className="text-xs text-slate-400">{formatarData(v.evento.dataEvento)}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-3 py-4 text-center">
+                            <span className="text-base font-bold text-[#ed7424]">{v.remessa}</span>
+                          </td>
+                          <td className="px-3 py-4 text-center">
+                            <span className={`text-base font-bold ${v.inscricoesVendidas > 0 ? "text-green-600" : "text-slate-300"}`}>
+                              {v.inscricoesVendidas || "—"}
+                            </span>
+                          </td>
+                          <td className="px-3 py-4 text-center">
+                            <span className={`text-xs font-semibold ${v.valorPix > 0 ? "text-slate-700" : "text-slate-300"}`}>
+                              {formatarMoeda(v.valorPix)}
+                            </span>
+                          </td>
+                          <td className="px-3 py-4 text-center">
+                            <span className={`text-xs font-semibold ${v.valorCartao > 0 ? "text-slate-700" : "text-slate-300"}`}>
+                              {formatarMoeda(v.valorCartao)}
+                            </span>
+                          </td>
+                          <td className="px-3 py-4 text-center">
+                            <span className={`text-xs font-semibold ${v.valorDinheiro > 0 ? "text-slate-700" : "text-slate-300"}`}>
+                              {formatarMoeda(v.valorDinheiro)}
+                            </span>
+                          </td>
+                          <td className="px-3 py-4 text-center">
+                            {(() => {
+                              const total = v.valorPix + v.valorCartao + v.valorDinheiro;
+                              return (
+                                <span className={`text-xs font-bold ${total > 0 ? "text-green-600" : "text-slate-300"}`}>
+                                  {total > 0 ? total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"}
+                                </span>
+                              );
+                            })()}
+                          </td>
+                          <td className="px-4 py-4">
+                            <button
+                              onClick={(e) => { e.stopPropagation(); removerVinculo(v.eventoId); }}
+                              disabled={removendoVinculo === v.eventoId}
+                              className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 opacity-0 group-hover:opacity-100"
+                              title="Remover vínculo"
+                            >
+                              {removendoVinculo === v.eventoId
+                                ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                : <X className="w-3.5 h-3.5" />
+                              }
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* ─── Modal Editar ────────────────────────────────────────────────────── */}
+      {/* ─── Modal Registrar Vendas ───────────────────────────────────────────── */}
+      {showVendasModal && vinculoSelecionado && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !salvandoVendas && setShowVendasModal(false)} />
+          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-lg font-bold text-slate-900">Registrar Vendas</h3>
+              <button onClick={() => setShowVendasModal(false)} disabled={salvandoVendas} className="p-1 text-slate-400 hover:text-slate-600 transition-colors">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-sm text-slate-500 mb-5 truncate">{vinculoSelecionado.evento.titulo}</p>
+
+            <div className="space-y-4">
+              {/* Remessa */}
+              <div className="p-3 bg-slate-50 rounded-xl">
+                <label className="flex items-center gap-2 text-sm font-medium text-slate-700 mb-2">
+                  <Package className="w-4 h-4 text-[#ed7424]" />
+                  Remessa (inscrições reservadas)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  onFocus={(e) => e.target.select()}
+                  value={vendasForm.remessa}
+                  onChange={(e) => setVendasForm((f) => ({ ...f, remessa: parseInt(e.target.value) || 0 }))}
+                  className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
+                />
+              </div>
+
+              {/* Inscrições vendidas */}
+              <div>
+                <label className="flex items-center gap-2 text-sm font-medium text-slate-700 mb-1.5">
+                  <ShoppingCart className="w-4 h-4 text-green-600" />
+                  Inscrições vendidas
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  onFocus={(e) => e.target.select()}
+                  value={vendasForm.inscricoesVendidas}
+                  onChange={(e) => setVendasForm((f) => ({ ...f, inscricoesVendidas: parseInt(e.target.value) || 0 }))}
+                  className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
+                />
+              </div>
+
+              <div className="border-t border-slate-100 pt-4">
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Valores recebidos</p>
+                <div className="space-y-3">
+                  {/* PIX */}
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-slate-700 mb-1.5">
+                      <QrCode className="w-4 h-4 text-purple-600" />
+                      PIX
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">R$</span>
+                      <input
+                        type="number"
+                        min={0}
+                        step={0.01}
+                        value={vendasForm.valorPix}
+                        onChange={(e) => setVendasForm((f) => ({ ...f, valorPix: parseFloat(e.target.value) || 0 }))}
+                        className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Cartão */}
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-slate-700 mb-1.5">
+                      <CreditCard className="w-4 h-4 text-blue-600" />
+                      Cartão
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">R$</span>
+                      <input
+                        type="number"
+                        min={0}
+                        step={0.01}
+                        value={vendasForm.valorCartao}
+                        onChange={(e) => setVendasForm((f) => ({ ...f, valorCartao: parseFloat(e.target.value) || 0 }))}
+                        className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Dinheiro */}
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-slate-700 mb-1.5">
+                      <Banknote className="w-4 h-4 text-green-600" />
+                      Dinheiro
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">R$</span>
+                      <input
+                        type="number"
+                        min={0}
+                        step={0.01}
+                        value={vendasForm.valorDinheiro}
+                        onChange={(e) => setVendasForm((f) => ({ ...f, valorDinheiro: parseFloat(e.target.value) || 0 }))}
+                        className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Total */}
+              <div className="flex items-center justify-between p-3 bg-green-50 rounded-xl border border-green-100">
+                <span className="text-sm font-semibold text-slate-700">Total recebido</span>
+                <span className="text-base font-bold text-green-700">
+                  {(vendasForm.valorPix + vendasForm.valorCartao + vendasForm.valorDinheiro).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 mt-6">
+              <button
+                onClick={() => setShowVendasModal(false)}
+                disabled={salvandoVendas}
+                className="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={salvarVendas}
+                disabled={salvandoVendas}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#ed7424] to-[#de5a1a] rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
+              >
+                {salvandoVendas ? <><Loader2 className="w-4 h-4 animate-spin" />Salvando...</> : "Salvar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─── Modal Editar colaborador ─────────────────────────────────────────── */}
       {showEditModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !salvando && setShowEditModal(false)} />
@@ -490,7 +820,6 @@ export default function ColaboradorDetalhePage() {
                   className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
                 />
               </div>
-
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">CPF / CNPJ *</label>
                 <input
@@ -501,7 +830,6 @@ export default function ColaboradorDetalhePage() {
                   className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
                 />
               </div>
-
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">CEP *</label>
                 <div className="relative">
@@ -517,7 +845,6 @@ export default function ColaboradorDetalhePage() {
                 </div>
                 <p className="text-xs text-slate-400 mt-1">Endereço, cidade e estado serão preenchidos automaticamente.</p>
               </div>
-
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Endereço *</label>
                 <input
@@ -528,7 +855,6 @@ export default function ColaboradorDetalhePage() {
                   className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
                 />
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1.5">Cidade *</label>
@@ -555,11 +881,7 @@ export default function ColaboradorDetalhePage() {
             </div>
 
             <div className="flex items-center justify-end gap-3 mt-6">
-              <button
-                onClick={() => setShowEditModal(false)}
-                disabled={salvando}
-                className="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors disabled:opacity-50"
-              >
+              <button onClick={() => setShowEditModal(false)} disabled={salvando} className="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors disabled:opacity-50">
                 Cancelar
               </button>
               <button
@@ -585,14 +907,11 @@ export default function ColaboradorDetalhePage() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Evento *</label>
                 {eventosDisponiveis.length === 0 ? (
-                  <p className="text-sm text-slate-500 py-3 text-center bg-slate-50 rounded-xl">
-                    Todos os eventos já estão vinculados.
-                  </p>
+                  <p className="text-sm text-slate-500 py-3 text-center bg-slate-50 rounded-xl">Todos os eventos já estão vinculados.</p>
                 ) : (
                   <select
                     value={addEventoForm.eventoId}
@@ -609,7 +928,6 @@ export default function ColaboradorDetalhePage() {
                   </select>
                 )}
               </div>
-
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">
                   Remessa de inscrições
@@ -618,19 +936,15 @@ export default function ColaboradorDetalhePage() {
                 <input
                   type="number"
                   min={0}
+                  onFocus={(e) => e.target.select()}
                   value={addEventoForm.remessa}
                   onChange={(e) => setAddEventoForm((f) => ({ ...f, remessa: parseInt(e.target.value) || 0 }))}
                   className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
                 />
               </div>
             </div>
-
             <div className="flex items-center justify-end gap-3 mt-6">
-              <button
-                onClick={() => setShowAddEventoModal(false)}
-                disabled={adicionandoEvento}
-                className="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors disabled:opacity-50"
-              >
+              <button onClick={() => setShowAddEventoModal(false)} disabled={adicionandoEvento} className="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors disabled:opacity-50">
                 Cancelar
               </button>
               <button
@@ -666,11 +980,7 @@ export default function ColaboradorDetalhePage() {
               </button>
             </div>
             <div className="flex items-center justify-end gap-3 mt-6">
-              <button
-                onClick={() => setShowDeletarModal(false)}
-                disabled={deletando}
-                className="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors disabled:opacity-50"
-              >
+              <button onClick={() => setShowDeletarModal(false)} disabled={deletando} className="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors disabled:opacity-50">
                 Cancelar
               </button>
               <button

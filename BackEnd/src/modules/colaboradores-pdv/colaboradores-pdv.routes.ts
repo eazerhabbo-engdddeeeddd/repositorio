@@ -17,6 +17,14 @@ const vincularEventoSchema = z.object({
   remessa:  z.number().int().min(0).default(0),
 });
 
+const atualizarVendasSchema = z.object({
+  remessa:            z.number().int().min(0).optional(),
+  inscricoesVendidas: z.number().int().min(0).optional(),
+  valorPix:           z.number().min(0).optional(),
+  valorCartao:        z.number().min(0).optional(),
+  valorDinheiro:      z.number().min(0).optional(),
+});
+
 const colaboradorInclude = {
   eventos: {
     include: {
@@ -149,6 +157,44 @@ export async function colaboradoresPdvRoutes(app: FastifyInstance) {
       });
 
       return reply.status(201).send({ vinculo });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return reply.status(400).send({ error: 'Dados inválidos', details: error.errors, statusCode: 400 });
+      }
+      throw error;
+    }
+  });
+
+  // PATCH /api/colaboradores-pdv/:id/eventos/:eventoId — atualizar dados de venda
+  app.patch<{ Params: { id: string; eventoId: string } }>('/:id/eventos/:eventoId', { preHandler: [adminMiddleware] }, async (request, reply) => {
+    try {
+      const { id, eventoId } = request.params;
+      const body = atualizarVendasSchema.parse(request.body);
+
+      const vinculo = await prisma.colaboradorPdvEvento.findUnique({
+        where: { colaboradorId_eventoId: { colaboradorId: id, eventoId } },
+      });
+      if (!vinculo) {
+        return reply.status(404).send({ error: 'Vínculo não encontrado', statusCode: 404 });
+      }
+
+      const atualizado = await prisma.colaboradorPdvEvento.update({
+        where: { colaboradorId_eventoId: { colaboradorId: id, eventoId } },
+        data: {
+          ...(body.remessa            !== undefined && { remessa: body.remessa }),
+          ...(body.inscricoesVendidas !== undefined && { inscricoesVendidas: body.inscricoesVendidas }),
+          ...(body.valorPix           !== undefined && { valorPix: body.valorPix }),
+          ...(body.valorCartao        !== undefined && { valorCartao: body.valorCartao }),
+          ...(body.valorDinheiro      !== undefined && { valorDinheiro: body.valorDinheiro }),
+        },
+        include: {
+          evento: {
+            select: { id: true, titulo: true, dataEvento: true, cidade: true, estado: true, status: true },
+          },
+        },
+      });
+
+      return { vinculo: atualizado };
     } catch (error) {
       if (error instanceof z.ZodError) {
         return reply.status(400).send({ error: 'Dados inválidos', details: error.errors, statusCode: 400 });

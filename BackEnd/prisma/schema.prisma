@@ -595,13 +595,17 @@ model ColaboradorPdv {
 }
 
 model ColaboradorPdvEvento {
-  id            String         @id @default(cuid())
-  colaboradorId String         @map("colaborador_id")
-  eventoId      String         @map("evento_id")
-  remessa       Int            @default(0)
-  criadoEm      DateTime       @default(now()) @map("criado_em")
-  colaborador   ColaboradorPdv @relation(fields: [colaboradorId], references: [id], onDelete: Cascade)
-  evento        Evento         @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  id                 String         @id @default(cuid())
+  colaboradorId      String         @map("colaborador_id")
+  eventoId           String         @map("evento_id")
+  remessa            Int            @default(0)
+  inscricoesVendidas Int            @default(0) @map("inscricoes_vendidas")
+  valorPix           Float          @default(0) @map("valor_pix")
+  valorCartao        Float          @default(0) @map("valor_cartao")
+  valorDinheiro      Float          @default(0) @map("valor_dinheiro")
+  criadoEm          DateTime       @default(now()) @map("criado_em")
+  colaborador        ColaboradorPdv @relation(fields: [colaboradorId], references: [id], onDelete: Cascade)
+  evento             Evento         @relation(fields: [eventoId], references: [id], onDelete: Cascade)
 
   @@unique([colaboradorId, eventoId])
   @@index([colaboradorId])

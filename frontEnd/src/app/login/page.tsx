@@ -11,7 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { refetch } = useAuth();
+  const { setUser } = useAuth();
   const [loginError, setLoginError] = useState<string | null>(null);
 
   // Função de submit do formulário
@@ -39,8 +39,8 @@ function LoginContent() {
         return;
       }
 
-      // Atualiza o AuthContext antes de redirecionar
-      await refetch();
+      // Hidrata o contexto diretamente com os dados da resposta (evita race condition em mobile)
+      setUser(result.usuario);
 
       // Respeitar parâmetro ?redirect= (sessão expirada ou guest checkout)
       const redirect = searchParams.get("redirect");

@@ -11,6 +11,7 @@ interface AuthCtx {
   loading: boolean;
   logout: () => Promise<void>;
   refetch: () => Promise<void>;
+  setUser: (user: User) => void;
 }
 
 const AuthContext = createContext<AuthCtx | null>(null);
@@ -70,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, logout, refetch: fetchMe }}>
+    <AuthContext.Provider value={{ user, loading, logout, refetch: fetchMe, setUser }}>
       {children}
     </AuthContext.Provider>
   );

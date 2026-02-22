@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { User, Mail, CreditCard, Phone, Calendar, Lock, Eye, EyeOff, ChevronDown, Shield, MapPin, Home, Building, Loader2 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 
 const estadosBrasileiros = [
   { sigla: "AC", nome: "Acre" }, { sigla: "AL", nome: "Alagoas" }, { sigla: "AP", nome: "Amapa" },
@@ -21,6 +22,7 @@ const estadosBrasileiros = [
 
 export default function CadastroPage() {
   const router = useRouter();
+  const { setUser } = useAuth();
   const [loading, setLoading] = useState(false);
   const [buscandoCep, setBuscandoCep] = useState(false);
   const [error, setError] = useState("");
@@ -180,6 +182,7 @@ export default function CadastroPage() {
         return;
       }
 
+      setUser(data.usuario);
       router.push("/atleta");
     } catch {
       setError("Erro ao conectar com o servidor. Tente novamente.");

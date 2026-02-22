@@ -5,6 +5,33 @@ import { useSearchParams } from "next/navigation";
 import EventCard, { type Evento } from "./EventCard";
 import { AlertTriangle, CalendarX, ChevronDown, Sparkles } from "lucide-react";
 import { API_BASE } from "@/lib/api";
+import { motion } from "framer-motion";
+
+function FloatingPaths({ position }: { position: number }) {
+  const paths = Array.from({ length: 24 }, (_, i) => ({
+    id: i,
+    d: `M-${380 - i * 5 * position} -${189 + i * 6}C-${380 - i * 5 * position} -${189 + i * 6} -${312 - i * 5 * position} ${216 - i * 6} ${152 - i * 5 * position} ${343 - i * 6}C${616 - i * 5 * position} ${470 - i * 6} ${684 - i * 5 * position} ${875 - i * 6} ${684 - i * 5 * position} ${875 - i * 6}`,
+    width: 0.5 + i * 0.04,
+  }));
+  return (
+    <div className="absolute inset-0 pointer-events-none">
+      <svg className="w-full h-full" viewBox="0 0 696 316" fill="none" preserveAspectRatio="xMidYMid slice">
+        {paths.map((path) => (
+          <motion.path
+            key={path.id}
+            d={path.d}
+            stroke="#ed7424"
+            strokeWidth={path.width}
+            strokeOpacity={0.06 + path.id * 0.015}
+            initial={{ pathLength: 0.3, opacity: 0.5 }}
+            animate={{ pathLength: 1, opacity: [0.2, 0.5, 0.2], pathOffset: [0, 1, 0] }}
+            transition={{ duration: 18 + path.id * 0.5, repeat: Infinity, ease: "linear" }}
+          />
+        ))}
+      </svg>
+    </div>
+  );
+}
 
 const INITIAL_VISIBLE = 4;
 
@@ -160,8 +187,10 @@ export default function EventList() {
     <section id="events" className="relative pt-24 pb-32 bg-gray-50 overflow-hidden">
       {/* Background Effects */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-orange/5 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl" />
+        <FloatingPaths position={1} />
+        <FloatingPaths position={-1} />
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 w-[600px] h-48 bg-[#ed7424]/8 rounded-full blur-3xl" />
+        <div className="absolute bottom-1/3 right-1/4 w-72 h-72 bg-white/40 rounded-full blur-3xl" />
       </div>
 
       <div className="container-custom relative">

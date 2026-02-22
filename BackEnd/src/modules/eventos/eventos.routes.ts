@@ -79,14 +79,10 @@ export async function eventosRoutes(app: FastifyInstance) {
       where: {
         status: {
           in: [
-            // Inscrições Abertas
             'PRE_VENDA',
             'INSCRICOES_ABERTAS',
             'ULTIMAS_UNIDADES',
-            // Inscrições Fechadas (visíveis mas não permitem inscrição)
             'EM_BREVE',
-            'INSCRICOES_ESGOTADAS',
-            'INSCRICOES_CANCELADAS',
           ],
         },
       },

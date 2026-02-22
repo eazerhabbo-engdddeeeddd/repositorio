@@ -123,6 +123,7 @@ model Evento {
   kits                Kit[]
   lotes               Lote[]
   filas               Fila[]
+  colaboradoresPdv    ColaboradorPdvEvento[]
 
   @@index([slug])
   @@index([status])
@@ -574,4 +575,36 @@ model EmailJob {
   @@index([status])
   @@index([scheduledAt])
   @@map("email_jobs")
+}
+
+// ─── Colaboradores PDV ────────────────────────────────────────────────────────
+
+model ColaboradorPdv {
+  id           String                 @id @default(cuid())
+  nome         String
+  cpfCnpj      String                 @map("cpf_cnpj")
+  endereco     String
+  cep          String
+  cidade       String
+  estado       String
+  criadoEm     DateTime               @default(now()) @map("criado_em")
+  atualizadoEm DateTime               @updatedAt @map("atualizado_em")
+  eventos      ColaboradorPdvEvento[]
+
+  @@map("colaboradores_pdv")
+}
+
+model ColaboradorPdvEvento {
+  id            String         @id @default(cuid())
+  colaboradorId String         @map("colaborador_id")
+  eventoId      String         @map("evento_id")
+  remessa       Int            @default(0)
+  criadoEm      DateTime       @default(now()) @map("criado_em")
+  colaborador   ColaboradorPdv @relation(fields: [colaboradorId], references: [id], onDelete: Cascade)
+  evento        Evento         @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+
+  @@unique([colaboradorId, eventoId])
+  @@index([colaboradorId])
+  @@index([eventoId])
+  @@map("colaborador_pdv_eventos")
 }

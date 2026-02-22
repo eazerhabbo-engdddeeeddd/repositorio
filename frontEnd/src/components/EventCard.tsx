@@ -194,13 +194,7 @@ export default function EventCard({ evento }: EventCardProps) {
             <span>{statusInfo.text}</span>
           </div>
 
-          {/* Bottom Image Info */}
-          <div className="absolute bottom-0 left-0 right-0 p-5">
-            <div className="flex items-center gap-2 text-white/80 text-sm">
-              <MapPin className="w-4 h-4 text-orange" />
-              <span className="font-medium">{evento.cidade}, {evento.estado}</span>
-            </div>
-          </div>
+
         </div>
 
         {/* Content Section */}

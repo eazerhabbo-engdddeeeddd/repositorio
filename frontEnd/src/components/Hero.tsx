@@ -11,6 +11,7 @@ interface EventoDestaque {
   titulo: string;
   slug: string;
   bannerImagemUrl: string;
+  cardImagemUrl?: string | null;
   dataEvento: string;
   cidade: string;
   estado: string;
@@ -250,13 +251,20 @@ export default function Hero() {
       {/* Banner area */}
       <div className="relative bg-gray-50 h-[365px] md:h-[590px] overflow-hidden rounded-b-2xl">
         {eventosDestaque.map((evento, i) => (
-          <img
-            key={evento.id}
-            src={evento.bannerImagemUrl}
-            alt={evento.titulo}
-            className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-1000 ${i === currentIndex ? "opacity-100" : "opacity-0"
-              }`}
-          />
+          <div key={evento.id} className={`absolute inset-0 transition-opacity duration-1000 ${i === currentIndex ? "opacity-100" : "opacity-0"}`}>
+            {/* Mobile: card image (1080x1080, object-cover) */}
+            <img
+              src={evento.cardImagemUrl || evento.bannerImagemUrl}
+              alt={evento.titulo}
+              className="block md:hidden w-full h-full object-cover"
+            />
+            {/* Desktop: banner image (object-contain) */}
+            <img
+              src={evento.bannerImagemUrl}
+              alt={evento.titulo}
+              className="hidden md:block w-full h-full object-contain"
+            />
+          </div>
         ))}
 
         {/* Clickable overlay */}

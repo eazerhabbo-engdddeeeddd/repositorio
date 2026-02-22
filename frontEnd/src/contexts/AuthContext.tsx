@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { API_BASE } from "@/lib/api";
 
@@ -20,14 +20,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  // Versão incremental: quando setUser direto é chamado, invalida qualquer fetchMe em voo
+  const fetchVersion = useRef(0);
 
   async function fetchMe() {
+    const version = ++fetchVersion.current;
     try {
       const res = await fetch(`${API_BASE}/auth/me`, { credentials: "include" });
+
+      if (version !== fetchVersion.current) return; // invalidado por setUser direto
 
       if (res.ok) {
         const data = await res.json();
         setUser(data.usuario);
+        setLoading(false);
         return;
       }
 
@@ -38,20 +44,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           credentials: "include",
         });
 
+        if (version !== fetchVersion.current) return;
+
         if (refresh.ok) {
           const retry = await fetch(`${API_BASE}/auth/me`, { credentials: "include" });
+
+          if (version !== fetchVersion.current) return;
+
           if (retry.ok) {
             const data = await retry.json();
             setUser(data.usuario);
+            setLoading(false);
             return;
           }
         }
       }
 
       setUser(null);
+      setLoading(false);
     } catch {
+      if (version !== fetchVersion.current) return;
       setUser(null);
-    } finally {
       setLoading(false);
     }
   }
@@ -70,8 +83,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.push("/");
   }
 
+  // Chamado pelo login/cadastro: invalida fetchMe em voo e seta user diretamente
+  function setUserDirect(u: User) {
+    fetchVersion.current++;
+    setUser(u);
+    setLoading(false);
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, logout, refetch: fetchMe, setUser }}>
+    <AuthContext.Provider value={{ user, loading, logout, refetch: fetchMe, setUser: setUserDirect }}>
       {children}
     </AuthContext.Provider>
   );

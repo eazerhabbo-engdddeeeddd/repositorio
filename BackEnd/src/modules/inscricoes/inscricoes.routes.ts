@@ -91,14 +91,14 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         eventoId,
         status: { in: ['RESERVADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO', 'CONFIRMADA'] },
       },
-      select: { status: true },
+      select: { id: true, status: true },
     });
 
     if (!inscricaoExistente) {
       return reply.send({ duplicata: false });
     }
 
-    return reply.send({ duplicata: true, status: inscricaoExistente.status });
+    return reply.send({ duplicata: true, status: inscricaoExistente.status, inscricaoId: inscricaoExistente.id });
   });
 
   // POST /api/inscricoes - Criar inscrição
@@ -325,6 +325,16 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       let inscricao;
       try {
         inscricao = await prisma.$transaction(async (tx) => {
+          // Limpar inscrição inativa anterior para liberar a unique constraint
+          await tx.inscricao.deleteMany({
+            where: {
+              usuarioId,
+              eventoId: body.eventoId,
+              categoriaId: body.categoriaId,
+              status: { in: ['CANCELADA', 'EXPIRADA', 'REEMBOLSADA'] },
+            },
+          });
+
           // Criar inscricao com status RESERVADA
           const novaInscricao = await tx.inscricao.create({
             data: {
@@ -411,6 +421,12 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           error: 'Dados invalidos',
           details: error.errors,
           statusCode: 400,
+        });
+      }
+      if ((error as any)?.code === 'P2002') {
+        return reply.status(409).send({
+          error: 'Já existe uma inscrição ativa nesta categoria.',
+          statusCode: 409,
         });
       }
       console.error('Erro ao criar inscricao:', error);

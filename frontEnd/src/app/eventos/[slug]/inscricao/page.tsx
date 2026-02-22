@@ -197,6 +197,7 @@ export default function InscricaoPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [isDuplicataError, setIsDuplicataError] = useState(false);
+  const [duplicataInscricaoId, setDuplicataInscricaoId] = useState<string | null>(null);
   const [cupomAplicado, setCupomAplicado] = useState<{ codigo: string; desconto: number } | null>(null);
   const [validandoCupom, setValidandoCupom] = useState(false);
 
@@ -610,12 +611,13 @@ export default function InscricaoPage() {
           if (checkRes.ok) {
             const checkData = await checkRes.json();
             if (checkData.duplicata) {
-              const statusLabel =
-                checkData.status === "CONFIRMADA" ? "confirmada" :
-                checkData.status === "RESERVADA" ? "reservada (aguardando pagamento)" :
-                "ativa";
-              setError(`Você já possui uma inscrição ${statusLabel} neste evento.`);
               setIsDuplicataError(true);
+              setDuplicataInscricaoId(checkData.inscricaoId ?? null);
+              if (checkData.status === "CONFIRMADA" || checkData.status === "AGUARDANDO_CONFIRMACAO") {
+                setError("Você já está inscrito neste evento.");
+              } else {
+                setError("Você já possui um pagamento pendente para este evento.");
+              }
               return;
             }
           }
@@ -1034,8 +1036,11 @@ export default function InscricaoPage() {
                   <div className="text-red-700 text-sm">
                     <p>{error}</p>
                     {isDuplicataError && (
-                      <Link href="/atleta/inscricoes" className="inline-block mt-2 font-semibold underline hover:text-red-900">
-                        Ver minhas inscrições →
+                      <Link
+                        href={duplicataInscricaoId ? `/atleta/inscricoes/${duplicataInscricaoId}` : "/atleta/inscricoes"}
+                        className="inline-block mt-2 font-semibold underline hover:text-red-900"
+                      >
+                        {duplicataInscricaoId ? "Ver pagamento pendente →" : "Ver minhas inscrições →"}
                       </Link>
                     )}
                   </div>

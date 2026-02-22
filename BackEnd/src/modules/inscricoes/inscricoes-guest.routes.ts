@@ -268,6 +268,16 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
         let inscricao;
         try {
           inscricao = await prisma.$transaction(async (tx) => {
+            // Limpar inscrição inativa anterior para liberar a unique constraint
+            await tx.inscricao.deleteMany({
+              where: {
+                usuarioId,
+                eventoId: body.eventoId,
+                categoriaId: body.categoriaId,
+                status: { in: ['CANCELADA', 'EXPIRADA', 'REEMBOLSADA'] },
+              },
+            });
+
             const nova = await tx.inscricao.create({
               data: {
                 usuarioId,

@@ -1,5 +1,18 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async rewrites() {
+    // Em produção (BACKEND_URL definido), proxia /api/* para o backend Railway.
+    // Isso faz os cookies ficarem em conta-passos.vercel.app (first-party),
+    // resolvendo o bloqueio de cookies cross-site no iOS/Safari ITP.
+    const backendUrl = process.env.BACKEND_URL;
+    if (!backendUrl) return [];
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${backendUrl}/:path*`,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {

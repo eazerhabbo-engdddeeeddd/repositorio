@@ -401,7 +401,9 @@ export async function eventosRoutes(app: FastifyInstance) {
           cardImagemKey: true,
           _count: {
             select: {
-              inscricoes: true,
+              inscricoes: {
+                where: { status: 'CONFIRMADA' },
+              },
               categorias: true,
             },
           },
@@ -448,7 +450,9 @@ export async function eventosRoutes(app: FastifyInstance) {
           },
           _count: {
             select: {
-              inscricoes: true,
+              inscricoes: {
+                where: { status: 'CONFIRMADA' },
+              },
             },
           },
         },

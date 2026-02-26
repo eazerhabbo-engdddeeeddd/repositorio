@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Info, AlertCircle, MapPin, Users, Trophy } from "lucide-react";
+import { Info, AlertCircle, MapPin, Users, Trophy, ScrollText, X } from "lucide-react";
 
 interface TamanhoItem {
     id: string;
@@ -64,16 +64,47 @@ export function EventContent({
     observacoes,
     contatoEvento,
 }: EventContentProps) {
-    const [activeTab, setActiveTab] = useState<"info" | "categorias" | "regulamento">("info");
+    const [activeTab, setActiveTab] = useState<"info" | "categorias">("info");
+    const [showRegulamento, setShowRegulamento] = useState(false);
 
     return (
         <div className="space-y-8">
+            {/* Modal de Regulamento */}
+            {showRegulamento && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+                    onClick={() => setShowRegulamento(false)}
+                >
+                    <div
+                        className="relative bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between p-6 border-b border-slate-100">
+                            <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                                <ScrollText className="w-5 h-5 text-[#ed7424]" />
+                                Regulamento Oficial
+                            </h3>
+                            <button
+                                onClick={() => setShowRegulamento(false)}
+                                className="p-2 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+                        <div className="overflow-y-auto p-6 md:p-8">
+                            <div className="prose prose-slate max-w-none text-slate-600">
+                                <p className="whitespace-pre-line">{regulamento}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Modern Segmented Control Tabs */}
             <div className="bg-slate-100/80 p-1.5 rounded-2xl flex w-full">
                 {[
                     { id: "info", label: "Informações", icon: Info },
                     { id: "categorias", label: "Categorias", icon: Trophy },
-                    { id: "regulamento", label: "Regulamento", icon: AlertCircle },
                 ].map((tab) => {
                     const Icon = tab.icon;
                     const isActive = activeTab === tab.id;
@@ -108,6 +139,15 @@ export function EventContent({
                             <div className="prose prose-slate prose-lg max-w-none text-slate-600 leading-relaxed">
                                 <p className="whitespace-pre-line">{descricao}</p>
                             </div>
+                            {regulamento && (
+                                <button
+                                    onClick={() => setShowRegulamento(true)}
+                                    className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white text-sm font-semibold rounded-xl shadow-sm hover:shadow-md hover:brightness-105 transition-all"
+                                >
+                                    <ScrollText className="w-4 h-4" />
+                                    Ler Regulamento
+                                </button>
+                            )}
                         </section>
 
                         {/* Location Card */}
@@ -246,19 +286,6 @@ export function EventContent({
                                 );
                             })
                         )}
-                    </div>
-                )}
-
-                {/* === REGULAMENTO TAB === */}
-                {activeTab === "regulamento" && (
-                    <div className="animate-enter bg-white rounded-3xl p-6 md:p-10 shadow-sm border border-slate-100">
-                        <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
-                            Regulamento Oficial
-                            <span className="w-full h-px bg-slate-100 flex-1 ml-4" />
-                        </h3>
-                        <div className="prose prose-slate max-w-none text-slate-600">
-                            <p className="whitespace-pre-line">{regulamento}</p>
-                        </div>
                     </div>
                 )}
 

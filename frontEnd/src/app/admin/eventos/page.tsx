@@ -42,7 +42,7 @@ interface Evento {
 }
 
 interface FaturamentoEvento {
-  eventoId: string;
+  id: string;
   titulo: string;
   confirmadas: { valor: number; quantidade: number };
   naoFinalizadas: { valor: number; quantidade: number };
@@ -198,7 +198,7 @@ export default function EventosAdminPage() {
       if (filtroId === "RASCUNHO") return { quantidade: 0, valor: 0 };
       return totalConfirmadas ?? { quantidade: 0, valor: 0 };
     }
-    const fat = faturamentoEventos.find((f) => f.eventoId === filtroId);
+    const fat = faturamentoEventos.find((f) => f.id === filtroId);
     return fat?.confirmadas ?? { quantidade: 0, valor: 0 };
   })();
 

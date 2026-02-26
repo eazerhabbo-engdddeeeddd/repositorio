@@ -29,6 +29,7 @@ import {
   UserCheck,
   UserX,
   Eye,
+  UserPlus,
 } from "lucide-react";
 
 interface Inscricao {
@@ -75,6 +76,14 @@ interface Evento {
   cidade: string;
   estado: string;
 }
+
+interface CategoriaEvento {
+  id: string;
+  nome: string;
+  distancia: string;
+}
+
+const UFS = ["AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MG","MS","MT","PA","PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP","TO"];
 
 interface Estatisticas {
   status: string;
@@ -152,6 +161,26 @@ export default function InscritosEventoPage() {
   const [submenuStatus, setSubmenuStatus] = useState<string | null>(null);
   const [modalDetalhes, setModalDetalhes] = useState<Inscricao | null>(null);
 
+  // Modal criar inscrição manual
+  const [modalCriar, setModalCriar] = useState(false);
+  const [criandoInscricao, setCriandoInscricao] = useState(false);
+  const [erroCriar, setErroCriar] = useState<string | null>(null);
+  const [categoriasEvento, setCategoriasEvento] = useState<CategoriaEvento[]>([]);
+  const [formCriar, setFormCriar] = useState({
+    categoriaId: "",
+    nomeAtleta: "",
+    cpf: "",
+    email: "",
+    telefone: "",
+    dataNascimento: "",
+    sexo: "",
+    cidade: "",
+    estado: "",
+    equipe: "",
+    pcd: false,
+    tamanhoKit: "",
+  });
+
   // Categorias únicas para o filtro
   const categorias = [...new Set(inscricoes.map((i) => JSON.stringify({ id: i.categoria.id, nome: i.categoria.nome })))].map((c) => JSON.parse(c));
 
@@ -178,6 +207,13 @@ export default function InscritosEventoPage() {
         const data = await inscricoesRes.json();
         setInscricoes(data.inscricoes);
         setEstatisticas(data.estatisticas);
+      }
+
+      // Buscar categorias do evento para o modal de criação
+      const catsRes = await apiFetch(`/eventos/${params.id}/categorias`);
+      if (catsRes.ok) {
+        const catsData = await catsRes.json();
+        setCategoriasEvento(catsData.categorias ?? []);
       }
     } catch (error) {
       console.error("Erro ao buscar dados:", error);
@@ -229,6 +265,53 @@ export default function InscritosEventoPage() {
     } finally {
       setActionLoading(null);
       setMenuAberto(null);
+    }
+  }
+
+  async function handleCriarInscricao() {
+    if (!formCriar.nomeAtleta || !formCriar.cpf || !formCriar.email || !formCriar.telefone ||
+        !formCriar.dataNascimento || !formCriar.sexo || !formCriar.cidade || !formCriar.estado ||
+        !formCriar.categoriaId) {
+      setErroCriar("Preencha todos os campos obrigatórios.");
+      return;
+    }
+
+    setCriandoInscricao(true);
+    setErroCriar(null);
+    try {
+      const res = await apiFetch("/inscricoes/admin-create", {
+        method: "POST",
+        body: JSON.stringify({
+          eventoId: params.id,
+          categoriaId: formCriar.categoriaId,
+          nomeAtleta: formCriar.nomeAtleta,
+          cpf: formCriar.cpf.replace(/\D/g, ""),
+          email: formCriar.email,
+          telefone: formCriar.telefone.replace(/\D/g, ""),
+          dataNascimento: formCriar.dataNascimento,
+          sexo: formCriar.sexo,
+          cidade: formCriar.cidade,
+          estado: formCriar.estado,
+          equipe: formCriar.equipe || undefined,
+          pcd: formCriar.pcd,
+          tamanhoKit: formCriar.tamanhoKit || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const msg =
+          data.code === "CPF_DUPLICADO" ? "CPF já cadastrado com outro e-mail." :
+          data.code === "INSCRICAO_DUPLICADA" ? "Atleta já inscrito nesta categoria." :
+          data.error || "Erro ao criar inscrição.";
+        setErroCriar(msg);
+        return;
+      }
+      setModalCriar(false);
+      setFormCriar({ categoriaId: "", nomeAtleta: "", cpf: "", email: "", telefone: "", dataNascimento: "", sexo: "", cidade: "", estado: "", equipe: "", pcd: false, tamanhoKit: "" });
+      alert(`Inscrição criada! Número de peito: #${data.inscricao.numero}`);
+      await fetchDados();
+    } finally {
+      setCriandoInscricao(false);
     }
   }
 
@@ -462,6 +545,13 @@ export default function InscritosEventoPage() {
               </option>
             ))}
           </select>
+          <button
+            onClick={() => { setModalCriar(true); setErroCriar(null); }}
+            className="flex items-center gap-2 px-4 py-3 bg-[#ed7424] text-white text-sm font-semibold rounded-xl hover:bg-[#de5a1a] transition-colors whitespace-nowrap"
+          >
+            <UserPlus className="w-4 h-4" />
+            Criar inscrição
+          </button>
         </div>
       </div>
 
@@ -805,6 +895,241 @@ export default function InscritosEventoPage() {
                     Cancelar
                   </button>
                 )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Criar Inscrição Manual */}
+      {modalCriar && (
+        <div
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={() => setModalCriar(false)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-slate-100 w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <UserPlus className="w-5 h-5 text-[#ed7424]" />
+                <h2 className="text-xl font-bold text-slate-900">Criar Inscrição Manual</h2>
+              </div>
+              <button
+                onClick={() => setModalCriar(false)}
+                className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5">
+              {erroCriar && (
+                <div className="flex items-center gap-3 px-4 py-3 bg-red-50 text-red-700 rounded-xl border border-red-100 text-sm">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  {erroCriar}
+                </div>
+              )}
+
+              {/* Categoria */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Categoria *</label>
+                <select
+                  value={formCriar.categoriaId}
+                  onChange={(e) => setFormCriar(f => ({ ...f, categoriaId: e.target.value }))}
+                  className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
+                >
+                  <option value="">Selecione uma categoria</option>
+                  {categoriasEvento.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.nome} — {cat.distancia}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Nome + CPF */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Nome completo *</label>
+                  <input
+                    type="text"
+                    value={formCriar.nomeAtleta}
+                    onChange={(e) => setFormCriar(f => ({ ...f, nomeAtleta: e.target.value }))}
+                    placeholder="Nome do atleta"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">CPF *</label>
+                  <input
+                    type="text"
+                    value={formCriar.cpf}
+                    onChange={(e) => {
+                      const v = e.target.value.replace(/\D/g, "").slice(0, 11);
+                      const mask = v.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")
+                        .replace(/(\d{3})(\d{3})(\d{3})/, "$1.$2.$3")
+                        .replace(/(\d{3})(\d{3})/, "$1.$2")
+                        .replace(/(\d{3})/, "$1");
+                      setFormCriar(f => ({ ...f, cpf: mask }));
+                    }}
+                    placeholder="000.000.000-00"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+              </div>
+
+              {/* Email + Telefone */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">E-mail *</label>
+                  <input
+                    type="email"
+                    value={formCriar.email}
+                    onChange={(e) => setFormCriar(f => ({ ...f, email: e.target.value }))}
+                    placeholder="atleta@email.com"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Telefone *</label>
+                  <input
+                    type="text"
+                    value={formCriar.telefone}
+                    onChange={(e) => {
+                      const v = e.target.value.replace(/\D/g, "").slice(0, 11);
+                      const mask = v.length === 11
+                        ? v.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3")
+                        : v.replace(/(\d{2})(\d{4})(\d{0,4})/, "($1) $2-$3");
+                      setFormCriar(f => ({ ...f, telefone: mask }));
+                    }}
+                    placeholder="(00) 00000-0000"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+              </div>
+
+              {/* Data nascimento + Sexo */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Data de nascimento *</label>
+                  <input
+                    type="date"
+                    value={formCriar.dataNascimento}
+                    onChange={(e) => setFormCriar(f => ({ ...f, dataNascimento: e.target.value }))}
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Sexo *</label>
+                  <select
+                    value={formCriar.sexo}
+                    onChange={(e) => setFormCriar(f => ({ ...f, sexo: e.target.value }))}
+                    className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
+                  >
+                    <option value="">Selecione</option>
+                    <option value="M">Masculino</option>
+                    <option value="F">Feminino</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Cidade + Estado */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Cidade *</label>
+                  <input
+                    type="text"
+                    value={formCriar.cidade}
+                    onChange={(e) => setFormCriar(f => ({ ...f, cidade: e.target.value }))}
+                    placeholder="Cidade"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Estado *</label>
+                  <select
+                    value={formCriar.estado}
+                    onChange={(e) => setFormCriar(f => ({ ...f, estado: e.target.value }))}
+                    className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
+                  >
+                    <option value="">Selecione</option>
+                    {UFS.map((uf) => (
+                      <option key={uf} value={uf}>{uf}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Equipe + Tamanho Kit */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Equipe</label>
+                  <input
+                    type="text"
+                    value={formCriar.equipe}
+                    onChange={(e) => setFormCriar(f => ({ ...f, equipe: e.target.value }))}
+                    placeholder="Nome da equipe (opcional)"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Tamanho do Kit</label>
+                  <input
+                    type="text"
+                    value={formCriar.tamanhoKit}
+                    onChange={(e) => setFormCriar(f => ({ ...f, tamanhoKit: e.target.value }))}
+                    placeholder="Ex: M, G, XG (opcional)"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+              </div>
+
+              {/* PCD */}
+              <div>
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formCriar.pcd}
+                    onChange={(e) => setFormCriar(f => ({ ...f, pcd: e.target.checked }))}
+                    className="w-4 h-4 rounded border-slate-300 text-[#ed7424] focus:ring-[#ed7424]"
+                  />
+                  <span className="text-sm font-medium text-slate-700">Pessoa com Deficiência (PCD)</span>
+                </label>
+              </div>
+
+              {/* Aviso */}
+              <div className="flex items-start gap-3 px-4 py-3 bg-amber-50 rounded-xl border border-amber-100 text-sm text-amber-800">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-500" />
+                <span>A inscrição será criada com status <strong>Confirmada</strong> e valor <strong>R$ 0,00</strong>. O número de peito será gerado automaticamente.</span>
+              </div>
+
+              {/* Botões */}
+              <div className="flex gap-3 pt-2 border-t border-slate-100">
+                <button
+                  onClick={() => setModalCriar(false)}
+                  className="flex-1 px-4 py-3 bg-slate-100 text-slate-700 font-semibold rounded-xl hover:bg-slate-200 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={handleCriarInscricao}
+                  disabled={criandoInscricao}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#ed7424] text-white font-semibold rounded-xl hover:bg-[#de5a1a] transition-colors disabled:opacity-60"
+                >
+                  {criandoInscricao ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Criando...
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus className="w-4 h-4" />
+                      Criar inscrição
+                    </>
+                  )}
+                </button>
               </div>
             </div>
           </div>

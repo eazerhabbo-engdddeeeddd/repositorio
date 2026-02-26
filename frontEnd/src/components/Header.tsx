@@ -9,9 +9,8 @@ import { useAuth } from "@/contexts/AuthContext";
 const navLinks = [
   { href: "#events", label: "Eventos" },
   { href: "#how-it-works", label: "Como Funciona" },
-  { href: "#organizers", label: "Organizadores" },
   {
-    href: "https://wa.me/5561998465985?text=Ol%C3%A1%2C%20Gostaria%20de%20solicitar%20um%20or%C3%A7amento%20do%20meu%20evento%2C%20por%20favor.",
+    href: "https://wa.me/5561982007257?text=Ol%C3%A1%2C%20Gostaria%20de%20solicitar%20um%20or%C3%A7amento%20do%20meu%20evento%2C%20por%20favor.",
     label: "Orçamento",
     external: true,
   },

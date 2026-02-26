@@ -33,7 +33,7 @@ export function EventSidebar({
     possuiKit,
 }: EventSidebarProps) {
 
-    const whatsappUrl = `https://wa.me/5561998465985?text=${encodeURIComponent(`Olá, Gostaria de entender melhor sobre a ${tituloEvento}`)}`;
+    const whatsappUrl = `https://wa.me/5561982007257?text=${encodeURIComponent(`Olá, Gostaria de entender melhor sobre a ${tituloEvento}`)}`;
 
     // Logic to determine lot display helper
     const isLoteEsgotado = (lote: Lote) =>

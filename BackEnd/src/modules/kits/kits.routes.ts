@@ -18,6 +18,7 @@ const itemKitSchema = z.object({
   nome: z.string().min(1, 'Nome do item é obrigatório'),
   descricao: z.string().optional().nullable(),
   temTamanhos: z.boolean().default(false),
+  preco: z.number().int().min(0).optional().nullable(),
   tamanhos: z.array(tamanhoSchema).default([]),
   ordem: z.number().default(0),
 });
@@ -26,6 +27,7 @@ const kitSchema = z.object({
   id: z.string().optional(),
   nome: z.string().min(3, 'Nome do kit deve ter pelo menos 3 caracteres'),
   descricao: z.string().optional().nullable(),
+  quantidade: z.number().int().positive().optional().nullable(),
   itens: z.array(itemKitSchema).min(1, 'Kit deve ter pelo menos 1 item'),
   ordem: z.number().default(0),
 });
@@ -67,12 +69,14 @@ export async function kitsRoutes(app: FastifyInstance) {
           eventoId: data.eventoId,
           nome: data.kit.nome,
           descricao: data.kit.descricao,
+          quantidade: data.kit.quantidade ?? null,
           ordem: data.kit.ordem,
           itens: {
             create: data.kit.itens.map((item) => ({
               nome: item.nome,
               descricao: item.descricao,
               temTamanhos: item.temTamanhos,
+              preco: item.preco ?? null,
               ordem: item.ordem,
               tamanhos: {
                 create: item.tamanhos.map((tamanho) => ({
@@ -242,12 +246,14 @@ export async function kitsRoutes(app: FastifyInstance) {
             data: {
               nome: data.kit.nome,
               descricao: data.kit.descricao,
+              quantidade: data.kit.quantidade ?? null,
               ordem: data.kit.ordem,
               itens: {
                 create: data.kit.itens.map((item) => ({
                   nome: item.nome,
                   descricao: item.descricao,
                   temTamanhos: item.temTamanhos,
+                  preco: item.preco ?? null,
                   ordem: item.ordem,
                   tamanhos: {
                     create: item.tamanhos.map((tamanho) => ({
@@ -368,6 +374,7 @@ export async function kitsRoutes(app: FastifyInstance) {
                     nome: item.nome,
                     descricao: item.descricao,
                     temTamanhos: item.temTamanhos,
+                    preco: item.preco ?? null,
                     ordem: item.ordem,
                     tamanhos: {
                       create: item.tamanhos.map((tamanho) => ({

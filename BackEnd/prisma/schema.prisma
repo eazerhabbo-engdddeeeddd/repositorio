@@ -232,6 +232,8 @@ model Inscricao {
   retiradoPor          String?         @map("retirado_por")
   valorInscricao       Int             @map("valor_inscricao")
   valorDesconto        Int             @default(0) @map("valor_desconto")
+  valorExtras          Int             @default(0) @map("valor_extras")
+  extrasJson           Json?           @map("extras_json")
   valorFinal           Int             @map("valor_final")
   status               StatusInscricao @default(PENDENTE_PAGAMENTO)
   // Controle de reserva atômica
@@ -385,6 +387,7 @@ model Kit {
   eventoId     String    @map("evento_id")
   nome         String
   descricao    String?
+  quantidade   Int?
   ordem        Int       @default(0)
   ativo        Boolean   @default(true)
   criadoEm     DateTime  @default(now()) @map("criado_em")
@@ -402,6 +405,7 @@ model ItemKit {
   nome         String
   descricao    String?
   temTamanhos  Boolean       @default(false) @map("tem_tamanhos")
+  preco        Int?          // null = incluso no kit; valor em centavos = item opcional pago
   ordem        Int           @default(0)
   criadoEm     DateTime      @default(now()) @map("criado_em")
   atualizadoEm DateTime      @updatedAt @map("atualizado_em")

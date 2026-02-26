@@ -467,6 +467,7 @@ export default function NovoEventoPage() {
                   kit: {
                     nome: kit.nome,
                     descricao: kit.descricao || undefined,
+                    quantidade: kit.quantidade ?? undefined,
                     ordem: kit.ordem,
                     itens: kit.itens.map((item) => ({
                       nome: item.nome,
@@ -1219,7 +1220,15 @@ export default function NovoEventoPage() {
                   </div>
                 </div>
 
-                <GerenciadorKits kits={kits} onChange={setKits} />
+                <GerenciadorKits
+                  kits={kits}
+                  onChange={setKits}
+                  totalVagas={
+                    modalidades.some((m) => m.ativo && m.vagasTotal !== null)
+                      ? modalidades.filter((m) => m.ativo && m.vagasTotal !== null).reduce((acc, m) => acc + (m.vagasTotal ?? 0), 0)
+                      : null
+                  }
+                />
 
                 {/* Resumo dos Kits */}
                 {kits.length > 0 && (

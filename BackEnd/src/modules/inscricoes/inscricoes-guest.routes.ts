@@ -56,6 +56,10 @@ const guestInscricaoSchema = z.object({
   tempoEstimado: z.string().optional(),
   tamanhoKit: z.string().optional(),
   senha: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres'),
+  extras: z.array(z.object({
+    itemId: z.string(),
+    tamanho: z.string().optional(),
+  })).optional().default([]),
 });
 
 // ─── Rotas ────────────────────────────────────────────────────────────────────
@@ -231,6 +235,7 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
               OR: [{ eventoId: body.eventoId }, { eventoId: null }],
             },
           });
+          const agora = new Date();
           const fimDoDia = cupom ? new Date(cupom.dataFim) : null;
           if (fimDoDia) fimDoDia.setUTCHours(23, 59, 59, 999);
           if (cupom && fimDoDia && agora >= cupom.dataInicio && agora <= fimDoDia) {
@@ -245,7 +250,17 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
           }
         }
 
-        const valorFinal = Math.max(0, valorInscricao - valorDesconto);
+        // ── Calcular extras opcionais ─────────────────────────────────────────
+        let valorExtras = 0;
+        const extrasComDetalhes: { itemId: string; nome: string; tamanho?: string; preco: number }[] = [];
+        for (const extra of body.extras ?? []) {
+          const itemExtra = await prisma.itemKit.findUnique({ where: { id: extra.itemId } });
+          if (!itemExtra || itemExtra.preco === null) continue;
+          extrasComDetalhes.push({ itemId: itemExtra.id, nome: itemExtra.nome, tamanho: extra.tamanho, preco: itemExtra.preco });
+          valorExtras += itemExtra.preco;
+        }
+
+        const valorFinal = Math.max(0, valorInscricao + valorExtras - valorDesconto);
         const reservaExpiraEm = addMinutes(new Date(), env.TEMPO_RESERVA_MINUTOS);
 
         // ── 11. Criar inscrição em transação ──────────────────────────────────
@@ -284,6 +299,8 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
                 tamanhoKit: body.tamanhoKit,
                 valorInscricao,
                 valorDesconto,
+                valorExtras,
+                extrasJson: extrasComDetalhes.length > 0 ? extrasComDetalhes : undefined,
                 valorFinal,
                 status: 'RESERVADA',
                 reservaExpiraEm,

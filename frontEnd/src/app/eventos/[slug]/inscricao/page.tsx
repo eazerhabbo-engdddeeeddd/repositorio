@@ -103,6 +103,7 @@ interface ItemKit {
   nome: string;
   descricao: string | null;
   temTamanhos: boolean;
+  preco: number | null; // null = incluso; valor em centavos = opcional pago
   tamanhos: TamanhoItem[];
 }
 
@@ -182,6 +183,8 @@ export default function InscricaoPage() {
   const [kitsData, setKitsData] = useState<KitGrupo[]>([]);
   // kitSelecoes: { [itemId]: tamanhoNome | "" }
   const [kitSelecoes, setKitSelecoes] = useState<Record<string, string>>({});
+  // extrasSelecao: { [itemId]: boolean } — só para itens com preco !== null
+  const [extrasSelecao, setExtrasSelecao] = useState<Record<string, boolean>>({});
   const [currentStep, setCurrentStep] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [isDuplicataError, setIsDuplicataError] = useState(false);
@@ -300,10 +303,18 @@ export default function InscricaoPage() {
             .then(d => {
               const kits: KitGrupo[] = d.kits ?? [];
               setKitsData(kits);
-              // Pre-initialize selections: items without sizes get empty string (auto-included)
+              // Pre-initialize selections for required items
               const inicial: Record<string, string> = {};
-              kits.forEach(k => k.itens.forEach(item => { inicial[item.id] = ""; }));
+              const inicialExtras: Record<string, boolean> = {};
+              kits.forEach(k => k.itens.forEach(item => {
+                if (item.preco === null) {
+                  inicial[item.id] = "";
+                } else {
+                  inicialExtras[item.id] = false;
+                }
+              }));
               setKitSelecoes(inicial);
+              setExtrasSelecao(inicialExtras);
             })
             .catch(() => { });
         }
@@ -447,6 +458,11 @@ export default function InscricaoPage() {
     const categoria = getCategoriaSelecionada();
     if (!categoria) return 0;
     let valor = categoria.valor;
+    const valorExtras = kitsData
+      .flatMap(k => k.itens)
+      .filter(i => i.preco !== null && extrasSelecao[i.id])
+      .reduce((acc, i) => acc + (i.preco ?? 0), 0);
+    valor += valorExtras;
     if (cupomAplicado) {
       valor = Math.max(0, valor - cupomAplicado.desconto);
     }
@@ -536,9 +552,18 @@ export default function InscricaoPage() {
       if (kitsData.length > 0) {
         for (const grupo of kitsData) {
           for (const item of grupo.itens) {
-            if (item.temTamanhos && item.tamanhos.length > 0 && !kitSelecoes[item.id]) {
-              setError(`Selecione o tamanho para: ${item.nome}`);
-              return false;
+            if (item.preco === null) {
+              // Item incluso: tamanho obrigatório se tiver opções
+              if (item.temTamanhos && item.tamanhos.length > 0 && !kitSelecoes[item.id]) {
+                setError(`Selecione o tamanho para: ${item.nome}`);
+                return false;
+              }
+            } else {
+              // Extra opcional: tamanho obrigatório apenas se selecionado
+              if (extrasSelecao[item.id] && item.temTamanhos && item.tamanhos.length > 0 && !kitSelecoes[item.id]) {
+                setError(`Selecione o tamanho para o extra: ${item.nome}`);
+                return false;
+              }
             }
           }
         }
@@ -628,6 +653,12 @@ export default function InscricaoPage() {
           .map(([itemId, tamanho]) => ({ itemId, tamanho: tamanho || null }))
         : undefined;
 
+      // Build extras payload (optional paid items)
+      const extrasList = kitsData
+        .flatMap(k => k.itens)
+        .filter(i => i.preco !== null && extrasSelecao[i.id])
+        .map(i => ({ itemId: i.id, tamanho: kitSelecoes[i.id] || undefined }));
+
       // 1. Criar inscrição (reservar vaga)
       const payload = {
         eventoId: evento.id,
@@ -650,6 +681,7 @@ export default function InscricaoPage() {
         tempoEstimado: formData.tempoEstimado || undefined,
         cupomCodigo: formData.cupomCodigo || undefined,
         senha: formData.senha,
+        extras: extrasList.length > 0 ? extrasList : undefined,
       };
 
       const guestResponse = await fetch(`${API_BASE}/inscricoes/guest`, {
@@ -718,6 +750,11 @@ export default function InscricaoPage() {
           .map(([itemId, tamanho]) => ({ itemId, tamanho: tamanho || null }))
         : undefined;
 
+      const extrasListCartao = kitsData
+        .flatMap(k => k.itens)
+        .filter(i => i.preco !== null && extrasSelecao[i.id])
+        .map(i => ({ itemId: i.id, tamanho: kitSelecoes[i.id] || undefined }));
+
       const payload = {
         eventoId: evento.id,
         categoriaId: formData.categoriaId,
@@ -736,6 +773,7 @@ export default function InscricaoPage() {
         tamanhoKit: evento.possuiKit && kitsData.length === 0 ? formData.tamanhoKit : undefined,
         tempoEstimado: formData.tempoEstimado || undefined,
         cupomCodigo: formData.cupomCodigo || undefined,
+        extras: extrasListCartao.length > 0 ? extrasListCartao : undefined,
       };
 
       const inscricaoResponse = await apiFetch("/inscricoes", {
@@ -869,6 +907,9 @@ export default function InscricaoPage() {
 
   const categoriaSelecionada = getCategoriaSelecionada();
   const valorFinal = calcularValorFinal();
+  const todosItensKit = kitsData.flatMap(k => k.itens);
+  const extrasAtivos = todosItensKit.filter(i => i.preco !== null && extrasSelecao[i.id]);
+  const valorExtrasTotal = extrasAtivos.reduce((acc, i) => acc + (i.preco ?? 0), 0);
 
   const steps = [
     { id: 1, name: "Dados Pessoais", icon: User },
@@ -1294,54 +1335,103 @@ export default function InscricaoPage() {
 
                   {/* ── Structured kit items from API ─────────────── */}
                   {kitsData.length > 0 ? (
-                    <div className="divide-y divide-slate-100">
-                      {kitsData.map(grupo =>
-                        grupo.itens.map(item => (
-                          <div key={item.id} className="py-5 first:pt-0">
-                            <div className="flex items-start gap-3 mb-3">
-                              <div className="w-2 h-2 rounded-full bg-[#ed7424] mt-1.5 shrink-0" />
-                              <div>
-                                <p className="font-semibold text-slate-900">{item.nome}</p>
-                                {item.descricao && (
-                                  <p className="text-sm text-slate-500 mt-0.5">{item.descricao}</p>
-                                )}
-                              </div>
-                            </div>
-
-                            {item.temTamanhos && item.tamanhos.length > 0 ? (
-                              <div className="ml-5">
-                                <p className="text-sm font-medium text-slate-600 mb-2">
-                                  Selecione o tamanho *
-                                </p>
-                                <div className="flex flex-wrap gap-2">
-                                  {item.tamanhos
-                                    .slice()
-                                    .sort((a, b) => a.ordem - b.ordem)
-                                    .map(t => (
-                                      <button
-                                        key={t.id}
-                                        type="button"
-                                        onClick={() =>
-                                          setKitSelecoes(prev => ({ ...prev, [item.id]: t.nome }))
-                                        }
-                                        className={`w-12 h-12 rounded-xl border-2 font-bold text-sm transition-all ${kitSelecoes[item.id] === t.nome
-                                          ? "border-[#ed7424] bg-orange-50 text-[#ed7424]"
-                                          : "border-slate-200 hover:border-slate-300 text-slate-700"
-                                          }`}
-                                      >
-                                        {t.nome}
-                                      </button>
-                                    ))}
+                    <div className="space-y-6">
+                      {/* Itens inclusos */}
+                      {(() => {
+                        const itensInclusos = kitsData.flatMap(k => k.itens).filter(i => i.preco === null);
+                        return itensInclusos.length > 0 ? (
+                          <div>
+                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Itens do Kit</p>
+                            <div className="divide-y divide-slate-100">
+                              {itensInclusos.map(item => (
+                                <div key={item.id} className="py-4 first:pt-0">
+                                  <div className="flex items-start gap-3 mb-3">
+                                    <div className="w-2 h-2 rounded-full bg-[#ed7424] mt-1.5 shrink-0" />
+                                    <div>
+                                      <p className="font-semibold text-slate-900">{item.nome}</p>
+                                      {item.descricao && (
+                                        <p className="text-sm text-slate-500 mt-0.5">{item.descricao}</p>
+                                      )}
+                                    </div>
+                                  </div>
+                                  {item.temTamanhos && item.tamanhos.length > 0 ? (
+                                    <div className="ml-5">
+                                      <p className="text-sm font-medium text-slate-600 mb-2">Selecione o tamanho *</p>
+                                      <div className="flex flex-wrap gap-2">
+                                        {item.tamanhos.slice().sort((a, b) => a.ordem - b.ordem).map(t => (
+                                          <button
+                                            key={t.id}
+                                            type="button"
+                                            onClick={() => setKitSelecoes(prev => ({ ...prev, [item.id]: t.nome }))}
+                                            className={`w-12 h-12 rounded-xl border-2 font-bold text-sm transition-all ${kitSelecoes[item.id] === t.nome ? "border-[#ed7424] bg-orange-50 text-[#ed7424]" : "border-slate-200 hover:border-slate-300 text-slate-700"}`}
+                                          >{t.nome}</button>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <p className="ml-5 text-sm text-emerald-600 font-medium">✓ Incluso automaticamente</p>
+                                  )}
                                 </div>
-                              </div>
-                            ) : (
-                              <p className="ml-5 text-sm text-emerald-600 font-medium">
-                                ✓ Incluso automaticamente
-                              </p>
-                            )}
+                              ))}
+                            </div>
                           </div>
-                        ))
-                      )}
+                        ) : null;
+                      })()}
+
+                      {/* Extras opcionais */}
+                      {(() => {
+                        const itensExtras = kitsData.flatMap(k => k.itens).filter(i => i.preco !== null);
+                        return itensExtras.length > 0 ? (
+                          <div>
+                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Extras Opcionais</p>
+                            <div className="space-y-3">
+                              {itensExtras.map(item => {
+                                const selecionado = extrasSelecao[item.id] ?? false;
+                                return (
+                                  <div
+                                    key={item.id}
+                                    className={`rounded-xl border-2 p-4 transition-all cursor-pointer ${selecionado ? "border-[#ed7424] bg-orange-50" : "border-slate-200 hover:border-slate-300"}`}
+                                    onClick={() => setExtrasSelecao(prev => ({ ...prev, [item.id]: !selecionado }))}
+                                  >
+                                    <div className="flex items-start justify-between gap-3">
+                                      <div className="flex items-start gap-3">
+                                        <div className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors ${selecionado ? "border-[#ed7424] bg-[#ed7424]" : "border-slate-300"}`}>
+                                          {selecionado && <Check className="w-3 h-3 text-white" />}
+                                        </div>
+                                        <div>
+                                          <p className="font-semibold text-slate-900">{item.nome}</p>
+                                          {item.descricao && (
+                                            <p className="text-sm text-slate-500 mt-0.5">{item.descricao}</p>
+                                          )}
+                                        </div>
+                                      </div>
+                                      <span className={`text-sm font-bold shrink-0 ${selecionado ? "text-[#ed7424]" : "text-slate-700"}`}>
+                                        {formatCurrency(item.preco ?? 0)}
+                                      </span>
+                                    </div>
+
+                                    {selecionado && item.temTamanhos && item.tamanhos.length > 0 && (
+                                      <div className="mt-3 ml-8" onClick={e => e.stopPropagation()}>
+                                        <p className="text-sm font-medium text-slate-600 mb-2">Selecione o tamanho *</p>
+                                        <div className="flex flex-wrap gap-2">
+                                          {item.tamanhos.slice().sort((a, b) => a.ordem - b.ordem).map(t => (
+                                            <button
+                                              key={t.id}
+                                              type="button"
+                                              onClick={() => setKitSelecoes(prev => ({ ...prev, [item.id]: t.nome }))}
+                                              className={`w-12 h-12 rounded-xl border-2 font-bold text-sm transition-all ${kitSelecoes[item.id] === t.nome ? "border-[#ed7424] bg-orange-50 text-[#ed7424]" : "border-slate-200 hover:border-slate-300 text-slate-700"}`}
+                                            >{t.nome}</button>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ) : null;
+                      })()}
                     </div>
                   ) : (
                     /* ── Legacy fallback: single size field ─────── */
@@ -1814,6 +1904,16 @@ export default function InscricaoPage() {
                       {formatCurrency(categoriaSelecionada?.valor ?? 0)}
                     </span>
                   </div>
+
+                  {extrasAtivos.map(i => (
+                    <div key={i.id} className="flex justify-between text-sm text-[#ed7424]">
+                      <span className="flex items-center gap-1">
+                        <span>+</span>
+                        <span className="truncate max-w-[140px]">{i.nome}</span>
+                      </span>
+                      <span>{formatCurrency(i.preco ?? 0)}</span>
+                    </div>
+                  ))}
 
                   {cupomAplicado && (
                     <div className="flex items-center justify-between text-sm text-emerald-600">

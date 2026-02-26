@@ -362,6 +362,7 @@ export default function EditarEventoPage() {
                 id: k.id,
                 nome: k.nome,
                 descricao: k.descricao || "",
+                quantidade: k.quantidade ?? null,
                 ordem: k.ordem,
                 itens: k.itens.map((item: any) => ({
                   id: item.id,
@@ -803,6 +804,7 @@ export default function EditarEventoPage() {
                   kit: {
                     nome: kit.nome,
                     descricao: kit.descricao || undefined,
+                    quantidade: kit.quantidade ?? undefined,
                     ordem: kit.ordem,
                     itens: kit.itens.map((item) => ({
                       nome: item.nome,
@@ -825,6 +827,7 @@ export default function EditarEventoPage() {
                   kit: {
                     nome: kit.nome,
                     descricao: kit.descricao || undefined,
+                    quantidade: kit.quantidade ?? undefined,
                     ordem: kit.ordem,
                     itens: kit.itens.map((item) => ({
                       nome: item.nome,
@@ -1709,7 +1712,15 @@ export default function EditarEventoPage() {
                   </p>
                 </div>
 
-                <GerenciadorKits kits={kits} onChange={setKits} />
+                <GerenciadorKits
+                  kits={kits}
+                  onChange={setKits}
+                  totalVagas={
+                    modalidades.some((m) => m.ativo && m.vagasTotal !== null)
+                      ? modalidades.filter((m) => m.ativo && m.vagasTotal !== null).reduce((acc, m) => acc + (m.vagasTotal ?? 0), 0)
+                      : null
+                  }
+                />
 
                 {kits.length > 0 && (
                   <div className="p-4 bg-slate-50 rounded-xl">

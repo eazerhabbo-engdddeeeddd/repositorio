@@ -68,6 +68,10 @@ const criarInscricaoSchema = z.object({
   tipoPcd: z.string().optional(),
   tempoEstimado: z.string().optional(),
   tamanhoKit: z.string().optional(),
+  extras: z.array(z.object({
+    itemId: z.string(),
+    tamanho: z.string().optional(),
+  })).optional().default([]),
 });
 
 export async function inscricoesRoutes(app: FastifyInstance) {
@@ -278,7 +282,17 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         }
       }
 
-      const valorFinal = Math.max(0, valorInscricao - valorDesconto);
+      // Calcular extras opcionais
+      let valorExtras = 0;
+      const extrasComDetalhes: { itemId: string; nome: string; tamanho?: string; preco: number }[] = [];
+      for (const extra of body.extras ?? []) {
+        const itemExtra = await prisma.itemKit.findUnique({ where: { id: extra.itemId } });
+        if (!itemExtra || itemExtra.preco === null) continue;
+        extrasComDetalhes.push({ itemId: itemExtra.id, nome: itemExtra.nome, tamanho: extra.tamanho, preco: itemExtra.preco });
+        valorExtras += itemExtra.preco;
+      }
+
+      const valorFinal = Math.max(0, valorInscricao + valorExtras - valorDesconto);
 
       // Calcular tempo de expiracao da reserva
       const tempoReservaMin = env.TEMPO_RESERVA_MINUTOS;
@@ -321,6 +335,8 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               tamanhoKit: body.tamanhoKit,
               valorInscricao,
               valorDesconto,
+              valorExtras,
+              extrasJson: extrasComDetalhes.length > 0 ? extrasComDetalhes : undefined,
               valorFinal,
               status: 'RESERVADA',
               reservaExpiraEm,

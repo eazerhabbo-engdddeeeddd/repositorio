@@ -232,52 +232,37 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
             {expandido && (
               <div className="p-4 space-y-5">
 
-                {/* Linha: Quantidade + Descrição */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                      Descrição <span className="font-normal">(opcional)</span>
-                    </label>
+                {/* Quantidade de kits */}
+                <div>
+                  <label className="block text-xs font-medium text-slate-500 mb-1.5">
+                    Quantidade de kits
+                    {totalVagas !== null && (
+                      <span className="ml-1 font-normal text-slate-400">
+                        (máx. {totalVagas.toLocaleString('pt-BR')} vagas)
+                      </span>
+                    )}
+                  </label>
+                  <div className="relative">
+                    <Users className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <input
-                      type="text"
-                      placeholder="Ex: Kit completo da corrida"
-                      value={kit.descricao}
-                      onChange={e => atualizarKit(kit.id, 'descricao', e.target.value)}
-                      className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[#ed7424]"
+                      type="number"
+                      placeholder="Sem limite"
+                      value={kit.quantidade ?? ''}
+                      min={1}
+                      max={totalVagas ?? undefined}
+                      onChange={e => atualizarKit(kit.id, 'quantidade', e.target.value ? parseInt(e.target.value) : null)}
+                      className={`w-full pl-9 pr-3 py-2.5 bg-slate-50 border rounded-lg text-slate-900 placeholder-slate-400 text-sm focus:outline-none ${
+                        quantidadeExcede
+                          ? 'border-red-400 focus:border-red-500'
+                          : 'border-slate-200 focus:border-[#ed7424]'
+                      }`}
                     />
                   </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                      Quantidade de kits
-                      {totalVagas !== null && (
-                        <span className="ml-1 font-normal text-slate-400">
-                          (máx. {totalVagas.toLocaleString('pt-BR')} vagas)
-                        </span>
-                      )}
-                    </label>
-                    <div className="relative">
-                      <Users className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                      <input
-                        type="number"
-                        placeholder="Sem limite"
-                        value={kit.quantidade ?? ''}
-                        min={1}
-                        max={totalVagas ?? undefined}
-                        onChange={e => atualizarKit(kit.id, 'quantidade', e.target.value ? parseInt(e.target.value) : null)}
-                        className={`w-full pl-9 pr-3 py-2.5 bg-slate-50 border rounded-lg text-slate-900 placeholder-slate-400 text-sm focus:outline-none ${
-                          quantidadeExcede
-                            ? 'border-red-400 focus:border-red-500'
-                            : 'border-slate-200 focus:border-[#ed7424]'
-                        }`}
-                      />
-                    </div>
-                    {quantidadeExcede && (
-                      <p className="text-xs text-red-500 mt-1">
-                        Excede o total de vagas ({totalVagas?.toLocaleString('pt-BR')})
-                      </p>
-                    )}
-                  </div>
+                  {quantidadeExcede && (
+                    <p className="text-xs text-red-500 mt-1">
+                      Excede o total de vagas ({totalVagas?.toLocaleString('pt-BR')})
+                    </p>
+                  )}
                 </div>
 
                 {/* Itens do kit */}
@@ -308,7 +293,7 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
                           </button>
                         </div>
 
-                        {/* Descrição */}
+                        {/* Descrição do item */}
                         <input
                           type="text"
                           placeholder="Descrição (opcional)"
@@ -316,22 +301,6 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
                           onChange={e => atualizarItem(kit.id, item.id, 'descricao', e.target.value)}
                           className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[#ed7424]"
                         />
-
-                        {/* Toggle tamanhos */}
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => atualizarItem(kit.id, item.id, 'temTamanhos', !item.temTamanhos)}
-                            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                              item.temTamanhos ? 'bg-[#ed7424]' : 'bg-slate-300'
-                            }`}
-                          >
-                            <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
-                              item.temTamanhos ? 'translate-x-4' : 'translate-x-0.5'
-                            }`} />
-                          </button>
-                          <span className="text-xs text-slate-600 font-medium">Este item possui tamanhos</span>
-                        </div>
 
                         {/* Toggle preço opcional */}
                         <div className="space-y-2">
@@ -372,6 +341,22 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
                               />
                             </div>
                           )}
+                        </div>
+
+                        {/* Toggle tamanhos */}
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => atualizarItem(kit.id, item.id, 'temTamanhos', !item.temTamanhos)}
+                            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                              item.temTamanhos ? 'bg-[#ed7424]' : 'bg-slate-300'
+                            }`}
+                          >
+                            <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+                              item.temTamanhos ? 'translate-x-4' : 'translate-x-0.5'
+                            }`} />
+                          </button>
+                          <span className="text-xs text-slate-600 font-medium">Este item possui tamanhos</span>
                         </div>
 
                         {/* Tamanhos */}
@@ -438,7 +423,7 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
                     <button
                       type="button"
                       onClick={() => adicionarItem(kit.id)}
-                      className="w-full py-2.5 border border-dashed border-slate-300 hover:border-[#ed7424] rounded-lg text-slate-500 hover:text-[#ed7424] text-sm font-medium flex items-center justify-center gap-1.5 transition-colors"
+                      className="w-full py-2.5 text-slate-500 hover:text-[#ed7424] text-sm font-medium flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <Plus className="w-4 h-4" />
                       Adicionar item

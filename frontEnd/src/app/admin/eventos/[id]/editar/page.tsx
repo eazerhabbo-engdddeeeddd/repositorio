@@ -195,10 +195,7 @@ export default function EditarEventoPage() {
     // Configurações
     idadeMinima: "16",
     idadeMaxima: "",
-    permitePcd: true,
-    permiteIdoso: true,
     // Kit
-    possuiKit: true,
     descricaoKit: "",
     tamanhosDisponiveis: ["PP", "P", "M", "G", "GG"],
     // Retirada do kit
@@ -267,9 +264,6 @@ export default function EditarEventoPage() {
           horaEncerramentoInscricoes: evento.dataEncerramentoInscricoes ? evento.dataEncerramentoInscricoes.split("T")[1]?.substring(0, 5) : "",
           idadeMinima: evento.idadeMinima?.toString() || "16",
           idadeMaxima: evento.idadeMaxima?.toString() || "",
-          permitePcd: evento.permitePcd ?? true,
-          permiteIdoso: evento.permiteIdoso ?? true,
-          possuiKit: evento.possuiKit ?? true,
           descricaoKit: evento.descricaoKit || "",
           tamanhosDisponiveis: evento.tamanhosDisponiveis || ["PP", "P", "M", "G", "GG"],
           localRetirada: evento.localRetirada || "",
@@ -541,11 +535,8 @@ export default function EditarEventoPage() {
           : null,
         idadeMinima: parseInt(dataToSave.idadeMinima) || 16,
         idadeMaxima: dataToSave.idadeMaxima ? parseInt(dataToSave.idadeMaxima) : undefined,
-        permitePcd: dataToSave.permitePcd,
-        permiteIdoso: dataToSave.permiteIdoso,
-        possuiKit: dataToSave.possuiKit,
         descricaoKit: dataToSave.descricaoKit || undefined,
-        tamanhosDisponiveis: dataToSave.possuiKit ? dataToSave.tamanhosDisponiveis : [],
+        tamanhosDisponiveis: dataToSave.tamanhosDisponiveis,
         localRetirada: dataToSave.localRetirada || undefined,
         dataRetiradaInicio: dataToSave.dataRetiradaInicio ? new Date(dataToSave.dataRetiradaInicio).toISOString() : undefined,
         dataRetiradaFim: dataToSave.dataRetiradaFim ? new Date(dataToSave.dataRetiradaFim).toISOString() : undefined,
@@ -643,11 +634,8 @@ export default function EditarEventoPage() {
           : null,
         idadeMinima: parseInt(formData.idadeMinima),
         idadeMaxima: formData.idadeMaxima ? parseInt(formData.idadeMaxima) : undefined,
-        permitePcd: formData.permitePcd,
-        permiteIdoso: formData.permiteIdoso,
-        possuiKit: formData.possuiKit,
         descricaoKit: formData.descricaoKit || undefined,
-        tamanhosDisponiveis: formData.possuiKit ? formData.tamanhosDisponiveis : [],
+        tamanhosDisponiveis: formData.tamanhosDisponiveis,
         localRetirada: formData.localRetirada || undefined,
         dataRetiradaInicio: formData.dataRetiradaInicio ? new Date(formData.dataRetiradaInicio).toISOString() : undefined,
         dataRetiradaFim: formData.dataRetiradaFim ? new Date(formData.dataRetiradaFim).toISOString() : undefined,
@@ -1799,40 +1787,6 @@ export default function EditarEventoPage() {
             </div>
 
             <div className="space-y-3">
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  name="permitePcd"
-                  checked={formData.permitePcd}
-                  onChange={handleChange}
-                  className="w-5 h-5 rounded border-slate-200 bg-slate-50 text-[#ed7424] focus:ring-[#ed7424]"
-                />
-                <span className="text-slate-600">Permite inscrição de PCD</span>
-              </label>
-
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  name="permiteIdoso"
-                  checked={formData.permiteIdoso}
-                  onChange={handleChange}
-                  className="w-5 h-5 rounded border-slate-200 bg-slate-50 text-[#ed7424] focus:ring-[#ed7424]"
-                />
-                <span className="text-slate-600">Permite inscrição de idosos (60+)</span>
-              </label>
-
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  name="possuiKit"
-                  checked={formData.possuiKit}
-                  onChange={handleChange}
-                  className="w-5 h-5 rounded border-slate-200 bg-slate-50 text-[#ed7424] focus:ring-[#ed7424]"
-                />
-                <span className="text-slate-600">Possui kit para os participantes</span>
-              </label>
-
-
               <label className="flex items-center gap-3 cursor-pointer">
                 <input
                   type="checkbox"

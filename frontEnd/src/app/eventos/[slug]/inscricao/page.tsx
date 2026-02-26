@@ -199,6 +199,7 @@ export default function InscricaoPage() {
   const [gerandoPix, setGerandoPix] = useState(false);
   const [verificandoPagamento, setVerificandoPagamento] = useState(false);
   const [pixCopiado, setPixCopiado] = useState(false);
+  const [paginaIniciadaEm] = useState<Date>(() => new Date());
   const [tempoRestante, setTempoRestante] = useState<string>("");
   const [mostrarFormCartao, setMostrarFormCartao] = useState(false);
   const [pagamentoCartaoErro, setPagamentoCartaoErro] = useState<string | null>(null);
@@ -238,29 +239,22 @@ export default function InscricaoPage() {
     }
   }, [params.slug]);
 
-  // Timer para expiração da reserva
+  // Timer de 7 minutos desde o carregamento da página
   useEffect(() => {
-    if (!inscricao?.reservaExpiraEm) return;
-
+    const expiracao = new Date(paginaIniciadaEm.getTime() + 7 * 60 * 1000);
     const interval = setInterval(() => {
-      const agora = new Date().getTime();
-      const expira = new Date(inscricao.reservaExpiraEm).getTime();
-      const diff = expira - agora;
-
+      const diff = expiracao.getTime() - Date.now();
       if (diff <= 0) {
-        setTempoRestante("Expirado");
-        setError("Sua reserva expirou. Por favor, inicie uma nova inscrição.");
         clearInterval(interval);
+        router.push(`/eventos/${params.slug}`);
         return;
       }
-
       const minutos = Math.floor(diff / 60000);
       const segundos = Math.floor((diff % 60000) / 1000);
       setTempoRestante(`${minutos}:${segundos.toString().padStart(2, "0")}`);
     }, 1000);
-
     return () => clearInterval(interval);
-  }, [inscricao?.reservaExpiraEm]);
+  }, [paginaIniciadaEm]);
 
   // Polling para verificar status do pagamento
   useEffect(() => {
@@ -682,6 +676,7 @@ export default function InscricaoPage() {
         cupomCodigo: formData.cupomCodigo || undefined,
         senha: formData.senha,
         extras: extrasList.length > 0 ? extrasList : undefined,
+        iniciadoEm: paginaIniciadaEm.toISOString(),
       };
 
       const guestResponse = await fetch(`${API_BASE}/inscricoes/guest`, {
@@ -774,6 +769,7 @@ export default function InscricaoPage() {
         tempoEstimado: formData.tempoEstimado || undefined,
         cupomCodigo: formData.cupomCodigo || undefined,
         extras: extrasListCartao.length > 0 ? extrasListCartao : undefined,
+        iniciadoEm: paginaIniciadaEm.toISOString(),
       };
 
       const inscricaoResponse = await apiFetch("/inscricoes", {

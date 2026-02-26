@@ -44,7 +44,7 @@ const envSchema = z.object({
   MERCADOPAGO_PUBLIC_KEY_PROD: z.string().optional(),
 
   // Configurações de Inscrição
-  TEMPO_RESERVA_MINUTOS: z.coerce.number().default(15),
+  TEMPO_RESERVA_MINUTOS: z.coerce.number().default(7),
   TEMPO_OFERTA_FILA_MINUTOS: z.coerce.number().default(30),
 
   // Legacy (opcional)

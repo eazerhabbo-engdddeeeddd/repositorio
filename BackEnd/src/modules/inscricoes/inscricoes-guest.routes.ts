@@ -60,6 +60,7 @@ const guestInscricaoSchema = z.object({
     itemId: z.string(),
     tamanho: z.string().optional(),
   })).optional().default([]),
+  iniciadoEm: z.string().datetime().optional(),
 });
 
 // ─── Rotas ────────────────────────────────────────────────────────────────────
@@ -261,7 +262,22 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
         }
 
         const valorFinal = Math.max(0, valorInscricao + valorExtras - valorDesconto);
-        const reservaExpiraEm = addMinutes(new Date(), env.TEMPO_RESERVA_MINUTOS);
+
+        // ── Calcular reservaExpiraEm com base no tempo já decorrido desde o início da página ──
+        const JANELA_MS = env.TEMPO_RESERVA_MINUTOS * 60 * 1000;
+        const inicioMs = body.iniciadoEm ? new Date(body.iniciadoEm).getTime() : Date.now();
+        const decorrido = Date.now() - inicioMs;
+
+        if (decorrido >= JANELA_MS) {
+          await reservationService.liberarVagaReservada(body.categoriaId);
+          return reply.status(400).send({
+            error: 'Tempo de reserva expirado. Inicie uma nova inscrição.',
+            code: 'RESERVA_EXPIRADA',
+            statusCode: 400,
+          });
+        }
+
+        const reservaExpiraEm = new Date(inicioMs + JANELA_MS);
 
         // ── 11. Criar inscrição em transação ──────────────────────────────────
         let inscricao;
@@ -334,6 +350,7 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
           cpf: inscricao.cpf,
           nomeCompleto: inscricao.nomeAtleta,
           descricao,
+          vencimento: reservaExpiraEm,
         });
 
         const pagamento = await prisma.pagamento.create({

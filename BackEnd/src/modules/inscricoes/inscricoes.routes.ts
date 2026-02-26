@@ -72,6 +72,7 @@ const criarInscricaoSchema = z.object({
     itemId: z.string(),
     tamanho: z.string().optional(),
   })).optional().default([]),
+  iniciadoEm: z.string().datetime().optional(),
 });
 
 export async function inscricoesRoutes(app: FastifyInstance) {
@@ -294,9 +295,21 @@ export async function inscricoesRoutes(app: FastifyInstance) {
 
       const valorFinal = Math.max(0, valorInscricao + valorExtras - valorDesconto);
 
-      // Calcular tempo de expiracao da reserva
-      const tempoReservaMin = env.TEMPO_RESERVA_MINUTOS;
-      const reservaExpiraEm = addMinutes(new Date(), tempoReservaMin);
+      // Calcular reservaExpiraEm com base no tempo já decorrido desde o início da página
+      const JANELA_MS = env.TEMPO_RESERVA_MINUTOS * 60 * 1000;
+      const inicioMs = body.iniciadoEm ? new Date(body.iniciadoEm).getTime() : Date.now();
+      const decorrido = Date.now() - inicioMs;
+
+      if (decorrido >= JANELA_MS) {
+        await reservationService.liberarVagaReservada(body.categoriaId);
+        return reply.status(400).send({
+          error: 'Tempo de reserva expirado. Inicie uma nova inscrição.',
+          code: 'RESERVA_EXPIRADA',
+          statusCode: 400,
+        });
+      }
+
+      const reservaExpiraEm = new Date(inicioMs + JANELA_MS);
 
       // Criar inscricao em transacao
       let inscricao;
@@ -385,7 +398,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       console.log(`[Inscricao] Reservada: ${inscricao.id} - Expira em: ${reservaExpiraEm.toISOString()}`);
 
       return reply.status(201).send({
-        message: `Vaga reservada por ${tempoReservaMin} minutos. Complete o pagamento para confirmar.`,
+        message: `Vaga reservada por ${env.TEMPO_RESERVA_MINUTOS} minutos. Complete o pagamento para confirmar.`,
         inscricao,
         reservaExpiraEm,
       });

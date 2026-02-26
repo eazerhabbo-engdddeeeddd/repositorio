@@ -27,6 +27,7 @@ interface CriarPagamentoPixParams {
   cpf: string;
   nomeCompleto: string;
   descricao?: string;
+  vencimento?: Date;
 }
 
 interface CriarPagamentoCartaoParams {
@@ -104,6 +105,7 @@ export class PaymentService {
             },
           },
           external_reference: params.inscricaoId,
+          date_of_expiration: (params.vencimento ?? addMinutes(new Date(), 30)).toISOString(),
           ...(isLocalhost ? {} : { notification_url: `${env.BACKEND_URL}/api/webhooks/mercadopago` }),
         }
       });
@@ -119,7 +121,7 @@ export class PaymentService {
         qrCode,
         qrCodeBase64,
         copiaECola: qrCode,
-        vencimento: addMinutes(new Date(), 30),
+        vencimento: params.vencimento ?? addMinutes(new Date(), 30),
       };
 
     } catch (error: any) {

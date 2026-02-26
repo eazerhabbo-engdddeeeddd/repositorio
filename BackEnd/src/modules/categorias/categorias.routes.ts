@@ -5,15 +5,17 @@ import { adminMiddleware } from '../../middlewares/auth.middleware.js';
 
 // Schema de validação para criar/atualizar categoria
 const categoriaSchema = z.object({
-  nome: z.string().min(1, 'Nome é obrigatório'),
-  descricao: z.string().optional(),
-  distancia: z.string().min(1, 'Distância é obrigatória'),
-  genero: z.enum(['MASCULINO', 'FEMININO', 'MISTO'], { message: 'Gênero inválido' }),
+  nome:        z.string().min(1, 'Nome é obrigatório'),
+  descricao:   z.string().optional(),
+  distancia:   z.string().min(1, 'Distância é obrigatória'),
+  tipo:        z.enum(['UNISSEX', 'SENIOR', 'PCD']).default('UNISSEX'),
+  valor:       z.number().int().min(0, 'Valor deve ser 0 ou mais'),
+  genero:      z.enum(['MASCULINO', 'FEMININO', 'MISTO']).optional().default('MISTO'),
   idadeMinima: z.number().int().min(0).optional(),
   idadeMaxima: z.number().int().positive().optional(),
-  vagasTotal: z.number().int().positive().optional(),
-  ordem: z.number().int().optional(),
-  ativo: z.boolean().optional(),
+  vagasTotal:  z.number().int().positive().optional(),
+  ordem:       z.number().int().optional(),
+  ativo:       z.boolean().optional(),
 });
 
 const atualizarCategoriaSchema = categoriaSchema.partial();
@@ -53,13 +55,15 @@ export async function categoriasRoutes(app: FastifyInstance) {
         const categoria = await prisma.categoria.create({
           data: {
             eventoId,
-            nome: body.nome,
-            descricao: body.descricao,
-            distancia: body.distancia,
-            genero: body.genero,
+            nome:        body.nome,
+            descricao:   body.descricao,
+            distancia:   body.distancia,
+            tipo:        body.tipo,
+            valor:       body.valor,
+            genero:      body.genero ?? 'MISTO',
             idadeMinima: body.idadeMinima,
             idadeMaxima: body.idadeMaxima,
-            vagasTotal: body.vagasTotal,
+            vagasTotal:  body.vagasTotal,
             ordem,
             ativo: body.ativo ?? true,
           },

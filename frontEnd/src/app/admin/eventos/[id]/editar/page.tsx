@@ -25,7 +25,6 @@ import {
   Pencil,
   Percent,
   DollarSign,
-  Layers,
   Upload,
   Image as ImageIcon,
 } from "lucide-react";
@@ -54,8 +53,10 @@ export default function EditarEventoPage() {
     id: string;
     nome: string;
     distancia: string;
+    tipo: "UNISSEX" | "SENIOR" | "PCD";
     ativo: boolean;
-    fixo: boolean;
+    valor: number;          // em centavos
+    vagasTotal: number | null; // null = sem limite
   }
 
   // Interface para cupons
@@ -74,30 +75,20 @@ export default function EditarEventoPage() {
     isNew?: boolean; // Para identificar cupons novos vs existentes
   }
 
-  // Interface para lotes
-  interface Lote {
-    id: string;
-    nome: string;
-    descricao: string;
-    valor: number;
-    valorPcd: number | null;
-    valorIdoso: number | null;
-    quantidadeTotal: number | null;
-    quantidadeVendida?: number;
-    dataInicio: string;
-    dataFim: string;
-    status: "ATIVO" | "INATIVO" | "ESGOTADO" | "EXPIRADO";
-    isNew?: boolean;
-  }
-
-  // Modalidades padrão (fixas, apenas selecionáveis) - Unissex (MISTO)
+  // 9 modalidades fixas
   const [modalidades, setModalidades] = useState<Modalidade[]>([
-    { id: "1", nome: "5KM Unissex", distancia: "5KM", ativo: false, fixo: true },
-    { id: "2", nome: "10KM Unissex", distancia: "10KM", ativo: false, fixo: true },
-    { id: "3", nome: "21KM Unissex", distancia: "21KM", ativo: false, fixo: true },
+    { id: "2_5_UNISSEX", nome: "2,5KM Unissex", distancia: "2.5KM", tipo: "UNISSEX", ativo: false, valor: 0, vagasTotal: null },
+    { id: "2_5_SENIOR",  nome: "2,5KM 60+",     distancia: "2.5KM", tipo: "SENIOR",  ativo: false, valor: 0, vagasTotal: null },
+    { id: "2_5_PCD",     nome: "2,5KM PCD",      distancia: "2.5KM", tipo: "PCD",     ativo: false, valor: 0, vagasTotal: null },
+    { id: "5_UNISSEX",   nome: "5KM Unissex",    distancia: "5KM",   tipo: "UNISSEX", ativo: false, valor: 0, vagasTotal: null },
+    { id: "5_SENIOR",    nome: "5KM 60+",        distancia: "5KM",   tipo: "SENIOR",  ativo: false, valor: 0, vagasTotal: null },
+    { id: "5_PCD",       nome: "5KM PCD",        distancia: "5KM",   tipo: "PCD",     ativo: false, valor: 0, vagasTotal: null },
+    { id: "10_UNISSEX",  nome: "10KM Unissex",   distancia: "10KM",  tipo: "UNISSEX", ativo: false, valor: 0, vagasTotal: null },
+    { id: "10_SENIOR",   nome: "10KM 60+",       distancia: "10KM",  tipo: "SENIOR",  ativo: false, valor: 0, vagasTotal: null },
+    { id: "10_PCD",      nome: "10KM PCD",       distancia: "10KM",  tipo: "PCD",     ativo: false, valor: 0, vagasTotal: null },
   ]);
 
-  // Mapeamento de categorias existentes (distância -> id da categoria)
+  // Mapeamento de categorias existentes no banco (modalidadeId -> categoriaId no banco)
   const [categoriasExistentes, setCategoriasExistentes] = useState<Record<string, string>>({});
 
   // Estado para cupons
@@ -118,27 +109,6 @@ export default function EditarEventoPage() {
     dataFim: "",
     valorMinimo: null,
     ativo: true,
-    isNew: true,
-  });
-
-  // Estado para lotes
-  const [lotes, setLotes] = useState<Lote[]>([]);
-  const [lotesParaDeletar, setLotesParaDeletar] = useState<string[]>([]);
-  const [modalLote, setModalLote] = useState<{ open: boolean; lote: Lote | null }>({
-    open: false,
-    lote: null,
-  });
-  const [loteForm, setLoteForm] = useState<Lote>({
-    id: "",
-    nome: "",
-    descricao: "",
-    valor: 0,
-    valorPcd: null,
-    valorIdoso: null,
-    quantidadeTotal: null,
-    dataInicio: "",
-    dataFim: "",
-    status: "ATIVO",
     isNew: true,
   });
 
@@ -348,41 +318,37 @@ export default function EditarEventoPage() {
         // Carregar categorias e marcar modalidades ativas
         if (evento.categorias && evento.categorias.length > 0) {
           const categoriasMap: Record<string, string> = {};
-          const distanciasAtivas: string[] = [];
 
           evento.categorias.forEach((cat: any) => {
-            categoriasMap[cat.distancia] = cat.id;
-            distanciasAtivas.push(cat.distancia);
+            // Encontrar modalidade correspondente pelo nome
+            const modalidadeEncontrada = [
+              { id: "2_5_UNISSEX", nome: "2,5KM Unissex" },
+              { id: "2_5_SENIOR",  nome: "2,5KM 60+" },
+              { id: "2_5_PCD",     nome: "2,5KM PCD" },
+              { id: "5_UNISSEX",   nome: "5KM Unissex" },
+              { id: "5_SENIOR",    nome: "5KM 60+" },
+              { id: "5_PCD",       nome: "5KM PCD" },
+              { id: "10_UNISSEX",  nome: "10KM Unissex" },
+              { id: "10_SENIOR",   nome: "10KM 60+" },
+              { id: "10_PCD",      nome: "10KM PCD" },
+            ].find(m => m.nome === cat.nome);
+
+            if (modalidadeEncontrada) {
+              categoriasMap[modalidadeEncontrada.id] = cat.id;
+            }
           });
 
           setCategoriasExistentes(categoriasMap);
 
-          // Marcar modalidades correspondentes como ativas
+          // Marcar modalidades correspondentes como ativas e preencher valores
           setModalidades((prev) =>
-            prev.map((m) => ({
-              ...m,
-              ativo: distanciasAtivas.includes(m.distancia),
-            }))
-          );
-        }
-
-        // Carregar lotes do evento
-        if (evento.lotes && evento.lotes.length > 0) {
-          setLotes(
-            evento.lotes.map((l: any) => ({
-              id: l.id,
-              nome: l.nome,
-              descricao: l.descricao || "",
-              valor: l.valor,
-              valorPcd: l.valorPcd,
-              valorIdoso: l.valorIdoso,
-              quantidadeTotal: l.quantidadeTotal,
-              quantidadeVendida: l.quantidadeVendida || 0,
-              dataInicio: l.dataInicio,
-              dataFim: l.dataFim,
-              status: l.status,
-              isNew: false,
-            }))
+            prev.map((m) => {
+              if (categoriasMap[m.id]) {
+                const cat = evento.categorias.find((c: any) => c.id === categoriasMap[m.id]);
+                return { ...m, ativo: true, valor: cat?.valor ?? 0, vagasTotal: cat?.vagasTotal ?? null };
+              }
+              return m;
+            })
           );
         }
 
@@ -438,28 +404,15 @@ export default function EditarEventoPage() {
     );
   }
 
-  function adicionarModalidade() {
-    const novaModalidade: Modalidade = {
-      id: Date.now().toString(),
-      nome: "",
-      distancia: "",
-      ativo: true,
-      fixo: false,
-    };
-    setModalidades((prev) => [...prev, novaModalidade]);
-  }
-
-  function removerModalidade(id: string) {
-    setModalidades((prev) => prev.filter((m) => m.id !== id || m.fixo));
-  }
-
-  function atualizarModalidade(id: string, campo: keyof Modalidade, valor: string | boolean) {
+  function atualizarValorModalidade(id: string, valor: number) {
     setModalidades((prev) =>
-      prev.map((m) => {
-        if (m.id !== id) return m;
-        if (m.fixo && campo !== "ativo") return m;
-        return { ...m, [campo]: valor };
-      })
+      prev.map((m) => (m.id === id ? { ...m, valor } : m))
+    );
+  }
+
+  function atualizarVagasModalidade(id: string, vagas: number | null) {
+    setModalidades((prev) =>
+      prev.map((m) => (m.id === id ? { ...m, vagasTotal: vagas } : m))
     );
   }
 
@@ -526,95 +479,6 @@ export default function EditarEventoPage() {
     setCupomForm((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
-    }));
-  }
-
-  // Funções para gerenciar lotes
-  function abrirModalLote(lote?: Lote) {
-    if (lote) {
-      setLoteForm({
-        ...lote,
-        dataInicio: lote.dataInicio.split("T")[0],
-        dataFim: lote.dataFim.split("T")[0],
-      });
-      setModalLote({ open: true, lote });
-    } else {
-      setLoteForm({
-        id: Date.now().toString(),
-        nome: "",
-        descricao: "",
-        valor: 0,
-        valorPcd: null,
-        valorIdoso: null,
-        quantidadeTotal: null,
-        dataInicio: "",
-        dataFim: "",
-        status: "ATIVO",
-        isNew: true,
-      });
-      setModalLote({ open: true, lote: null });
-    }
-  }
-
-  function fecharModalLote() {
-    setModalLote({ open: false, lote: null });
-  }
-
-  // Calcular vagas já distribuídas nos lotes (excluindo o lote sendo editado)
-  function calcularVagasDistribuidas(excluirLoteId?: string) {
-    return lotes.reduce((total, lote) => {
-      if (excluirLoteId && lote.id === excluirLoteId) return total;
-      return total + (lote.quantidadeTotal || 0);
-    }, 0);
-  }
-
-  // Calcular vagas restantes disponíveis
-  function calcularVagasRestantes(excluirLoteId?: string) {
-    const limite = parseInt(formData.limiteInscricoes) || 0;
-    const distribuidas = calcularVagasDistribuidas(excluirLoteId);
-    return limite - distribuidas;
-  }
-
-  function salvarLote() {
-    if (!loteForm.nome || !loteForm.dataInicio || !loteForm.dataFim || !loteForm.valor) {
-      return;
-    }
-
-    // Validar se não excede as vagas restantes
-    const limite = parseInt(formData.limiteInscricoes) || 0;
-    if (limite > 0 && loteForm.quantidadeTotal) {
-      const vagasRestantes = calcularVagasRestantes(modalLote.lote?.id);
-      if (loteForm.quantidadeTotal > vagasRestantes) {
-        alert(`Apenas ${vagasRestantes} vagas restantes disponíveis.`);
-        return;
-      }
-    }
-
-    if (modalLote.lote) {
-      // Editando lote existente
-      setLotes((prev) =>
-        prev.map((l) => (l.id === loteForm.id ? loteForm : l))
-      );
-    } else {
-      // Criando novo lote
-      setLotes((prev) => [...prev, { ...loteForm, isNew: true }]);
-    }
-    fecharModalLote();
-  }
-
-  function removerLote(lote: Lote) {
-    if (!lote.isNew) {
-      // Marcar para deletar no servidor
-      setLotesParaDeletar((prev) => [...prev, lote.id]);
-    }
-    setLotes((prev) => prev.filter((l) => l.id !== lote.id));
-  }
-
-  function handleLoteFormChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
-    const { name, value } = e.target;
-    setLoteForm((prev) => ({
-      ...prev,
-      [name]: value,
     }));
   }
 
@@ -805,13 +669,12 @@ export default function EditarEventoPage() {
       if (response.ok) {
         // Gerenciar categorias (modalidades)
         const modalidadesSelecionadas = modalidades.filter((m) => m.ativo);
-        const distanciasSelecionadas = modalidadesSelecionadas.map((m) => m.distancia);
 
         // Deletar categorias que foram desmarcadas
-        for (const [distancia, categoriaId] of Object.entries(categoriasExistentes)) {
-          if (!distanciasSelecionadas.includes(distancia)) {
+        for (const modalidade of modalidades) {
+          if (!modalidade.ativo && categoriasExistentes[modalidade.id]) {
             try {
-              await apiFetch(`/categorias/${categoriaId}`, {
+              await apiFetch(`/categorias/${categoriasExistentes[modalidade.id]}`, {
                 method: "DELETE",
               });
             } catch (error) {
@@ -820,21 +683,38 @@ export default function EditarEventoPage() {
           }
         }
 
-        // Criar novas categorias
+        // Criar ou atualizar categorias ativas
         for (const modalidade of modalidadesSelecionadas) {
-          if (!categoriasExistentes[modalidade.distancia]) {
+          if (!categoriasExistentes[modalidade.id]) {
+            // Criar nova categoria
             try {
               await apiFetch(`/eventos/${eventoId}/categorias`, {
                 method: "POST",
                 body: JSON.stringify({
                   nome: modalidade.nome,
                   distancia: modalidade.distancia,
+                  tipo: modalidade.tipo,
+                  valor: modalidade.valor,
+                  vagasTotal: modalidade.vagasTotal ?? undefined,
                   genero: "MISTO",
                   ativo: true,
                 }),
               });
             } catch (error) {
               console.error("Erro ao criar categoria:", error);
+            }
+          } else {
+            // Atualizar categoria existente (valor/vagas podem ter mudado)
+            try {
+              await apiFetch(`/categorias/${categoriasExistentes[modalidade.id]}`, {
+                method: "PUT",
+                body: JSON.stringify({
+                  valor: modalidade.valor,
+                  vagasTotal: modalidade.vagasTotal ?? null,
+                }),
+              });
+            } catch (error) {
+              console.error("Erro ao atualizar categoria:", error);
             }
           }
         }
@@ -889,58 +769,6 @@ export default function EditarEventoPage() {
             }
           } catch (error) {
             console.error("Erro ao salvar cupom:", error);
-          }
-        }
-
-        // Deletar lotes marcados para deleção
-        for (const loteId of lotesParaDeletar) {
-          try {
-            await apiFetch(`/lotes/${loteId}`, {
-              method: "DELETE",
-            });
-          } catch (error) {
-            console.error("Erro ao deletar lote:", error);
-          }
-        }
-
-        // Criar novos lotes e atualizar existentes
-        for (const lote of lotes) {
-          try {
-            if (lote.isNew) {
-              // Criar novo lote
-              await apiFetch(`/eventos/${eventoId}/lotes`, {
-                method: "POST",
-                body: JSON.stringify({
-                  nome: lote.nome,
-                  descricao: lote.descricao || undefined,
-                  valor: lote.valor,
-                  valorPcd: lote.valorPcd || undefined,
-                  valorIdoso: lote.valorIdoso || undefined,
-                  quantidadeTotal: lote.quantidadeTotal || undefined,
-                  dataInicio: new Date(lote.dataInicio).toISOString(),
-                  dataFim: new Date(lote.dataFim).toISOString(),
-                  status: lote.status,
-                }),
-              });
-            } else {
-              // Atualizar lote existente
-              await apiFetch(`/lotes/${lote.id}`, {
-                method: "PUT",
-                body: JSON.stringify({
-                  nome: lote.nome,
-                  descricao: lote.descricao || undefined,
-                  valor: lote.valor,
-                  valorPcd: lote.valorPcd || undefined,
-                  valorIdoso: lote.valorIdoso || undefined,
-                  quantidadeTotal: lote.quantidadeTotal || undefined,
-                  dataInicio: new Date(lote.dataInicio).toISOString(),
-                  dataFim: new Date(lote.dataFim).toISOString(),
-                  status: lote.status,
-                }),
-              });
-            }
-          } catch (error) {
-            console.error("Erro ao salvar lote:", error);
           }
         }
 
@@ -1033,8 +861,7 @@ export default function EditarEventoPage() {
     { numero: 1, titulo: "Informações Básicas", icon: FileText },
     { numero: 2, titulo: "Inscrições", icon: Users },
     { numero: 3, titulo: "Configurações", icon: Settings },
-    { numero: 4, titulo: "Lotes", icon: Layers },
-    { numero: 5, titulo: "Cupons", icon: Ticket },
+    { numero: 4, titulo: "Cupons", icon: Ticket },
   ];
 
   if (loading) {
@@ -1660,25 +1487,6 @@ export default function EditarEventoPage() {
                   Quantidade e Data do Evento
                 </h3>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-2">
-                    Quantidade máxima de atletas *
-                  </label>
-                  <input
-                    type="number"
-                    name="limiteInscricoes"
-                    value={formData.limiteInscricoes}
-                    onChange={handleChange}
-                    min="1"
-                    required
-                    placeholder="Ex: 500"
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                  />
-                  <p className="text-xs text-slate-400 mt-1">
-                    Defina o limite de pessoas que podem se inscrever neste evento
-                  </p>
-                </div>
-
                 <div className="p-4 bg-slate-50 rounded-xl space-y-4">
                   <h4 className="text-sm font-medium text-green-400 flex items-center gap-2">
                     <span className="w-2 h-2 bg-green-400 rounded-full"></span>
@@ -1753,146 +1561,134 @@ export default function EditarEventoPage() {
 
             {subEtapaInscricoes === "modalidades" && (
               <div className="bg-white rounded-2xl p-6 space-y-6">
-                <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+                <div className="border-b border-slate-200 pb-4">
                   <h3 className="text-md font-medium text-slate-600 flex items-center gap-2">
                     <Route className="w-4 h-4 text-[#ed7424]" />
                     Percursos / Distâncias
                   </h3>
-                  <button
-                    type="button"
-                    onClick={adicionarModalidade}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 text-[#ed7424] rounded-lg hover:bg-slate-100 transition-colors text-sm"
-                  >
-                    <Plus className="w-4 h-4" />
-                    Adicionar
-                  </button>
+                  <p className="text-sm text-slate-400 mt-1">
+                    Ative as modalidades disponíveis e defina o valor de cada uma.
+                  </p>
                 </div>
 
-                <p className="text-sm text-slate-400">
-                  Selecione ou adicione os percursos/distâncias disponíveis para este evento.
-                </p>
+                {/* Selecionar todas + Total de vagas */}
+                {(() => {
+                  const todasAtivas = modalidades.every((m) => m.ativo);
+                  const totalVagas = modalidades
+                    .filter((m) => m.ativo && m.vagasTotal !== null)
+                    .reduce((acc, m) => acc + (m.vagasTotal ?? 0), 0);
+                  const temLimite = modalidades.some((m) => m.ativo && m.vagasTotal !== null);
+                  return (
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 flex items-center justify-between px-4 py-3 bg-slate-50 rounded-xl border border-slate-200">
+                        <span className="text-sm font-medium text-slate-600">Total de vagas</span>
+                        <span className="text-sm font-bold text-slate-900">
+                          {temLimite ? totalVagas.toLocaleString("pt-BR") : "Sem limite definido"}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setModalidades((prev) => prev.map((m) => ({ ...m, ativo: !todasAtivas })))}
+                        className="px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 font-semibold rounded-xl hover:opacity-90 transition-opacity whitespace-nowrap"
+                      >
+                        {todasAtivas ? "Desmarcar todas" : "Selecionar todas"}
+                      </button>
+                    </div>
+                  );
+                })()}
 
                 <div className="space-y-3">
-                  <p className="text-xs text-slate-400 uppercase tracking-wide">Modalidades Padrão</p>
-                  {modalidades.filter((m) => m.fixo).map((modalidade) => (
-                    <button
+                  {modalidades.map((modalidade) => (
+                    <div
                       key={modalidade.id}
-                      type="button"
                       onClick={() => toggleModalidade(modalidade.id)}
-                      className={`w-full p-4 rounded-xl border transition-colors text-left flex items-center gap-4 ${
+                      className={`p-4 rounded-xl border transition-colors cursor-pointer select-none ${
                         modalidade.ativo
                           ? "bg-slate-50 border-[#ed7424]"
                           : "bg-slate-50/50 border-slate-200 hover:border-slate-300"
                       }`}
                     >
-                      <div
-                        className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-colors ${
-                          modalidade.ativo
-                            ? "bg-[#ed7424] border-[#ed7424]"
-                            : "border-slate-200"
-                        }`}
-                      >
-                        {modalidade.ativo && <Check className="w-4 h-4 text-slate-900" />}
-                      </div>
+                      <div className="flex items-center gap-4">
+                        {/* Toggle (visual only) */}
+                        <div
+                          className={`w-6 h-6 flex-shrink-0 rounded-lg border-2 flex items-center justify-center transition-colors ${
+                            modalidade.ativo
+                              ? "bg-[#ed7424] border-[#ed7424]"
+                              : "border-slate-200"
+                          }`}
+                        >
+                          {modalidade.ativo && <Check className="w-4 h-4 text-slate-900" />}
+                        </div>
 
-                      <div className="flex-1">
-                        <p className={`font-medium ${modalidade.ativo ? "text-slate-900" : "text-slate-500"}`}>
-                          {modalidade.nome}
-                        </p>
-                        <p className="text-sm text-slate-400">{modalidade.distancia}</p>
+                        {/* Info */}
+                        <div className="flex-1 flex items-center gap-3">
+                          <p className={`font-medium text-sm ${modalidade.ativo ? "text-slate-900" : "text-slate-500"}`}>
+                            {modalidade.nome}
+                          </p>
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                            modalidade.tipo === "UNISSEX" ? "bg-orange-100 text-orange-600" :
+                            modalidade.tipo === "SENIOR" ? "bg-blue-100 text-blue-600" :
+                            "bg-green-100 text-green-600"
+                          }`}>
+                            {modalidade.tipo === "UNISSEX" ? "Unissex" : modalidade.tipo === "SENIOR" ? "60+" : "PCD"}
+                          </span>
+                        </div>
+
+                        {/* Valor + Vagas */}
+                        {modalidade.ativo && (
+                          <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm text-slate-500">R$</span>
+                              <input
+                                type="number"
+                                value={modalidade.valor ? modalidade.valor / 100 : ""}
+                                onChange={(e) =>
+                                  atualizarValorModalidade(
+                                    modalidade.id,
+                                    Math.round(parseFloat(e.target.value || "0") * 100)
+                                  )
+                                }
+                                placeholder="0.00"
+                                step="0.01"
+                                min="0"
+                                className="w-24 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
+                              />
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm text-slate-500">Vagas</span>
+                              <input
+                                type="number"
+                                value={modalidade.vagasTotal ?? ""}
+                                onChange={(e) =>
+                                  atualizarVagasModalidade(
+                                    modalidade.id,
+                                    e.target.value ? parseInt(e.target.value) : null
+                                  )
+                                }
+                                placeholder="∞"
+                                min="1"
+                                className="w-20 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    </button>
+                    </div>
                   ))}
                 </div>
 
-                {modalidades.filter((m) => !m.fixo).length > 0 && (
-                  <div className="space-y-3 pt-4 border-t border-slate-200">
-                    <p className="text-xs text-slate-400 uppercase tracking-wide">Modalidades Personalizadas</p>
-                    {modalidades.filter((m) => !m.fixo).map((modalidade) => (
-                      <div
-                        key={modalidade.id}
-                        className={`p-4 rounded-xl border transition-colors ${
-                          modalidade.ativo
-                            ? "bg-slate-50 border-[#ed7424]"
-                            : "bg-slate-50/50 border-slate-200"
-                        }`}
-                      >
-                        <div className="flex items-center gap-4">
-                          <button
-                            type="button"
-                            onClick={() => toggleModalidade(modalidade.id)}
-                            className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-colors ${
-                              modalidade.ativo
-                                ? "bg-[#ed7424] border-[#ed7424]"
-                                : "border-slate-200 hover:border-[#ed7424]"
-                            }`}
-                          >
-                            {modalidade.ativo && <Check className="w-4 h-4 text-slate-900" />}
-                          </button>
-
-                          <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                              <label className="block text-xs font-medium text-slate-400 mb-1">
-                                Nome da Modalidade
-                              </label>
-                              <input
-                                type="text"
-                                value={modalidade.nome}
-                                onChange={(e) =>
-                                  atualizarModalidade(modalidade.id, "nome", e.target.value)
-                                }
-                                placeholder="Ex: Corrida Kids"
-                                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-xs font-medium text-slate-400 mb-1">
-                                Distância
-                              </label>
-                              <select
-                                value={modalidade.distancia}
-                                onChange={(e) =>
-                                  atualizarModalidade(modalidade.id, "distancia", e.target.value)
-                                }
-                                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 text-sm focus:outline-none focus:border-[#ed7424]"
-                              >
-                                <option value="">Selecione</option>
-                                <option value="3KM">3KM</option>
-                                <option value="5KM">5KM</option>
-                                <option value="10KM">10KM</option>
-                                <option value="15KM">15KM</option>
-                                <option value="21KM">21KM</option>
-                                <option value="42KM">42KM</option>
-                                <option value="KIDS">Kids</option>
-                                <option value="OUTRO">Outro</option>
-                              </select>
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => removerModalidade(modalidade.id)}
-                            className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
+                {/* Resumo */}
                 {modalidades.filter((m) => m.ativo).length > 0 && (
                   <div className="p-4 bg-slate-50 rounded-xl">
                     <p className="text-sm text-slate-500">
                       <span className="text-slate-900 font-medium">
                         {modalidades.filter((m) => m.ativo).length}
                       </span>{" "}
-                      modalidade(s) selecionada(s):{" "}
+                      modalidade(s) ativa(s):{" "}
                       <span className="text-[#ed7424]">
                         {modalidades
                           .filter((m) => m.ativo)
-                          .map((m) => m.distancia || m.nome)
+                          .map((m) => m.nome)
                           .join(", ")}
                       </span>
                     </p>
@@ -2237,8 +2033,8 @@ export default function EditarEventoPage() {
           </div>
         )}
 
-        {/* Etapa 5: Cupons */}
-        {etapa === 5 && (
+        {/* Etapa 4: Cupons */}
+        {etapa === 4 && (
           <div className="space-y-6">
             <div className="bg-white rounded-2xl p-6 space-y-6">
               <div className="flex items-center justify-between">
@@ -2359,7 +2155,7 @@ export default function EditarEventoPage() {
             <div className="flex justify-between">
               <button
                 type="button"
-                onClick={() => setEtapa(4)}
+                onClick={() => setEtapa(3)}
                 className="px-6 py-3 bg-slate-200 text-slate-900 font-semibold rounded-xl hover:bg-slate-300 transition-colors"
               >
                 Voltar
@@ -2380,168 +2176,6 @@ export default function EditarEventoPage() {
                     Salvar Evento
                   </>
                 )}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Etapa 4: Lotes */}
-        {etapa === 4 && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 space-y-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                  <Layers className="w-5 h-5 text-[#ed7424]" />
-                  Lotes de Inscrição
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => abrirModalLote()}
-                  disabled={!formData.limiteInscricoes || parseInt(formData.limiteInscricoes) <= 0}
-                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={!formData.limiteInscricoes ? "Defina primeiro a quantidade máxima de atletas na aba Inscrições" : ""}
-                >
-                  <Plus className="w-4 h-4" />
-                  Novo Lote
-                </button>
-              </div>
-
-              {/* Aviso se limite não preenchido */}
-              {(!formData.limiteInscricoes || parseInt(formData.limiteInscricoes) <= 0) && (
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
-                  <span className="text-amber-500 text-xl">⚠️</span>
-                  <div>
-                    <p className="font-medium text-amber-800">Quantidade máxima de atletas não definida</p>
-                    <p className="text-sm text-amber-600 mt-1">
-                      Para criar lotes, primeiro defina a quantidade máxima de atletas na aba &quot;Inscrições&quot;.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Indicador de vagas distribuídas */}
-              {formData.limiteInscricoes && parseInt(formData.limiteInscricoes) > 0 && (
-                <div className="bg-slate-50 rounded-xl p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium text-slate-700">Vagas distribuídas nos lotes</span>
-                    <span className="text-sm font-semibold text-slate-900">
-                      {calcularVagasDistribuidas()} de {formData.limiteInscricoes}
-                    </span>
-                  </div>
-                  <div className="w-full bg-slate-200 rounded-full h-2">
-                    <div
-                      className={`h-2 rounded-full transition-all ${
-                        calcularVagasDistribuidas() >= parseInt(formData.limiteInscricoes)
-                          ? "bg-red-500"
-                          : calcularVagasDistribuidas() >= parseInt(formData.limiteInscricoes) * 0.8
-                          ? "bg-amber-500"
-                          : "bg-emerald-500"
-                      }`}
-                      style={{
-                        width: `${Math.min(100, (calcularVagasDistribuidas() / parseInt(formData.limiteInscricoes)) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                  <p className="text-xs text-slate-500 mt-2">
-                    {calcularVagasRestantes()} vagas restantes para distribuir em novos lotes
-                  </p>
-                </div>
-              )}
-
-              <p className="text-sm text-slate-500">
-                Gerencie os lotes de inscrição deste evento.
-              </p>
-
-              {/* Lista de lotes */}
-              {lotes.length === 0 ? (
-                <div className="text-center py-12 bg-slate-50 rounded-xl">
-                  <Layers className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-                  <p className="text-slate-500">Nenhum lote cadastrado</p>
-                  <p className="text-sm text-slate-400 mt-1">
-                    Clique em &quot;Novo Lote&quot; para adicionar
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {lotes.map((lote, index) => (
-                    <div
-                      key={lote.id}
-                      className="p-4 rounded-xl border bg-slate-50 border-slate-200"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 rounded-xl bg-[#ed7424]/20 text-[#ed7424] flex items-center justify-center font-bold text-lg">
-                            {index + 1}º
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <p className="font-semibold text-slate-900">{lote.nome}</p>
-                              {lote.isNew && (
-                                <span className="text-xs px-2 py-0.5 bg-green-500/20 text-green-400 rounded-full">
-                                  Novo
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-sm text-green-400 font-medium">
-                              R$ {(lote.valor / 100).toFixed(2)}
-                            </p>
-                            {lote.descricao && (
-                              <p className="text-xs text-slate-400 mt-1">{lote.descricao}</p>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => abrirModalLote(lote)}
-                            className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => removerLote(lote)}
-                            className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                      <div className="mt-3 pt-3 border-t border-slate-200 flex items-center gap-4 text-xs text-slate-400">
-                        <span>
-                          Período: {new Date(lote.dataInicio).toLocaleDateString("pt-BR")} até{" "}
-                          {new Date(lote.dataFim).toLocaleDateString("pt-BR")}
-                        </span>
-                        {lote.quantidadeTotal && (
-                          <span>Vagas: {lote.quantidadeVendida || 0}/{lote.quantidadeTotal}</span>
-                        )}
-                        {lote.valorPcd && (
-                          <span>PCD: R$ {(lote.valorPcd / 100).toFixed(2)}</span>
-                        )}
-                        {lote.valorIdoso && (
-                          <span>Idoso: R$ {(lote.valorIdoso / 100).toFixed(2)}</span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="flex justify-between">
-              <button
-                type="button"
-                onClick={() => setEtapa(3)}
-                className="px-6 py-3 bg-slate-200 text-slate-900 font-semibold rounded-xl hover:bg-slate-300 transition-colors"
-              >
-                Voltar
-              </button>
-              <button
-                type="button"
-                onClick={() => setEtapa(5)}
-                className="px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 font-semibold rounded-xl hover:opacity-90 transition-opacity"
-              >
-                Próximo
               </button>
             </div>
           </div>
@@ -2742,218 +2376,6 @@ export default function EditarEventoPage() {
         </div>
       )}
 
-      {/* Modal de Lote */}
-      {modalLote.open && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-slate-900">
-                {modalLote.lote ? "Editar Lote" : "Novo Lote"}
-              </h3>
-              <button
-                type="button"
-                onClick={fecharModalLote}
-                className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4">
-              {/* Nome */}
-              <div>
-                <label className="block text-sm font-medium text-slate-600 mb-2">
-                  Nome do Lote *
-                </label>
-                <input
-                  type="text"
-                  name="nome"
-                  value={loteForm.nome}
-                  onChange={handleLoteFormChange}
-                  placeholder="Ex: 1º Lote - Promocional"
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                />
-              </div>
-
-              {/* Descrição */}
-              <div>
-                <label className="block text-sm font-medium text-slate-600 mb-2">
-                  Descrição
-                </label>
-                <input
-                  type="text"
-                  name="descricao"
-                  value={loteForm.descricao}
-                  onChange={handleLoteFormChange}
-                  placeholder="Ex: Lote com desconto especial de lançamento"
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                />
-              </div>
-
-              {/* Valor Principal */}
-              <div>
-                <label className="block text-sm font-medium text-slate-600 mb-2">
-                  Valor da Inscrição (R$) *
-                </label>
-                <input
-                  type="number"
-                  name="valor"
-                  value={loteForm.valor ? loteForm.valor / 100 : ""}
-                  onChange={(e) =>
-                    setLoteForm((prev) => ({
-                      ...prev,
-                      valor: Math.round(parseFloat(e.target.value) * 100) || 0,
-                    }))
-                  }
-                  placeholder="80.00"
-                  step="0.01"
-                  min="0"
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                />
-              </div>
-
-              {/* Valores Especiais */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-2">
-                    Valor PCD (R$)
-                  </label>
-                  <input
-                    type="number"
-                    name="valorPcd"
-                    value={loteForm.valorPcd ? loteForm.valorPcd / 100 : ""}
-                    onChange={(e) =>
-                      setLoteForm((prev) => ({
-                        ...prev,
-                        valorPcd: e.target.value ? Math.round(parseFloat(e.target.value) * 100) : null,
-                      }))
-                    }
-                    placeholder="40.00"
-                    step="0.01"
-                    min="0"
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-2">
-                    Valor Idoso (R$)
-                  </label>
-                  <input
-                    type="number"
-                    name="valorIdoso"
-                    value={loteForm.valorIdoso ? loteForm.valorIdoso / 100 : ""}
-                    onChange={(e) =>
-                      setLoteForm((prev) => ({
-                        ...prev,
-                        valorIdoso: e.target.value ? Math.round(parseFloat(e.target.value) * 100) : null,
-                      }))
-                    }
-                    placeholder="40.00"
-                    step="0.01"
-                    min="0"
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                  />
-                </div>
-              </div>
-
-              {/* Datas */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-2">
-                    Data Início *
-                  </label>
-                  <input
-                    type="date"
-                    name="dataInicio"
-                    value={loteForm.dataInicio}
-                    onChange={handleLoteFormChange}
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-2">
-                    Data Fim *
-                  </label>
-                  <input
-                    type="date"
-                    name="dataFim"
-                    value={loteForm.dataFim}
-                    onChange={handleLoteFormChange}
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
-                  />
-                </div>
-              </div>
-
-              {/* Quantidade */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-sm font-medium text-slate-600">
-                    Quantidade de Vagas
-                  </label>
-                  {formData.limiteInscricoes && parseInt(formData.limiteInscricoes) > 0 && (
-                    <span className={`text-sm font-medium ${
-                      (calcularVagasRestantes(modalLote.lote?.id) - (loteForm.quantidadeTotal || 0)) < 0
-                        ? "text-red-500"
-                        : "text-emerald-600"
-                    }`}>
-                      {calcularVagasRestantes(modalLote.lote?.id) - (loteForm.quantidadeTotal || 0)} vagas restantes
-                    </span>
-                  )}
-                </div>
-                <input
-                  type="number"
-                  name="quantidadeTotal"
-                  value={loteForm.quantidadeTotal || ""}
-                  onChange={(e) => {
-                    const valor = e.target.value ? parseInt(e.target.value) : null;
-                    setLoteForm((prev) => ({
-                      ...prev,
-                      quantidadeTotal: valor,
-                    }));
-                  }}
-                  placeholder={formData.limiteInscricoes ? "Defina as vagas" : "Ilimitado"}
-                  min="1"
-                  max={formData.limiteInscricoes ? calcularVagasRestantes(modalLote.lote?.id) : undefined}
-                  className={`w-full px-4 py-3 bg-slate-50 border rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] ${
-                    loteForm.quantidadeTotal && formData.limiteInscricoes && loteForm.quantidadeTotal > calcularVagasRestantes(modalLote.lote?.id)
-                      ? "border-red-500 bg-red-50"
-                      : "border-slate-200"
-                  }`}
-                />
-                {loteForm.quantidadeTotal && formData.limiteInscricoes && loteForm.quantidadeTotal > calcularVagasRestantes(modalLote.lote?.id) && (
-                  <p className="text-sm text-red-500 mt-1">
-                    Apenas {calcularVagasRestantes(modalLote.lote?.id)} vagas restantes disponíveis
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="p-6 border-t border-slate-200 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={fecharModalLote}
-                className="px-4 py-2 bg-slate-200 text-slate-900 rounded-xl hover:bg-slate-300 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={salvarLote}
-                disabled={
-                  !loteForm.nome ||
-                  !loteForm.dataInicio ||
-                  !loteForm.dataFim ||
-                  !loteForm.valor ||
-                  !!(formData.limiteInscricoes && loteForm.quantidadeTotal && loteForm.quantidadeTotal > calcularVagasRestantes(modalLote.lote?.id))
-                }
-                className="px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
-              >
-                {modalLote.lote ? "Salvar" : "Adicionar"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

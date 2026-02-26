@@ -35,24 +35,12 @@ interface Categoria {
   nome: string;
   descricao: string | null;
   distancia: string;
-  genero: string;
+  tipo: string;
+  valor: number; // em centavos
   vagasTotal: number | null;
   vagasOcupadas: number;
   idadeMinima: number | null;
   idadeMaxima: number | null;
-}
-
-interface Lote {
-  id: string;
-  nome: string;
-  descricao: string | null;
-  valor: number;
-  valorPcd: number | null;
-  dataInicio: string;
-  dataFim: string;
-  quantidadeTotal: number | null;
-  quantidadeVendida: number;
-  status: string;
 }
 
 interface Evento {
@@ -75,7 +63,6 @@ interface Evento {
   idadeMinima: number;
   permiteIdoso: boolean;
   categorias: Categoria[];
-  lotes: Lote[];
   regulamento: string;
 }
 
@@ -354,18 +341,6 @@ export default function InscricaoPage() {
     }
   }
 
-  function getLoteAtivo(): Lote | null {
-    if (!evento) return null;
-    const agora = new Date();
-    return evento.lotes.find(
-      (lote) =>
-        lote.status === "ATIVO" &&
-        new Date(lote.dataInicio) <= agora &&
-        new Date(lote.dataFim) >= agora &&
-        (!lote.quantidadeTotal || lote.quantidadeVendida < lote.quantidadeTotal)
-    ) || null;
-  }
-
   function formatCurrency(value: number) {
     return new Intl.NumberFormat("pt-BR", {
       style: "currency",
@@ -427,8 +402,8 @@ export default function InscricaoPage() {
     setError(null);
 
     try {
-      const lote = getLoteAtivo();
-      const valorBase = lote ? (formData.pcd && lote.valorPcd ? lote.valorPcd : lote.valor) : 0;
+      const categoriaAtual = getCategoriaSelecionada();
+      const valorBase = categoriaAtual ? categoriaAtual.valor : 0;
 
       const response = await apiFetch("/cupons/validar", {
         method: "POST",
@@ -469,9 +444,9 @@ export default function InscricaoPage() {
   }
 
   function calcularValorFinal(): number {
-    const lote = getLoteAtivo();
-    if (!lote) return 0;
-    let valor = formData.pcd && lote.valorPcd ? lote.valorPcd : lote.valor;
+    const categoria = getCategoriaSelecionada();
+    if (!categoria) return 0;
+    let valor = categoria.valor;
     if (cupomAplicado) {
       valor = Math.max(0, valor - cupomAplicado.desconto);
     }
@@ -640,11 +615,7 @@ export default function InscricaoPage() {
   }
 
   async function criarInscricaoEGerarPix() {
-    const lote = getLoteAtivo();
-    if (!lote || !evento) {
-      setError("Não há lote disponível para inscrição");
-      return;
-    }
+    if (!evento) return;
 
     setSubmitting(true);
     setError(null);
@@ -661,7 +632,6 @@ export default function InscricaoPage() {
       const payload = {
         eventoId: evento.id,
         categoriaId: formData.categoriaId,
-        loteId: lote.id,
         nomeAtleta: formData.nomeAtleta,
         cpf: formData.cpf.replace(/\D/g, ""),
         email: formData.email,
@@ -739,11 +709,7 @@ export default function InscricaoPage() {
   }
 
   async function criarInscricaoParaCartao(): Promise<string | null> {
-    const lote = getLoteAtivo();
-    if (!lote || !evento) {
-      setError("Não há lote disponível para inscrição");
-      return null;
-    }
+    if (!evento) return null;
 
     try {
       const kitSelecoesList = kitsData.length > 0
@@ -755,7 +721,6 @@ export default function InscricaoPage() {
       const payload = {
         eventoId: evento.id,
         categoriaId: formData.categoriaId,
-        loteId: lote.id,
         nomeAtleta: formData.nomeAtleta,
         cpf: formData.cpf.replace(/\D/g, ""),
         email: formData.email,
@@ -902,26 +867,8 @@ export default function InscricaoPage() {
     );
   }
 
-  const loteAtivo = getLoteAtivo();
   const categoriaSelecionada = getCategoriaSelecionada();
   const valorFinal = calcularValorFinal();
-
-  if (!loteAtivo) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 px-4">
-        <AlertCircle className="w-16 h-16 text-yellow-500 mb-4" />
-        <h1 className="text-2xl font-bold text-slate-900 mb-2 text-center">Inscrições não disponíveis</h1>
-        <p className="text-slate-500 mb-6 text-center">Não há lotes disponíveis para este evento no momento.</p>
-        <Link
-          href={`/eventos/${evento.slug}`}
-          className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Voltar para o Evento
-        </Link>
-      </div>
-    );
-  }
 
   const steps = [
     { id: 1, name: "Dados Pessoais", icon: User },
@@ -1277,10 +1224,19 @@ export default function InscricaoPage() {
                               className="mt-1 w-5 h-5 text-[#ed7424] border-slate-300 focus:ring-[#ed7424]"
                             />
                             <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1">
+                              <div className="flex items-center gap-2 mb-1 flex-wrap">
                                 <span className="font-bold text-slate-900">{categoria.nome}</span>
                                 <span className="px-2 py-0.5 bg-[#ed7424]/10 text-[#ed7424] text-sm font-semibold rounded-full">
                                   {categoria.distancia}
+                                </span>
+                                <span className={`px-2 py-0.5 text-sm font-semibold rounded-full ${
+                                  categoria.tipo === "SENIOR"
+                                    ? "bg-blue-100 text-blue-600"
+                                    : categoria.tipo === "PCD"
+                                      ? "bg-green-100 text-green-600"
+                                      : "bg-orange-100 text-orange-600"
+                                }`}>
+                                  {categoria.tipo === "SENIOR" ? "60+" : categoria.tipo === "PCD" ? "PCD" : "Unissex"}
                                 </span>
                                 {esgotada && (
                                   <span className="px-2 py-0.5 bg-red-100 text-red-600 text-sm font-semibold rounded-full">
@@ -1292,13 +1248,17 @@ export default function InscricaoPage() {
                                 <p className="text-sm text-slate-500 mb-2">{categoria.descricao}</p>
                               )}
                               <div className="flex flex-wrap gap-3 text-sm text-slate-500">
-                                <span>{categoria.genero}</span>
                                 {vagasRestantes !== null && (
                                   <span className={vagasRestantes < 10 ? "text-orange-600 font-medium" : ""}>
                                     {vagasRestantes} vagas restantes
                                   </span>
                                 )}
                               </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="text-lg font-bold text-slate-900">
+                                {formatCurrency(categoria.valor)}
+                              </span>
                             </div>
                           </div>
                         </label>
@@ -1849,9 +1809,9 @@ export default function InscricaoPage() {
 
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">{loteAtivo.nome}</span>
+                    <span className="text-slate-500">{categoriaSelecionada?.nome ?? "Categoria"}</span>
                     <span className="text-slate-900">
-                      {formatCurrency(formData.pcd && loteAtivo.valorPcd ? loteAtivo.valorPcd : loteAtivo.valor)}
+                      {formatCurrency(categoriaSelecionada?.valor ?? 0)}
                     </span>
                   </div>
 

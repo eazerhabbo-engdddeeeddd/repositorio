@@ -132,23 +132,25 @@ model Evento {
 }
 
 model Categoria {
-  id                    String      @id @default(cuid())
-  eventoId              String      @map("evento_id")
+  id                    String          @id @default(cuid())
+  eventoId              String          @map("evento_id")
   nome                  String
   descricao             String?
   distancia             String
-  genero                String
-  idadeMinima           Int?        @map("idade_minima")
-  idadeMaxima           Int?        @map("idade_maxima")
-  vagasTotal            Int?        @map("vagas_total")
-  vagasOcupadas         Int         @default(0) @map("vagas_ocupadas")
+  tipo                  TipoModalidade  @default(UNISSEX)
+  valor                 Int             @default(0)
+  genero                String          @default("MISTO")
+  idadeMinima           Int?            @map("idade_minima")
+  idadeMaxima           Int?            @map("idade_maxima")
+  vagasTotal            Int?            @map("vagas_total")
+  vagasOcupadas         Int             @default(0) @map("vagas_ocupadas")
   // Contadores atômicos para controle de concorrência
-  vagasConfirmadas      Int         @default(0) @map("vagas_confirmadas")
-  vagasReservadasAtivas Int         @default(0) @map("vagas_reservadas_ativas")
-  ordem                 Int         @default(0)
-  ativo                 Boolean     @default(true)
-  criadoEm              DateTime    @default(now()) @map("criado_em")
-  evento                Evento      @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  vagasConfirmadas      Int             @default(0) @map("vagas_confirmadas")
+  vagasReservadasAtivas Int             @default(0) @map("vagas_reservadas_ativas")
+  ordem                 Int             @default(0)
+  ativo                 Boolean         @default(true)
+  criadoEm              DateTime        @default(now()) @map("criado_em")
+  evento                Evento          @relation(fields: [eventoId], references: [id], onDelete: Cascade)
   inscricoes            Inscricao[]
   filas                 Fila[]
 
@@ -210,7 +212,7 @@ model Inscricao {
   usuarioId            String          @map("usuario_id")
   eventoId             String          @map("evento_id")
   categoriaId          String          @map("categoria_id")
-  loteId               String          @map("lote_id")
+  loteId               String?         @map("lote_id")
   cupomId              String?         @map("cupom_id")
   nomeAtleta           String          @map("nome_atleta")
   cpf                  String
@@ -246,7 +248,7 @@ model Inscricao {
   categoria            Categoria       @relation(fields: [categoriaId], references: [id])
   cupom                Cupom?          @relation(fields: [cupomId], references: [id])
   evento               Evento          @relation(fields: [eventoId], references: [id])
-  lote                 Lote            @relation(fields: [loteId], references: [id])
+  lote                 Lote?           @relation(fields: [loteId], references: [id])
   usuario              Usuario         @relation(fields: [usuarioId], references: [id])
   pagamentos           Pagamento[]
 
@@ -453,6 +455,12 @@ enum StatusLote {
   ESGOTADO
   EXPIRADO
   INATIVO
+}
+
+enum TipoModalidade {
+  UNISSEX
+  SENIOR
+  PCD
 }
 
 enum TipoCupom {

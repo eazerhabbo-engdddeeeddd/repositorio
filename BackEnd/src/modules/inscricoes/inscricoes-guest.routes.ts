@@ -40,7 +40,7 @@ function calcularIdade(dataNascimento: Date): number {
 const guestInscricaoSchema = z.object({
   eventoId: z.string().min(1),
   categoriaId: z.string().min(1),
-  loteId: z.string().min(1),
+  loteId: z.string().optional(),
   cupomCodigo: z.string().optional(),
   nomeAtleta: z.string().min(3, 'Nome deve ter pelo menos 3 caracteres'),
   cpf: z.string().length(11, 'CPF deve ter 11 dígitos'),
@@ -124,22 +124,7 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
           });
         }
 
-        // ── 5. Verificar lote ─────────────────────────────────────────────────
-        const lote = await prisma.lote.findFirst({
-          where: { id: body.loteId, eventoId: body.eventoId, status: 'ATIVO' },
-        });
-        if (!lote) {
-          return reply.status(404).send({ error: 'Lote não encontrado ou inativo', statusCode: 404 });
-        }
-        const agora = new Date();
-        if (agora < lote.dataInicio || agora > lote.dataFim) {
-          return reply.status(400).send({ error: 'Lote fora do período de vendas', statusCode: 400 });
-        }
-        if (lote.quantidadeTotal && lote.quantidadeVendida >= lote.quantidadeTotal) {
-          return reply.status(400).send({ error: 'Lote esgotado', statusCode: 400 });
-        }
-
-        // ── 6. Verificar disponibilidade ──────────────────────────────────────
+        // ── 5. Verificar disponibilidade ──────────────────────────────────────
         const disponibilidade = await reservationService.verificarDisponibilidade(body.categoriaId);
         if (!disponibilidade.disponivel) {
           return reply.status(400).send({ error: 'Categoria sem vagas disponíveis', statusCode: 400 });
@@ -233,9 +218,8 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
           return reply.status(400).send({ error: 'Não foi possível reservar vaga. Tente novamente.', statusCode: 400 });
         }
 
-        // ── 10. Calcular valor ────────────────────────────────────────────────
-        let valorInscricao = lote.valor;
-        if (body.pcd && lote.valorPcd) valorInscricao = lote.valorPcd;
+        // ── 10. Calcular valor a partir da categoria ──────────────────────────
+        let valorInscricao = categoria.valor;
 
         let valorDesconto = 0;
         let cupomId: string | null = null;
@@ -283,7 +267,7 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
                 usuarioId,
                 eventoId: body.eventoId,
                 categoriaId: body.categoriaId,
-                loteId: body.loteId,
+                loteId: body.loteId ?? null,
                 cupomId,
                 nomeAtleta: body.nomeAtleta,
                 cpf: body.cpf,
@@ -306,8 +290,7 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
               },
               include: {
                 evento: { select: { id: true, titulo: true, slug: true, dataEvento: true } },
-                categoria: { select: { id: true, nome: true, distancia: true } },
-                lote: { select: { id: true, nome: true, valor: true } },
+                categoria: { select: { id: true, nome: true, distancia: true, tipo: true, valor: true } },
               },
             });
 

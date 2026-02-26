@@ -51,7 +51,7 @@ function calcularIdade(dataNascimento: Date): number {
 const criarInscricaoSchema = z.object({
   eventoId: z.string().min(1, 'ID do evento é obrigatório'),
   categoriaId: z.string().min(1, 'ID da categoria é obrigatório'),
-  loteId: z.string().min(1, 'ID do lote é obrigatório'),
+  loteId: z.string().optional(),
   cupomCodigo: z.string().optional(),
   // Dados do atleta
   nomeAtleta: z.string().min(3, 'Nome deve ter pelo menos 3 caracteres'),
@@ -211,38 +211,6 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         });
       }
 
-      // Verificar se lote existe, está ativo e dentro do período
-      const lote = await prisma.lote.findFirst({
-        where: {
-          id: body.loteId,
-          eventoId: body.eventoId,
-          status: 'ATIVO',
-        },
-      });
-
-      if (!lote) {
-        return reply.status(404).send({
-          error: 'Lote não encontrado ou inativo',
-          statusCode: 404,
-        });
-      }
-
-      const agora = new Date();
-      if (agora < lote.dataInicio || agora > lote.dataFim) {
-        return reply.status(400).send({
-          error: 'Lote fora do período de vendas',
-          statusCode: 400,
-        });
-      }
-
-      // Verificar quantidade disponível no lote
-      if (lote.quantidadeTotal && lote.quantidadeVendida >= lote.quantidadeTotal) {
-        return reply.status(400).send({
-          error: 'Lote esgotado',
-          statusCode: 400,
-        });
-      }
-
       // Verificar se usuario ja esta inscrito neste evento
       const inscricaoExistente = await prisma.inscricao.findFirst({
         where: {
@@ -270,13 +238,8 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         });
       }
 
-      // Calcular valor
-      let valorInscricao = lote.valor;
-
-      // Aplicar desconto PCD se aplicável
-      if (body.pcd && lote.valorPcd) {
-        valorInscricao = lote.valorPcd;
-      }
+      // Calcular valor a partir da categoria
+      let valorInscricao = categoria.valor;
 
       let valorDesconto = 0;
       let cupomId: string | null = null;
@@ -341,7 +304,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               usuarioId,
               eventoId: body.eventoId,
               categoriaId: body.categoriaId,
-              loteId: body.loteId,
+              loteId: body.loteId ?? null,
               cupomId,
               nomeAtleta: body.nomeAtleta,
               cpf: body.cpf,
@@ -376,12 +339,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
                   id: true,
                   nome: true,
                   distancia: true,
-                },
-              },
-              lote: {
-                select: {
-                  id: true,
-                  nome: true,
+                  tipo: true,
                   valor: true,
                 },
               },

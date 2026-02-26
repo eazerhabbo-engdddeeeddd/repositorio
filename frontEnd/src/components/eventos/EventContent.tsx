@@ -161,47 +161,6 @@ export function EventContent({
                                     <p className="text-slate-600 whitespace-pre-line mb-6">{descricaoKit}</p>
                                 )}
 
-                                {/* Itens do kit (Camisa, Boné, etc.) */}
-                                {kits.length > 0 && (
-                                    <div className="space-y-5">
-                                        {kits.map(kit =>
-                                            kit.itens.map(item => (
-                                                <div key={item.id} className="border-t border-slate-100 pt-4 first:border-t-0 first:pt-0">
-                                                    <p className="font-semibold text-slate-900 mb-2">{item.nome}</p>
-                                                    {item.descricao && (
-                                                        <p className="text-sm text-slate-500 mb-2">{item.descricao}</p>
-                                                    )}
-                                                    {item.temTamanhos && item.tamanhos.length > 0 && (
-                                                        <div className="flex flex-wrap gap-2 mt-1">
-                                                            {item.tamanhos
-                                                                .slice()
-                                                                .sort((a, b) => a.ordem - b.ordem)
-                                                                .map(t => (
-                                                                    <span key={t.id} className="w-10 h-10 flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 font-bold text-sm bg-slate-50">
-                                                                        {t.nome}
-                                                                    </span>
-                                                                ))}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            ))
-                                        )}
-                                    </div>
-                                )}
-
-                                {/* Fallback: tamanhos globais (se não tiver itens individuais) */}
-                                {kits.length === 0 && tamanhosDisponiveis.length > 0 && (
-                                    <div>
-                                        <p className="text-sm font-bold text-slate-900 uppercase tracking-widest mb-3">Tamanhos</p>
-                                        <div className="flex flex-wrap gap-2">
-                                            {tamanhosDisponiveis.map(t => (
-                                                <span key={t} className="w-10 h-10 flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 font-bold text-sm bg-slate-50">
-                                                    {t}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
                             </section>
                         )}
 

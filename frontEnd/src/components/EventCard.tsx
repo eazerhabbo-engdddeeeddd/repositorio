@@ -79,7 +79,7 @@ export default function EventCard({ evento }: EventCardProps) {
         };
       case 'ULTIMAS_UNIDADES':
         return {
-          text: 'Últimas Unidades',
+          text: 'Últimas Vagas',
           icon: <CheckCircle className="w-3.5 h-3.5" />,
           className: 'bg-gradient-to-r from-amber-500 to-orange-400 text-white shadow-lg shadow-amber-500/30',
           pulse: true,

@@ -986,7 +986,7 @@ export default function NovoEventoPage() {
                         onChange={handleChange}
                         className="w-4 h-4 text-[#ed7424] bg-slate-50 border-slate-200 focus:ring-[#ed7424]"
                       />
-                      <span className="text-slate-600">Últimas Unidades</span>
+                      <span className="text-slate-600">Últimas Vagas</span>
                     </label>
                   </div>
                 </div>

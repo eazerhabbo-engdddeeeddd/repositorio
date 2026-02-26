@@ -70,6 +70,7 @@ interface Evento {
   status: string;
   possuiKit: boolean;
   descricaoKit: string | null;
+  kitImagemUrl: string | null;
   tamanhosDisponiveis: string[];
   idadeMinima: number;
   permiteIdoso: boolean;
@@ -213,6 +214,7 @@ export default function InscricaoPage() {
   const [pagamentoCartaoErro, setPagamentoCartaoErro] = useState<string | null>(null);
   const [magicLinkEnviado, setMagicLinkEnviado] = useState(false);
   const [aceitouRegulamento, setAceitouRegulamento] = useState(false);
+  const [aceitouSaude, setAceitouSaude] = useState(false);
   const [modalRegulamento, setModalRegulamento] = useState(false);
 
   const [formData, setFormData] = useState<FormData>({
@@ -530,6 +532,10 @@ export default function InscricaoPage() {
         setError("Você precisa aceitar o regulamento para continuar.");
         return false;
       }
+      if (!aceitouSaude) {
+        setError("Você precisa confirmar que está apto(a) de saúde para participar.");
+        return false;
+      }
     }
 
     if (step === 2) {
@@ -552,7 +558,6 @@ export default function InscricaoPage() {
     }
 
     if (step === 3 && evento?.possuiKit) {
-      // If we have structured kit data, validate each item that requires a size
       if (kitsData.length > 0) {
         for (const grupo of kitsData) {
           for (const item of grupo.itens) {
@@ -563,7 +568,6 @@ export default function InscricaoPage() {
           }
         }
       } else {
-        // Fallback to legacy single-size field
         if (!formData.tamanhoKit) {
           setError("Selecione o tamanho do kit");
           return false;
@@ -1208,33 +1212,6 @@ export default function InscricaoPage() {
                       <label className="flex items-center gap-3 cursor-pointer">
                         <input
                           type="checkbox"
-                          name="pcd"
-                          checked={formData.pcd}
-                          onChange={handleInputChange}
-                          className="w-5 h-5 text-[#ed7424] border-slate-300 rounded focus:ring-[#ed7424]"
-                        />
-                        <span className="text-sm text-slate-700">Sou Pessoa com Deficiência (PCD)</span>
-                      </label>
-                    </div>
-
-                    {formData.pcd && (
-                      <div className="sm:col-span-2">
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Tipo de Deficiência</label>
-                        <input
-                          type="text"
-                          name="tipoPcd"
-                          value={formData.tipoPcd}
-                          onChange={handleInputChange}
-                          className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
-                          placeholder="Descreva sua deficiência"
-                        />
-                      </div>
-                    )}
-
-                    <div className="sm:col-span-2">
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input
-                          type="checkbox"
                           checked={aceitouRegulamento}
                           onChange={(e) => setAceitouRegulamento(e.target.checked)}
                           className="w-5 h-5 text-[#ed7424] border-slate-300 rounded focus:ring-[#ed7424]"
@@ -1248,6 +1225,18 @@ export default function InscricaoPage() {
                       >
                         Clique aqui e leia o regulamento
                       </button>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="flex items-center gap-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={aceitouSaude}
+                          onChange={(e) => setAceitouSaude(e.target.checked)}
+                          className="w-5 h-5 text-[#ed7424] border-slate-300 rounded focus:ring-[#ed7424]"
+                        />
+                        <span className="text-sm text-slate-700">Estou apto(a) de saúde para participar deste evento</span>
+                      </label>
                     </div>
                   </div>
                 </div>
@@ -1326,6 +1315,16 @@ export default function InscricaoPage() {
                     <Ticket className="w-6 h-6 text-[#ed7424]" />
                     Kit do Atleta
                   </h2>
+
+                  {evento.kitImagemUrl && (
+                    <div className="rounded-2xl overflow-hidden border border-slate-100 shadow-sm">
+                      <img
+                        src={evento.kitImagemUrl}
+                        alt="Kit do Atleta"
+                        className="w-full object-cover"
+                      />
+                    </div>
+                  )}
 
                   {evento.descricaoKit && (
                     <div className="p-4 bg-slate-50 rounded-xl">

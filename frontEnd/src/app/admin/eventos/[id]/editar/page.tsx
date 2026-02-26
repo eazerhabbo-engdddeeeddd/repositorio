@@ -1127,7 +1127,7 @@ export default function EditarEventoPage() {
               {[
                 { value: "PRE_VENDA", label: "Pré-Venda", color: "bg-purple-500" },
                 { value: "INSCRICOES_ABERTAS", label: "Inscrições Abertas", color: "bg-emerald-500" },
-                { value: "ULTIMAS_UNIDADES", label: "Últimas Unidades", color: "bg-orange-500" },
+                { value: "ULTIMAS_UNIDADES", label: "Últimas Vagas", color: "bg-orange-500" },
               ].map((status) => (
                 <button
                   key={status.value}
@@ -1541,7 +1541,7 @@ export default function EditarEventoPage() {
                         onChange={handleChange}
                         className="w-4 h-4 text-[#ed7424] bg-slate-50 border-slate-200 focus:ring-[#ed7424]"
                       />
-                      <span className="text-slate-600">Últimas Unidades</span>
+                      <span className="text-slate-600">Últimas Vagas</span>
                     </label>
                   </div>
                 </div>

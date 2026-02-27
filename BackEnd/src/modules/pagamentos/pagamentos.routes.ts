@@ -458,6 +458,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
             pagamentoEm: true,
             inscricao: {
               select: {
+                id: true,
                 nomeAtleta: true,
                 cpf: true,
                 email: true,

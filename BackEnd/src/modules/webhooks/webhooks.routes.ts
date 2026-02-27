@@ -161,21 +161,38 @@ export async function webhooksRoutes(app: FastifyInstance) {
         }
       }
 
-      // 6. Se CANCELADO/RECUSADO e inscricao estava reservada, liberar vaga
-      if (['cancelled', 'rejected', 'refunded'].includes(mpPayment.status)) {
+      // 6. Se CANCELADO/RECUSADO e inscricao estava reservada, liberar vaga reservada
+      if (['cancelled', 'rejected'].includes(mpPayment.status)) {
         if (['RESERVADA', 'PENDENTE_PAGAMENTO'].includes(pagamento.inscricao.status)) {
-          console.log(`[Webhook MP] Pagamento ${mpPayment.status}, liberando vaga`);
+          console.log(`[Webhook MP] Pagamento ${mpPayment.status}, liberando vaga reservada`);
 
           await prisma.inscricao.update({
             where: { id: pagamento.inscricao.id },
-            data: {
-              status: 'CANCELADA',
-              canceladaEm: new Date(),
-            }
+            data: { status: 'CANCELADA', canceladaEm: new Date() },
           });
 
           await reservationService.liberarVagaReservada(pagamento.inscricao.categoriaId);
         }
+      }
+
+      // 7. Se REEMBOLSADO/ESTORNADO (chargeback ou confirmação do MP), fechar ciclo
+      if (['refunded', 'charged_back'].includes(mpPayment.status)) {
+        if (pagamento.inscricao.status === 'CONFIRMADA') {
+          console.log(`[Webhook MP] Pagamento ${mpPayment.status}, liberando vaga confirmada`);
+
+          await prisma.inscricao.update({
+            where: { id: pagamento.inscricao.id },
+            data: { status: 'REEMBOLSADA', canceladaEm: new Date() },
+          });
+
+          await reservationService.cancelarInscricaoConfirmada(pagamento.inscricao.categoriaId);
+        }
+
+        // Atualizar reembolsoEm se ainda não foi marcado (ex: chargeback sem reembolso manual)
+        await prisma.pagamento.update({
+          where: { id: pagamento.id },
+          data: { reembolsoEm: pagamento.reembolsoEm ?? new Date() },
+        });
       }
 
       return reply.status(200).send({

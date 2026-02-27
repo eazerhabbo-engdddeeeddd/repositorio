@@ -285,17 +285,50 @@ export class PaymentService {
   }
 
   /**
+   * Reembolsar pagamento (total ou parcial)
+   */
+  async refundPayment(params: {
+    mercadopagoId: string;
+    amountCentavos?: number;
+  }): Promise<{ refundId: string | null; status: string }> {
+    try {
+      const body: Record<string, unknown> = {};
+      if (params.amountCentavos !== undefined) {
+        body.amount = params.amountCentavos / 100;
+      }
+
+      console.log(`[MP Refund] Iniciando reembolso para pagamento ${params.mercadopagoId}`);
+
+      const result = await payment.refund({
+        id: Number(params.mercadopagoId),
+        body,
+      });
+
+      console.log(`[MP Refund] Reembolso criado: ${result.id} - Status: ${result.status}`);
+
+      return {
+        refundId: result.id ? String(result.id) : null,
+        status: result.status ?? 'unknown',
+      };
+    } catch (error: any) {
+      console.error('[MP Refund] Erro:', error.message);
+      if (error.cause) console.error('[MP Refund] Cause:', JSON.stringify(error.cause, null, 2));
+      throw new Error(error.message || 'Erro ao processar reembolso');
+    }
+  }
+
+  /**
    * Mapear status do Mercado Pago para status interno
    */
-  mapearStatus(mpStatus: string): 'PENDENTE' | 'PROCESSANDO' | 'APROVADO' | 'RECUSADO' | 'CANCELADO' {
-    const statusMap: Record<string, 'PENDENTE' | 'PROCESSANDO' | 'APROVADO' | 'RECUSADO' | 'CANCELADO'> = {
+  mapearStatus(mpStatus: string): 'PENDENTE' | 'PROCESSANDO' | 'APROVADO' | 'RECUSADO' | 'CANCELADO' | 'REEMBOLSADO' | 'ESTORNADO' {
+    const statusMap: Record<string, 'PENDENTE' | 'PROCESSANDO' | 'APROVADO' | 'RECUSADO' | 'CANCELADO' | 'REEMBOLSADO' | 'ESTORNADO'> = {
       'pending': 'PENDENTE',
       'in_process': 'PROCESSANDO',
       'approved': 'APROVADO',
       'rejected': 'RECUSADO',
       'cancelled': 'CANCELADO',
-      'refunded': 'CANCELADO',
-      'charged_back': 'CANCELADO',
+      'refunded': 'REEMBOLSADO',
+      'charged_back': 'ESTORNADO',
     };
 
     return statusMap[mpStatus] || 'PENDENTE';

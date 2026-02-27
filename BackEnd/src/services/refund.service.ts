@@ -1,0 +1,103 @@
+import { prisma } from '../config/database.js';
+import { paymentService } from './payment.service.js';
+import { reservationService } from './reservation.service.js';
+
+export async function refundInscricao(params: {
+  inscricaoId: string;
+  adminId: string;
+  motivo: string;
+  amountCentavos?: number;
+  ip?: string;
+  userAgent?: string;
+}): Promise<{ ok: boolean; message: string }> {
+
+  // 1. Buscar inscrição + pagamento APROVADO mais recente
+  const inscricao = await prisma.inscricao.findUnique({
+    where: { id: params.inscricaoId },
+    include: {
+      pagamentos: {
+        where: { status: 'APROVADO' },
+        orderBy: { criadoEm: 'desc' },
+        take: 1,
+      },
+    },
+  });
+
+  if (!inscricao) {
+    throw new Error('Inscrição não encontrada');
+  }
+
+  if (inscricao.status === 'REEMBOLSADA') {
+    return { ok: true, message: 'Inscrição já foi reembolsada' };
+  }
+
+  if (inscricao.status !== 'CONFIRMADA') {
+    throw new Error('Apenas inscrições CONFIRMADAS podem ser reembolsadas');
+  }
+
+  const pagamento = inscricao.pagamentos[0];
+  if (!pagamento) {
+    throw new Error('Nenhum pagamento aprovado encontrado para esta inscrição');
+  }
+
+  if (!pagamento.mercadopagoId) {
+    throw new Error('Pagamento sem ID do Mercado Pago — não é possível reembolsar automaticamente');
+  }
+
+  // 2. Idempotência — reembolsoEm preenchido = processo já iniciado
+  if (pagamento.reembolsoEm !== null) {
+    return { ok: true, message: 'Reembolso já em andamento' };
+  }
+
+  // 3. Validar valor parcial
+  if (params.amountCentavos !== undefined && params.amountCentavos > pagamento.valor) {
+    throw new Error(`Valor do reembolso (${params.amountCentavos}) não pode ser maior que o valor pago (${pagamento.valor})`);
+  }
+
+  // 4. Pré-marcar idempotência ANTES de chamar API externa
+  await prisma.pagamento.update({
+    where: { id: pagamento.id },
+    data: { reembolsoMotivo: params.motivo, reembolsoEm: new Date() },
+  });
+
+  // 5. Chamar Mercado Pago
+  const { refundId } = await paymentService.refundPayment({
+    mercadopagoId: pagamento.mercadopagoId,
+    amountCentavos: params.amountCentavos,
+  });
+
+  // 6. Atualizar banco
+  await prisma.pagamento.update({
+    where: { id: pagamento.id },
+    data: { status: 'REEMBOLSADO' },
+  });
+
+  await prisma.inscricao.update({
+    where: { id: params.inscricaoId },
+    data: { status: 'REEMBOLSADA', canceladaEm: new Date() },
+  });
+
+  // 7. Liberar vaga
+  await reservationService.cancelarInscricaoConfirmada(inscricao.categoriaId);
+
+  // 8. LogAuditoria
+  await prisma.logAuditoria.create({
+    data: {
+      usuarioId: params.adminId,
+      tipo: 'OUTRO',
+      entidade: 'Pagamento',
+      descricao: `Reembolso da inscrição #${inscricao.numero ?? inscricao.id}`,
+      dadosDepois: {
+        inscricaoId: params.inscricaoId,
+        pagamentoId: pagamento.id,
+        motivo: params.motivo,
+        amountCentavos: params.amountCentavos ?? pagamento.valor,
+        refundId: refundId ?? null,
+      },
+      ipAddress: params.ip,
+      userAgent: params.userAgent,
+    },
+  });
+
+  return { ok: true, message: 'Reembolso realizado com sucesso' };
+}

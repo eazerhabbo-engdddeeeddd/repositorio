@@ -16,6 +16,8 @@ import {
   CreditCard,
   Phone,
   Mail,
+  ReceiptText,
+  AlertCircle,
 } from "lucide-react";
 
 interface VendasResumo {
@@ -33,6 +35,7 @@ interface Transacao {
   criadoEm: string;
   pagamentoEm: string | null;
   inscricao: {
+    id: string;
     nomeAtleta: string;
     cpf: string;
     email: string;
@@ -127,9 +130,36 @@ export default function FaturamentoEventoPage() {
   const [loading, setLoading] = useState(true);
   const [modalTransacao, setModalTransacao] = useState<Transacao | null>(null);
 
+  // Reembolso
+  const [motivoReembolso, setMotivoReembolso] = useState("");
+  const [reembolsando, setReembolsando] = useState(false);
+  const [erroReembolso, setErroReembolso] = useState<string | null>(null);
+
   useEffect(() => {
     fetchDetalhe();
   }, [eventoId]);
+
+  async function handleReembolsar() {
+    if (!modalTransacao || !motivoReembolso.trim()) return;
+    setReembolsando(true);
+    setErroReembolso(null);
+    try {
+      const res = await apiFetch(`/admin/inscricoes/${modalTransacao.inscricao.id}/reembolso`, {
+        method: "POST",
+        body: JSON.stringify({ motivo: motivoReembolso }),
+      });
+      const resData = await res.json();
+      if (!res.ok) {
+        setErroReembolso(resData.error || "Erro ao processar reembolso.");
+        return;
+      }
+      setModalTransacao(null);
+      setMotivoReembolso("");
+      await fetchDetalhe();
+    } finally {
+      setReembolsando(false);
+    }
+  }
 
   async function fetchDetalhe() {
     setLoading(true);
@@ -287,7 +317,7 @@ export default function FaturamentoEventoPage() {
                   return (
                     <tr
                       key={t.id}
-                      onClick={() => setModalTransacao(t)}
+                      onClick={() => { setModalTransacao(t); setMotivoReembolso(""); setErroReembolso(null); }}
                       className="hover:bg-slate-50 transition-colors cursor-pointer"
                     >
                       <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">
@@ -327,7 +357,7 @@ export default function FaturamentoEventoPage() {
                 <p className="text-sm text-slate-500 mt-0.5">{formatDateTime(modalTransacao.criadoEm)}</p>
               </div>
               <button
-                onClick={() => setModalTransacao(null)}
+                onClick={() => { setModalTransacao(null); setMotivoReembolso(""); setErroReembolso(null); }}
                 className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
               >
                 <X className="w-5 h-5" />
@@ -446,6 +476,38 @@ export default function FaturamentoEventoPage() {
                   Ligar
                 </a>
               </div>
+
+              {/* Reembolso — só para pagamentos APROVADO */}
+              {modalTransacao.status === "APROVADO" && (
+                <div className="border-t border-slate-100 pt-4 space-y-3">
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Reembolso</p>
+                  {erroReembolso && (
+                    <div className="flex items-center gap-2 px-3 py-2.5 bg-red-50 text-red-700 rounded-xl text-sm border border-red-100">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      {erroReembolso}
+                    </div>
+                  )}
+                  <textarea
+                    value={motivoReembolso}
+                    onChange={(e) => setMotivoReembolso(e.target.value)}
+                    placeholder="Motivo do reembolso (obrigatório)"
+                    rows={2}
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-purple-500 resize-none text-sm"
+                  />
+                  <button
+                    onClick={handleReembolsar}
+                    disabled={reembolsando || !motivoReembolso.trim()}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-purple-600 text-white rounded-xl text-sm font-medium hover:bg-purple-700 transition-colors disabled:opacity-60"
+                  >
+                    {reembolsando ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <ReceiptText className="w-4 h-4" />
+                    )}
+                    Confirmar Reembolso
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>

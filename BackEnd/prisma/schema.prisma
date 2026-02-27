@@ -41,6 +41,7 @@ model Usuario {
   filas               Fila[]
   passwordResetTokens PasswordResetToken[]
   magicLinkTokens     MagicLinkToken[]
+  cpfBans             CpfBan[]
 
   @@map("usuarios")
 }
@@ -498,6 +499,28 @@ enum MetodoPagamento {
   CARTAO_CREDITO
   CARTAO_DEBITO
   BOLETO
+}
+
+enum BanStatus {
+  ATIVO
+  REVOGADO
+}
+
+model CpfBan {
+  id          String    @id @default(cuid())
+  cpfHash     String    @unique @map("cpf_hash")
+  cpfLast4    String?   @map("cpf_last4")
+  motivo      String?   @db.Text
+  status      BanStatus @default(ATIVO)
+  banidoPorId String?   @map("banido_por_id")
+  banidoEm    DateTime  @default(now()) @map("banido_em")
+  revogadoEm  DateTime? @map("revogado_em")
+  ip          String?
+  userAgent   String?   @map("user_agent")
+  banidoPor   Usuario?  @relation(fields: [banidoPorId], references: [id])
+
+  @@index([status])
+  @@map("cpf_bans")
 }
 
 enum TipoAcao {

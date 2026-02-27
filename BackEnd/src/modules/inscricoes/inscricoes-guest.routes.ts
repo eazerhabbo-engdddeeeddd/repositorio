@@ -7,6 +7,7 @@ import { gerarMagicLink } from '../auth/magic-link.service.js';
 import { hashPassword, comparePassword } from '../../utils/hash.js';
 import { env } from '../../config/env.js';
 import { addMinutes } from 'date-fns';
+import { isCpfBanned } from '../../services/cpf-ban.service.js';
 
 // ─── Helpers (copiados de inscricoes.routes.ts) ───────────────────────────────
 
@@ -82,6 +83,11 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
         // ── 1. Validar CPF ────────────────────────────────────────────────────
         if (!validarCPF(body.cpf)) {
           return reply.status(400).send({ error: 'CPF inválido', statusCode: 400 });
+        }
+
+        // ── 1b. Verificar se CPF está banido ──────────────────────────────────
+        if (await isCpfBanned(body.cpf)) {
+          return reply.status(403).send({ error: 'Não foi possível prosseguir com a inscrição.', statusCode: 403 });
         }
 
         // ── 2. Validar idade ──────────────────────────────────────────────────

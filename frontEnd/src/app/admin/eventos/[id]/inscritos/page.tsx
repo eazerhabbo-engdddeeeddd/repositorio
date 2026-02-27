@@ -30,6 +30,7 @@ import {
   UserX,
   Eye,
   UserPlus,
+  ShieldBan,
 } from "lucide-react";
 
 interface Inscricao {
@@ -161,6 +162,9 @@ export default function InscritosEventoPage() {
   const [submenuStatus, setSubmenuStatus] = useState<string | null>(null);
   const [modalDetalhes, setModalDetalhes] = useState<Inscricao | null>(null);
 
+  // Banimento de CPF
+  const [banindoCpf, setBanindoCpf] = useState<string | null>(null); // cpf sendo banido
+
   // Modal criar inscrição manual
   const [modalCriar, setModalCriar] = useState(false);
   const [criandoInscricao, setCriandoInscricao] = useState(false);
@@ -265,6 +269,27 @@ export default function InscritosEventoPage() {
     } finally {
       setActionLoading(null);
       setMenuAberto(null);
+    }
+  }
+
+  async function handleBanirCpf(inscricao: Inscricao) {
+    const motivo = prompt(`Banir CPF de "${inscricao.nomeAtleta}"?\nMotivo (opcional):`);
+    if (motivo === null) return; // cancelou
+    setBanindoCpf(inscricao.cpf);
+    setMenuAberto(null);
+    try {
+      const res = await apiFetch("/admin/cpf-bans", {
+        method: "POST",
+        body: JSON.stringify({ cpf: inscricao.cpf, motivo: motivo || undefined }),
+      });
+      if (res.ok) {
+        alert(`CPF banido com sucesso.`);
+      } else {
+        const data = await res.json();
+        alert(data.error || "Erro ao banir CPF.");
+      }
+    } finally {
+      setBanindoCpf(null);
     }
   }
 
@@ -701,11 +726,23 @@ export default function InscritosEventoPage() {
                               </a>
                               <a
                                 href={`tel:${inscricao.telefone}`}
-                                className="w-full flex items-center gap-2 px-4 py-2.5 text-slate-600 hover:bg-slate-50 transition-colors rounded-b-xl"
+                                className="w-full flex items-center gap-2 px-4 py-2.5 text-slate-600 hover:bg-slate-50 transition-colors border-b border-slate-100"
                               >
                                 <Phone className="w-4 h-4" />
                                 Ligar
                               </a>
+                              <button
+                                onClick={() => handleBanirCpf(inscricao)}
+                                disabled={banindoCpf === inscricao.cpf}
+                                className="w-full flex items-center gap-2 px-4 py-2.5 text-red-600 hover:bg-red-50 transition-colors rounded-b-xl disabled:opacity-50"
+                              >
+                                {banindoCpf === inscricao.cpf ? (
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                  <ShieldBan className="w-4 h-4" />
+                                )}
+                                Banir CPF
+                              </button>
                             </div>
                           )}
                         </div>

@@ -23,6 +23,7 @@ import { pagamentosRoutes } from './modules/pagamentos/pagamentos.routes.js';
 import { webhooksRoutes } from './modules/webhooks/webhooks.routes.js';
 import { uploadsRoutes } from './modules/uploads/uploads.routes.js';
 import { colaboradoresPdvRoutes } from './modules/colaboradores-pdv/colaboradores-pdv.routes.js';
+import { cpfBansRoutes } from './modules/admin/cpf-bans.routes.js';
 
 export const app = fastify({
   logger: env.NODE_ENV === 'development',
@@ -96,6 +97,7 @@ app.register(pagamentosRoutes, { prefix: '/api/pagamentos' });
 app.register(webhooksRoutes, { prefix: '/api/webhooks' });
 app.register(uploadsRoutes, { prefix: '/api/uploads' });
 app.register(colaboradoresPdvRoutes, { prefix: '/api/colaboradores-pdv' });
+app.register(cpfBansRoutes, { prefix: '/api/admin/cpf-bans' });
 
 // Error handler global
 app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {

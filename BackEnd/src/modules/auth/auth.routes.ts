@@ -12,6 +12,7 @@ import { env } from '../../config/env.js';
 import { rateLimitCritico } from '../../middlewares/rate-limit.middleware.js';
 import { passwordResetService } from './password-reset.service.js';
 import { emitirSessao } from './session.service.js';
+import { isCpfBanned } from '../../services/cpf-ban.service.js';
 
 // ─── Schemas ─────────────────────────────────────────────────────────────────
 
@@ -55,6 +56,10 @@ export async function authRoutes(app: FastifyInstance) {
       const cpfExiste = await prisma.usuario.findUnique({ where: { cpf: body.cpf } });
       if (cpfExiste) {
         return reply.status(400).send({ error: 'CPF já cadastrado', statusCode: 400 });
+      }
+
+      if (await isCpfBanned(body.cpf)) {
+        return reply.status(403).send({ error: 'Não foi possível criar a conta.', statusCode: 403 });
       }
 
       const senhaHash = await hashPassword(body.senha);

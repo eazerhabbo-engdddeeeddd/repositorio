@@ -6,6 +6,7 @@ import { reservationService } from '../../services/reservation.service.js';
 import { numeroPeitoService } from '../../services/numero-peito.service.js';
 import { env } from '../../config/env.js';
 import { addMinutes } from 'date-fns';
+import { isCpfBanned } from '../../services/cpf-ban.service.js';
 
 // Validação matemática do CPF
 function validarCPF(cpf: string): boolean {
@@ -138,6 +139,14 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         return reply.status(400).send({
           error: 'CPF inválido',
           statusCode: 400,
+        });
+      }
+
+      // Verificar se CPF está banido
+      if (await isCpfBanned(body.cpf)) {
+        return reply.status(403).send({
+          error: 'Não foi possível prosseguir com a inscrição.',
+          statusCode: 403,
         });
       }
 

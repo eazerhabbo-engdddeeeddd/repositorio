@@ -7,6 +7,7 @@ import { numeroPeitoService } from '../../services/numero-peito.service.js';
 import { env } from '../../config/env.js';
 import { addMinutes } from 'date-fns';
 import { isCpfBanned } from '../../services/cpf-ban.service.js';
+import { calcularTotais } from '../../services/preco.service.js';
 
 // Validação matemática do CPF
 function validarCPF(cpf: string): boolean {
@@ -302,7 +303,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         valorExtras += itemExtra.preco;
       }
 
-      const valorFinal = Math.max(0, valorInscricao + valorExtras - valorDesconto);
+      const { valorTaxaServico, valorFinal } = calcularTotais({ valorInscricao, valorDesconto, valorExtras });
 
       // Calcular reservaExpiraEm com base no tempo já decorrido desde o início da página
       const JANELA_MS = env.TEMPO_RESERVA_MINUTOS * 60 * 1000;
@@ -360,6 +361,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               valorExtras,
               extrasJson: extrasComDetalhes.length > 0 ? extrasComDetalhes : undefined,
               valorFinal,
+              valorTaxaServico,
               status: 'RESERVADA',
               reservaExpiraEm,
             },

@@ -236,6 +236,7 @@ model Inscricao {
   valorExtras          Int             @default(0) @map("valor_extras")
   extrasJson           Json?           @map("extras_json")
   valorFinal           Int             @map("valor_final")
+  valorTaxaServico     Int             @default(0) @map("valor_taxa_servico")
   status               StatusInscricao @default(PENDENTE_PAGAMENTO)
   // Controle de reserva atômica
   reservaExpiraEm      DateTime?       @map("reserva_expira_em")

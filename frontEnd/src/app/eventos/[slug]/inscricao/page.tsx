@@ -448,7 +448,7 @@ export default function InscricaoPage() {
     return evento.categorias.find((c) => c.id === formData.categoriaId) || null;
   }
 
-  function calcularValorFinal(): number {
+  function calcularSubtotal(): number {
     const categoria = getCategoriaSelecionada();
     if (!categoria) return 0;
     let valor = categoria.valor;
@@ -461,6 +461,11 @@ export default function InscricaoPage() {
       valor = Math.max(0, valor - cupomAplicado.desconto);
     }
     return valor;
+  }
+
+  function calcularValorFinal(): number {
+    const subtotal = calcularSubtotal();
+    return subtotal + Math.ceil(subtotal * 0.10);
   }
 
   function validateStep(step: number): boolean {
@@ -1918,6 +1923,13 @@ export default function InscricaoPage() {
                         {cupomAplicado.codigo}
                       </span>
                       <span>-{formatCurrency(cupomAplicado.desconto)}</span>
+                    </div>
+                  )}
+
+                  {calcularSubtotal() > 0 && (
+                    <div className="flex justify-between text-sm text-slate-500">
+                      <span>Taxa de serviço (10%)</span>
+                      <span>{formatCurrency(Math.ceil(calcularSubtotal() * 0.10))}</span>
                     </div>
                   )}
 

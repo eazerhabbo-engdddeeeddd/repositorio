@@ -51,6 +51,7 @@ interface Inscricao {
   tamanhoKit: string | null;
   valorInscricao: number;
   valorDesconto: number;
+  valorTaxaServico: number;
   valorFinal: number;
   criadoEm: string;
   confirmadaEm: string | null;
@@ -940,6 +941,12 @@ export default function InscritosEventoPage() {
                     <div className="flex justify-between text-sm">
                       <span className="text-slate-500">Desconto</span>
                       <span className="text-emerald-600">-{formatCurrency(modalDetalhes.valorDesconto)}</span>
+                    </div>
+                  )}
+                  {modalDetalhes.valorTaxaServico > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-500">Taxa de serviço (10%)</span>
+                      <span className="text-slate-700">{formatCurrency(modalDetalhes.valorTaxaServico)}</span>
                     </div>
                   )}
                   <div className="flex justify-between pt-2 border-t border-slate-200">

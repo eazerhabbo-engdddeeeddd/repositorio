@@ -163,6 +163,8 @@ export default function InscritosEventoPage() {
   const [categoriaAberta, setCategoriaAberta] = useState(false);
   const statusRef = useRef<HTMLDivElement>(null);
   const categoriaRef = useRef<HTMLDivElement>(null);
+  const [categoriaCriarAberta, setCategoriaCriarAberta] = useState(false);
+  const categoriaCriarRef = useRef<HTMLDivElement>(null);
   const [busca, setBusca] = useState("");
   const [menuAberto, setMenuAberto] = useState<string | null>(null);
   const [submenuStatus, setSubmenuStatus] = useState<string | null>(null);
@@ -220,6 +222,7 @@ export default function InscritosEventoPage() {
     function handler(e: MouseEvent) {
       if (statusRef.current && !statusRef.current.contains(e.target as Node)) setStatusAberto(false);
       if (categoriaRef.current && !categoriaRef.current.contains(e.target as Node)) setCategoriaAberta(false);
+      if (categoriaCriarRef.current && !categoriaCriarRef.current.contains(e.target as Node)) setCategoriaCriarAberta(false);
     }
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -1086,18 +1089,51 @@ export default function InscritosEventoPage() {
               {/* Categoria */}
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Categoria *</label>
-                <select
-                  value={formCriar.categoriaId}
-                  onChange={(e) => setFormCriar(f => ({ ...f, categoriaId: e.target.value }))}
-                  className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
-                >
-                  <option value="">Selecione uma categoria</option>
-                  {categoriasVisiveis.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.nome} — {cat.distancia}
-                    </option>
-                  ))}
-                </select>
+                <div ref={categoriaCriarRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setCategoriaCriarAberta((v) => !v)}
+                    className={`w-full flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all ${
+                      categoriaCriarAberta
+                        ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
+                        : formCriar.categoriaId
+                        ? "border-[#ed7424]/50 text-slate-700"
+                        : "border-slate-200 text-slate-700 hover:border-slate-300"
+                    }`}
+                  >
+                    <span className="flex-1 text-left truncate">
+                      {formCriar.categoriaId
+                        ? categoriasVisiveis.find((c) => c.id === formCriar.categoriaId)?.nome ?? "Selecione uma categoria"
+                        : "Selecione uma categoria"}
+                    </span>
+                    <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${categoriaCriarAberta ? "rotate-180" : ""}`} />
+                  </button>
+                  {categoriaCriarAberta && (
+                    <div className="absolute left-0 top-full mt-2 w-full bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                      <div className="p-1.5">
+                        {categoriasVisiveis.map((cat, idx) => (
+                          <div key={cat.id}>
+                            {idx > 0 && <div className="mx-3 border-t border-slate-100" />}
+                            <button
+                              type="button"
+                              onClick={() => { setFormCriar(f => ({ ...f, categoriaId: cat.id })); setCategoriaCriarAberta(false); }}
+                              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
+                                formCriar.categoriaId === cat.id
+                                  ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold"
+                                  : "text-slate-700 hover:bg-slate-50"
+                              }`}
+                            >
+                              {formCriar.categoriaId === cat.id && (
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />
+                              )}
+                              <span className={formCriar.categoriaId === cat.id ? "" : "pl-3.5"}>{cat.nome}</span>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Nome + CPF */}
@@ -1216,7 +1252,7 @@ export default function InscritosEventoPage() {
               {/* Aviso */}
               <div className="flex items-start gap-3 px-4 py-3 bg-amber-50 rounded-xl border border-amber-100 text-sm text-amber-800">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-500" />
-                <span>A inscrição será criada com status <strong>Confirmada</strong> e valor <strong>R$ 0,00</strong>. O número de peito será gerado automaticamente.</span>
+                <span>A inscrição será criada com status <strong>Confirmada</strong> e valor <strong>R$ 0,00</strong>. O número do peito será gerado automaticamente.</span>
               </div>
 
               {/* Botões */}

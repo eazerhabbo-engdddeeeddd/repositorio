@@ -129,6 +129,7 @@ export default function FaturamentoEventoPage() {
   const [data, setData] = useState<EventoDetalhe | null>(null);
   const [loading, setLoading] = useState(true);
   const [modalTransacao, setModalTransacao] = useState<Transacao | null>(null);
+  const [filtroStatus, setFiltroStatus] = useState<"TODOS" | "CONFIRMADAS" | "NAO_FINALIZADAS" | "REEMBOLSADAS">("TODOS");
 
   // Reembolso
   const [motivoReembolso, setMotivoReembolso] = useState("");
@@ -189,6 +190,18 @@ export default function FaturamentoEventoPage() {
   if (!data) return null;
 
   const { evento, resumo, transacoes } = data;
+
+  const STATUS_GRUPOS = {
+    CONFIRMADAS: ["APROVADO"],
+    NAO_FINALIZADAS: ["EXPIRADO", "RECUSADO", "CANCELADO", "PENDENTE", "PROCESSANDO"],
+    REEMBOLSADAS: ["REEMBOLSADO", "ESTORNADO"],
+  };
+
+  const transacoesFiltradas =
+    filtroStatus === "TODOS"
+      ? transacoes
+      : transacoes.filter((t) => STATUS_GRUPOS[filtroStatus].includes(t.status));
+
   const totalGeral =
     resumo.confirmadas.valor +
     resumo.naoFinalizadas.valor +
@@ -290,14 +303,39 @@ export default function FaturamentoEventoPage() {
       {/* Tabela de Transações */}
       <div className="bg-white rounded-2xl border border-slate-100">
         <div className="p-5 border-b border-slate-100">
-          <h2 className="text-base font-bold text-slate-900">Últimas Transações</h2>
-          <p className="text-sm text-slate-500 mt-0.5">As 50 transações mais recentes deste evento</p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">Últimas Transações</h2>
+              <p className="text-sm text-slate-500 mt-0.5">As 50 transações mais recentes deste evento</p>
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {(["TODOS", "CONFIRMADAS", "NAO_FINALIZADAS", "REEMBOLSADAS"] as const).map((f) => {
+                const labels = { TODOS: "Todos", CONFIRMADAS: "Confirmadas", NAO_FINALIZADAS: "Não Finalizadas", REEMBOLSADAS: "Reembolsadas" };
+                const idle = { TODOS: "bg-slate-100 text-slate-600 hover:bg-slate-200", CONFIRMADAS: "bg-emerald-50 text-emerald-700 hover:bg-emerald-100", NAO_FINALIZADAS: "bg-red-50 text-red-600 hover:bg-red-100", REEMBOLSADAS: "bg-purple-50 text-purple-700 hover:bg-purple-100" };
+                const active = { TODOS: "bg-slate-700 text-white", CONFIRMADAS: "bg-emerald-600 text-white", NAO_FINALIZADAS: "bg-red-500 text-white", REEMBOLSADAS: "bg-purple-600 text-white" };
+                return (
+                  <button
+                    key={f}
+                    onClick={() => setFiltroStatus(f)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${filtroStatus === f ? active[f] : idle[f]}`}
+                  >
+                    {labels[f]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         {transacoes.length === 0 ? (
           <div className="p-8 text-center">
             <CreditCard className="w-10 h-10 text-slate-300 mx-auto mb-3" />
             <p className="text-slate-500 text-sm">Nenhuma transação registrada para este evento</p>
+          </div>
+        ) : transacoesFiltradas.length === 0 ? (
+          <div className="p-8 text-center">
+            <CreditCard className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+            <p className="text-slate-500 text-sm">Nenhuma transação nesta categoria</p>
           </div>
         ) : (
           <div>
@@ -312,7 +350,7 @@ export default function FaturamentoEventoPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
-                {transacoes.map((t) => {
+                {transacoesFiltradas.map((t) => {
                   const status = statusConfig[t.status] ?? { label: t.status, className: "bg-slate-100 text-slate-600" };
                   return (
                     <tr

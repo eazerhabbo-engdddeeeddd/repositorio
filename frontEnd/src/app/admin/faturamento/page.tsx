@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import {
@@ -11,7 +11,9 @@ import {
   Calendar,
   Loader2,
   ChevronRight,
+  ChevronDown,
   TrendingDown,
+  Filter,
 } from "lucide-react";
 
 interface VendasResumo {
@@ -58,9 +60,20 @@ export default function FaturamentoAdminPage() {
   const [data, setData] = useState<FaturamentoData | null>(null);
   const [loading, setLoading] = useState(true);
   const [busca, setBusca] = useState("");
+  const [filtroId, setFiltroId] = useState("");
+  const [filtroAberto, setFiltroAberto] = useState(false);
+  const filtroRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetchFaturamento();
+  }, []);
+
+  useEffect(() => {
+    function handler(e: MouseEvent) {
+      if (filtroRef.current && !filtroRef.current.contains(e.target as Node)) setFiltroAberto(false);
+    }
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
   }, []);
 
   async function fetchFaturamento() {
@@ -79,8 +92,18 @@ export default function FaturamentoAdminPage() {
   }
 
   const eventosFiltrados = (data?.eventos ?? [])
-    .filter((e) => e.titulo.toLowerCase().includes(busca.toLowerCase()))
+    .filter((e) => {
+      const matchBusca = e.titulo.toLowerCase().includes(busca.toLowerCase());
+      const matchFiltro = !filtroId || e.id === filtroId;
+      return matchBusca && matchFiltro;
+    })
     .sort((a, b) => new Date(b.dataEvento).getTime() - new Date(a.dataEvento).getTime());
+
+  const filtroLabel = filtroId ? ((data?.eventos ?? []).find((e) => e.id === filtroId)?.titulo ?? "Todos os eventos") : "Todos os eventos";
+
+  const totaisFiltrados = filtroId && eventosFiltrados[0]
+    ? { confirmadas: eventosFiltrados[0].confirmadas, naoFinalizadas: eventosFiltrados[0].naoFinalizadas, reembolsadas: eventosFiltrados[0].reembolsadas }
+    : data?.totais;
 
   if (loading) {
     return (
@@ -90,7 +113,7 @@ export default function FaturamentoAdminPage() {
     );
   }
 
-  const totais = data?.totais;
+  const totais = totaisFiltrados;
 
   return (
     <div className="space-y-6">
@@ -145,16 +168,60 @@ export default function FaturamentoAdminPage() {
         </div>
       </div>
 
-      {/* Busca */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-        <input
-          type="text"
-          placeholder="Buscar evento..."
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
-        />
+      {/* Busca + Filtro */}
+      <div className="flex items-center gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+          <input
+            type="text"
+            placeholder="Buscar evento..."
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
+          />
+        </div>
+        <div ref={filtroRef} className="relative flex-shrink-0">
+          <button
+            onClick={() => setFiltroAberto((v) => !v)}
+            className={`flex items-center gap-2 pl-3 pr-3 py-3 bg-white border rounded-xl text-sm font-medium transition-all min-w-[190px] ${
+              filtroAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
+              : filtroId ? "border-[#ed7424]/50 text-slate-700"
+              : "border-slate-200 text-slate-700 hover:border-slate-300"
+            }`}
+          >
+            <Filter className={`w-4 h-4 flex-shrink-0 ${filtroId ? "text-[#ed7424]" : "text-slate-400"}`} />
+            <span className="flex-1 text-left truncate">{filtroLabel}</span>
+            <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${filtroAberto ? "rotate-180" : ""}`} />
+          </button>
+          {filtroAberto && (
+            <div className="absolute right-0 top-full mt-2 w-56 bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+              <div className="p-1.5">
+                <button
+                  onClick={() => { setFiltroId(""); setFiltroAberto(false); }}
+                  className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
+                    !filtroId ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  {!filtroId && <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />}
+                  <span className={!filtroId ? "" : "pl-3.5"}>Todos os eventos</span>
+                </button>
+                {(data?.eventos ?? []).length > 0 && <div className="mx-2 my-1.5 border-t border-slate-100" />}
+                {(data?.eventos ?? []).map((e) => (
+                  <button
+                    key={e.id}
+                    onClick={() => { setFiltroId(e.id); setFiltroAberto(false); }}
+                    className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
+                      filtroId === e.id ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    {filtroId === e.id && <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />}
+                    <span className={`truncate ${filtroId === e.id ? "" : "pl-3.5"}`}>{e.titulo}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Lista de Eventos */}

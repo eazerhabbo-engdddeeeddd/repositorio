@@ -192,9 +192,6 @@ export default function InscritosEventoPage() {
     sexo: "",
     cidade: "",
     estado: "",
-    equipe: "",
-    pcd: false,
-    tamanhoKit: "",
   });
 
   // Categorias únicas para o filtro
@@ -373,9 +370,6 @@ export default function InscritosEventoPage() {
           sexo: formCriar.sexo,
           cidade: formCriar.cidade,
           estado: formCriar.estado,
-          equipe: formCriar.equipe || undefined,
-          pcd: formCriar.pcd,
-          tamanhoKit: formCriar.tamanhoKit || undefined,
         }),
       });
       const data = await res.json();
@@ -388,7 +382,7 @@ export default function InscritosEventoPage() {
         return;
       }
       setModalCriar(false);
-      setFormCriar({ categoriaId: "", nomeAtleta: "", cpf: "", email: "", telefone: "", dataNascimento: "", sexo: "", cidade: "", estado: "", equipe: "", pcd: false, tamanhoKit: "" });
+      setFormCriar({ categoriaId: "", nomeAtleta: "", cpf: "", email: "", telefone: "", dataNascimento: "", sexo: "", cidade: "", estado: "" });
       alert(`Inscrição criada! Número de peito: #${data.inscricao.numero}`);
       await fetchDados();
     } finally {
@@ -1217,43 +1211,6 @@ export default function InscritosEventoPage() {
                     ))}
                   </select>
                 </div>
-              </div>
-
-              {/* Equipe + Tamanho Kit */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Equipe</label>
-                  <input
-                    type="text"
-                    value={formCriar.equipe}
-                    onChange={(e) => setFormCriar(f => ({ ...f, equipe: e.target.value }))}
-                    placeholder="Nome da equipe (opcional)"
-                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Tamanho do Kit</label>
-                  <input
-                    type="text"
-                    value={formCriar.tamanhoKit}
-                    onChange={(e) => setFormCriar(f => ({ ...f, tamanhoKit: e.target.value }))}
-                    placeholder="Ex: M, G, XG (opcional)"
-                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                  />
-                </div>
-              </div>
-
-              {/* PCD */}
-              <div>
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formCriar.pcd}
-                    onChange={(e) => setFormCriar(f => ({ ...f, pcd: e.target.checked }))}
-                    className="w-4 h-4 rounded border-slate-300 text-[#ed7424] focus:ring-[#ed7424]"
-                  />
-                  <span className="text-sm font-medium text-slate-700">Pessoa com Deficiência (PCD)</span>
-                </label>
               </div>
 
               {/* Aviso */}

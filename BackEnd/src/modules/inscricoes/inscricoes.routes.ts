@@ -852,6 +852,10 @@ export async function inscricoesRoutes(app: FastifyInstance) {
     equipe:         z.string().optional(),
     pcd:            z.boolean().optional(),
     tamanhoKit:     z.string().optional(),
+    extras:         z.array(z.object({
+      itemId:  z.string(),
+      tamanho: z.string().optional(),
+    })).optional().default([]),
   });
 
   app.post('/admin-create', { preHandler: [adminMiddleware] }, async (request, reply) => {
@@ -931,13 +935,21 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         });
       }
 
-      // 6. Reservar vaga atomicamente
+      // 6. Processar extras do kit (preco sempre 0 para admin)
+      const extrasComDetalhes: { itemId: string; nome: string; tamanho?: string; preco: number }[] = [];
+      for (const extra of body.extras) {
+        const item = await prisma.itemKit.findUnique({ where: { id: extra.itemId }, select: { id: true, nome: true } });
+        if (!item) continue;
+        extrasComDetalhes.push({ itemId: item.id, nome: item.nome, tamanho: extra.tamanho, preco: 0 });
+      }
+
+      // 7. Reservar vaga atomicamente
       const vagaReservada = await reservationService.reservarVagaAtomica(body.categoriaId);
       if (!vagaReservada) {
         return reply.status(400).send({ error: 'Sem vagas disponíveis. Tente novamente.', statusCode: 400 });
       }
 
-      // 7. Criar inscrição diretamente como CONFIRMADA
+      // 8. Criar inscrição diretamente como CONFIRMADA
       let inscricao;
       try {
         inscricao = await prisma.$transaction(async (tx) => {
@@ -970,6 +982,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               valorInscricao: 0,
               valorDesconto: 0,
               valorExtras: 0,
+              extrasJson: extrasComDetalhes.length > 0 ? extrasComDetalhes : undefined,
               valorFinal: 0,
               status: 'CONFIRMADA',
               confirmadaEm: new Date(),
@@ -982,10 +995,10 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         throw err;
       }
 
-      // 8. Mover vaga de reservada para confirmada nos contadores
+      // 9. Mover vaga de reservada para confirmada nos contadores
       await reservationService.confirmarInscricao(body.categoriaId);
 
-      // 9. Gerar número de peito atomicamente
+      // 10. Gerar número de peito atomicamente
       await numeroPeitoService.gerarNumero(inscricao.id, body.eventoId);
 
       // 10. Buscar inscrição atualizada com número

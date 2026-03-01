@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
+import type { Kit } from "@/types/kit";
 import {
   ArrowLeft,
   Search,
@@ -184,6 +185,12 @@ export default function InscritosEventoPage() {
   const [criandoInscricao, setCriandoInscricao] = useState(false);
   const [erroCriar, setErroCriar] = useState<string | null>(null);
   const [categoriasEvento, setCategoriasEvento] = useState<CategoriaEvento[]>([]);
+  const [kitsEvento, setKitsEvento] = useState<Kit[]>([]);
+  const [kitSelecionadoId, setKitSelecionadoId] = useState("");
+  const [kitAberto, setKitAberto] = useState(false);
+  const kitRef = useRef<HTMLDivElement>(null);
+  const [kitSelecoes, setKitSelecoes] = useState<Record<string, string>>({});
+  const [extrasSelecao, setExtrasSelecao] = useState<Record<string, boolean>>({});
   const [formCriar, setFormCriar] = useState({
     categoriaId: "",
     nomeAtleta: "",
@@ -223,6 +230,7 @@ export default function InscritosEventoPage() {
       if (statusRef.current && !statusRef.current.contains(e.target as Node)) setStatusAberto(false);
       if (categoriaRef.current && !categoriaRef.current.contains(e.target as Node)) setCategoriaAberta(false);
       if (categoriaCriarRef.current && !categoriaCriarRef.current.contains(e.target as Node)) setCategoriaCriarAberta(false);
+      if (kitRef.current && !kitRef.current.contains(e.target as Node)) setKitAberto(false);
     }
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -252,6 +260,13 @@ export default function InscritosEventoPage() {
       if (catsRes.ok) {
         const catsData = await catsRes.json();
         setCategoriasEvento(catsData.categorias ?? []);
+      }
+
+      // Buscar kits do evento para o modal de criação
+      const kitsRes = await apiFetch(`/kits/evento/${params.id}`);
+      if (kitsRes.ok) {
+        const kitsData = await kitsRes.json();
+        setKitsEvento(kitsData.kits ?? []);
       }
     } catch (error) {
       console.error("Erro ao buscar dados:", error);
@@ -360,6 +375,16 @@ export default function InscritosEventoPage() {
     setCriandoInscricao(true);
     setErroCriar(null);
     try {
+      const extrasPayload: { itemId: string; tamanho?: string }[] = [];
+      if (kitSelecionadoId) {
+        const kit = kitsEvento.find((k) => k.id === kitSelecionadoId)!;
+        for (const item of kit.itens) {
+          const checked = extrasSelecao[item.id] !== undefined ? extrasSelecao[item.id] : item.preco === null;
+          if (checked) {
+            extrasPayload.push({ itemId: item.id, tamanho: kitSelecoes[item.id] || undefined });
+          }
+        }
+      }
       const res = await apiFetch("/inscricoes/admin-create", {
         method: "POST",
         body: JSON.stringify({
@@ -373,6 +398,7 @@ export default function InscritosEventoPage() {
           sexo: formCriar.sexo,
           cidade: formCriar.cidade,
           estado: formCriar.estado,
+          extras: extrasPayload.length > 0 ? extrasPayload : undefined,
         }),
       });
       const data = await res.json();
@@ -386,6 +412,7 @@ export default function InscritosEventoPage() {
       }
       setModalCriar(false);
       setFormCriar({ categoriaId: "", nomeAtleta: "", cpf: "", email: "", telefone: "", dataNascimento: "", sexo: "", cidade: "", estado: "" });
+      setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({});
       alert(`Inscrição criada! Número de peito: #${data.inscricao.numero}`);
       await fetchDados();
     } finally {
@@ -1059,7 +1086,7 @@ export default function InscritosEventoPage() {
       {modalCriar && (
         <div
           className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          onClick={() => setModalCriar(false)}
+          onClick={() => { setModalCriar(false); setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({}); }}
         >
           <div
             className="bg-white rounded-2xl border border-slate-100 w-full max-w-2xl max-h-[90vh] overflow-y-auto"
@@ -1071,7 +1098,7 @@ export default function InscritosEventoPage() {
                 <h2 className="text-xl font-bold text-slate-900">Criar Inscrição Manual</h2>
               </div>
               <button
-                onClick={() => setModalCriar(false)}
+                onClick={() => { setModalCriar(false); setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({}); }}
                 className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 <X className="w-5 h-5" />
@@ -1135,6 +1162,131 @@ export default function InscritosEventoPage() {
                   )}
                 </div>
               </div>
+
+              {/* Kit */}
+              {kitsEvento.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    Kit <span className="text-slate-400 font-normal text-xs">(opcional)</span>
+                  </label>
+                  <div ref={kitRef} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setKitAberto((v) => !v)}
+                      className={`w-full flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all ${
+                        kitAberto
+                          ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
+                          : kitSelecionadoId
+                          ? "border-[#ed7424]/50 text-slate-700"
+                          : "border-slate-200 text-slate-700 hover:border-slate-300"
+                      }`}
+                    >
+                      <span className="flex-1 text-left truncate">
+                        {kitSelecionadoId
+                          ? kitsEvento.find((k) => k.id === kitSelecionadoId)?.nome
+                          : "Selecione um kit (opcional)"}
+                      </span>
+                      <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${kitAberto ? "rotate-180" : ""}`} />
+                    </button>
+                    {kitAberto && (
+                      <div className="absolute left-0 top-full mt-2 w-full bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                        <div className="p-1.5">
+                          <button
+                            type="button"
+                            onClick={() => { setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({}); setKitAberto(false); }}
+                            className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
+                              !kitSelecionadoId ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
+                            }`}
+                          >
+                            {!kitSelecionadoId
+                              ? <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />
+                              : <span className="w-1.5 h-1.5 flex-shrink-0" />}
+                            <span className="pl-2">Nenhum kit</span>
+                          </button>
+                          {kitsEvento.map((kit) => (
+                            <div key={kit.id}>
+                              <div className="mx-3 border-t border-slate-100" />
+                              <button
+                                type="button"
+                                onClick={() => { setKitSelecionadoId(kit.id); setKitSelecoes({}); setExtrasSelecao({}); setKitAberto(false); }}
+                                className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
+                                  kitSelecionadoId === kit.id ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
+                                }`}
+                              >
+                                {kitSelecionadoId === kit.id
+                                  ? <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />
+                                  : <span className="w-1.5 h-1.5 flex-shrink-0" />}
+                                <span className="pl-2">{kit.nome}</span>
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Itens do kit selecionado */}
+                  {kitSelecionadoId && (() => {
+                    const kit = kitsEvento.find((k) => k.id === kitSelecionadoId)!;
+                    const isChecked = (item: typeof kit.itens[0]) =>
+                      extrasSelecao[item.id] !== undefined ? extrasSelecao[item.id] : item.preco === null;
+                    return (
+                      <div className="mt-2 rounded-xl border border-slate-200 overflow-hidden">
+                        {kit.itens.map((item, idx) => {
+                          const checked = isChecked(item);
+                          return (
+                            <div
+                              key={item.id}
+                              className={`px-4 py-3 transition-colors ${
+                                checked ? "bg-white" : "bg-slate-50"
+                              } ${idx > 0 ? "border-t border-slate-100" : ""}`}
+                            >
+                              <div className="flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => setExtrasSelecao((s) => ({ ...s, [item.id]: !checked }))}
+                                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                                      checked ? "bg-[#ed7424]" : "bg-slate-300"
+                                    }`}
+                                  >
+                                    <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
+                                      checked ? "translate-x-4" : "translate-x-0.5"
+                                    }`} />
+                                  </button>
+                                  <span className={`text-sm font-medium truncate transition-colors ${
+                                    checked ? "text-slate-800" : "text-slate-400"
+                                  }`}>{item.nome}</span>
+                                </div>
+                                {item.preco === null
+                                  ? <span className="text-xs px-2 py-0.5 bg-slate-100 text-slate-400 rounded-full shrink-0">incluído</span>
+                                  : <span className="text-xs px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-full font-medium shrink-0">Gratuito</span>
+                                }
+                              </div>
+                              {checked && item.temTamanhos && (
+                                <div className="flex flex-wrap gap-1.5 mt-2.5 ml-11">
+                                  {item.tamanhos.map((t) => (
+                                    <button
+                                      key={t.id}
+                                      type="button"
+                                      onClick={() => setKitSelecoes((s) => ({ ...s, [item.id]: t.nome }))}
+                                      className={`h-8 min-w-[2rem] px-2 rounded-lg text-xs font-semibold border transition-all ${
+                                        kitSelecoes[item.id] === t.nome
+                                          ? "border-[#ed7424] bg-[#ed7424]/10 text-[#ed7424]"
+                                          : "border-slate-200 text-slate-500 hover:border-slate-300 bg-white"
+                                      }`}
+                                    >{t.nome}</button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
 
               {/* Nome + CPF */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1258,7 +1410,7 @@ export default function InscritosEventoPage() {
               {/* Botões */}
               <div className="flex gap-3 pt-2 border-t border-slate-100">
                 <button
-                  onClick={() => setModalCriar(false)}
+                  onClick={() => { setModalCriar(false); setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({}); }}
                   className="flex-1 px-4 py-3 bg-slate-100 text-slate-700 font-semibold rounded-xl hover:bg-slate-200 transition-colors"
                 >
                   Cancelar

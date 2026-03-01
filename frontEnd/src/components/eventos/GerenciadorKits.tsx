@@ -332,7 +332,7 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
                                 placeholder="0,00"
                                 min="0"
                                 step="0.01"
-                                value={item.preco > 0 ? (item.preco / 100).toFixed(2) : ''}
+                                value={item.preco > 0 ? item.preco / 100 : ''}
                                 onChange={e => {
                                   const reais = parseFloat(e.target.value.replace(',', '.'));
                                   atualizarItem(kit.id, item.id, 'preco', isNaN(reais) ? 0 : Math.round(reais * 100));

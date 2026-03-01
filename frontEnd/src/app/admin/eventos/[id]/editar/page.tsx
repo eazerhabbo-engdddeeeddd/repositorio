@@ -674,6 +674,7 @@ export default function EditarEventoPage() {
 
         // Criar ou atualizar categorias ativas
         for (const modalidade of modalidadesSelecionadas) {
+          const ordemIndex = modalidades.findIndex((m) => m.id === modalidade.id);
           if (!categoriasExistentes[modalidade.id]) {
             // Criar nova categoria
             try {
@@ -687,19 +688,21 @@ export default function EditarEventoPage() {
                   vagasTotal: modalidade.vagasTotal ?? undefined,
                   genero: "MISTO",
                   ativo: true,
+                  ordem: ordemIndex,
                 }),
               });
             } catch (error) {
               console.error("Erro ao criar categoria:", error);
             }
           } else {
-            // Atualizar categoria existente (valor/vagas podem ter mudado)
+            // Atualizar categoria existente (valor/vagas/ordem podem ter mudado)
             try {
               await apiFetch(`/categorias/${categoriasExistentes[modalidade.id]}`, {
                 method: "PUT",
                 body: JSON.stringify({
                   valor: modalidade.valor,
                   vagasTotal: modalidade.vagasTotal ?? null,
+                  ordem: ordemIndex,
                 }),
               });
             } catch (error) {
@@ -707,6 +710,7 @@ export default function EditarEventoPage() {
             }
           }
         }
+
 
         // Deletar cupons marcados para deleção
         for (const cupomId of cuponsParaDeletar) {

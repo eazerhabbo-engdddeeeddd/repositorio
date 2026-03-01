@@ -949,7 +949,7 @@ export default function NovoEventoPage() {
                   }`}
                 >
                   <CalendarClock className="w-4 h-4" />
-                  Quantidade e Data
+                  Período de Inscrições
                 </button>
                 <button
                   type="button"
@@ -961,7 +961,7 @@ export default function NovoEventoPage() {
                   }`}
                 >
                   <Route className="w-4 h-4" />
-                  Modalidades
+                  Categorias
                 </button>
                 <button
                   type="button"
@@ -981,10 +981,6 @@ export default function NovoEventoPage() {
             {/* Conteúdo: Quantidade e Data do Evento */}
             {subEtapaInscricoes === "quantidade" && (
               <div className="bg-white rounded-2xl p-6 space-y-6">
-                <h3 className="text-md font-medium text-slate-600 flex items-center gap-2 border-b border-slate-200 pb-2">
-                  <CalendarClock className="w-4 h-4 text-[#ed7424]" />
-                  Quantidade e Data do Evento
-                </h3>
 
                 {/* Abertura das inscrições */}
                 <div className="p-4 bg-slate-50 rounded-xl space-y-4">

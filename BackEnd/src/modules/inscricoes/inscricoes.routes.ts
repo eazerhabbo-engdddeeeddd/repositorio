@@ -708,6 +708,17 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         },
       });
 
+      // Atualizar Pagamento APROVADO para CANCELADO (mantém faturamento consistente)
+      if (inscricao.status === 'CONFIRMADA') {
+        const pagAprovado = inscricao.pagamentos.find((p: any) => p.status === 'APROVADO');
+        if (pagAprovado) {
+          await prisma.pagamento.update({
+            where: { id: pagAprovado.id },
+            data: { status: 'CANCELADO' },
+          });
+        }
+      }
+
       // Liberar vaga usando reservation service
       if (inscricao.status === 'CONFIRMADA') {
         // Se estava confirmada, liberar vaga confirmada

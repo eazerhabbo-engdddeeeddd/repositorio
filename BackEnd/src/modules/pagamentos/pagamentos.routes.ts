@@ -347,7 +347,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
 
       const [confirmadas, naoFinalizadas, reembolsadas, eventos] = await Promise.all([
         prisma.pagamento.aggregate({
-          where: { status: 'APROVADO' },
+          where: { status: 'APROVADO', inscricao: { status: { not: 'CANCELADA' } } },
           _sum: { valor: true },
           _count: { _all: true },
         }),
@@ -370,6 +370,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
             cidade: true,
             estado: true,
             inscricoes: {
+              where: { status: { not: 'CANCELADA' } },
               select: {
                 pagamentos: {
                   select: { status: true, valor: true },
@@ -433,6 +434,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
             cidade: true,
             estado: true,
             inscricoes: {
+              where: { status: { not: 'CANCELADA' } },
               select: {
                 pagamentos: {
                   select: { status: true, valor: true },

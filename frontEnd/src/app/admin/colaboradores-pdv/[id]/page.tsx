@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft, User, MapPin, Building2, CalendarDays,
   Plus, X, Loader2, Trash2, AlertTriangle, Pencil,
   Hash, Package, QrCode, CreditCard, Banknote, ShoppingCart,
+  ChevronDown, Filter,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
@@ -124,6 +125,8 @@ export default function ColaboradorDetalhePage() {
 
   // Filtro do resumo
   const [filtroEventoId, setFiltroEventoId] = useState("");
+  const [filtroEventoAberto, setFiltroEventoAberto] = useState(false);
+  const filtroEventoRef = useRef<HTMLDivElement>(null);
 
   // ─── Fetch ───────────────────────────────────────────────────────────────
 
@@ -157,6 +160,14 @@ export default function ColaboradorDetalhePage() {
   useEffect(() => {
     fetchColaborador();
   }, [id]);
+
+  useEffect(() => {
+    function handler(e: MouseEvent) {
+      if (filtroEventoRef.current && !filtroEventoRef.current.contains(e.target as Node)) setFiltroEventoAberto(false);
+    }
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
 
   // ─── CEP auto-fill ───────────────────────────────────────────────────────
 
@@ -420,19 +431,40 @@ export default function ColaboradorDetalhePage() {
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider">Resumo Geral</h3>
               {colaborador.eventos.length > 0 && (
-                <select
-                  value={filtroEventoId}
-                  onChange={(e) => setFiltroEventoId(e.target.value)}
-                  className="text-xs font-medium text-slate-600 border border-slate-200 rounded-lg px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424] max-w-[130px] truncate"
-                  style={{ color: "#0f172a" }}
-                >
-                  <option value="" style={{ color: "#000" }}>Todos os eventos</option>
-                  {colaborador.eventos.map((v) => (
-                    <option key={v.eventoId} value={v.eventoId} style={{ color: "#000" }}>
-                      {v.evento.titulo}
-                    </option>
-                  ))}
-                </select>
+                <div ref={filtroEventoRef} className="relative">
+                  <button
+                    onClick={() => setFiltroEventoAberto((v) => !v)}
+                    className={`flex items-center gap-1.5 pl-2.5 pr-2 py-1.5 bg-white border rounded-xl text-xs font-medium transition-all max-w-[150px] ${
+                      filtroEventoAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
+                      : filtroEventoId ? "border-[#ed7424]/50 text-slate-700"
+                      : "border-slate-200 text-slate-600 hover:border-slate-300"
+                    }`}
+                  >
+                    <Filter className={`w-3 h-3 flex-shrink-0 ${filtroEventoId ? "text-[#ed7424]" : "text-slate-400"}`} />
+                    <span className="truncate flex-1 text-left">
+                      {filtroEventoId ? (colaborador.eventos.find((v) => v.eventoId === filtroEventoId)?.evento.titulo ?? "Todos") : "Todos os eventos"}
+                    </span>
+                    <ChevronDown className={`w-3 h-3 flex-shrink-0 text-slate-400 transition-transform ${filtroEventoAberto ? "rotate-180" : ""}`} />
+                  </button>
+                  {filtroEventoAberto && (
+                    <div className="absolute right-0 top-full mt-2 w-52 bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                      <div className="p-1.5">
+                        {[{ eventoId: "", evento: { titulo: "Todos os eventos" } }, ...colaborador.eventos].map((v) => (
+                          <button
+                            key={v.eventoId}
+                            onClick={() => { setFiltroEventoId(v.eventoId); setFiltroEventoAberto(false); }}
+                            className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
+                              filtroEventoId === v.eventoId ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
+                            }`}
+                          >
+                            {filtroEventoId === v.eventoId && <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />}
+                            <span className={`truncate ${filtroEventoId === v.eventoId ? "" : "pl-3.5"}`}>{v.evento.titulo}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
             <div className="space-y-2">

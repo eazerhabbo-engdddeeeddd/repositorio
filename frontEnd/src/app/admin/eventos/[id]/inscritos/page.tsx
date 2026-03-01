@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
@@ -159,6 +159,10 @@ export default function InscritosEventoPage() {
   // Filtros
   const [filtroStatus, setFiltroStatus] = useState<string>("TODOS");
   const [filtroCategoria, setFiltroCategoria] = useState<string>("TODAS");
+  const [statusAberto, setStatusAberto] = useState(false);
+  const [categoriaAberta, setCategoriaAberta] = useState(false);
+  const statusRef = useRef<HTMLDivElement>(null);
+  const categoriaRef = useRef<HTMLDivElement>(null);
   const [busca, setBusca] = useState("");
   const [menuAberto, setMenuAberto] = useState<string | null>(null);
   const [submenuStatus, setSubmenuStatus] = useState<string | null>(null);
@@ -196,11 +200,33 @@ export default function InscritosEventoPage() {
   // Categorias únicas para o filtro
   const categorias = [...new Set(inscricoes.map((i) => JSON.stringify({ id: i.categoria.id, nome: i.categoria.nome })))].map((c) => JSON.parse(c));
 
+  const STATUS_OPTS = [
+    { value: "TODOS", label: "Todos os status" },
+    { value: "CONFIRMADA", label: "Confirmadas" },
+    { value: "PENDENTE_PAGAMENTO", label: "Pendentes" },
+    { value: "AGUARDANDO_CONFIRMACAO", label: "Aguardando" },
+    { value: "CANCELADA", label: "Canceladas" },
+  ];
+  const statusLabel = STATUS_OPTS.find((o) => o.value === filtroStatus)?.label ?? "Todos os status";
+  const categoriasVisiveis = categoriasEvento
+    .filter((c) => !c.nome.includes("21"))
+    .sort((a, b) => parseFloat(a.distancia) - parseFloat(b.distancia));
+  const categoriaLabel = filtroCategoria === "TODAS" ? "Todas as categorias" : (categoriasVisiveis.find((c) => c.id === filtroCategoria)?.nome ?? "Todas as categorias");
+
   useEffect(() => {
     if (params.id) {
       fetchDados();
     }
   }, [params.id]);
+
+  useEffect(() => {
+    function handler(e: MouseEvent) {
+      if (statusRef.current && !statusRef.current.contains(e.target as Node)) setStatusAberto(false);
+      if (categoriaRef.current && !categoriaRef.current.contains(e.target as Node)) setCategoriaAberta(false);
+    }
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
 
   async function fetchDados() {
     try {
@@ -577,29 +603,73 @@ export default function InscritosEventoPage() {
           />
         </div>
         <div className="flex gap-3">
-          <select
-            value={filtroStatus}
-            onChange={(e) => setFiltroStatus(e.target.value)}
-            className="px-4 py-3 bg-white border border-slate-100 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
-          >
-            <option value="TODOS">Todos os status</option>
-            <option value="CONFIRMADA">Confirmadas</option>
-            <option value="PENDENTE_PAGAMENTO">Pendentes</option>
-            <option value="AGUARDANDO_CONFIRMACAO">Aguardando</option>
-            <option value="CANCELADA">Canceladas</option>
-          </select>
-          <select
-            value={filtroCategoria}
-            onChange={(e) => setFiltroCategoria(e.target.value)}
-            className="px-4 py-3 bg-white border border-slate-100 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
-          >
-            <option value="TODAS">Todas as categorias</option>
-            {categorias.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.nome}
-              </option>
-            ))}
-          </select>
+          {/* Filtro Status */}
+          <div ref={statusRef} className="relative flex-shrink-0">
+            <button
+              onClick={() => { setStatusAberto((v) => !v); setCategoriaAberta(false); }}
+              className={`flex items-center gap-2 pl-3 pr-3 py-3 bg-white border rounded-xl text-sm font-medium transition-all min-w-[170px] ${
+                statusAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
+                : filtroStatus !== "TODOS" ? "border-[#ed7424]/50 text-slate-700"
+                : "border-slate-200 text-slate-700 hover:border-slate-300"
+              }`}
+            >
+              <Filter className={`w-4 h-4 flex-shrink-0 ${filtroStatus !== "TODOS" ? "text-[#ed7424]" : "text-slate-400"}`} />
+              <span className="flex-1 text-left truncate">{statusLabel}</span>
+              <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${statusAberto ? "rotate-180" : ""}`} />
+            </button>
+            {statusAberto && (
+              <div className="absolute left-0 top-full mt-2 w-52 bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                <div className="p-1.5">
+                  {STATUS_OPTS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      onClick={() => { setFiltroStatus(opt.value); setStatusAberto(false); }}
+                      className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
+                        filtroStatus === opt.value ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      {filtroStatus === opt.value && <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />}
+                      <span className={filtroStatus === opt.value ? "" : "pl-3.5"}>{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Filtro Categoria */}
+          <div ref={categoriaRef} className="relative flex-shrink-0">
+            <button
+              onClick={() => { setCategoriaAberta((v) => !v); setStatusAberto(false); }}
+              className={`flex items-center gap-2 pl-3 pr-3 py-3 bg-white border rounded-xl text-sm font-medium transition-all min-w-[190px] ${
+                categoriaAberta ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
+                : filtroCategoria !== "TODAS" ? "border-[#ed7424]/50 text-slate-700"
+                : "border-slate-200 text-slate-700 hover:border-slate-300"
+              }`}
+            >
+              <Filter className={`w-4 h-4 flex-shrink-0 ${filtroCategoria !== "TODAS" ? "text-[#ed7424]" : "text-slate-400"}`} />
+              <span className="flex-1 text-left truncate">{categoriaLabel}</span>
+              <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${categoriaAberta ? "rotate-180" : ""}`} />
+            </button>
+            {categoriaAberta && (
+              <div className="absolute left-0 top-full mt-2 w-56 bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                <div className="p-1.5">
+                  {[{ id: "TODAS", nome: "Todas as categorias" }, ...categoriasVisiveis].map((cat) => (
+                    <button
+                      key={cat.id}
+                      onClick={() => { setFiltroCategoria(cat.id); setCategoriaAberta(false); }}
+                      className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
+                        filtroCategoria === cat.id ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      {filtroCategoria === cat.id && <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />}
+                      <span className={`truncate ${filtroCategoria === cat.id ? "" : "pl-3.5"}`}>{cat.nome}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
           <button
             onClick={() => { setModalCriar(true); setErroCriar(null); }}
             className="flex items-center gap-2 px-4 py-3 bg-[#ed7424] text-white text-sm font-semibold rounded-xl hover:bg-[#de5a1a] transition-colors whitespace-nowrap"
@@ -1028,7 +1098,7 @@ export default function InscritosEventoPage() {
                   className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
                 >
                   <option value="">Selecione uma categoria</option>
-                  {categoriasEvento.map((cat) => (
+                  {categoriasVisiveis.map((cat) => (
                     <option key={cat.id} value={cat.id}>
                       {cat.nome} — {cat.distancia}
                     </option>

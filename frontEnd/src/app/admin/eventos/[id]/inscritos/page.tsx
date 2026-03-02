@@ -962,7 +962,7 @@ export default function InscritosEventoPage() {
                     <span className="text-slate-900 font-medium">{modalDetalhes.email}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block mb-1">Telefone</span>
+                    <span className="text-slate-500 block mb-1">Whatsapp</span>
                     <span className="text-slate-900 font-medium">{formatPhone(modalDetalhes.telefone)}</span>
                   </div>
                   <div>

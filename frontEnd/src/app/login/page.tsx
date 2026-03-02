@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import LoginForm from "@/components/auth/LoginForm";
 import { API_BASE } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { AlertCircle } from "lucide-react";
 
 function LoginContent() {
   const router = useRouter();
@@ -14,15 +15,12 @@ function LoginContent() {
   const { setUser } = useAuth();
   const [loginError, setLoginError] = useState<string | null>(null);
 
-  // Função de submit do formulário
   const handleLogin = async (data: { email: string; senha: string }) => {
     setLoginError(null);
     try {
       const response = await fetch(`${API_BASE}/auth/login`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify(data),
       });
@@ -30,7 +28,6 @@ function LoginContent() {
       const result = await response.json();
 
       if (!response.ok) {
-        // Conta sem senha — criada via guest checkout
         if (result.code === "USE_MAGIC_LINK") {
           setLoginError("Esta conta usa acesso por link. Verifique seu email ou redefina sua senha.");
         } else {
@@ -39,10 +36,8 @@ function LoginContent() {
         return;
       }
 
-      // Hidrata o contexto diretamente com os dados da resposta (evita race condition em mobile)
       setUser(result.usuario);
 
-      // Respeitar parâmetro ?redirect= (sessão expirada ou guest checkout)
       const redirect = searchParams.get("redirect");
       if (redirect && redirect.startsWith("/")) {
         router.push(redirect);
@@ -51,135 +46,181 @@ function LoginContent() {
       } else {
         router.push("/atleta");
       }
-    } catch (err) {
-      console.error("Erro no login:", err);
+    } catch {
       setLoginError("Não foi possível conectar ao servidor. Verifique sua conexão.");
     }
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-50 overflow-hidden">
-      {/* Left side - Form */}
-      <div className="flex-1 flex items-center justify-center px-6 py-12 min-w-0">
-        <div className="w-full max-w-[480px]">
-          {/* Logo */}
-          <Link href="/" className="inline-block mb-12">
+    <div className="min-h-screen flex bg-[#F8FAFC] overflow-hidden">
+
+      {/* ── Coluna esquerda — Formulário ───────────────────────────── */}
+      <div className="flex-1 flex flex-col min-w-0">
+
+        {/* Banner mobile (visível apenas em telas < lg) */}
+        <div className="lg:hidden relative h-24 flex-shrink-0 overflow-hidden">
+          <Image
+            src="https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=800&q=70"
+            alt=""
+            fill
+            className="object-cover object-center"
+            priority
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-900/80 via-slate-900/60 to-[#F8FAFC]" />
+          <div className="absolute inset-0 flex items-center px-6">
+            <Link href="/">
+              <Image
+                src="/CP_Horizontal.png"
+                alt="Conta Passos"
+                width={150}
+                height={38}
+                className="h-8 w-auto brightness-0 invert"
+              />
+            </Link>
+          </div>
+        </div>
+
+        {/* Logo — desktop (fixa no topo, centralizada) */}
+        <div className="hidden lg:flex justify-center pt-24 pb-0 px-6">
+          <Link href="/" className="group">
             <Image
               src="/CP_Horizontal.png"
               alt="Conta Passos"
-              width={180}
-              height={45}
-              className="h-10 w-auto"
+              width={280}
+              height={72}
+              className="h-16 w-auto transition-opacity duration-200 group-hover:opacity-80"
+              style={{ filter: "brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)" }}
+              priority
             />
           </Link>
+        </div>
 
-          {/* Header */}
-          <div className="mb-10">
-            <h1
-              className="text-3xl font-extrabold text-slate-900 mb-3"
-              style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}
-            >
-              Bem-vindo de volta
-            </h1>
-            <p className="text-slate-500">
-              Entre na sua conta para continuar
-            </p>
-          </div>
+        {/* Conteúdo do formulário */}
+        <div className="flex-1 flex items-center justify-center px-6 py-8 lg:py-12">
+          <div className="w-full max-w-[420px]">
 
-          {/* Erro de login */}
-          {loginError && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl flex items-start gap-3">
-              <svg className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span className="text-sm text-red-700">{loginError}</span>
+            {/* Header */}
+            <div className="mb-8 text-center">
+              <h1 className="text-[2rem] font-extrabold text-slate-900 leading-tight tracking-tight mb-2">
+                Bem-vindo de volta
+              </h1>
+              <p className="text-slate-500 text-[15px] leading-relaxed">
+                Entre na sua conta para continuar
+              </p>
             </div>
-          )}
 
-          {/* Formulário de Login */}
-          <LoginForm onSubmit={handleLogin} />
+            {/* Erro de login */}
+            {loginError && (
+              <div className="mb-6 p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3">
+                <AlertCircle className="w-4.5 h-4.5 text-red-500 flex-shrink-0 mt-0.5" />
+                <span className="text-sm text-red-700 leading-snug">{loginError}</span>
+              </div>
+            )}
 
-          {/* Divider */}
-          <div className="my-8 flex items-center gap-4">
-            <div className="flex-1 h-px bg-slate-200"></div>
-            <span className="text-sm text-slate-400">ou</span>
-            <div className="flex-1 h-px bg-slate-200"></div>
+            {/* Formulário */}
+            <LoginForm onSubmit={handleLogin} />
+
+            {/* Divisor */}
+            <div className="my-7 flex items-center gap-4">
+              <div className="flex-1 h-px bg-slate-200" />
+              <span className="text-xs text-slate-400 font-medium">ou</span>
+              <div className="flex-1 h-px bg-slate-200" />
+            </div>
+
+            {/* CTA Cadastro */}
+            <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 flex items-center justify-between gap-4">
+              <p className="text-sm text-slate-600 leading-tight">
+                Ainda não tem uma conta?
+              </p>
+              <Link
+                href="/cadastro"
+                className="flex-shrink-0 text-sm font-semibold text-[#ed7424] hover:text-[#de5a1a] transition-colors bg-[#ed7424]/8 hover:bg-[#ed7424]/12 px-3.5 py-1.5 rounded-lg"
+              >
+                Cadastre-se grátis
+              </Link>
+            </div>
+
           </div>
-
-          {/* Sign up link */}
-          <p className="text-center text-slate-600">
-            Não tem uma conta?{" "}
-            <Link
-              href="/cadastro"
-              className="font-semibold text-[#ed7424] hover:text-[#de5a1a] transition-colors"
-            >
-              Cadastre-se gratuitamente
-            </Link>
-          </p>
         </div>
       </div>
 
-      {/* Right side - Visual */}
-      <div className="hidden lg:flex lg:w-[45%] relative overflow-hidden">
-        {/* Background image */}
-        <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{
-            backgroundImage: `url('https://images.unsplash.com/photo-1552674605-db6ffd4facb5?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80')`,
-          }}
+      {/* ── Coluna direita — Hero ───────────────────────────────────── */}
+      <div className="hidden lg:flex lg:w-[46%] xl:w-[48%] relative overflow-hidden flex-shrink-0">
+
+        {/* Imagem de fundo */}
+        <Image
+          src="https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=1400&q=80"
+          alt="Atletas correndo"
+          fill
+          className="object-cover object-center"
+          priority
+          sizes="46vw"
         />
 
-        {/* Gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-[#ed7424]/70" />
+        {/* Overlay gradiente */}
+        <div className="absolute inset-0 bg-gradient-to-br from-[#0B1220]/96 via-[#0B1220]/88 to-[#ed7424]/55" />
 
-        {/* Decorative elements */}
-        <div className="absolute top-1/4 -right-20 w-80 h-80 bg-[#ed7424]/30 rounded-full blur-[100px]" />
-        <div className="absolute bottom-1/4 -left-20 w-80 h-80 bg-[#ed7424]/20 rounded-full blur-[100px]" />
+        {/* Orbes decorativos */}
+        <div className="absolute top-1/4 -right-16 w-72 h-72 bg-[#ed7424]/25 rounded-full blur-[90px] pointer-events-none" />
+        <div className="absolute bottom-1/3 -left-16 w-72 h-72 bg-[#ed7424]/15 rounded-full blur-[90px] pointer-events-none" />
 
-        {/* Content */}
-        <div className="relative z-10 flex flex-col justify-center px-16 text-white">
-          <div className="max-w-lg">
-            <h2
-              className="text-4xl xl:text-5xl font-extrabold leading-tight mb-6"
-              style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}
-            >
+        {/* Conteúdo hero */}
+        <div className="relative z-10 flex flex-col justify-center items-center px-12 xl:px-16 text-white w-full text-center">
+          <div className="max-w-md w-full">
+
+            {/* Badge */}
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 mb-8">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+              </span>
+              <span className="text-xs font-medium text-white/80">Plataforma ativa</span>
+            </div>
+
+            {/* Headline */}
+            <h2 className="text-4xl xl:text-[2.75rem] font-extrabold leading-[1.15] tracking-tight mb-5">
               Sua próxima
               <br />
-              <span className="text-gradient-light">conquista começa aqui</span>
+              <span className="bg-gradient-to-r from-[#ed7424] to-[#f59e45] bg-clip-text text-transparent">
+                conquista começa aqui
+              </span>
             </h2>
-            <p className="text-lg text-slate-300 leading-relaxed mb-12">
+
+            <p className="text-[15px] text-slate-300/90 leading-relaxed mb-10 max-w-sm">
               Inscreva-se nos melhores eventos de corrida de Brasília.
               Simples, rápido e seguro.
             </p>
 
-            {/* Stats */}
-            <div className="flex gap-10">
+            {/* Stats — glassmorphism */}
+            <div className="flex gap-3">
               {[
                 { value: "500+", label: "Atletas" },
-                { value: "12", label: "Eventos" },
-                { value: "98%", label: "Satisfação" },
-              ].map((stat, index) => (
-                <div key={index}>
-                  <div
-                    className="text-4xl font-extrabold text-white mb-1"
-                    style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}
-                  >
+                { value: "12",   label: "Eventos" },
+                { value: "98%",  label: "Satisfação" },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="flex-1 backdrop-blur-sm bg-white/8 border border-white/12 rounded-2xl px-3 py-3.5 text-center"
+                >
+                  <div className="text-2xl font-extrabold text-white leading-none mb-1">
                     {stat.value}
                   </div>
-                  <div className="text-sm text-slate-400">{stat.label}</div>
+                  <div className="text-xs text-slate-400 font-medium">{stat.label}</div>
                 </div>
               ))}
             </div>
+
           </div>
         </div>
       </div>
+
     </div>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#F8FAFC]" />}>
       <LoginContent />
     </Suspense>
   );

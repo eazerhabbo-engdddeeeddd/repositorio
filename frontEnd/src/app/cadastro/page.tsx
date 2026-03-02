@@ -190,23 +190,53 @@ export default function CadastroPage() {
     }
   };
 
-  const inputClass = "flex items-center gap-3 h-12 px-4 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus-within:ring-2 focus-within:ring-[#ed7424] focus-within:border-[#ed7424] transition-all duration-200";
-  const innerInputClass = "flex-1 h-full bg-transparent border-none outline-none text-gray-900 placeholder:text-gray-400";
+  const inputClass = "flex items-center gap-3 h-12 px-4 bg-white border border-slate-200 rounded-xl hover:border-slate-300 focus-within:ring-2 focus-within:ring-[#ed7424]/20 focus-within:border-[#ed7424] transition-all duration-200";
+  const innerInputClass = "flex-1 h-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-sm";
 
   return (
-    <div className="min-h-screen flex bg-slate-50 overflow-hidden">
-      <div className="flex-1 flex items-center justify-center px-6 py-12 min-w-0">
+    <div className="min-h-screen flex bg-[#F8FAFC] overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0">
+
+        {/* Banner mobile */}
+        <div className="lg:hidden relative h-24 flex-shrink-0 overflow-hidden">
+          <Image
+            src="https://images.unsplash.com/photo-1571008887538-b36bb32f4571?auto=format&fit=crop&w=800&q=70"
+            alt=""
+            fill
+            className="object-cover object-center"
+            priority
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-900/80 via-slate-900/60 to-[#F8FAFC]" />
+          <div className="absolute inset-0 flex items-center px-6">
+            <Link href="/">
+              <Image src="/CP_Horizontal.png" alt="Conta Passos" width={150} height={38} className="h-8 w-auto brightness-0 invert" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Logo — desktop (fixa no topo, centralizada) */}
+        <div className="hidden lg:flex justify-center pt-10 px-6">
+          <Link href="/" className="group">
+            <Image
+              src="/CP_Horizontal.png"
+              alt="Conta Passos"
+              width={280}
+              height={72}
+              className="h-16 w-auto transition-opacity duration-200 group-hover:opacity-80"
+              style={{ filter: "brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)" }}
+              priority
+            />
+          </Link>
+        </div>
+
+      <div className="flex-1 flex items-center justify-center px-6 py-8 lg:py-12">
         <div className="w-full max-w-[480px]">
 
-          <Link href="/" className="inline-block mb-10">
-            <Image src="/CP_Horizontal.png" alt="Conta Passos" width={180} height={45} className="h-10 w-auto" />
-          </Link>
-
           <div className="mb-8">
-            <h1 className="text-3xl font-extrabold text-slate-900 mb-3" style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}>
+            <h1 className="text-[2rem] font-extrabold text-slate-900 leading-tight tracking-tight mb-2">
               Crie sua conta
             </h1>
-            <p className="text-slate-500">Junte-se a mais de 500 atletas em Brasilia</p>
+            <p className="text-slate-500 text-[15px] leading-relaxed">Junte-se a mais de 500 atletas em Brasília</p>
           </div>
 
           {/* Progress Steps */}
@@ -256,21 +286,21 @@ export default function CadastroPage() {
             {step === 1 ? (
               <>
                 <div>
-                  <label htmlFor="nome" className="block text-sm font-normal text-gray-700 mb-2">Nome completo <span className="text-red-500">*</span></label>
+                  <label htmlFor="nome" className="block text-sm font-medium text-slate-700 mb-2">Nome completo <span className="text-red-500">*</span></label>
                   <div className={inputClass}>
                     <User className="h-5 w-5 text-gray-500 flex-shrink-0" />
                     <input id="nome" name="nome" type="text" required value={formData.nome} onChange={handleChange} className={innerInputClass} placeholder="Seu nome completo" />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="email" className="block text-sm font-normal text-gray-700 mb-2">Email <span className="text-red-500">*</span></label>
+                  <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">Email <span className="text-red-500">*</span></label>
                   <div className={inputClass}>
                     <Mail className="h-5 w-5 text-gray-500 flex-shrink-0" />
                     <input id="email" name="email" type="email" required value={formData.email} onChange={handleChange} className={innerInputClass} placeholder="seu@email.com" />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="cpf" className="block text-sm font-normal text-gray-700 mb-2">CPF <span className="text-red-500">*</span></label>
+                  <label htmlFor="cpf" className="block text-sm font-medium text-slate-700 mb-2">CPF <span className="text-red-500">*</span></label>
                   <div className={inputClass}>
                     <CreditCard className="h-5 w-5 text-gray-500 flex-shrink-0" />
                     <input id="cpf" name="cpf" type="text" required value={formData.cpf} onChange={handleCPFChange} maxLength={14} className={innerInputClass} placeholder="000.000.000-00" />
@@ -278,14 +308,14 @@ export default function CadastroPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="telefone" className="block text-sm font-normal text-gray-700 mb-2">Telefone</label>
+                    <label htmlFor="telefone" className="block text-sm font-medium text-slate-700 mb-2">Telefone</label>
                     <div className={inputClass}>
                       <Phone className="h-5 w-5 text-gray-500 flex-shrink-0" />
                       <input id="telefone" name="telefone" type="tel" value={formData.telefone} onChange={handlePhoneChange} maxLength={15} className={innerInputClass} placeholder="(00) 00000-0000" />
                     </div>
                   </div>
                   <div>
-                    <label htmlFor="sexo" className="block text-sm font-normal text-gray-700 mb-2">Sexo</label>
+                    <label htmlFor="sexo" className="block text-sm font-medium text-slate-700 mb-2">Sexo</label>
                     <div className={inputClass}>
                       <select id="sexo" name="sexo" value={formData.sexo} onChange={handleChange} className="flex-1 h-full bg-transparent border-none outline-none text-gray-900 appearance-none cursor-pointer">
                         <option value="">Selecione</option>
@@ -297,7 +327,7 @@ export default function CadastroPage() {
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="dataNascimento" className="block text-sm font-normal text-gray-700 mb-2">Data de nascimento</label>
+                  <label htmlFor="dataNascimento" className="block text-sm font-medium text-slate-700 mb-2">Data de nascimento</label>
                   <div className={inputClass}>
                     <Calendar className="h-5 w-5 text-gray-500 flex-shrink-0" />
                     <input id="dataNascimento" name="dataNascimento" type="date" value={formData.dataNascimento} onChange={handleChange} className="flex-1 h-full bg-transparent border-none outline-none text-gray-900" />
@@ -311,7 +341,7 @@ export default function CadastroPage() {
                   <p className="text-sm text-emerald-700">Preencha seu endereco para facilitar a retirada de kits e inscricoes.</p>
                 </div>
                 <div>
-                  <label htmlFor="cep" className="block text-sm font-normal text-gray-700 mb-2">CEP</label>
+                  <label htmlFor="cep" className="block text-sm font-medium text-slate-700 mb-2">CEP</label>
                   <div className={inputClass}>
                     <MapPin className="h-5 w-5 text-gray-500 flex-shrink-0" />
                     <input id="cep" name="cep" type="text" value={formData.cep} onChange={handleCEPChange} maxLength={9} className={innerInputClass} placeholder="00000-000" />
@@ -320,41 +350,41 @@ export default function CadastroPage() {
                 </div>
                 <div className="grid grid-cols-3 gap-4">
                   <div className="col-span-2">
-                    <label htmlFor="logradouro" className="block text-sm font-normal text-gray-700 mb-2">Logradouro</label>
+                    <label htmlFor="logradouro" className="block text-sm font-medium text-slate-700 mb-2">Logradouro</label>
                     <div className={inputClass}>
                       <Home className="h-5 w-5 text-gray-500 flex-shrink-0" />
                       <input id="logradouro" name="logradouro" type="text" value={formData.logradouro} onChange={handleChange} className={innerInputClass} placeholder="Rua, Av., etc." />
                     </div>
                   </div>
                   <div>
-                    <label htmlFor="numero" className="block text-sm font-normal text-gray-700 mb-2">Numero</label>
+                    <label htmlFor="numero" className="block text-sm font-medium text-slate-700 mb-2">Numero</label>
                     <div className={inputClass}>
                       <input id="numero" name="numero" type="text" value={formData.numero} onChange={handleChange} className={innerInputClass} placeholder="123" />
                     </div>
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="complemento" className="block text-sm font-normal text-gray-700 mb-2">Complemento</label>
+                  <label htmlFor="complemento" className="block text-sm font-medium text-slate-700 mb-2">Complemento</label>
                   <div className={inputClass}>
                     <input id="complemento" name="complemento" type="text" value={formData.complemento} onChange={handleChange} className={innerInputClass} placeholder="Apto, Bloco, etc. (opcional)" />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="bairro" className="block text-sm font-normal text-gray-700 mb-2">Bairro</label>
+                  <label htmlFor="bairro" className="block text-sm font-medium text-slate-700 mb-2">Bairro</label>
                   <div className={inputClass}>
                     <input id="bairro" name="bairro" type="text" value={formData.bairro} onChange={handleChange} className={innerInputClass} placeholder="Bairro" />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="cidade" className="block text-sm font-normal text-gray-700 mb-2">Cidade</label>
+                    <label htmlFor="cidade" className="block text-sm font-medium text-slate-700 mb-2">Cidade</label>
                     <div className={inputClass}>
                       <Building className="h-5 w-5 text-gray-500 flex-shrink-0" />
                       <input id="cidade" name="cidade" type="text" value={formData.cidade} onChange={handleChange} className={innerInputClass} placeholder="Cidade" />
                     </div>
                   </div>
                   <div>
-                    <label htmlFor="estado" className="block text-sm font-normal text-gray-700 mb-2">Estado</label>
+                    <label htmlFor="estado" className="block text-sm font-medium text-slate-700 mb-2">Estado</label>
                     <div className={inputClass}>
                       <select id="estado" name="estado" value={formData.estado} onChange={handleChange} className="flex-1 h-full bg-transparent border-none outline-none text-gray-900 appearance-none cursor-pointer">
                         <option value="">UF</option>
@@ -370,7 +400,7 @@ export default function CadastroPage() {
             ) : (
               <>
                 <div>
-                  <label htmlFor="senha" className="block text-sm font-normal text-gray-700 mb-2">Senha <span className="text-red-500">*</span></label>
+                  <label htmlFor="senha" className="block text-sm font-medium text-slate-700 mb-2">Senha <span className="text-red-500">*</span></label>
                   <div className={inputClass}>
                     <Lock className="h-5 w-5 text-gray-500 flex-shrink-0" />
                     <input id="senha" name="senha" type={showPassword ? "text" : "password"} required value={formData.senha} onChange={handleChange} className={innerInputClass} placeholder="Minimo 6 caracteres" />
@@ -390,7 +420,7 @@ export default function CadastroPage() {
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="confirmarSenha" className="block text-sm font-normal text-gray-700 mb-2">Confirmar senha <span className="text-red-500">*</span></label>
+                  <label htmlFor="confirmarSenha" className="block text-sm font-medium text-slate-700 mb-2">Confirmar senha <span className="text-red-500">*</span></label>
                   <div className={`flex items-center gap-3 h-12 px-4 bg-white border rounded-lg transition-all duration-200 ${
                     formData.confirmarSenha && formData.senha !== formData.confirmarSenha
                       ? "border-red-300 focus-within:ring-2 focus-within:ring-red-500 focus-within:border-red-500"
@@ -449,64 +479,88 @@ export default function CadastroPage() {
             </div>
           </form>
 
-          <div className="my-8 flex items-center gap-4">
-            <div className="flex-1 h-px bg-slate-200"></div>
-            <span className="text-sm text-slate-400">ou</span>
-            <div className="flex-1 h-px bg-slate-200"></div>
+          <div className="my-7 flex items-center gap-4">
+            <div className="flex-1 h-px bg-slate-200" />
+            <span className="text-xs text-slate-400 font-medium">ou</span>
+            <div className="flex-1 h-px bg-slate-200" />
           </div>
 
-          <p className="text-center text-slate-600">
-            Ja tem uma conta?{" "}
-            <Link href="/login" className="font-semibold text-[#ed7424] hover:text-[#de5a1a] transition-colors">Fazer login</Link>
-          </p>
+          <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 flex items-center justify-between gap-4">
+            <p className="text-sm text-slate-600 leading-tight">Já tem uma conta?</p>
+            <Link href="/login" className="flex-shrink-0 text-sm font-semibold text-[#ed7424] hover:text-[#de5a1a] transition-colors bg-[#ed7424]/8 hover:bg-[#ed7424]/12 px-3.5 py-1.5 rounded-lg">
+              Fazer login
+            </Link>
+          </div>
+
         </div>
       </div>
+      </div>
 
-      {/* Right side - Visual */}
-      <div className="hidden lg:flex lg:w-[45%] relative overflow-hidden">
-        <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1571008887538-b36bb32f4571?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80')` }} />
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-[#ed7424]/70" />
-        <div className="absolute top-1/4 -right-20 w-80 h-80 bg-[#ed7424]/30 rounded-full blur-[100px]" />
-        <div className="absolute bottom-1/4 -left-20 w-80 h-80 bg-[#ed7424]/20 rounded-full blur-[100px]" />
-        <div className="relative z-10 flex flex-col justify-center px-16 text-white">
-          <div className="max-w-lg">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/10 mb-8">
+      {/* ── Coluna direita — Hero ─────────────────────────────────── */}
+      <div className="hidden lg:flex lg:w-[46%] xl:w-[48%] relative overflow-hidden flex-shrink-0">
+        <Image
+          src="https://images.unsplash.com/photo-1571008887538-b36bb32f4571?auto=format&fit=crop&w=1400&q=80"
+          alt="Atletas"
+          fill
+          className="object-cover object-center"
+          priority
+          sizes="46vw"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#0B1220]/96 via-[#0B1220]/88 to-[#ed7424]/55" />
+        <div className="absolute top-1/4 -right-16 w-72 h-72 bg-[#ed7424]/25 rounded-full blur-[90px] pointer-events-none" />
+        <div className="absolute bottom-1/3 -left-16 w-72 h-72 bg-[#ed7424]/15 rounded-full blur-[90px] pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col justify-center items-center px-12 xl:px-16 text-white w-full text-center">
+          <div className="max-w-md w-full">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 mb-8">
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
               </span>
-              <span className="text-sm font-medium text-slate-300">+500 atletas cadastrados</span>
+              <span className="text-xs font-medium text-white/80">+5.000 atletas cadastrados</span>
             </div>
-            <h2 className="text-4xl xl:text-5xl font-extrabold leading-tight mb-6" style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}>
-              Faca parte da<br /><span className="text-gradient-light">nossa comunidade</span>
+
+            <h2 className="text-4xl xl:text-[2.75rem] font-extrabold leading-[1.15] tracking-tight mb-5">
+              Faça parte da
+              <br />
+              <span className="bg-gradient-to-r from-[#ed7424] to-[#f59e45] bg-clip-text text-transparent">
+                nossa comunidade
+              </span>
             </h2>
-            <p className="text-lg text-slate-300 leading-relaxed mb-10">
-              Crie sua conta gratuita e tenha acesso a eventos exclusivos, acompanhe suas inscricoes e conecte-se com outros atletas.
+            <p className="text-[15px] text-slate-300/90 leading-relaxed mb-10 max-w-sm mx-auto">
+              Crie sua conta gratuita e tenha acesso a eventos exclusivos, acompanhe suas inscrições e conecte-se com outros atletas.
             </p>
-            <div className="space-y-4">
+
+            <div className="space-y-3.5">
               {[
-                { icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z", text: "Inscricoes rapidas e seguras" },
+                { icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z", text: "Inscrições rápidas e seguras" },
                 { icon: "M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z", text: "Acompanhe seus resultados" },
               ].map((item, index) => (
-                <div key={index} className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center flex-shrink-0">
-                    <svg className="w-5 h-5 text-[#ed7424]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} /></svg>
+                <div key={index} className="flex items-center justify-center gap-3.5">
+                  <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center flex-shrink-0">
+                    <svg className="w-4 h-4 text-[#ed7424]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} />
+                    </svg>
                   </div>
-                  <span className="text-slate-200">{item.text}</span>
+                  <span className="text-sm text-slate-200">{item.text}</span>
                 </div>
               ))}
             </div>
-            <div className="mt-12 pt-8 border-t border-white/10">
-              <p className="text-sm text-slate-400 mb-4">Seus dados estao seguros</p>
-              <div className="flex items-center gap-6">
-                <div className="flex items-center gap-2 text-slate-300">
-                  <svg className="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-                  <span className="text-sm">SSL Seguro</span>
-                </div>
-                <div className="flex items-center gap-2 text-slate-300">
-                  <svg className="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                  <span className="text-sm">Dados protegidos</span>
-                </div>
+
+            <div className="mt-10 pt-8 border-t border-white/10">
+              <p className="text-xs text-slate-400 mb-3.5 font-medium uppercase tracking-wide text-center">Seus dados estão seguros</p>
+              <div className="flex items-center justify-center gap-5">
+                {[
+                  { icon: "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z", text: "SSL Seguro" },
+                  { icon: "M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z", text: "Dados protegidos" },
+                ].map((item) => (
+                  <div key={item.text} className="flex items-center gap-1.5 text-slate-300">
+                    <svg className="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} />
+                    </svg>
+                    <span className="text-xs">{item.text}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>

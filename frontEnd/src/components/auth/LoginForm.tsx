@@ -1,13 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, AlertCircle } from "lucide-react";
 import Link from "next/link";
 
-// Schema de validação com Zod
 const loginSchema = z.object({
   email: z
     .string()
@@ -19,153 +18,136 @@ const loginSchema = z.object({
     .min(6, "Senha deve ter pelo menos 6 caracteres"),
 });
 
-// Tipos TypeScript derivados do schema
 type LoginFormData = z.infer<typeof loginSchema>;
 
-// Props do componente
 interface LoginFormProps {
   onSubmit?: (data: LoginFormData) => Promise<void>;
 }
 
 export default function LoginForm({ onSubmit }: LoginFormProps) {
-  // Estado para controlar visibilidade da senha
   const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
 
-  // Configuração do react-hook-form com validação zod
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: "",
-      senha: "",
-    },
+    defaultValues: { email: "", senha: "" },
   });
 
-  // Função de submit
+  // Caps lock detection
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => setCapsLock(e.getModifierState("CapsLock"));
+    window.addEventListener("keydown", handler);
+    window.addEventListener("keyup", handler);
+    return () => {
+      window.removeEventListener("keydown", handler);
+      window.removeEventListener("keyup", handler);
+    };
+  }, []);
+
   const handleFormSubmit = async (data: LoginFormData) => {
-    if (onSubmit) {
-      await onSubmit(data);
-    } else {
-      console.log("Login data:", data);
-    }
+    if (onSubmit) await onSubmit(data);
   };
 
+  const inputBase = "flex items-center gap-3 h-12 px-4 bg-white border rounded-xl transition-all duration-200";
+  const inputNormal = `${inputBase} border-slate-200 hover:border-slate-300 focus-within:ring-2 focus-within:ring-[#ed7424]/20 focus-within:border-[#ed7424]`;
+  const inputError  = `${inputBase} border-red-300 bg-red-50/30 focus-within:ring-2 focus-within:ring-red-400/20 focus-within:border-red-400`;
+
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit)} className="w-full max-w-[500px]">
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/* CAMPO E-MAIL */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      <div className="mb-6">
-        {/* Label E-mail */}
-        <label
-          htmlFor="email"
-          className="block text-sm font-normal text-gray-700 mb-2"
-        >
+    <form onSubmit={handleSubmit(handleFormSubmit)} className="w-full">
+
+      {/* ── E-mail ───────────────────────────────────────────────── */}
+      <div className="mb-5">
+        <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
           E-mail
         </label>
-
-        {/* Input E-mail com ícone - usando flex container */}
-        <div className={`
-          flex items-center gap-3 h-12 px-4
-          bg-white border rounded-lg
-          transition-all duration-200
-          ${errors.email ? "border-red-500" : "border-gray-200 hover:border-gray-300 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500"}
-        `}>
-          {/* Ícone de envelope à esquerda */}
-          <Mail className="h-5 w-5 text-gray-500 flex-shrink-0" />
-
-          {/* Input */}
+        <div className={errors.email ? inputError : inputNormal}>
+          <Mail className={`h-4 w-4 flex-shrink-0 ${errors.email ? "text-red-400" : "text-slate-400"}`} />
           <input
             id="email"
             type="email"
-            placeholder="E-mail"
+            placeholder="seu@email.com"
+            autoComplete="email"
             {...register("email")}
-            className="flex-1 h-full bg-transparent border-none outline-none text-gray-900 placeholder:text-gray-400"
+            className="flex-1 h-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-sm"
           />
         </div>
-
-        {/* Mensagem de erro */}
         {errors.email && (
-          <p className="mt-1 text-sm text-red-500">{errors.email.message}</p>
+          <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
+            <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+            {errors.email.message}
+          </p>
         )}
       </div>
 
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/* CAMPO SENHA */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      <div className="mb-4">
-        {/* Label Senha */}
-        <label
-          htmlFor="senha"
-          className="block text-sm font-normal text-gray-700 mb-2"
-        >
-          Senha
-        </label>
-
-        {/* Input Senha com ícones - usando flex container */}
-        <div className={`
-          flex items-center gap-3 h-12 px-4
-          bg-white border rounded-lg
-          transition-all duration-200
-          ${errors.senha ? "border-red-500" : "border-gray-200 hover:border-gray-300 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500"}
-        `}>
-          {/* Ícone de cadeado à esquerda */}
-          <Lock className="h-5 w-5 text-gray-500 flex-shrink-0" />
-
-          {/* Input */}
+      {/* ── Senha ────────────────────────────────────────────────── */}
+      <div className="mb-1">
+        <div className="flex items-center justify-between mb-2">
+          <label htmlFor="senha" className="block text-sm font-medium text-slate-700">
+            Senha
+          </label>
+          <Link
+            href="/forgot-password"
+            className="text-xs font-medium text-[#ed7424] hover:text-[#de5a1a] transition-colors"
+          >
+            Esqueci minha senha
+          </Link>
+        </div>
+        <div className={errors.senha ? inputError : inputNormal}>
+          <Lock className={`h-4 w-4 flex-shrink-0 ${errors.senha ? "text-red-400" : "text-slate-400"}`} />
           <input
             id="senha"
             type={showPassword ? "text" : "password"}
-            placeholder="Senha"
+            placeholder="••••••••"
+            autoComplete="current-password"
             {...register("senha")}
-            className="flex-1 h-full bg-transparent border-none outline-none text-gray-900 placeholder:text-gray-400"
+            className="flex-1 h-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-sm"
           />
-
-          {/* Ícone de olho à direita (toggle senha) */}
           <button
             type="button"
-            onClick={() => setShowPassword(!showPassword)}
-            className="flex-shrink-0 cursor-pointer"
+            onClick={() => setShowPassword(v => !v)}
+            className="flex-shrink-0 text-slate-400 hover:text-slate-600 transition-colors p-0.5 rounded"
             aria-label={showPassword ? "Esconder senha" : "Mostrar senha"}
           >
-            {showPassword ? (
-              <EyeOff className="h-5 w-5 text-gray-500 hover:text-gray-700 transition-colors" />
-            ) : (
-              <Eye className="h-5 w-5 text-gray-500 hover:text-gray-700 transition-colors" />
-            )}
+            {showPassword
+              ? <EyeOff className="h-4 w-4" />
+              : <Eye className="h-4 w-4" />
+            }
           </button>
         </div>
-
-        {/* Mensagem de erro */}
         {errors.senha && (
-          <p className="mt-1 text-sm text-red-500">{errors.senha.message}</p>
+          <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
+            <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+            {errors.senha.message}
+          </p>
+        )}
+        {capsLock && !errors.senha && (
+          <p className="mt-1.5 text-xs text-amber-600 flex items-center gap-1">
+            ⚠ Caps Lock ativado
+          </p>
         )}
       </div>
 
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/* LINKS */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      <div className="flex justify-end items-center mt-4">
-        <Link
-          href="/forgot-password"
-          className="text-sm text-gray-700 underline underline-offset-2 hover:text-gray-900 transition-colors"
-        >
-          Esqueci minha senha
-        </Link>
-      </div>
-
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/* BOTÃO SUBMIT (opcional - pode ser adicionado na página) */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
+      {/* ── Submit ───────────────────────────────────────────────── */}
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full mt-8 py-4 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold text-base rounded-xl shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 transition-all duration-300 hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+        className="w-full mt-7 h-12 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold text-sm rounded-xl shadow-lg shadow-orange-500/20 hover:shadow-orange-500/35 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 flex items-center justify-center gap-2"
       >
-        {isSubmitting ? "Entrando..." : "Entrar"}
+        {isSubmitting ? (
+          <>
+            <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+            </svg>
+            Entrando...
+          </>
+        ) : (
+          "Entrar"
+        )}
       </button>
     </form>
   );

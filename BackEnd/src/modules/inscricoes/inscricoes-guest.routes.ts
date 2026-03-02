@@ -181,13 +181,13 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
         } else if (usuario.status !== 'ATIVO') {
           return reply.status(403).send({ error: 'Conta bloqueada. Entre em contato com o suporte.', statusCode: 403 });
         } else {
-          // Usuário existente — verificar senha
-          const senhaAtual = (await prisma.usuario.findUnique({
+          // Usuário existente — verificar senha e CPF
+          const dadosUsuario = await prisma.usuario.findUnique({
             where: { id: usuario.id },
-            select: { senha: true },
-          }))?.senha;
+            select: { senha: true, cpf: true },
+          });
 
-          if (!senhaAtual) {
+          if (!dadosUsuario?.senha) {
             return reply.status(401).send({
               error: 'Esta conta usa acesso por link. Acesse /login e solicite um novo link.',
               code: 'USE_MAGIC_LINK',
@@ -195,12 +195,21 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
             });
           }
 
-          const senhaValida = await comparePassword(body.senha, senhaAtual);
+          const senhaValida = await comparePassword(body.senha, dadosUsuario.senha);
           if (!senhaValida) {
             return reply.status(401).send({
               error: 'Senha incorreta para este email.',
               code: 'SENHA_INCORRETA',
               statusCode: 401,
+            });
+          }
+
+          const cpfBody = body.cpf.replace(/\D/g, '');
+          if (dadosUsuario.cpf !== cpfBody) {
+            return reply.status(409).send({
+              error: 'CPF não corresponde ao cadastrado para este email. Verifique os dados e tente novamente.',
+              code: 'CPF_DIVERGENTE',
+              statusCode: 409,
             });
           }
         }

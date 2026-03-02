@@ -345,6 +345,21 @@ export default function DetalhesInscricaoPage() {
   const dateInfo = formatDate(inscricao.evento.dataEvento);
   const isPast = new Date(inscricao.evento.dataEvento) < new Date();
 
+  function calcularDisponibilidadeConcluir(dataEvento: string, horarioLargada: string | null): boolean {
+    if (!horarioLargada) return true;
+    const base = new Date(dataEvento);
+    const [h, m] = horarioLargada.split(':').map(Number);
+    // horarioLargada é no fuso de Brasília (UTC-3) → converte para UTC somando 3h
+    const largadaUtc = Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), h + 3, m);
+    const unlockUtc = largadaUtc + 3 * 60 * 60 * 1000;
+    return Date.now() >= unlockUtc;
+  }
+
+  const podeConcluir = calcularDisponibilidadeConcluir(
+    inscricao.evento.dataEvento,
+    inscricao.evento.horarioLargada
+  );
+
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       {/* Header */}
@@ -612,18 +627,35 @@ export default function DetalhesInscricaoPage() {
               Corrida concluída
             </div>
           ) : (
-            <button
-              onClick={() => setShowConcluirModal(true)}
-              disabled={concluindo}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
-            >
-              {concluindo ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <Trophy className="w-5 h-5" />
-              )}
-              Marcar como concluída
-            </button>
+            <div className="flex-1 flex flex-col gap-1.5">
+              <button
+                onClick={() => setShowConcluirModal(true)}
+                disabled={!podeConcluir || concluindo}
+                className={`inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl transition-opacity ${
+                  !podeConcluir ? "opacity-40 cursor-not-allowed" : "hover:opacity-90"
+                }`}
+              >
+                {concluindo ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Trophy className="w-5 h-5" />
+                )}
+                Marcar como concluída
+              </button>
+              {!podeConcluir && inscricao.evento.horarioLargada && (() => {
+                const base = new Date(inscricao.evento.dataEvento);
+                const [h, m] = inscricao.evento.horarioLargada.split(':').map(Number);
+                // unlock em UTC; exibe no fuso de Brasília (UTC-3)
+                const unlockUtc = Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), h + 3, m)
+                  + 3 * 60 * 60 * 1000;
+                const unlockBrasilia = new Date(unlockUtc - 3 * 60 * 60 * 1000); // UTC → UTC-3
+                return (
+                  <p className="text-xs text-center text-slate-400">
+                    Disponível após as {String(unlockBrasilia.getUTCHours()).padStart(2, '0')}:{String(unlockBrasilia.getUTCMinutes()).padStart(2, '0')} (3h após a largada)
+                  </p>
+                );
+              })()}
+            </div>
           )
         )}
 

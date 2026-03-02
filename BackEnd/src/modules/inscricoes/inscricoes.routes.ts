@@ -477,6 +477,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               titulo: true,
               slug: true,
               dataEvento: true,
+              horarioLargada: true,
               localNome: true,
               cidade: true,
               estado: true,

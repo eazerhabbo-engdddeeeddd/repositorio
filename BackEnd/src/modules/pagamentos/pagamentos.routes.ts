@@ -703,5 +703,111 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         });
       }
     });
+
+  // ============================================
+  // RELATÓRIO DE FATURAMENTO (com filtros)
+  // ============================================
+
+  /**
+   * GET /api/pagamentos/admin/relatorio/faturamento
+   * Relatório de vendas com filtros de data, evento e status
+   */
+  app.get('/admin/relatorio/faturamento', { preHandler: [adminMiddleware] }, async (request, reply) => {
+    try {
+      const querySchema = z.object({
+        dataInicio: z.string().optional(),
+        dataFim:    z.string().optional(),
+        eventoId:   z.string().optional(),
+        status:     z.enum(['confirmadas', 'naoFinalizadas', 'reembolsadas', 'todas']).optional().default('todas'),
+      });
+      const { dataInicio, dataFim, eventoId, status } = querySchema.parse(request.query);
+
+      // Monta filtro de data
+      const filtroCriadoEm: Record<string, Date> = {};
+      if (dataInicio) filtroCriadoEm.gte = new Date(dataInicio);
+      if (dataFim) {
+        const fim = new Date(dataFim);
+        fim.setHours(23, 59, 59, 999);
+        filtroCriadoEm.lte = fim;
+      }
+
+      // Monta filtro base (data + evento)
+      const whereBase: Record<string, any> = {};
+      if (Object.keys(filtroCriadoEm).length > 0) whereBase.criadoEm = filtroCriadoEm;
+      if (eventoId) whereBase.inscricao = { eventoId };
+
+      // Filtro de status
+      const statusConfirmadas   = ['APROVADO'];
+      const statusNaoFinalizadas = ['EXPIRADO', 'RECUSADO', 'CANCELADO', 'PENDENTE'];
+      const statusReembolsadas  = ['REEMBOLSADO', 'ESTORNADO'];
+
+      const statusWhere: Record<string, any> = {};
+      if (status === 'confirmadas')    statusWhere.status = { in: statusConfirmadas };
+      if (status === 'naoFinalizadas') statusWhere.status = { in: statusNaoFinalizadas };
+      if (status === 'reembolsadas')   statusWhere.status = { in: statusReembolsadas };
+
+      const where = { ...whereBase, ...statusWhere };
+
+      // Busca paralela: aggregates por grupo + transações
+      const [aggConfirmadas, aggNaoFinalizadas, aggReembolsadas, transacoes] = await Promise.all([
+        prisma.pagamento.aggregate({
+          where: { ...whereBase, status: { in: statusConfirmadas } },
+          _sum:   { valor: true },
+          _count: { _all: true },
+        }),
+        prisma.pagamento.aggregate({
+          where: { ...whereBase, status: { in: statusNaoFinalizadas } },
+          _sum:   { valor: true },
+          _count: { _all: true },
+        }),
+        prisma.pagamento.aggregate({
+          where: { ...whereBase, status: { in: statusReembolsadas } },
+          _sum:   { valor: true },
+          _count: { _all: true },
+        }),
+        prisma.pagamento.findMany({
+          where,
+          orderBy: { criadoEm: 'desc' },
+          select: {
+            id: true,
+            criadoEm: true,
+            pagamentoEm: true,
+            valor: true,
+            valorLiquido: true,
+            metodoPagamento: true,
+            status: true,
+            inscricao: {
+              select: {
+                nomeAtleta: true,
+                cpf: true,
+                email: true,
+                evento:   { select: { id: true, titulo: true } },
+                categoria: { select: { nome: true } },
+              },
+            },
+          },
+        }),
+      ]);
+
+      const totalValor = (aggConfirmadas._sum.valor ?? 0) + (aggNaoFinalizadas._sum.valor ?? 0) + (aggReembolsadas._sum.valor ?? 0);
+      const totalQtd   = aggConfirmadas._count._all + aggNaoFinalizadas._count._all + aggReembolsadas._count._all;
+
+      return {
+        resumo: {
+          confirmadas:    { valor: aggConfirmadas._sum.valor    ?? 0, quantidade: aggConfirmadas._count._all },
+          naoFinalizadas: { valor: aggNaoFinalizadas._sum.valor ?? 0, quantidade: aggNaoFinalizadas._count._all },
+          reembolsadas:   { valor: aggReembolsadas._sum.valor   ?? 0, quantidade: aggReembolsadas._count._all },
+          total:          { valor: totalValor, quantidade: totalQtd },
+        },
+        transacoes,
+      };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return reply.status(400).send({ error: 'Parâmetros inválidos', details: error.errors });
+      }
+      console.error('Erro ao gerar relatório de faturamento:', error);
+      return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
+    }
+  });
   }
 }

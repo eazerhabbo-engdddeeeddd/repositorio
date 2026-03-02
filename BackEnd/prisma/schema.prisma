@@ -254,12 +254,14 @@ model Inscricao {
   concluidaPeloAtleta  Boolean         @default(false) @map("concluida_pelo_atleta")
   concluidaEm          DateTime?       @map("concluida_em")
   colaboradorPdvId     String?         @map("colaborador_pdv_id")
+  kitId                String?         @map("kit_id")
   categoria            Categoria       @relation(fields: [categoriaId], references: [id])
   cupom                Cupom?          @relation(fields: [cupomId], references: [id])
   evento               Evento          @relation(fields: [eventoId], references: [id])
   lote                 Lote?           @relation(fields: [loteId], references: [id])
   usuario              Usuario         @relation(fields: [usuarioId], references: [id])
   colaboradorPdv       ColaboradorPdv? @relation(fields: [colaboradorPdvId], references: [id])
+  kit                  Kit?            @relation(fields: [kitId], references: [id])
   pagamentos           Pagamento[]
 
   @@unique([eventoId, numero])
@@ -271,6 +273,7 @@ model Inscricao {
   @@index([status, reservaExpiraEm])
   @@index([categoriaId, status])
   @@index([colaboradorPdvId])
+  @@index([kitId])
   @@map("inscricoes")
 }
 
@@ -392,17 +395,19 @@ model LogAuditoria {
 }
 
 model Kit {
-  id           String    @id @default(cuid())
-  eventoId     String    @map("evento_id")
-  nome         String
-  descricao    String?
-  quantidade   Int?
-  ordem        Int       @default(0)
-  ativo        Boolean   @default(true)
-  criadoEm     DateTime  @default(now()) @map("criado_em")
-  atualizadoEm DateTime  @updatedAt @map("atualizado_em")
-  itens        ItemKit[]
-  evento       Evento    @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  id              String      @id @default(cuid())
+  eventoId        String      @map("evento_id")
+  nome            String
+  descricao       String?
+  quantidade      Int?
+  quantidadeUsada Int         @default(0) @map("quantidade_usada")
+  ordem           Int         @default(0)
+  ativo           Boolean     @default(true)
+  criadoEm        DateTime    @default(now()) @map("criado_em")
+  atualizadoEm    DateTime    @updatedAt @map("atualizado_em")
+  itens           ItemKit[]
+  inscricoes      Inscricao[]
+  evento          Evento      @relation(fields: [eventoId], references: [id], onDelete: Cascade)
 
   @@index([eventoId])
   @@map("kits")

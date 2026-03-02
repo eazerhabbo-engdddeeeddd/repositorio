@@ -111,7 +111,7 @@ export async function authRoutes(app: FastifyInstance) {
 
       const usuario = await prisma.usuario.findUnique({
         where: { email: body.email },
-        select: { id: true, nome: true, email: true, senha: true, tipo: true, status: true, avatar: true },
+        select: { id: true, nome: true, email: true, senha: true, tipo: true, status: true, avatar: true, colaboradorPdv: { select: { id: true } } },
       });
 
       if (!usuario) {
@@ -149,9 +149,9 @@ export async function authRoutes(app: FastifyInstance) {
         data: { ultimoAcesso: new Date() },
       });
 
-      const { senha: _, ...usuarioSemSenha } = usuario;
+      const { senha: _, colaboradorPdv, ...usuarioSemSenha } = usuario;
 
-      return reply.send({ success: true, usuario: usuarioSemSenha });
+      return reply.send({ success: true, usuario: { ...usuarioSemSenha, isColaboradorPdv: !!colaboradorPdv } });
     } catch (error) {
       if (error instanceof z.ZodError) {
         return reply.status(400).send({ error: 'Dados inválidos', details: error.errors, statusCode: 400 });

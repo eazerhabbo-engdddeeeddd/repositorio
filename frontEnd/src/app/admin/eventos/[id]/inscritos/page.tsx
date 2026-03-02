@@ -420,6 +420,7 @@ export default function InscritosEventoPage() {
         body: JSON.stringify({
           eventoId: params.id,
           categoriaId: formCriar.categoriaId,
+          kitId: kitSelecionadoId || undefined,
           nomeAtleta: formCriar.nomeAtleta,
           cpf: formCriar.cpf.replace(/\D/g, ""),
           email: formCriar.email,
@@ -1012,10 +1013,12 @@ export default function InscritosEventoPage() {
                     <span className="text-slate-500 block mb-1">Categoria</span>
                     <span className="text-slate-900 font-medium">{modalDetalhes.categoria.nome} - {modalDetalhes.categoria.distancia}</span>
                   </div>
+                  {modalDetalhes.lote && (
                   <div>
                     <span className="text-slate-500 block mb-1">Lote</span>
                     <span className="text-slate-900 font-medium">{modalDetalhes.lote.nome}</span>
                   </div>
+                  )}
                   {modalDetalhes.pagamentos?.[0] && (
                     <div>
                       <span className="text-slate-500 block mb-1">Forma de Pagamento</span>

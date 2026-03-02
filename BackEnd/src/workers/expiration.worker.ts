@@ -34,6 +34,7 @@ async function expirarReservas(): Promise<number> {
         categoriaId: true,
         eventoId: true,
         nomeAtleta: true,
+        kitId: true,
       }
     });
 
@@ -56,6 +57,14 @@ async function expirarReservas(): Promise<number> {
 
         // Liberar vaga reservada
         await reservationService.liberarVagaReservada(inscricao.categoriaId);
+
+        // Liberar kit reservado
+        if (inscricao.kitId) {
+          await prisma.kit.update({
+            where: { id: inscricao.kitId },
+            data: { quantidadeUsada: { decrement: 1 } },
+          }).catch(e => console.error(`[Worker] Erro ao liberar kit ${inscricao.kitId}:`, e));
+        }
 
         // Cancelar pagamentos pendentes
         await prisma.pagamento.updateMany({

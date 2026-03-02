@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   ArrowLeft, Plus, X, Loader2, CheckCircle, AlertCircle,
   Clock, CalendarDays, MapPin, ShoppingCart, UserPlus, ChevronDown,
+  Mail, Phone, User, FileDown,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
@@ -57,7 +58,11 @@ interface Inscricao {
   nomeAtleta: string;
   cpf: string;
   email: string;
+  telefone: string;
   sexo: string;
+  dataNascimento: string;
+  cidade: string;
+  estado: string;
   tamanhoKit: string | null;
   status: string;
   criadoEm: string;
@@ -99,6 +104,97 @@ const FORM_VAZIO = {
   dataNascimento: "", sexo: "", cidade: "", estado: "",
 };
 
+// ─── Modal detalhes do atleta inscrito ────────────────────────────────────────
+
+function ModalDetalheAtleta({ insc, onClose }: { insc: Inscricao; onClose: () => void }) {
+  const cfg = STATUS_CONFIG[insc.status] ?? { label: insc.status, cls: "bg-slate-100 text-slate-600", icon: Clock };
+  const Icon = cfg.icon;
+
+  function formatarData(iso: string) {
+    return new Date(iso).toLocaleDateString("pt-BR", {
+      timeZone: "UTC", day: "2-digit", month: "short", year: "numeric",
+    });
+  }
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-in fade-in zoom-in-95 duration-200">
+        {/* Header */}
+        <div className="flex items-start justify-between mb-5">
+          <div>
+            <h3 className="text-lg font-bold text-slate-900">{insc.nomeAtleta}</h3>
+            <p className="text-xs text-slate-400 mt-0.5 font-mono">
+              #{insc.numero !== null ? String(insc.numero).padStart(4, "0") : "—"}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Dados de contato */}
+        <div className="space-y-2 mb-5">
+          <div className="flex items-center gap-3 px-3 py-2.5 bg-slate-50 rounded-xl text-sm">
+            <User className="w-4 h-4 text-slate-400 shrink-0" />
+            <span className="text-slate-600">{mascaraCpf(insc.cpf)}</span>
+          </div>
+          <div className="flex items-center gap-3 px-3 py-2.5 bg-slate-50 rounded-xl text-sm">
+            <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+            <span className="text-slate-600 truncate">{insc.email}</span>
+          </div>
+          {insc.telefone && (
+            <div className="flex items-center gap-3 px-3 py-2.5 bg-slate-50 rounded-xl text-sm">
+              <Phone className="w-4 h-4 text-slate-400 shrink-0" />
+              <span className="text-slate-600">{mascaraTel(insc.telefone)}</span>
+            </div>
+          )}
+          <div className="flex items-center gap-3 px-3 py-2.5 bg-slate-50 rounded-xl text-sm">
+            <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+            <span className="text-slate-600">{insc.cidade} - {insc.estado}</span>
+          </div>
+          <div className="flex items-center gap-3 px-3 py-2.5 bg-slate-50 rounded-xl text-sm">
+            <CalendarDays className="w-4 h-4 text-slate-400 shrink-0" />
+            <span className="text-slate-600">Inscrito em {formatarData(insc.criadoEm)}</span>
+          </div>
+        </div>
+
+        {/* Dados da inscrição */}
+        <div className="border-t border-slate-100 pt-4 space-y-3">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-slate-400">Categoria</span>
+            <span className="font-medium text-slate-800">
+              {insc.categoria.nome} · {insc.categoria.distancia}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-slate-400">Sexo</span>
+            <span className="font-medium text-slate-800">
+              {insc.sexo === "M" ? "Masculino" : insc.sexo === "F" ? "Feminino" : insc.sexo}
+            </span>
+          </div>
+          {insc.tamanhoKit && (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-slate-400">Kit</span>
+              <span className="font-medium text-slate-800">{insc.tamanhoKit}</span>
+            </div>
+          )}
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-slate-400">Status</span>
+            <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${cfg.cls}`}>
+              <Icon className="w-3 h-3" />
+              {cfg.label}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── Componente Principal ─────────────────────────────────────────────────────
 
 export default function AtletaPdvEventoPage() {
@@ -108,6 +204,12 @@ export default function AtletaPdvEventoPage() {
   const [evento, setEvento] = useState<Evento | null>(null);
   const [inscricoes, setInscricoes] = useState<Inscricao[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Modal detalhe atleta
+  const [inscricaoSelecionada, setInscricaoSelecionada] = useState<Inscricao | null>(null);
+
+  // PDF
+  const [gerandoPdf, setGerandoPdf] = useState(false);
 
   // Modal nova inscrição
   const [showModal, setShowModal] = useState(false);
@@ -162,6 +264,124 @@ export default function AtletaPdvEventoPage() {
     fetchDados();
   }, [eventoId]);
 
+  // ─── Relatório PDF ──────────────────────────────────────────────────────────
+
+  async function gerarRelatorioPdf() {
+    if (!evento || inscricoes.length === 0) return;
+    setGerandoPdf(true);
+    try {
+      const { default: jsPDF } = await import("jspdf");
+      const { default: autoTable } = await import("jspdf-autotable");
+
+      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+      const pageW = doc.internal.pageSize.getWidth();
+      const now = new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+      const dataEvento = new Date(evento.dataEvento).toLocaleDateString("pt-BR", {
+        timeZone: "UTC", day: "2-digit", month: "long", year: "numeric",
+      });
+
+      // ── Cabeçalho ────────────────────────────────────────────────────────────
+      doc.setFillColor(237, 116, 36);
+      doc.rect(0, 0, pageW, 18, "F");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(13);
+      doc.setTextColor(255, 255, 255);
+      doc.text("ContaPassos — Relatório de Inscrições PDV", 14, 11);
+      doc.setFontSize(8);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Gerado em ${now}`, pageW - 14, 11, { align: "right" });
+
+      // ── Info do evento ───────────────────────────────────────────────────────
+      doc.setTextColor(60, 60, 60);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.text(evento.titulo, 14, 26);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(100, 100, 100);
+      doc.text(`${dataEvento}   ·   ${evento.cidade} - ${evento.estado}`, 14, 32);
+
+      // ── Cards de resumo ──────────────────────────────────────────────────────
+      const confirmadas = inscricoes.filter((i) => i.status === "CONFIRMADA").length;
+      const outras = inscricoes.length - confirmadas;
+      const cards: { label: string; qtd: number; cor: [number, number, number] }[] = [
+        { label: "Total",       qtd: inscricoes.length, cor: [71, 85, 105] },
+        { label: "Confirmadas", qtd: confirmadas,       cor: [16, 185, 129] },
+        { label: "Outras",      qtd: outras,            cor: [237, 116, 36] },
+      ];
+      const cardW = (pageW - 28 - 6) / 3;
+      cards.forEach((card, i) => {
+        const x = 14 + i * (cardW + 3);
+        const y = 37;
+        doc.setFillColor(248, 250, 252);
+        doc.roundedRect(x, y, cardW, 14, 2, 2, "F");
+        doc.setFillColor(...card.cor);
+        doc.roundedRect(x, y, 3, 14, 1, 1, "F");
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9);
+        doc.setTextColor(30, 30, 30);
+        doc.text(card.label, x + 6, y + 5.5);
+        doc.setFontSize(12);
+        doc.text(String(card.qtd), x + 6, y + 11);
+        doc.setFont("helvetica", "normal");
+      });
+
+      // ── Tabela ───────────────────────────────────────────────────────────────
+      const statusLabel: Record<string, string> = {
+        CONFIRMADA: "Confirmada", PENDENTE: "Pendente",
+        CANCELADA: "Cancelada",  EXPIRADA: "Expirada",
+      };
+
+      const rows = inscricoes.map((i) => [
+        i.numero !== null ? `#${String(i.numero).padStart(4, "0")}` : "—",
+        i.nomeAtleta,
+        mascaraCpf(i.cpf),
+        i.email,
+        `${i.categoria.nome} · ${i.categoria.distancia}`,
+        i.sexo === "M" ? "Masc." : i.sexo === "F" ? "Fem." : i.sexo,
+        i.tamanhoKit ?? "—",
+        statusLabel[i.status] ?? i.status,
+        new Date(i.criadoEm).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }),
+      ]);
+
+      autoTable(doc, {
+        startY: 54,
+        head: [["#", "Atleta", "CPF", "Email", "Categoria", "Sexo", "Kit", "Status", "Data"]],
+        body: rows,
+        theme: "striped",
+        headStyles: { fillColor: [237, 116, 36], textColor: 255, fontStyle: "bold", fontSize: 7.5 },
+        bodyStyles: { fontSize: 7, textColor: [30, 30, 30] },
+        alternateRowStyles: { fillColor: [249, 250, 251] },
+        margin: { left: 14, right: 14 },
+        columnStyles: {
+          0: { cellWidth: 14 },
+          2: { cellWidth: 24 },
+          5: { cellWidth: 12 },
+          6: { cellWidth: 14 },
+          7: { cellWidth: 20 },
+          8: { cellWidth: 16 },
+        },
+      });
+
+      // ── Rodapé ───────────────────────────────────────────────────────────────
+      const pages = doc.getNumberOfPages();
+      for (let p = 1; p <= pages; p++) {
+        doc.setPage(p);
+        doc.setFontSize(7);
+        doc.setTextColor(160, 160, 160);
+        const ph = doc.internal.pageSize.getHeight();
+        doc.text(`Página ${p} de ${pages}`, pageW - 14, ph - 5, { align: "right" });
+        doc.text("ContaPassos — Relatório confidencial", 14, ph - 5);
+      }
+
+      const slug = evento.titulo.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+      doc.save(`relatorio-pdv-${slug}-${new Date().toISOString().slice(0, 10)}.pdf`);
+    } finally {
+      setGerandoPdf(false);
+    }
+  }
+
   // ─── Criar Inscrição ────────────────────────────────────────────────────────
 
   function abrirModal() {
@@ -212,6 +432,7 @@ export default function AtletaPdvEventoPage() {
         body: JSON.stringify({
           eventoId,
           categoriaId: form.categoriaId,
+          kitId: kitSelecionadoId || undefined,
           nomeAtleta: form.nomeAtleta,
           cpf: form.cpf.replace(/\D/g, ""),
           email: form.email,
@@ -291,13 +512,26 @@ export default function AtletaPdvEventoPage() {
             </span>
           </div>
         </div>
-        <button
-          onClick={abrirModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white text-sm font-semibold rounded-xl hover:opacity-90 transition-opacity shadow-lg shadow-orange-500/25 flex-shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          Nova Inscrição
-        </button>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <button
+            onClick={gerarRelatorioPdf}
+            disabled={gerandoPdf || inscricoes.length === 0}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 text-sm font-semibold rounded-xl hover:bg-slate-50 transition-colors disabled:opacity-50"
+          >
+            {gerandoPdf ? (
+              <><Loader2 className="w-4 h-4 animate-spin" />Gerando...</>
+            ) : (
+              <><FileDown className="w-4 h-4" />Gerar Relatório</>
+            )}
+          </button>
+          <button
+            onClick={abrirModal}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white text-sm font-semibold rounded-xl hover:opacity-90 transition-opacity shadow-lg shadow-orange-500/25"
+          >
+            <Plus className="w-4 h-4" />
+            Nova Inscrição
+          </button>
+        </div>
       </div>
 
       {/* Lista de inscrições */}
@@ -325,7 +559,7 @@ export default function AtletaPdvEventoPage() {
                   const cfg = STATUS_CONFIG[ins.status] ?? { label: ins.status, cls: "bg-slate-100 text-slate-600", icon: Clock };
                   const Icon = cfg.icon;
                   return (
-                    <tr key={ins.id} className="hover:bg-slate-50/50 transition-colors">
+                    <tr key={ins.id} onClick={() => setInscricaoSelecionada(ins)} className="hover:bg-slate-50/50 transition-colors cursor-pointer">
                       <td className="py-3.5 px-4 font-mono text-sm text-slate-500">{ins.numero ?? "—"}</td>
                       <td className="py-3.5 px-4">
                         <p className="font-medium text-slate-900 text-sm">{ins.nomeAtleta}</p>
@@ -352,6 +586,14 @@ export default function AtletaPdvEventoPage() {
           </div>
         )}
       </div>
+
+      {/* ─── Modal Detalhe Atleta ────────────────────────────────────────────── */}
+      {inscricaoSelecionada && (
+        <ModalDetalheAtleta
+          insc={inscricaoSelecionada}
+          onClose={() => setInscricaoSelecionada(null)}
+        />
+      )}
 
       {/* ─── Modal Nova Inscrição ─────────────────────────────────────────────── */}
       {showModal && (

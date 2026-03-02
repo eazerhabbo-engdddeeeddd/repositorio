@@ -70,6 +70,7 @@ const criarInscricaoSchema = z.object({
   tipoPcd: z.string().optional(),
   tempoEstimado: z.string().optional(),
   tamanhoKit: z.string().optional(),
+  kitId: z.string().optional(),
   extras: z.array(z.object({
     itemId: z.string(),
     tamanho: z.string().optional(),
@@ -244,6 +245,22 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         });
       }
 
+      // Verificar disponibilidade do kit
+      let kitParaUsarId: string | null = null;
+      if (body.kitId) {
+        const kit = await prisma.kit.findFirst({
+          where: { id: body.kitId, eventoId: body.eventoId },
+          select: { id: true, quantidade: true, quantidadeUsada: true },
+        });
+        if (!kit) {
+          return reply.status(404).send({ error: 'Kit não encontrado.', statusCode: 404 });
+        }
+        if (kit.quantidade !== null && kit.quantidadeUsada >= kit.quantidade) {
+          return reply.status(400).send({ error: 'Kit esgotado para este evento.', statusCode: 400 });
+        }
+        kitParaUsarId = kit.id;
+      }
+
       // RESERVA ATOMICA: Tentar reservar vaga
       const vagaReservada = await reservationService.reservarVagaAtomica(body.categoriaId);
       if (!vagaReservada) {
@@ -356,6 +373,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               tipoPcd: body.tipoPcd,
               tempoEstimado: body.tempoEstimado,
               tamanhoKit: body.tamanhoKit,
+              kitId: kitParaUsarId,
               valorInscricao,
               valorDesconto,
               valorExtras,
@@ -404,6 +422,14 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         // Se falhou ao criar inscricao, liberar a vaga reservada
         await reservationService.liberarVagaReservada(body.categoriaId);
         throw error;
+      }
+
+      // Incrementar uso do kit (após transação bem-sucedida)
+      if (kitParaUsarId) {
+        await prisma.kit.update({
+          where: { id: kitParaUsarId },
+          data: { quantidadeUsada: { increment: 1 } },
+        });
       }
 
       console.log(`[Inscricao] Reservada: ${inscricao.id} - Expira em: ${reservaExpiraEm.toISOString()}`);
@@ -882,6 +908,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
     equipe:         z.string().optional(),
     pcd:            z.boolean().optional(),
     tamanhoKit:     z.string().optional(),
+    kitId:          z.string().optional(),
     extras:         z.array(z.object({
       itemId:  z.string(),
       tamanho: z.string().optional(),
@@ -973,6 +1000,20 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         extrasComDetalhes.push({ itemId: item.id, nome: item.nome, tamanho: extra.tamanho, preco: 0 });
       }
 
+      // 6b. Verificar disponibilidade do kit (se selecionado)
+      if (body.kitId) {
+        const kit = await prisma.kit.findFirst({
+          where: { id: body.kitId, eventoId: body.eventoId },
+          select: { id: true, quantidade: true, quantidadeUsada: true },
+        });
+        if (!kit) {
+          return reply.status(404).send({ error: 'Kit não encontrado.', statusCode: 404 });
+        }
+        if (kit.quantidade !== null && kit.quantidadeUsada >= kit.quantidade) {
+          return reply.status(400).send({ error: 'Kit esgotado para este evento.', statusCode: 400 });
+        }
+      }
+
       // 7. Reservar vaga atomicamente
       const vagaReservada = await reservationService.reservarVagaAtomica(body.categoriaId);
       if (!vagaReservada) {
@@ -998,6 +1039,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               usuarioId,
               eventoId: body.eventoId,
               categoriaId: body.categoriaId,
+              kitId: body.kitId ?? null,
               nomeAtleta: body.nomeAtleta,
               cpf: body.cpf,
               email: body.email,
@@ -1027,6 +1069,14 @@ export async function inscricoesRoutes(app: FastifyInstance) {
 
       // 9. Mover vaga de reservada para confirmada nos contadores
       await reservationService.confirmarInscricao(body.categoriaId);
+
+      // 9b. Incrementar contador de kits usados (se kit selecionado)
+      if (body.kitId) {
+        await prisma.kit.update({
+          where: { id: body.kitId },
+          data: { quantidadeUsada: { increment: 1 } },
+        });
+      }
 
       // 10. Gerar número de peito atomicamente
       await numeroPeitoService.gerarNumero(inscricao.id, body.eventoId);
@@ -1153,6 +1203,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
     equipe:         z.string().optional(),
     pcd:            z.boolean().optional(),
     tamanhoKit:     z.string().optional(),
+    kitId:          z.string().optional(),
     extras:         z.array(z.object({
       itemId:  z.string(),
       tamanho: z.string().optional(),
@@ -1253,6 +1304,20 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         extrasComDetalhes.push({ itemId: item.id, nome: item.nome, tamanho: extra.tamanho, preco: 0 });
       }
 
+      // 7b. Verificar disponibilidade do kit (se selecionado)
+      if (body.kitId) {
+        const kit = await prisma.kit.findFirst({
+          where: { id: body.kitId, eventoId: body.eventoId },
+          select: { id: true, quantidade: true, quantidadeUsada: true },
+        });
+        if (!kit) {
+          return reply.status(404).send({ error: 'Kit não encontrado.', statusCode: 404 });
+        }
+        if (kit.quantidade !== null && kit.quantidadeUsada >= kit.quantidade) {
+          return reply.status(400).send({ error: 'Kit esgotado para este evento.', statusCode: 400 });
+        }
+      }
+
       // 8. Reservar vaga atomicamente
       const vagaReservada = await reservationService.reservarVagaAtomica(body.categoriaId);
       if (!vagaReservada) {
@@ -1278,6 +1343,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               eventoId: body.eventoId,
               categoriaId: body.categoriaId,
               colaboradorPdvId: colaboradorId,
+              kitId: body.kitId ?? null,
               nomeAtleta: body.nomeAtleta,
               cpf: body.cpf,
               email: body.email,
@@ -1307,6 +1373,14 @@ export async function inscricoesRoutes(app: FastifyInstance) {
 
       // 10. Mover vaga de reservada para confirmada
       await reservationService.confirmarInscricao(body.categoriaId);
+
+      // 10b. Incrementar contador de kits usados (se kit selecionado)
+      if (body.kitId) {
+        await prisma.kit.update({
+          where: { id: body.kitId },
+          data: { quantidadeUsada: { increment: 1 } },
+        });
+      }
 
       // 11. Gerar número de peito
       await numeroPeitoService.gerarNumero(inscricao.id, body.eventoId);

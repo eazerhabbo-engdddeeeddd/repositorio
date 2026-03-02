@@ -172,6 +172,41 @@ export async function colaboradoresPdvRoutes(app: FastifyInstance) {
     return { colaborador, inscricoesPorEvento: inscricoesPorEventoMap };
   });
 
+  // GET /api/colaboradores-pdv/:id/eventos/:eventoId/inscricoes — admin: inscrições deste colaborador neste evento
+  app.get<{ Params: { id: string; eventoId: string } }>(
+    '/:id/eventos/:eventoId/inscricoes',
+    { preHandler: [adminMiddleware] },
+    async (request, reply) => {
+      const { id, eventoId } = request.params;
+
+      const colaborador = await prisma.colaboradorPdv.findUnique({
+        where: { id },
+        select: { id: true, usuario: { select: { id: true, nome: true, cpf: true, email: true } } },
+      });
+      if (!colaborador) {
+        return reply.status(404).send({ error: 'Colaborador não encontrado', statusCode: 404 });
+      }
+
+      const evento = await prisma.evento.findUnique({
+        where: { id: eventoId },
+        select: { id: true, titulo: true, dataEvento: true, cidade: true, estado: true, status: true },
+      });
+      if (!evento) {
+        return reply.status(404).send({ error: 'Evento não encontrado', statusCode: 404 });
+      }
+
+      const inscricoes = await prisma.inscricao.findMany({
+        where: { eventoId, colaboradorPdvId: id },
+        include: {
+          categoria: { select: { id: true, nome: true, distancia: true, genero: true } },
+        },
+        orderBy: { criadoEm: 'desc' },
+      });
+
+      return { colaborador, evento, inscricoes };
+    }
+  );
+
   // POST /api/colaboradores-pdv — criar (vincula atleta existente via CPF)
   app.post('/', { preHandler: [adminMiddleware] }, async (request, reply) => {
     try {

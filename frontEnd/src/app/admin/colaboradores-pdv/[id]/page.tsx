@@ -204,7 +204,7 @@ export default function ColaboradorDetalhe() {
   const { usuario } = colaborador;
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center gap-4">
         <Link
@@ -219,120 +219,135 @@ export default function ColaboradorDetalhe() {
         </div>
       </div>
 
-      {/* Card do colaborador */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
-        <div className="flex items-start gap-5">
-          {usuario.avatar ? (
-            <img src={usuario.avatar} alt="" className="w-16 h-16 rounded-2xl object-cover flex-shrink-0" />
-          ) : (
-            <div className="w-16 h-16 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-2xl flex items-center justify-center shadow-lg shadow-orange-500/20 flex-shrink-0">
-              <span className="text-white font-bold text-2xl">{usuario.nome.charAt(0).toUpperCase()}</span>
-            </div>
-          )}
-          <div className="flex-1 min-w-0">
-            <h3 className="text-xl font-bold text-slate-900 mb-1">{usuario.nome}</h3>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
-              <span className="flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5" />
-                {mascaraCpf(usuario.cpf)}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5" />
-                {usuario.email}
-              </span>
-              {usuario.cidade && (
-                <span className="flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5" />
-                  {usuario.cidade} - {usuario.estado}
-                </span>
+      {/* Layout principal: perfil + eventos lado a lado */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+
+        {/* ─── Coluna esquerda: perfil ─────────────────────────────────────── */}
+        <div className="lg:col-span-1 space-y-4">
+          {/* Card do colaborador */}
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+            <div className="flex flex-col items-center text-center gap-4">
+              {usuario.avatar ? (
+                <img src={usuario.avatar} alt="" className="w-20 h-20 rounded-2xl object-cover" />
+              ) : (
+                <div className="w-20 h-20 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-2xl flex items-center justify-center shadow-lg shadow-orange-500/20">
+                  <span className="text-white font-bold text-3xl">{usuario.nome.charAt(0).toUpperCase()}</span>
+                </div>
               )}
-              <span className="flex items-center gap-1.5">
-                <CalendarDays className="w-3.5 h-3.5" />
-                Colaborador desde {formatarData(colaborador.criadoEm)}
-              </span>
+              <div className="w-full">
+                <h3 className="text-lg font-bold text-slate-900 mb-3">{usuario.nome}</h3>
+                <div className="space-y-2 text-sm text-slate-500 text-left">
+                  <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl">
+                    <User className="w-4 h-4 text-slate-400 shrink-0" />
+                    <span className="truncate">{mascaraCpf(usuario.cpf)}</span>
+                  </div>
+                  <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl">
+                    <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+                    <span className="truncate">{usuario.email}</span>
+                  </div>
+                  {usuario.cidade && (
+                    <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl">
+                      <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+                      <span>{usuario.cidade} - {usuario.estado}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl">
+                    <CalendarDays className="w-4 h-4 text-slate-400 shrink-0" />
+                    <span>Desde {formatarData(colaborador.criadoEm)}</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
+
+          {/* Estatísticas */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 text-center">
+              <p className="text-3xl font-bold text-[#ed7424]">{colaborador.eventos.length}</p>
+              <p className="text-xs text-slate-400 mt-1">Eventos</p>
+            </div>
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 text-center">
+              <p className="text-3xl font-bold text-slate-900">{colaborador._count.inscricoes}</p>
+              <p className="text-xs text-slate-400 mt-1">Inscrições</p>
+            </div>
+          </div>
+
+          {/* Ação de remover */}
           <button
             onClick={() => setShowRemover(true)}
-            className="flex items-center gap-2 px-3 py-2 text-red-500 hover:bg-red-50 rounded-xl text-sm font-medium transition-colors"
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 text-red-500 bg-red-50 hover:bg-red-100 rounded-xl text-sm font-medium transition-colors border border-red-100"
           >
             <Trash2 className="w-4 h-4" />
-            Remover
+            Remover Colaborador
           </button>
         </div>
 
-        {/* Resumo rápido */}
-        <div className="grid grid-cols-2 gap-4 mt-5 pt-5 border-t border-slate-100">
-          <div className="text-center">
-            <p className="text-2xl font-bold text-[#ed7424]">{colaborador.eventos.length}</p>
-            <p className="text-xs text-slate-400 mt-0.5">Eventos autorizados</p>
+        {/* ─── Coluna direita: eventos autorizados ─────────────────────────── */}
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+          <div className="flex items-center justify-between mb-5">
+            <h4 className="text-base font-bold text-slate-900">Eventos Autorizados</h4>
+            <button
+              onClick={() => { setShowAddEvento(true); fetchEventos(); }}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white text-sm font-semibold rounded-xl hover:opacity-90 transition-opacity"
+            >
+              <Plus className="w-4 h-4" />
+              Vincular Evento
+            </button>
           </div>
-          <div className="text-center">
-            <p className="text-2xl font-bold text-slate-900">{colaborador._count.inscricoes}</p>
-            <p className="text-xs text-slate-400 mt-0.5">Inscrições realizadas</p>
-          </div>
-        </div>
-      </div>
 
-      {/* ─── Eventos autorizados ─────────────────────────────────────────────── */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
-        <div className="flex items-center justify-between mb-5">
-          <h4 className="text-base font-bold text-slate-900">Eventos Autorizados</h4>
-          <button
-            onClick={() => { setShowAddEvento(true); fetchEventos(); }}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white text-sm font-semibold rounded-xl hover:opacity-90 transition-opacity"
-          >
-            <Plus className="w-4 h-4" />
-            Vincular Evento
-          </button>
-        </div>
-
-        {colaborador.eventos.length === 0 ? (
-          <div className="text-center py-10 text-slate-400">
-            <FileText className="w-10 h-10 mx-auto mb-3 text-slate-200" />
-            <p className="text-sm">Nenhum evento vinculado ainda.</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {colaborador.eventos.map((v) => {
-              const statusInfo = STATUS_EVENTO[v.evento.status];
-              const numInscricoes = inscricoesPorEvento[v.eventoId] ?? 0;
-              return (
-                <div key={v.id} className="flex items-center gap-4 p-4 bg-slate-50 rounded-xl">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1 flex-wrap">
-                      <p className="font-semibold text-slate-900 text-sm truncate">{v.evento.titulo}</p>
-                      {statusInfo && (
-                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusInfo.cls}`}>
-                          {statusInfo.label}
-                        </span>
+          {colaborador.eventos.length === 0 ? (
+            <div className="text-center py-16 text-slate-400">
+              <FileText className="w-12 h-12 mx-auto mb-3 text-slate-200" />
+              <p className="text-sm">Nenhum evento vinculado ainda.</p>
+              <p className="text-xs text-slate-300 mt-1">Clique em "Vincular Evento" para começar.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {colaborador.eventos.map((v) => {
+                const statusInfo = STATUS_EVENTO[v.evento.status];
+                const numInscricoes = inscricoesPorEvento[v.eventoId] ?? 0;
+                return (
+                  <div key={v.id} className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors">
+                    <Link
+                      href={`/admin/colaboradores-pdv/${id}/eventos/${v.eventoId}`}
+                      className="flex flex-1 items-center gap-3 min-w-0"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1 flex-wrap">
+                          <p className="font-semibold text-slate-900 text-sm truncate">{v.evento.titulo}</p>
+                          {statusInfo && (
+                            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusInfo.cls}`}>
+                              {statusInfo.label}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-400">
+                          {formatarData(v.evento.dataEvento)} · {v.evento.cidade} - {v.evento.estado}
+                        </p>
+                      </div>
+                      <div className="text-center flex-shrink-0 px-4 py-2 bg-white rounded-xl border border-slate-100">
+                        <p className="text-xl font-bold text-slate-900">{numInscricoes}</p>
+                        <p className="text-xs text-slate-400">inscrições</p>
+                      </div>
+                    </Link>
+                    <button
+                      onClick={() => desvincularEvento(v.eventoId)}
+                      disabled={desvinculando === v.eventoId}
+                      className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                      title="Desvincular evento"
+                    >
+                      {desvinculando === v.eventoId ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <X className="w-4 h-4" />
                       )}
-                    </div>
-                    <p className="text-xs text-slate-400">
-                      {formatarData(v.evento.dataEvento)} · {v.evento.cidade} - {v.evento.estado}
-                    </p>
+                    </button>
                   </div>
-                  <div className="text-center flex-shrink-0 px-3">
-                    <p className="text-lg font-bold text-slate-900">{numInscricoes}</p>
-                    <p className="text-xs text-slate-400">inscrições</p>
-                  </div>
-                  <button
-                    onClick={() => desvincularEvento(v.eventoId)}
-                    disabled={desvinculando === v.eventoId}
-                    className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
-                    title="Desvincular evento"
-                  >
-                    {desvinculando === v.eventoId ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <X className="w-4 h-4" />
-                    )}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* ─── Modal Vincular Evento ─────────────────────────────────────────────── */}

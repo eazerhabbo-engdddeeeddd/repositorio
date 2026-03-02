@@ -57,6 +57,7 @@ const guestInscricaoSchema = z.object({
   tipoPcd: z.string().optional(),
   tempoEstimado: z.string().optional(),
   tamanhoKit: z.string().optional(),
+  kitId: z.string().optional(),
   senha: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres'),
   extras: z.array(z.object({
     itemId: z.string(),
@@ -233,6 +234,22 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
           });
         }
 
+        // ── 8b. Verificar disponibilidade do kit ──────────────────────────────
+        let kitParaUsarId: string | null = null;
+        if (body.kitId) {
+          const kit = await prisma.kit.findFirst({
+            where: { id: body.kitId, eventoId: body.eventoId },
+            select: { id: true, quantidade: true, quantidadeUsada: true },
+          });
+          if (!kit) {
+            return reply.status(404).send({ error: 'Kit não encontrado.', statusCode: 404 });
+          }
+          if (kit.quantidade !== null && kit.quantidadeUsada >= kit.quantidade) {
+            return reply.status(400).send({ error: 'Kit esgotado para este evento.', statusCode: 400 });
+          }
+          kitParaUsarId = kit.id;
+        }
+
         // ── 9. Reservar vaga atomicamente ─────────────────────────────────────
         const vagaReservada = await reservationService.reservarVagaAtomica(body.categoriaId);
         if (!vagaReservada) {
@@ -329,6 +346,7 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
                 tipoPcd: body.tipoPcd,
                 tempoEstimado: body.tempoEstimado,
                 tamanhoKit: body.tamanhoKit,
+                kitId: kitParaUsarId,
                 valorInscricao,
                 valorDesconto,
                 valorExtras,
@@ -356,6 +374,14 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
         } catch (err) {
           await reservationService.liberarVagaReservada(body.categoriaId);
           throw err;
+        }
+
+        // Incrementar uso do kit (após transação bem-sucedida)
+        if (kitParaUsarId) {
+          await prisma.kit.update({
+            where: { id: kitParaUsarId },
+            data: { quantidadeUsada: { increment: 1 } },
+          });
         }
 
         // ── 12. Criar pagamento PIX ───────────────────────────────────────────

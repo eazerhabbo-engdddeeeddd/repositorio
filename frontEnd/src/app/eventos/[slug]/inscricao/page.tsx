@@ -677,6 +677,7 @@ export default function InscricaoPage() {
         kitSelecoes: evento.possuiKit && kitSelecoesList ? kitSelecoesList : undefined,
         // Legacy single-size field (fallback)
         tamanhoKit: evento.possuiKit && kitsData.length === 0 ? formData.tamanhoKit : undefined,
+        kitId: evento.possuiKit && kitsData.length > 0 ? kitsData[0].id : undefined,
         tempoEstimado: formData.tempoEstimado || undefined,
         cupomCodigo: formData.cupomCodigo || undefined,
         senha: formData.senha,
@@ -771,6 +772,7 @@ export default function InscricaoPage() {
         tipoPcd: formData.pcd ? formData.tipoPcd : undefined,
         kitSelecoes: evento.possuiKit && kitSelecoesList ? kitSelecoesList : undefined,
         tamanhoKit: evento.possuiKit && kitsData.length === 0 ? formData.tamanhoKit : undefined,
+        kitId: evento.possuiKit && kitsData.length > 0 ? kitsData[0].id : undefined,
         tempoEstimado: formData.tempoEstimado || undefined,
         cupomCodigo: formData.cupomCodigo || undefined,
         extras: extrasListCartao.length > 0 ? extrasListCartao : undefined,

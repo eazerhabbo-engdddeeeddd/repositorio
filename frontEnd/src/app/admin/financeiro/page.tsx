@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, BarChart3, FileText } from "lucide-react";
+import { ChevronRight, BarChart3, FileText, Users } from "lucide-react";
 
 const RELATORIOS = [
   {
@@ -10,6 +10,13 @@ const RELATORIOS = [
     titulo: "Faturamento",
     descricao: "Relatório total de vendas realizadas no sistema com filtros de data, evento e status.",
     badge: "Vendas",
+  },
+  {
+    href: "/admin/financeiro/inscricoes",
+    icon: Users,
+    titulo: "Inscrições",
+    descricao: "Relatório de inscrições totais, confirmadas e reembolsadas com filtros de data e evento.",
+    badge: "Inscrições",
   },
 ];
 

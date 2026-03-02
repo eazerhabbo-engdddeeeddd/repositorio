@@ -1029,4 +1029,77 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
     }
   });
+
+  // ─── Relatório de Inscrições ──────────────────────────────────────────────
+  app.get('/admin/relatorio', {
+    preHandler: [authMiddleware, adminMiddleware],
+  }, async (request, reply) => {
+    const query = request.query as {
+      dataInicio?: string;
+      dataFim?: string;
+      eventoId?: string;
+      status?: string;
+    };
+
+    const { dataInicio, dataFim, eventoId, status } = query;
+
+    // Monta filtro base
+    const where: any = {};
+
+    if (eventoId) {
+      where.eventoId = eventoId;
+    }
+
+    if (dataInicio || dataFim) {
+      where.criadoEm = {};
+      if (dataInicio) where.criadoEm.gte = new Date(dataInicio);
+      if (dataFim) {
+        const fim = new Date(dataFim);
+        fim.setHours(23, 59, 59, 999);
+        where.criadoEm.lte = fim;
+      }
+    }
+
+    // Filtro de status
+    const whereComStatus = { ...where };
+    if (status === 'confirmadas') {
+      whereComStatus.status = 'CONFIRMADA';
+    } else if (status === 'reembolsadas') {
+      whereComStatus.status = 'REEMBOLSADA';
+    }
+    // status === 'todas' ou ausente → sem filtro de status
+
+    const inscricoes = await prisma.inscricao.findMany({
+      where: whereComStatus,
+      select: {
+        id: true,
+        criadoEm: true,
+        status: true,
+        nomeAtleta: true,
+        cpf: true,
+        email: true,
+        valorFinal: true,
+        numero: true,
+        evento: { select: { id: true, titulo: true } },
+        categoria: { select: { nome: true } },
+      },
+      orderBy: { criadoEm: 'desc' },
+    });
+
+    // Resumo (sempre conta todas as inscrições do filtro de data/evento)
+    const [totalGeral, totalConfirmadas, totalReembolsadas] = await Promise.all([
+      prisma.inscricao.count({ where }),
+      prisma.inscricao.count({ where: { ...where, status: 'CONFIRMADA' } }),
+      prisma.inscricao.count({ where: { ...where, status: 'REEMBOLSADA' } }),
+    ]);
+
+    return reply.send({
+      resumo: {
+        total:       totalGeral,
+        confirmadas: totalConfirmadas,
+        reembolsadas: totalReembolsadas,
+      },
+      inscricoes,
+    });
+  });
 }

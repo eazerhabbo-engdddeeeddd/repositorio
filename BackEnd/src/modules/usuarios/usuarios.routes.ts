@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { uploadsService } from '../uploads/uploads.service.js';
 
 // Schema para atualização de perfil
 const atualizarPerfilSchema = z.object({
@@ -139,6 +140,51 @@ export async function usuariosRoutes(app: FastifyInstance) {
         error: 'Erro interno do servidor',
         statusCode: 500,
       });
+    }
+  });
+
+  // POST /api/usuarios/me/avatar - Atualizar foto de perfil
+  app.post('/me/avatar', { preHandler: [authMiddleware] }, async (request, reply) => {
+    try {
+      const usuarioId = request.usuario!.id;
+
+      let fileBuffer: Buffer | null = null;
+      let mimeType = '';
+
+      const parts = request.parts();
+      for await (const part of parts) {
+        if (part.type === 'file') {
+          const chunks: Buffer[] = [];
+          for await (const chunk of part.file) chunks.push(chunk);
+          fileBuffer = Buffer.concat(chunks);
+          mimeType = part.mimetype;
+        }
+      }
+
+      if (!fileBuffer) {
+        return reply.status(400).send({ error: 'Nenhum arquivo enviado' });
+      }
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+        return reply.status(400).send({ error: 'Formato inválido. Use JPEG, PNG ou WebP' });
+      }
+      if (fileBuffer.byteLength > 5 * 1024 * 1024) {
+        return reply.status(400).send({ error: 'Imagem muito grande (máx. 5 MB)' });
+      }
+
+      const key = `usuarios/${usuarioId}/avatar/${Date.now()}.jpg`;
+      await uploadsService.uploadFile(key, fileBuffer, mimeType);
+
+      const avatarUrl = uploadsService.buildPublicUrl(key)!;
+
+      await prisma.usuario.update({
+        where: { id: usuarioId },
+        data: { avatar: avatarUrl },
+      });
+
+      return reply.send({ avatarUrl });
+    } catch (error: any) {
+      console.error('[Avatar] Erro:', error.message);
+      return reply.status(500).send({ error: 'Erro ao salvar foto de perfil' });
     }
   });
 

@@ -128,7 +128,7 @@ export class UploadsService {
    */
   async getFileStream(key: string) {
     // Segurança: apenas keys de eventos/
-    if (!key.startsWith('eventos/')) {
+    if (!key.startsWith('eventos/') && !key.startsWith('usuarios/')) {
       throw new Error('KEY_NAO_PERMITIDA');
     }
 

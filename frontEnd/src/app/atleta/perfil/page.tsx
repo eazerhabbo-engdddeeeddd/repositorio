@@ -2,7 +2,10 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Cropper from "react-easy-crop";
+import type { Area } from "react-easy-crop";
 import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   User,
   Mail,
@@ -18,6 +21,7 @@ import {
   Lock,
   Home,
   Building,
+  Camera,
 } from "lucide-react";
 
 interface UserData {
@@ -88,11 +92,19 @@ const estadosBrasileiros = [
 ];
 
 export default function PerfilPage() {
+  const { user: authUser, setUser: setAuthUser } = useAuth();
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [buscandoCep, setBuscandoCep] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Avatar/crop states
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
+  const [savingAvatar, setSavingAvatar] = useState(false);
   const [formData, setFormData] = useState<FormData>({
     nome: "",
     telefone: "",
@@ -270,6 +282,46 @@ export default function PerfilPage() {
     }
   }
 
+  // Crop: gerar blob 1080x1080 via canvas
+  async function getCroppedBlob(imageSrc: string, pixelCrop: Area): Promise<Blob> {
+    const image = await new Promise<HTMLImageElement>((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = rej;
+      img.src = imageSrc;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1080;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(
+      image,
+      pixelCrop.x, pixelCrop.y, pixelCrop.width, pixelCrop.height,
+      0, 0, 1080, 1080
+    );
+    return new Promise((res) => canvas.toBlob((b) => res(b!), "image/jpeg", 0.92));
+  }
+
+  async function handleAvatarSave() {
+    if (!cropSrc || !croppedAreaPixels) return;
+    setSavingAvatar(true);
+    try {
+      const blob = await getCroppedBlob(cropSrc, croppedAreaPixels);
+      const form = new FormData();
+      form.append("avatar", blob, "avatar.jpg");
+      const res = await apiFetch("/usuarios/me/avatar", { method: "POST", body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Erro ao salvar foto");
+      // Atualizar contexto de auth para refletir em toda a app
+      if (authUser) setAuthUser({ ...authUser, avatar: data.avatarUrl });
+      setCropSrc(null);
+    } catch (e: any) {
+      alert(e.message);
+    } finally {
+      setSavingAvatar(false);
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -365,6 +417,46 @@ export default function PerfilPage() {
               <p className="text-sm text-slate-500">Informações básicas do seu cadastro</p>
             </div>
           </div>
+
+          {/* Foto de perfil */}
+          <div className="px-6 py-5 border-b border-slate-100 flex items-center gap-5">
+            <div className="relative group flex-shrink-0">
+              {authUser?.avatar ? (
+                <img
+                  src={authUser.avatar}
+                  alt="Foto de perfil"
+                  className="w-20 h-20 rounded-xl object-cover"
+                />
+              ) : (
+                <div className="w-20 h-20 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center">
+                  <span className="text-white font-bold text-2xl">
+                    {user.nome.charAt(0).toUpperCase()}
+                  </span>
+                </div>
+              )}
+              <label className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 rounded-xl cursor-pointer transition-opacity">
+                <Camera className="w-6 h-6 text-white" />
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setCropSrc(URL.createObjectURL(file));
+                    setCrop({ x: 0, y: 0 });
+                    setZoom(1);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-slate-900">Foto de perfil</p>
+              <p className="text-xs text-slate-500 mt-0.5">Passe o mouse e clique para alterar</p>
+            </div>
+          </div>
+
           <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Nome */}
             <div className="md:col-span-2">
@@ -663,6 +755,44 @@ export default function PerfilPage() {
           </button>
         </div>
       </form>
+
+      {/* Modal de crop de avatar */}
+      {cropSrc && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100">
+              <h3 className="font-semibold text-slate-900">Ajustar foto de perfil</h3>
+              <p className="text-xs text-slate-500 mt-0.5">Arraste e use o scroll para posicionar</p>
+            </div>
+            <div className="relative h-72 bg-slate-900">
+              <Cropper
+                image={cropSrc}
+                crop={crop}
+                zoom={zoom}
+                aspect={1}
+                onCropChange={setCrop}
+                onZoomChange={setZoom}
+                onCropComplete={(_, pixels) => setCroppedAreaPixels(pixels)}
+              />
+            </div>
+            <div className="px-6 py-4 flex justify-end gap-3">
+              <button
+                onClick={() => setCropSrc(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleAvatarSave}
+                disabled={savingAvatar}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white text-sm font-semibold hover:brightness-90 transition-all disabled:opacity-50"
+              >
+                {savingAvatar ? "Salvando..." : "Salvar foto"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

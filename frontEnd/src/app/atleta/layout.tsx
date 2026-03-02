@@ -96,9 +96,13 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
           {/* User profile card */}
           <div className={`py-6 ${sidebarCollapsed ? "px-2" : "px-4"}`}>
             <div className={`flex items-center bg-gradient-to-r from-slate-50 to-slate-100 rounded-2xl ${sidebarCollapsed ? "justify-center p-3" : "gap-4 p-4"}`}>
-              <div className="w-12 h-12 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/20 flex-shrink-0">
-                <span className="text-white font-bold text-lg">{user.nome.charAt(0).toUpperCase()}</span>
-              </div>
+              {user.avatar ? (
+                <img src={user.avatar} alt="Foto de perfil" className="w-12 h-12 rounded-xl object-cover flex-shrink-0" />
+              ) : (
+                <div className="w-12 h-12 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/20 flex-shrink-0">
+                  <span className="text-white font-bold text-lg">{user.nome.charAt(0).toUpperCase()}</span>
+                </div>
+              )}
               {!sidebarCollapsed && (
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-slate-900 truncate" style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}>
@@ -225,9 +229,13 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
                   <p className="text-sm font-semibold text-slate-900">{user.nome}</p>
                   <p className="text-xs text-slate-500">Atleta</p>
                 </div>
-                <div className="w-10 h-10 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/20">
-                  <span className="text-white font-bold">{user.nome.charAt(0).toUpperCase()}</span>
-                </div>
+                {user.avatar ? (
+                  <img src={user.avatar} alt="Foto de perfil" className="w-10 h-10 rounded-xl object-cover" />
+                ) : (
+                  <div className="w-10 h-10 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/20">
+                    <span className="text-white font-bold">{user.nome.charAt(0).toUpperCase()}</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>

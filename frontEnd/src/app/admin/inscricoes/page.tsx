@@ -91,8 +91,8 @@ export default function InscricoesAdminPage() {
 
   const totalInscricoes = eventosFiltrados.reduce((acc, e) => acc + e._count.inscricoes, 0);
   const totalConfirmadas = eventosFiltrados.reduce((acc, e) => acc + getStatusCount(e.inscricoes, "CONFIRMADA"), 0);
-  const totalPendentes = eventosFiltrados.reduce((acc, e) => acc + getStatusCount(e.inscricoes, "PENDENTE_PAGAMENTO"), 0);
-  const totalCanceladas = eventosFiltrados.reduce((acc, e) => acc + getStatusCount(e.inscricoes, "CANCELADA"), 0);
+  const totalCanceladas = eventosFiltrados.reduce((acc, e) =>
+    acc + getStatusCount(e.inscricoes, "CANCELADA") + getStatusCount(e.inscricoes, "EXPIRADA") + getStatusCount(e.inscricoes, "REEMBOLSADA"), 0);
 
   if (loading) {
     return (
@@ -111,7 +111,7 @@ export default function InscricoesAdminPage() {
       </div>
 
       {/* Estatísticas Gerais */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl p-5 border border-slate-100">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center">
@@ -129,15 +129,6 @@ export default function InscricoesAdminPage() {
             <span className="text-slate-500 text-sm">Confirmadas</span>
           </div>
           <p className="text-3xl font-bold text-emerald-600">{totalConfirmadas}</p>
-        </div>
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-yellow-50 rounded-xl flex items-center justify-center">
-              <CreditCard className="w-5 h-5 text-yellow-600" />
-            </div>
-            <span className="text-slate-500 text-sm">Pendentes</span>
-          </div>
-          <p className="text-3xl font-bold text-yellow-600">{totalPendentes}</p>
         </div>
         <div className="bg-white rounded-2xl p-5 border border-slate-100">
           <div className="flex items-center gap-3 mb-3">
@@ -219,8 +210,7 @@ export default function InscricoesAdminPage() {
         <div className="space-y-4">
           {eventosFiltrados.map((evento) => {
             const confirmadas = getStatusCount(evento.inscricoes, "CONFIRMADA");
-            const pendentes = getStatusCount(evento.inscricoes, "PENDENTE_PAGAMENTO");
-            const canceladas = getStatusCount(evento.inscricoes, "CANCELADA");
+            const canceladas = getStatusCount(evento.inscricoes, "CANCELADA") + getStatusCount(evento.inscricoes, "EXPIRADA") + getStatusCount(evento.inscricoes, "REEMBOLSADA");
             const total = evento._count.inscricoes;
             const isPast = new Date(evento.dataEvento) < new Date();
 
@@ -263,10 +253,6 @@ export default function InscricoesAdminPage() {
                         <p className="text-2xl font-bold text-emerald-600">{confirmadas}</p>
                         <p className="text-xs text-slate-500">Confirmadas</p>
                       </div>
-                      <div className="text-center">
-                        <p className="text-2xl font-bold text-yellow-600">{pendentes}</p>
-                        <p className="text-xs text-slate-500">Pendentes</p>
-                      </div>
                       {canceladas > 0 && (
                         <div className="text-center">
                           <p className="text-2xl font-bold text-red-600">{canceladas}</p>
@@ -291,12 +277,7 @@ export default function InscricoesAdminPage() {
                             style={{ width: `${(confirmadas / total) * 100}%` }}
                           />
                         )}
-                        {pendentes > 0 && (
-                          <div
-                            className="bg-yellow-500"
-                            style={{ width: `${(pendentes / total) * 100}%` }}
-                          />
-                        )}
+
                         {canceladas > 0 && (
                           <div
                             className="bg-red-500"

@@ -290,6 +290,13 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         // Pagamento recusado ou pendente
         console.log(`[Pagamento Cartao] ${cartaoResult.status}: ${cartaoResult.statusDetail}`);
 
+        // Cancelar inscrição imediatamente ao recusar cartão
+        await prisma.inscricao.update({
+          where: { id: inscricao.id },
+          data: { status: 'CANCELADA', canceladaEm: new Date() },
+        });
+        await reservationService.liberarVagaReservada(inscricao.categoriaId);
+
         return reply.send({
           sucesso: false,
           pagamento: {

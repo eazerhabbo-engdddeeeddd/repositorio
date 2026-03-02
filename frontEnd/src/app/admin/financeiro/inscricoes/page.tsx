@@ -5,7 +5,7 @@ import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import {
   ArrowLeft, ChevronDown, Loader2, FileDown, Users,
-  CheckCircle, RefreshCw, Search,
+  CheckCircle, XCircle, Search,
 } from "lucide-react";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
@@ -26,9 +26,9 @@ interface Inscricao {
 }
 
 interface Resumo {
-  total:        number;
-  confirmadas:  number;
-  reembolsadas: number;
+  total:       number;
+  confirmadas: number;
+  canceladas:  number;
 }
 
 interface RelatorioData { resumo: Resumo; inscricoes: Inscricao[]; }
@@ -49,16 +49,16 @@ function statusLabel(s: string) {
     PENDENTE_PAGAMENTO: "Pend. Pagamento",
     AGUARDANDO_CONFIRMACAO: "Ag. Confirmação",
     CONFIRMADA: "Confirmada",
-    EXPIRADA: "Expirada",
+    EXPIRADA: "Cancelada",
     CANCELADA: "Cancelada",
-    REEMBOLSADA: "Reembolsada",
+    REEMBOLSADA: "Cancelada",
   };
   return map[s] ?? s;
 }
 
 function statusColor(s: string) {
   if (s === "CONFIRMADA") return "text-emerald-700 bg-emerald-50";
-  if (s === "REEMBOLSADA") return "text-blue-700 bg-blue-50";
+  if (s === "CANCELADA" || s === "EXPIRADA" || s === "REEMBOLSADA") return "text-red-700 bg-red-50";
   if (s === "RESERVADA" || s === "PENDENTE_PAGAMENTO" || s === "AGUARDANDO_CONFIRMACAO") return "text-amber-700 bg-amber-50";
   return "text-slate-500 bg-slate-100";
 }
@@ -74,7 +74,7 @@ export default function InscricoesRelatorioPage() {
   const [dataInicio, setDataInicio] = useState("");
   const [dataFim, setDataFim] = useState("");
   const [eventoId, setEventoId] = useState("");
-  const [statusFiltro, setStatusFiltro] = useState<"todas" | "confirmadas" | "reembolsadas">("todas");
+  const [statusFiltro, setStatusFiltro] = useState<"todas" | "confirmadas" | "canceladas">("todas");
 
   // Resultado
   const [dados, setDados] = useState<RelatorioData | null>(null);
@@ -157,14 +157,14 @@ export default function InscricoesRelatorioPage() {
       const periodoStr = dataInicio || dataFim
         ? `${dataInicio ? formatDate(dataInicio) : "—"} a ${dataFim ? formatDate(dataFim) : "—"}`
         : "Todo período";
-      const statusStr = { todas: "Todos", confirmadas: "Confirmadas", reembolsadas: "Reembolsadas" }[statusFiltro];
+      const statusStr = { todas: "Todos", confirmadas: "Confirmadas", canceladas: "Cancelados" }[statusFiltro];
       doc.text(`Período: ${periodoStr}   |   Evento: ${nomeEvento}   |   Status: ${statusStr}`, 14, 24);
 
       // ── Cards de resumo ──────────────────────────────────────────────────────
       const cards = [
         { label: "Total",        qtd: dados.resumo.total,        cor: [237, 116, 36] as [number,number,number] },
         { label: "Confirmadas",  qtd: dados.resumo.confirmadas,  cor: [16, 185, 129] as [number,number,number] },
-        { label: "Reembolsadas", qtd: dados.resumo.reembolsadas, cor: [59, 130, 246] as [number,number,number] },
+        { label: "Canceladas",   qtd: dados.resumo.canceladas,   cor: [239, 68, 68]  as [number,number,number] },
       ];
       const cardW = (pageW - 28 - 6) / 3;
       cards.forEach((card, i) => {
@@ -241,9 +241,9 @@ export default function InscricoesRelatorioPage() {
   const eventoSelecionado = eventos.find(e => e.id === eventoId);
 
   const STATUS_OPTS = [
-    { value: "todas",        label: "Todos os status" },
-    { value: "confirmadas",  label: "Confirmadas" },
-    { value: "reembolsadas", label: "Reembolsadas" },
+    { value: "todas",       label: "Todos os status" },
+    { value: "confirmadas", label: "Confirmadas" },
+    { value: "canceladas",  label: "Cancelados" },
   ] as const;
 
   // ─── Render ─────────────────────────────────────────────────────────────────
@@ -384,7 +384,7 @@ export default function InscricoesRelatorioPage() {
             {[
               { label: "Total de Inscrições", qtd: dados.resumo.total,        icon: Users,        cor: "text-[#ed7424]",  bg: "bg-orange-50",  borda: "border-orange-100" },
               { label: "Confirmadas",         qtd: dados.resumo.confirmadas,  icon: CheckCircle,  cor: "text-emerald-600", bg: "bg-emerald-50", borda: "border-emerald-100" },
-              { label: "Reembolsadas",        qtd: dados.resumo.reembolsadas, icon: RefreshCw,    cor: "text-blue-600",    bg: "bg-blue-50",    borda: "border-blue-100" },
+              { label: "Canceladas",           qtd: dados.resumo.canceladas,   icon: XCircle,      cor: "text-red-600",     bg: "bg-red-50",     borda: "border-red-100" },
             ].map(({ label, qtd, icon: Icon, cor, bg, borda }) => (
               <div key={label} className={`bg-white rounded-2xl border ${borda} p-4 shadow-sm`}>
                 <div className={`w-9 h-9 ${bg} rounded-xl flex items-center justify-center mb-3`}>

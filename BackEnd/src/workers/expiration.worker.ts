@@ -49,7 +49,7 @@ async function expirarReservas(): Promise<number> {
         await prisma.inscricao.update({
           where: { id: inscricao.id },
           data: {
-            status: 'EXPIRADA',
+            status: 'CANCELADA',
             canceladaEm: new Date(),
           }
         });
@@ -104,6 +104,15 @@ async function expirarPagamentosPix(): Promise<number> {
 
     if (resultado.count > 0) {
       console.log(`[Worker] ${resultado.count} pagamento(s) PIX expirado(s) por pixExpiresEm`);
+
+      // Cancelar inscrições cujo PIX expirou e ainda estão pendentes
+      await prisma.inscricao.updateMany({
+        where: {
+          status: { in: ['PENDENTE_PAGAMENTO', 'RESERVADA'] },
+          pagamentos: { some: { status: 'EXPIRADO', metodoPagamento: 'PIX' } },
+        },
+        data: { status: 'CANCELADA', canceladaEm: new Date() },
+      });
     }
 
     return resultado.count;

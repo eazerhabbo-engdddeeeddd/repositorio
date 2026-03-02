@@ -119,13 +119,44 @@ const statusConfig: Record<string, { label: string; color: string; bgColor: stri
     bgColor: "bg-red-50",
     icon: XCircle,
   },
+  EXPIRADA: {
+    label: "Cancelada",
+    color: "text-red-700",
+    bgColor: "bg-red-50",
+    icon: XCircle,
+  },
   REEMBOLSADA: {
-    label: "Reembolsada",
-    color: "text-slate-600",
-    bgColor: "bg-slate-100",
-    icon: AlertCircle,
+    label: "Cancelada",
+    color: "text-red-700",
+    bgColor: "bg-red-50",
+    icon: XCircle,
   },
 };
+
+function getStatusConfig(inscricao: Inscricao): { label: string; color: string; bgColor: string; icon: any } {
+  const { status, pagamentos } = inscricao;
+  const pag = pagamentos?.[0];
+
+  if (status === "CONFIRMADA") return statusConfig.CONFIRMADA;
+  if (status === "PENDENTE_PAGAMENTO") return statusConfig.PENDENTE_PAGAMENTO;
+  if (status === "AGUARDANDO_CONFIRMACAO") return statusConfig.AGUARDANDO_CONFIRMACAO;
+
+  if (status === "REEMBOLSADA") {
+    return { label: "Reembolsada", color: "text-purple-700", bgColor: "bg-purple-50", icon: RefreshCw };
+  }
+
+  if (status === "CANCELADA" || status === "EXPIRADA") {
+    if (pag?.metodoPagamento === "PIX" && pag?.status === "EXPIRADO") {
+      return { label: "PIX Expirado", color: "text-orange-700", bgColor: "bg-orange-50", icon: Clock };
+    }
+    if (pag?.status === "RECUSADO") {
+      return { label: "Cartão Recusado", color: "text-red-700", bgColor: "bg-red-50", icon: CreditCard };
+    }
+    return { label: "Cancelada", color: "text-red-700", bgColor: "bg-red-50", icon: XCircle };
+  }
+
+  return statusConfig[status] ?? statusConfig.PENDENTE_PAGAMENTO;
+}
 
 function calcularIdade(dataNascimento: string): number {
   const hoje = new Date();
@@ -534,8 +565,7 @@ export default function InscritosEventoPage() {
 
   const inscricoesFiltradas = getInscricoesFiltradas();
   const totalConfirmadas = getEstatistica("CONFIRMADA");
-  const totalPendentes = getEstatistica("PENDENTE_PAGAMENTO");
-  const totalCanceladas = getEstatistica("CANCELADA");
+  const totalCanceladas = getEstatistica("CANCELADA") + getEstatistica("EXPIRADA") + getEstatistica("REEMBOLSADA");
 
   if (loading) {
     return (
@@ -575,7 +605,7 @@ export default function InscritosEventoPage() {
       </div>
 
       {/* Estatísticas */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl p-5 border border-slate-100">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center">
@@ -593,15 +623,6 @@ export default function InscritosEventoPage() {
             <span className="text-slate-500 text-sm">Confirmadas</span>
           </div>
           <p className="text-3xl font-bold text-emerald-600">{totalConfirmadas}</p>
-        </div>
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-yellow-50 rounded-xl flex items-center justify-center">
-              <CreditCard className="w-5 h-5 text-yellow-600" />
-            </div>
-            <span className="text-slate-500 text-sm">Pendentes</span>
-          </div>
-          <p className="text-3xl font-bold text-yellow-600">{totalPendentes}</p>
         </div>
         <div className="bg-white rounded-2xl p-5 border border-slate-100">
           <div className="flex items-center gap-3 mb-3">
@@ -732,7 +753,7 @@ export default function InscritosEventoPage() {
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {inscricoesFiltradas.map((inscricao) => {
-                  const config = statusConfig[inscricao.status] || statusConfig.PENDENTE_PAGAMENTO;
+                  const config = getStatusConfig(inscricao);
                   const StatusIcon = config.icon;
 
                   return (
@@ -920,8 +941,8 @@ export default function InscritosEventoPage() {
               {/* Status */}
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Status</span>
-                <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full ${statusConfig[modalDetalhes.status]?.bgColor} ${statusConfig[modalDetalhes.status]?.color}`}>
-                  {statusConfig[modalDetalhes.status]?.label || modalDetalhes.status}
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full ${getStatusConfig(modalDetalhes).bgColor} ${getStatusConfig(modalDetalhes).color}`}>
+                  {getStatusConfig(modalDetalhes).label}
                 </span>
               </div>
 

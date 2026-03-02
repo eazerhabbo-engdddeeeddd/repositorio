@@ -1094,8 +1094,8 @@ export async function inscricoesRoutes(app: FastifyInstance) {
     const whereComStatus = { ...where };
     if (status === 'confirmadas') {
       whereComStatus.status = 'CONFIRMADA';
-    } else if (status === 'reembolsadas') {
-      whereComStatus.status = 'REEMBOLSADA';
+    } else if (status === 'canceladas') {
+      whereComStatus.status = { in: ['CANCELADA', 'EXPIRADA', 'REEMBOLSADA'] };
     }
     // status === 'todas' ou ausente → sem filtro de status
 
@@ -1117,17 +1117,17 @@ export async function inscricoesRoutes(app: FastifyInstance) {
     });
 
     // Resumo (sempre conta todas as inscrições do filtro de data/evento)
-    const [totalGeral, totalConfirmadas, totalReembolsadas] = await Promise.all([
+    const [totalGeral, totalConfirmadas, totalCanceladas] = await Promise.all([
       prisma.inscricao.count({ where }),
       prisma.inscricao.count({ where: { ...where, status: 'CONFIRMADA' } }),
-      prisma.inscricao.count({ where: { ...where, status: 'REEMBOLSADA' } }),
+      prisma.inscricao.count({ where: { ...where, status: { in: ['CANCELADA', 'EXPIRADA', 'REEMBOLSADA'] } } }),
     ]);
 
     return reply.send({
       resumo: {
         total:       totalGeral,
         confirmadas: totalConfirmadas,
-        reembolsadas: totalReembolsadas,
+        canceladas:  totalCanceladas,
       },
       inscricoes,
     });

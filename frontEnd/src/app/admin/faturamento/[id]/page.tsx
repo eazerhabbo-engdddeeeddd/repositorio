@@ -121,6 +121,16 @@ const statusConfig: Record<string, { label: string; className: string }> = {
   ESTORNADO: { label: "Estornado", className: "bg-purple-100 text-purple-700" },
 };
 
+function getTransacaoConfig(t: Transacao): { label: string; className: string } {
+  if (t.status === "EXPIRADO" && t.metodoPagamento === "PIX") {
+    return { label: "PIX Expirado", className: "bg-orange-100 text-orange-700" };
+  }
+  if (t.status === "RECUSADO") {
+    return { label: "Cartão Recusado", className: "bg-red-100 text-red-600" };
+  }
+  return statusConfig[t.status] ?? { label: t.status, className: "bg-slate-100 text-slate-600" };
+}
+
 export default function FaturamentoEventoPage() {
   const params = useParams();
   const router = useRouter();
@@ -351,7 +361,7 @@ export default function FaturamentoEventoPage() {
               </thead>
               <tbody className="divide-y divide-slate-50">
                 {transacoesFiltradas.map((t) => {
-                  const status = statusConfig[t.status] ?? { label: t.status, className: "bg-slate-100 text-slate-600" };
+                  const status = getTransacaoConfig(t);
                   return (
                     <tr
                       key={t.id}
@@ -460,8 +470,8 @@ export default function FaturamentoEventoPage() {
                 <div className="bg-slate-50 rounded-xl p-4 space-y-2">
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-500">Status</span>
-                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${(statusConfig[modalTransacao.status] ?? { className: "bg-slate-100 text-slate-600" }).className}`}>
-                      {(statusConfig[modalTransacao.status] ?? { label: modalTransacao.status }).label}
+                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${getTransacaoConfig(modalTransacao).className}`}>
+                      {getTransacaoConfig(modalTransacao).label}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">

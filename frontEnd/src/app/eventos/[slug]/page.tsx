@@ -69,6 +69,7 @@ interface Evento {
   cardImagemUrl: string | null;
   bannerImagemUrl: string | null;
   kitImagemUrl: string | null;
+  percursoVideoUrl: string | null;
   status: string;
   destaque: boolean;
   limiteInscricoes: number | null;
@@ -231,6 +232,7 @@ export default function EventoDetalhesPage() {
               endereco={evento.endereco}
               cidade={evento.cidade}
               estado={evento.estado}
+              percursoVideoUrl={evento.percursoVideoUrl}
               kitImagemUrl={evento.kitImagemUrl}
               descricaoKit={evento.descricaoKit}
               tamanhosDisponiveis={evento.tamanhosDisponiveis}

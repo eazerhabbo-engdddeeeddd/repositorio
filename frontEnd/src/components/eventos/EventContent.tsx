@@ -40,6 +40,7 @@ interface EventContentProps {
     endereco: string;
     cidade: string;
     estado: string;
+    percursoVideoUrl?: string | null;
     kitImagemUrl: string | null;
     descricaoKit: string | null;
     tamanhosDisponiveis: string[];
@@ -56,6 +57,7 @@ export function EventContent({
     endereco,
     cidade,
     estado,
+    percursoVideoUrl,
     kitImagemUrl,
     descricaoKit,
     tamanhosDisponiveis,
@@ -153,17 +155,27 @@ export function EventContent({
                         {/* Location Card */}
                         <section className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100">
                             <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
-                                Localização
+                                Percurso e Localização
                                 <span className="w-full h-px bg-slate-100 flex-1 ml-4" />
                             </h3>
 
                             <div className="flex flex-col md:flex-row gap-6">
-                                {/* Map Placeholder or Visual */}
-                                <div className="w-full md:w-1/3 aspect-video md:aspect-square bg-slate-100 rounded-2xl flex items-center justify-center border border-slate-200 overflow-hidden relative group">
-                                    <MapPin className="w-10 h-10 text-slate-300 group-hover:scale-110 transition-transform duration-500" />
-                                    {/* If you had a map image, it would go here */}
-                                    <div className="absolute inset-0 bg-slate-900/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                                </div>
+                                {/* Vídeo do percurso ou placeholder */}
+                                {percursoVideoUrl ? (
+                                    <div className="w-full md:w-2/5 rounded-2xl overflow-hidden bg-slate-900 flex-shrink-0">
+                                        <video
+                                            src={percursoVideoUrl}
+                                            controls
+                                            className="w-full h-full object-cover"
+                                            style={{ aspectRatio: '16/9' }}
+                                        />
+                                    </div>
+                                ) : (
+                                    <div className="w-full md:w-2/5 flex-shrink-0 aspect-video bg-slate-100 rounded-2xl flex items-center justify-center border border-slate-200 overflow-hidden relative group">
+                                        <MapPin className="w-10 h-10 text-slate-300 group-hover:scale-110 transition-transform duration-500" />
+                                        <div className="absolute inset-0 bg-slate-900/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                    </div>
+                                )}
 
                                 <div className="flex-1 flex flex-col justify-center">
                                     <h4 className="text-xl font-bold text-slate-900 mb-2">{localNome}</h4>

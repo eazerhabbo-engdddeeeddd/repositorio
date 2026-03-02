@@ -89,6 +89,7 @@ model Evento {
   bannerImagemKey     String?      @map("banner_imagem_key")   // 1200x420
   kitImagemKey        String?      @map("kit_imagem_key")      // 600x400
   cardImagemKey       String?      @map("card_imagem_key")     // 1080x1080
+  percursoVideoKey    String?      @map("percurso_video_key")  // 1920x1080 16:9
   limiteInscricoes    Int?         @map("limite_inscricoes")
   // Período de inscrições
   dataAberturaInscricoes      DateTime?  @map("data_abertura_inscricoes")

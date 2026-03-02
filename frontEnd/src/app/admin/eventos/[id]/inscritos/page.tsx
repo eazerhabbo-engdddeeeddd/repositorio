@@ -1135,7 +1135,7 @@ export default function InscritosEventoPage() {
 
               {/* Categoria */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Categoria *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Categoria</label>
                 <div ref={categoriaCriarRef} className="relative">
                   <button
                     type="button"
@@ -1311,7 +1311,7 @@ export default function InscritosEventoPage() {
               {/* Nome + CPF */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Nome completo *</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Nome completo</label>
                   <input
                     type="text"
                     value={formCriar.nomeAtleta}
@@ -1321,7 +1321,7 @@ export default function InscritosEventoPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">CPF *</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">CPF</label>
                   <input
                     type="text"
                     value={formCriar.cpf}
@@ -1342,7 +1342,7 @@ export default function InscritosEventoPage() {
               {/* Email + Telefone */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">E-mail *</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">E-mail</label>
                   <input
                     type="email"
                     value={formCriar.email}
@@ -1352,7 +1352,7 @@ export default function InscritosEventoPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Telefone *</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Telefone</label>
                   <input
                     type="text"
                     value={formCriar.telefone}
@@ -1372,7 +1372,7 @@ export default function InscritosEventoPage() {
               {/* Data nascimento + Sexo */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Data de nascimento *</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Data de nascimento</label>
                   <input
                     type="date"
                     value={formCriar.dataNascimento}
@@ -1381,7 +1381,7 @@ export default function InscritosEventoPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Sexo *</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Sexo</label>
                   <select
                     value={formCriar.sexo}
                     onChange={(e) => setFormCriar(f => ({ ...f, sexo: e.target.value }))}
@@ -1397,7 +1397,7 @@ export default function InscritosEventoPage() {
               {/* Cidade + Estado */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Cidade *</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Cidade</label>
                   <input
                     type="text"
                     value={formCriar.cidade}
@@ -1407,7 +1407,7 @@ export default function InscritosEventoPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Estado *</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Estado</label>
                   <select
                     value={formCriar.estado}
                     onChange={(e) => setFormCriar(f => ({ ...f, estado: e.target.value }))}

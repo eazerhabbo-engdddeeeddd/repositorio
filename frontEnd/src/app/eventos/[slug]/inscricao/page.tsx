@@ -1050,7 +1050,7 @@ export default function InscricaoPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="sm:col-span-2">
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Nome Completo *</label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Nome Completo</label>
                       <input
                         type="text"
                         name="nomeAtleta"
@@ -1062,7 +1062,7 @@ export default function InscricaoPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">CPF *</label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">CPF</label>
                       <div className="relative">
                         <input
                           type="text"
@@ -1090,7 +1090,7 @@ export default function InscricaoPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Email *</label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
                       <input
                         type="email"
                         name="email"
@@ -1102,7 +1102,7 @@ export default function InscricaoPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Telefone *</label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Telefone</label>
                       <input
                         type="tel"
                         name="telefone"
@@ -1114,7 +1114,7 @@ export default function InscricaoPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Data de Nascimento *</label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Data de Nascimento</label>
                       <input
                         type="date"
                         name="dataNascimento"
@@ -1131,7 +1131,7 @@ export default function InscricaoPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Sexo *</label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Sexo</label>
                       <select
                         name="sexo"
                         value={formData.sexo}
@@ -1145,7 +1145,7 @@ export default function InscricaoPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Cidade *</label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Cidade</label>
                       <input
                         type="text"
                         name="cidade"
@@ -1157,7 +1157,7 @@ export default function InscricaoPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Estado *</label>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Estado</label>
                       <select
                         name="estado"
                         value={formData.estado}
@@ -1357,7 +1357,7 @@ export default function InscricaoPage() {
                                   </div>
                                   {item.temTamanhos && item.tamanhos.length > 0 ? (
                                     <div className="ml-5">
-                                      <p className="text-sm font-medium text-slate-600 mb-2">Selecione o tamanho *</p>
+                                      <p className="text-sm font-medium text-slate-600 mb-2">Selecione o tamanho</p>
                                       <div className="flex flex-wrap gap-2">
                                         {item.tamanhos.slice().sort((a, b) => a.ordem - b.ordem).map(t => (
                                           <button
@@ -1413,7 +1413,7 @@ export default function InscricaoPage() {
 
                                     {selecionado && item.temTamanhos && item.tamanhos.length > 0 && (
                                       <div className="mt-3 ml-8" onClick={e => e.stopPropagation()}>
-                                        <p className="text-sm font-medium text-slate-600 mb-2">Selecione o tamanho *</p>
+                                        <p className="text-sm font-medium text-slate-600 mb-2">Selecione o tamanho</p>
                                         <div className="flex flex-wrap gap-2">
                                           {item.tamanhos.slice().sort((a, b) => a.ordem - b.ordem).map(t => (
                                             <button
@@ -1438,7 +1438,7 @@ export default function InscricaoPage() {
                     /* ── Legacy fallback: single size field ─────── */
                     <div>
                       <label className="block text-sm font-medium text-slate-700 mb-3">
-                        Tamanho da Camiseta *
+                        Tamanho da Camiseta
                       </label>
                       <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
                         {evento.tamanhosDisponiveis.map((tamanho) => (

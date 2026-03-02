@@ -843,7 +843,7 @@ export default function ColaboradorDetalhePage() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">Nome do Colaborador / Local *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Nome do Colaborador / Local</label>
                 <input
                   type="text"
                   value={form.nome}
@@ -853,7 +853,7 @@ export default function ColaboradorDetalhePage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">CPF / CNPJ *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">CPF / CNPJ</label>
                 <input
                   type="text"
                   value={form.cpfCnpj}
@@ -863,7 +863,7 @@ export default function ColaboradorDetalhePage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">CEP *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">CEP</label>
                 <div className="relative">
                   <input
                     type="text"
@@ -878,7 +878,7 @@ export default function ColaboradorDetalhePage() {
                 <p className="text-xs text-slate-400 mt-1">Endereço, cidade e estado serão preenchidos automaticamente.</p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">Endereço *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Endereço</label>
                 <input
                   type="text"
                   value={form.endereco}
@@ -889,7 +889,7 @@ export default function ColaboradorDetalhePage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">Cidade *</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">Cidade</label>
                   <input
                     type="text"
                     value={form.cidade}
@@ -899,7 +899,7 @@ export default function ColaboradorDetalhePage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">Estado *</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">Estado</label>
                   <input
                     type="text"
                     value={form.estado}
@@ -941,7 +941,7 @@ export default function ColaboradorDetalhePage() {
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">Evento *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Evento</label>
                 {eventosDisponiveis.length === 0 ? (
                   <p className="text-sm text-slate-500 py-3 text-center bg-slate-50 rounded-xl">Todos os eventos já estão vinculados.</p>
                 ) : (

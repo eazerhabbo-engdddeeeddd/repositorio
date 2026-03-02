@@ -286,21 +286,21 @@ export default function CadastroPage() {
             {step === 1 ? (
               <>
                 <div>
-                  <label htmlFor="nome" className="block text-sm font-medium text-slate-700 mb-2">Nome completo <span className="text-red-500">*</span></label>
+                  <label htmlFor="nome" className="block text-sm font-medium text-slate-700 mb-2">Nome completo</label>
                   <div className={inputClass}>
                     <User className="h-5 w-5 text-gray-500 flex-shrink-0" />
                     <input id="nome" name="nome" type="text" required value={formData.nome} onChange={handleChange} className={innerInputClass} placeholder="Seu nome completo" />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">Email <span className="text-red-500">*</span></label>
+                  <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">Email</label>
                   <div className={inputClass}>
                     <Mail className="h-5 w-5 text-gray-500 flex-shrink-0" />
                     <input id="email" name="email" type="email" required value={formData.email} onChange={handleChange} className={innerInputClass} placeholder="seu@email.com" />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="cpf" className="block text-sm font-medium text-slate-700 mb-2">CPF <span className="text-red-500">*</span></label>
+                  <label htmlFor="cpf" className="block text-sm font-medium text-slate-700 mb-2">CPF</label>
                   <div className={inputClass}>
                     <CreditCard className="h-5 w-5 text-gray-500 flex-shrink-0" />
                     <input id="cpf" name="cpf" type="text" required value={formData.cpf} onChange={handleCPFChange} maxLength={14} className={innerInputClass} placeholder="000.000.000-00" />
@@ -400,7 +400,7 @@ export default function CadastroPage() {
             ) : (
               <>
                 <div>
-                  <label htmlFor="senha" className="block text-sm font-medium text-slate-700 mb-2">Senha <span className="text-red-500">*</span></label>
+                  <label htmlFor="senha" className="block text-sm font-medium text-slate-700 mb-2">Senha</label>
                   <div className={inputClass}>
                     <Lock className="h-5 w-5 text-gray-500 flex-shrink-0" />
                     <input id="senha" name="senha" type={showPassword ? "text" : "password"} required value={formData.senha} onChange={handleChange} className={innerInputClass} placeholder="Minimo 6 caracteres" />
@@ -420,7 +420,7 @@ export default function CadastroPage() {
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="confirmarSenha" className="block text-sm font-medium text-slate-700 mb-2">Confirmar senha <span className="text-red-500">*</span></label>
+                  <label htmlFor="confirmarSenha" className="block text-sm font-medium text-slate-700 mb-2">Confirmar senha</label>
                   <div className={`flex items-center gap-3 h-12 px-4 bg-white border rounded-lg transition-all duration-200 ${
                     formData.confirmarSenha && formData.senha !== formData.confirmarSenha
                       ? "border-red-300 focus-within:ring-2 focus-within:ring-red-500 focus-within:border-red-500"

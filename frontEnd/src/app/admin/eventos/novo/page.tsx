@@ -40,6 +40,8 @@ export default function NovoEventoPage() {
     kit: false,
     banner: false,
   });
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(0);
   const [subEtapaInscricoes, setSubEtapaInscricoes] = useState<"quantidade" | "modalidades" | "kits">("quantidade");
 
   // Estado para kits
@@ -151,6 +153,9 @@ export default function NovoEventoPage() {
     kitImagemFile: null as File | null,
     bannerImagemUrl: "",
     bannerImagemFile: null as File | null,
+    // Vídeo
+    percursoVideoFile: null as File | null,
+    percursoVideoUrl: "",
   });
 
   // Funções para gerenciar modalidades
@@ -335,6 +340,39 @@ export default function NovoEventoPage() {
     }
   }
 
+  async function uploadVideo(file: File, eventoId: string) {
+    setUploadingVideo(true);
+    setVideoProgress(0);
+    try {
+      const presignRes = await apiFetch("/uploads/presign", {
+        method: "POST",
+        body: JSON.stringify({ eventoId, tipo: "percurso", fileName: file.name, contentType: file.type }),
+      });
+      const { key, uploadUrl } = await presignRes.json();
+
+      await new Promise<void>((res, rej) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT", uploadUrl);
+        xhr.setRequestHeader("Content-Type", file.type);
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable) setVideoProgress(Math.round((ev.loaded / ev.total) * 100));
+        };
+        xhr.onload = () => (xhr.status < 300 ? res() : rej(new Error("Upload falhou")));
+        xhr.onerror = () => rej(new Error("Erro de rede"));
+        xhr.send(file);
+      });
+
+      await apiFetch("/uploads/confirm", {
+        method: "POST",
+        body: JSON.stringify({ eventoId, tipo: "percurso", key }),
+      });
+    } catch (err) {
+      console.error("Erro ao enviar vídeo:", err);
+    } finally {
+      setUploadingVideo(false);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -402,6 +440,11 @@ export default function NovoEventoPage() {
           if (file) {
             await uploadImagem(file, tipo, eventoId);
           }
+        }
+
+        // Upload de vídeo do percurso
+        if (formData.percursoVideoFile) {
+          await uploadVideo(formData.percursoVideoFile, eventoId);
         }
 
         // Criar categorias (modalidades selecionadas)
@@ -563,7 +606,7 @@ export default function NovoEventoPage() {
 
               <div>
                 <label className="block text-sm font-medium text-slate-600 mb-2">
-                  Título do Evento *
+                  Título do Evento
                 </label>
                 <input
                   type="text"
@@ -612,7 +655,7 @@ export default function NovoEventoPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-600 mb-2">
-                    Data do Evento *
+                    Data do Evento
                   </label>
                   <input
                     type="date"
@@ -628,7 +671,7 @@ export default function NovoEventoPage() {
                   <label className="block text-sm font-medium text-slate-600 mb-2">
                     <span className="flex items-center gap-2">
                       <Clock className="w-4 h-4" />
-                      Hora de Início *
+                      Hora de Início
                     </span>
                   </label>
                   <input
@@ -653,7 +696,7 @@ export default function NovoEventoPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-600 mb-2">
-                    CEP *
+                    CEP
                   </label>
                   <input
                     type="text"
@@ -688,7 +731,7 @@ export default function NovoEventoPage() {
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <div className="sm:col-span-3">
                   <label className="block text-sm font-medium text-slate-600 mb-2">
-                    Endereço *
+                    Endereço
                   </label>
                   <input
                     type="text"
@@ -719,7 +762,7 @@ export default function NovoEventoPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-600 mb-2">
-                    Cidade *
+                    Cidade
                   </label>
                   <input
                     type="text"
@@ -734,7 +777,7 @@ export default function NovoEventoPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-slate-600 mb-2">
-                    UF *
+                    UF
                   </label>
                   <select
                     name="estado"
@@ -763,7 +806,7 @@ export default function NovoEventoPage() {
 
               <div>
                 <label className="block text-sm font-medium text-slate-600 mb-2">
-                  Descrição do Evento *
+                  Descrição do Evento
                   <span className="text-slate-400 font-normal ml-2">
                     ({formData.descricao.length}/200 caracteres)
                   </span>
@@ -782,7 +825,7 @@ export default function NovoEventoPage() {
 
               <div>
                 <label className="block text-sm font-medium text-slate-600 mb-2">
-                  Regulamento *
+                  Regulamento
                 </label>
                 <textarea
                   name="regulamento"
@@ -991,7 +1034,7 @@ export default function NovoEventoPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-slate-500 mb-2">
-                        Data de Abertura *
+                        Data de Abertura
                       </label>
                       <input
                         type="date"
@@ -1004,7 +1047,7 @@ export default function NovoEventoPage() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-slate-500 mb-2">
-                        Horário de Abertura *
+                        Horário de Abertura
                       </label>
                       <input
                         type="time"
@@ -1027,7 +1070,7 @@ export default function NovoEventoPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-slate-500 mb-2">
-                        Data de Encerramento *
+                        Data de Encerramento
                       </label>
                       <input
                         type="date"
@@ -1040,7 +1083,7 @@ export default function NovoEventoPage() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-slate-500 mb-2">
-                        Horário de Encerramento *
+                        Horário de Encerramento
                       </label>
                       <input
                         type="time"
@@ -1455,6 +1498,54 @@ export default function NovoEventoPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Vídeo do Percurso */}
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-500">
+                  Vídeo do Percurso
+                </label>
+                <p className="text-xs text-slate-400">
+                  Formato MP4 · 1920×1080 (16:9) · Exibido na tela de inscrição
+                </p>
+                <div className="flex items-center gap-4">
+                  <div className="w-48 aspect-video bg-white border-2 border-dashed border-slate-300 rounded-xl flex items-center justify-center overflow-hidden relative">
+                    {uploadingVideo && (
+                      <div className="absolute inset-0 bg-white/80 flex flex-col items-center justify-center z-10 gap-1">
+                        <Loader2 className="w-6 h-6 animate-spin text-[#ed7424]" />
+                        <span className="text-xs text-slate-500">{videoProgress}%</span>
+                      </div>
+                    )}
+                    {formData.percursoVideoUrl ? (
+                      <video src={formData.percursoVideoUrl} className="w-full h-full object-cover" muted />
+                    ) : (
+                      <span className="text-slate-400 text-xs text-center px-2">1920×1080</span>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-[#ed7424] text-white text-sm font-medium rounded-lg hover:bg-[#d96a20] transition-colors">
+                      <Upload className="w-4 h-4" />
+                      {uploadingVideo ? `Enviando... ${videoProgress}%` : "Selecionar vídeo"}
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm,video/quicktime"
+                        className="hidden"
+                        disabled={uploadingVideo}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            setFormData(prev => ({ ...prev, percursoVideoFile: file, percursoVideoUrl: URL.createObjectURL(file) }));
+                          }
+                        }}
+                      />
+                    </label>
+                    {formData.percursoVideoFile && !uploadingVideo && (
+                      <span className="text-xs text-slate-500 flex items-center gap-1">
+                        <Check className="w-3 h-3 text-green-600" /> Será enviado ao salvar
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Contato */}
@@ -1669,7 +1760,7 @@ export default function NovoEventoPage() {
               {/* Código */}
               <div>
                 <label className="block text-sm font-medium text-slate-600 mb-2">
-                  Código do Cupom *
+                  Código do Cupom
                 </label>
                 <input
                   type="text"
@@ -1700,7 +1791,7 @@ export default function NovoEventoPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-600 mb-2">
-                    Tipo *
+                    Tipo
                   </label>
                   <select
                     name="tipo"
@@ -1714,7 +1805,7 @@ export default function NovoEventoPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-600 mb-2">
-                    {cupomForm.tipo === "PORCENTAGEM" ? "Porcentagem *" : "Valor (R$) *"}
+                    {cupomForm.tipo === "PORCENTAGEM" ? "Porcentagem" : "Valor (R$)"}
                   </label>
                   <input
                     type="number"
@@ -1741,7 +1832,7 @@ export default function NovoEventoPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-600 mb-2">
-                    Data Início *
+                    Data Início
                   </label>
                   <input
                     type="date"
@@ -1753,7 +1844,7 @@ export default function NovoEventoPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-600 mb-2">
-                    Data Fim *
+                    Data Fim
                   </label>
                   <input
                     type="date"

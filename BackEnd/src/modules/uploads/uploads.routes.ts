@@ -3,7 +3,7 @@ import { prisma } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import { adminMiddleware } from '../../middlewares/auth.middleware.js';
 import { uploadsService } from './uploads.service.js';
-import { presignSchema, confirmSchema } from './uploads.schemas.js';
+import { presignSchema, confirmSchema, type TipoUpload } from './uploads.schemas.js';
 
 export async function uploadsRoutes(app: FastifyInstance) {
   /**
@@ -37,7 +37,8 @@ export async function uploadsRoutes(app: FastifyInstance) {
         data.contentType
       );
 
-      const uploadUrl = await uploadsService.getPresignedPutUrl(key, data.contentType);
+      const expiresIn = data.tipo === 'percurso' ? 600 : 60;
+      const uploadUrl = await uploadsService.getPresignedPutUrl(key, data.contentType, expiresIn);
 
       console.log(`[Uploads] URL gerada: ${key}`);
 
@@ -107,10 +108,10 @@ export async function uploadsRoutes(app: FastifyInstance) {
       }
 
       // Validar tipo
-      if (!['card', 'kit', 'banner'].includes(tipo)) {
+      if (!['card', 'kit', 'banner', 'percurso'].includes(tipo)) {
         return reply.status(400).send({
           success: false,
-          error: 'Tipo inválido. Use: card, kit ou banner',
+          error: 'Tipo inválido. Use: card, kit, banner ou percurso',
         });
       }
 
@@ -130,7 +131,7 @@ export async function uploadsRoutes(app: FastifyInstance) {
       // Gerar key
       const key = uploadsService.gerarKey(
         eventoId,
-        tipo as 'card' | 'kit' | 'banner',
+        tipo as TipoUpload,
         fileName,
         mimeType
       );
@@ -143,7 +144,7 @@ export async function uploadsRoutes(app: FastifyInstance) {
       // Salvar key no banco
       const eventoAtualizado = await uploadsService.salvarKeyNoEvento(
         eventoId,
-        tipo as 'card' | 'kit' | 'banner',
+        tipo as TipoUpload,
         key
       );
 

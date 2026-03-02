@@ -4,7 +4,7 @@ import { Readable } from 'stream';
 import { r2Client } from '../../config/r2.js';
 import { prisma } from '../../config/database.js';
 import { env } from '../../config/env.js';
-import type { TipoImagem } from './uploads.schemas.js';
+import type { TipoUpload } from './uploads.schemas.js';
 
 export class UploadsService {
   /**
@@ -13,7 +13,7 @@ export class UploadsService {
    */
   gerarKey(
     eventoId: string,
-    tipo: TipoImagem,
+    tipo: TipoUpload,
     fileName: string,
     contentType: string
   ): string {
@@ -26,16 +26,15 @@ export class UploadsService {
 
   /**
    * Gerar presigned URL para PUT direto no R2
-   * Válida por 60 segundos
    */
-  async getPresignedPutUrl(key: string, contentType: string): Promise<string> {
+  async getPresignedPutUrl(key: string, contentType: string, expiresIn = 60): Promise<string> {
     const command = new PutObjectCommand({
       Bucket: env.R2_BUCKET,
       Key: key,
       ContentType: contentType,
     });
 
-    return getSignedUrl(r2Client, command, { expiresIn: 60 });
+    return getSignedUrl(r2Client, command, { expiresIn });
   }
 
   /**
@@ -57,7 +56,7 @@ export class UploadsService {
    */
   validateKeyOwnership(
     eventoId: string,
-    tipo: TipoImagem,
+    tipo: TipoUpload,
     key: string
   ): boolean {
     const prefixoEsperado = `eventos/${eventoId}/${tipo}/`;
@@ -82,11 +81,12 @@ export class UploadsService {
   /**
    * Salvar key no evento (campo correto baseado no tipo)
    */
-  async salvarKeyNoEvento(eventoId: string, tipo: TipoImagem, key: string) {
-    const campoMap: Record<TipoImagem, string> = {
-      banner: 'bannerImagemKey',
-      kit: 'kitImagemKey',
-      card: 'cardImagemKey',
+  async salvarKeyNoEvento(eventoId: string, tipo: TipoUpload, key: string) {
+    const campoMap: Record<TipoUpload, string> = {
+      banner:   'bannerImagemKey',
+      kit:      'kitImagemKey',
+      card:     'cardImagemKey',
+      percurso: 'percursoVideoKey',
     };
 
     const evento = await prisma.evento.update({
@@ -113,6 +113,7 @@ export class UploadsService {
       bannerImagemKey?: string | null;
       kitImagemKey?: string | null;
       cardImagemKey?: string | null;
+      percursoVideoKey?: string | null;
     }
   >(evento: T) {
     return {
@@ -120,6 +121,7 @@ export class UploadsService {
       bannerImagemUrl: this.buildPublicUrl(evento.bannerImagemKey ?? null),
       kitImagemUrl: this.buildPublicUrl(evento.kitImagemKey ?? null),
       cardImagemUrl: this.buildPublicUrl(evento.cardImagemKey ?? null),
+      percursoVideoUrl: this.buildPublicUrl(evento.percursoVideoKey ?? null),
     };
   }
 
@@ -155,8 +157,11 @@ export class UploadsService {
       'image/jpeg': 'jpg',
       'image/png': 'png',
       'image/webp': 'webp',
+      'video/mp4': 'mp4',
+      'video/webm': 'webm',
+      'video/quicktime': 'mp4',
     };
-    return map[contentType] ?? 'jpg';
+    return map[contentType] ?? 'bin';
   }
 
   private slugify(text: string): string {

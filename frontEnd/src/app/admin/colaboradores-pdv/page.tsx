@@ -217,7 +217,7 @@ export default function ColaboradoresPdvPage() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">Nome do Colaborador / Local *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Nome do Colaborador / Local</label>
                 <input
                   type="text"
                   value={form.nome}
@@ -228,7 +228,7 @@ export default function ColaboradoresPdvPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">CPF / CNPJ *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">CPF / CNPJ</label>
                 <input
                   type="text"
                   value={form.cpfCnpj}
@@ -239,7 +239,7 @@ export default function ColaboradoresPdvPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">CEP *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">CEP</label>
                 <div className="relative">
                   <input
                     type="text"
@@ -255,7 +255,7 @@ export default function ColaboradoresPdvPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">Endereço *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Endereço</label>
                 <input
                   type="text"
                   value={form.endereco}
@@ -267,7 +267,7 @@ export default function ColaboradoresPdvPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">Cidade *</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">Cidade</label>
                   <input
                     type="text"
                     value={form.cidade}
@@ -277,7 +277,7 @@ export default function ColaboradoresPdvPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">Estado *</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">Estado</label>
                   <input
                     type="text"
                     value={form.estado}

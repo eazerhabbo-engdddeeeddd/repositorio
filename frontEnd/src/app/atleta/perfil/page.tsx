@@ -461,7 +461,7 @@ export default function PerfilPage() {
             {/* Nome */}
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-slate-700 mb-2">
-                Nome Completo *
+                Nome Completo
               </label>
               <input
                 type="text"
@@ -695,21 +695,27 @@ export default function PerfilPage() {
             </div>
           </div>
           <div className="p-6">
-            <label className="flex items-center gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                name="newsletter"
-                checked={formData.newsletter}
-                onChange={handleInputChange}
-                className="w-5 h-5 rounded border-slate-300 text-[#ed7424] focus:ring-[#ed7424] cursor-pointer"
-              />
-              <div>
-                <span className="text-sm font-medium text-slate-700">
-                  Receber novidades por email
-                </span>
-                <p className="text-sm text-slate-500">
-                  Fique por dentro dos próximos eventos e promoções
-                </p>
+            <label className="flex items-center justify-between gap-4 cursor-pointer group">
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:bg-amber-100 transition-colors">
+                  <Mail className="w-5 h-5 text-amber-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">Newsletter por email</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Fique por dentro dos próximos eventos e promoções</p>
+                </div>
+              </div>
+              {/* Toggle switch */}
+              <div className="relative flex-shrink-0">
+                <input
+                  type="checkbox"
+                  name="newsletter"
+                  checked={formData.newsletter}
+                  onChange={handleInputChange}
+                  className="sr-only peer"
+                />
+                <div className="w-11 h-6 bg-slate-200 peer-checked:bg-[#ed7424] rounded-full transition-colors duration-200" />
+                <div className="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform duration-200 peer-checked:translate-x-5" />
               </div>
             </label>
           </div>

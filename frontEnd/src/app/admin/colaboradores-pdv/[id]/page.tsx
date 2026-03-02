@@ -558,7 +558,7 @@ export default function ColaboradorDetalhePage() {
               </div>
               <button
                 onClick={abrirAddEvento}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#ed7424] to-[#de5a1a] rounded-xl hover:opacity-90 transition-opacity shadow-lg shadow-orange-500/20"
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#ed7424] to-[#de5a1a] rounded-xl hover:brightness-90 transition-all"
               >
                 <Plus className="w-4 h-4" />
                 Adicionar Evento

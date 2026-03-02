@@ -241,7 +241,6 @@ export default function InscritosEventoPage() {
     { value: "TODOS", label: "Todos os status" },
     { value: "CONFIRMADA", label: "Confirmadas" },
     { value: "PENDENTE_PAGAMENTO", label: "Pendentes" },
-    { value: "AGUARDANDO_CONFIRMACAO", label: "Aguardando" },
     { value: "CANCELADA", label: "Canceladas" },
   ];
   const statusLabel = STATUS_OPTS.find((o) => o.value === filtroStatus)?.label ?? "Todos os status";

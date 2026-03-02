@@ -407,7 +407,7 @@ export default function InscricoesRelatorioPage() {
           <button
             onClick={gerarRelatorio}
             disabled={loading}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity shadow-lg shadow-orange-500/25 disabled:opacity-60"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:brightness-90 transition-all disabled:opacity-60"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Users className="w-4 h-4" />}
             {loading ? "Gerando..." : "Gerar Relatório"}

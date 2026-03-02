@@ -6,7 +6,7 @@ import Link from "next/link";
 import {
   ArrowLeft, Plus, X, Loader2, CheckCircle, AlertCircle,
   Clock, CalendarDays, MapPin, ShoppingCart, UserPlus, ChevronDown,
-  Mail, Phone, User, FileDown,
+  Mail, Phone, User, FileDown, Hash,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
@@ -195,6 +195,73 @@ function ModalDetalheAtleta({ insc, onClose }: { insc: Inscricao; onClose: () =>
   );
 }
 
+// ─── Modal sucesso de inscrição ───────────────────────────────────────────────
+
+interface InscricaoCriada {
+  numero: number | null;
+  nomeAtleta: string;
+  categoria: { nome: string; distancia: string };
+  tamanhoKit: string | null;
+}
+
+function ModalSucessoInscricao({ inscricao, onClose }: { inscricao: InscricaoCriada; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+
+        {/* Cabeçalho verde */}
+        <div className="bg-gradient-to-br from-emerald-400 to-emerald-600 px-6 pt-8 pb-7 text-center">
+          <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
+            <CheckCircle className="w-9 h-9 text-white" />
+          </div>
+          <h3 className="text-white text-xl font-bold tracking-tight">Inscrição realizada!</h3>
+          <p className="text-emerald-100 text-sm mt-1">Atleta registrado com sucesso</p>
+        </div>
+
+        {/* Número de peito */}
+        <div className="px-6 py-5 flex flex-col items-center border-b border-slate-100">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">
+            <Hash className="w-3.5 h-3.5" />
+            Número de peito
+          </span>
+          <p className="text-6xl font-black text-[#ed7424] tabular-nums leading-none">
+            {inscricao.numero !== null ? String(inscricao.numero).padStart(4, "0") : "—"}
+          </p>
+        </div>
+
+        {/* Detalhes */}
+        <div className="px-6 py-4 space-y-3">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-slate-400">Atleta</span>
+            <span className="font-semibold text-slate-800 text-right max-w-[60%] truncate">{inscricao.nomeAtleta}</span>
+          </div>
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-slate-400">Categoria</span>
+            <span className="font-medium text-slate-700">{inscricao.categoria.nome} · {inscricao.categoria.distancia}</span>
+          </div>
+          {inscricao.tamanhoKit && (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-slate-400">Kit</span>
+              <span className="font-medium text-slate-700">{inscricao.tamanhoKit}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Botão */}
+        <div className="px-6 pb-6 pt-1">
+          <button
+            onClick={onClose}
+            className="w-full py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity shadow-lg shadow-orange-500/25"
+          >
+            Concluir
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── Componente Principal ─────────────────────────────────────────────────────
 
 export default function AtletaPdvEventoPage() {
@@ -207,6 +274,9 @@ export default function AtletaPdvEventoPage() {
 
   // Modal detalhe atleta
   const [inscricaoSelecionada, setInscricaoSelecionada] = useState<Inscricao | null>(null);
+
+  // Modal sucesso
+  const [inscricaoCriada, setInscricaoCriada] = useState<InscricaoCriada | null>(null);
 
   // PDF
   const [gerandoPdf, setGerandoPdf] = useState(false);
@@ -456,7 +526,7 @@ export default function AtletaPdvEventoPage() {
       }
 
       fecharModal();
-      alert(`Inscrição criada! Número de peito: #${data.inscricao.numero}`);
+      setInscricaoCriada(data.inscricao);
       await fetchDados();
     } catch {
       setErro("Erro de conexão. Tente novamente.");
@@ -465,7 +535,17 @@ export default function AtletaPdvEventoPage() {
     }
   }
 
-  const categoriasVisiveis = evento?.categorias ?? [];
+  function parseKm(d: string): number {
+    return parseFloat(d.replace(',', '.').replace(/[^\d.]/g, '')) || 0;
+  }
+
+  const categoriasVisiveis = (evento?.categorias ?? [])
+    .filter((c) => parseKm(c.distancia) !== 21)
+    .sort((a, b) => {
+      const diff = parseKm(a.distancia) - parseKm(b.distancia);
+      if (diff !== 0) return diff;
+      return a.nome.localeCompare(b.nome, 'pt-BR');
+    });
   const kitsEvento = evento?.kits ?? [];
 
   // ─── Render ────────────────────────────────────────────────────────────────
@@ -592,6 +672,14 @@ export default function AtletaPdvEventoPage() {
         <ModalDetalheAtleta
           insc={inscricaoSelecionada}
           onClose={() => setInscricaoSelecionada(null)}
+        />
+      )}
+
+      {/* ─── Modal Sucesso Inscrição ──────────────────────────────────────────── */}
+      {inscricaoCriada && (
+        <ModalSucessoInscricao
+          inscricao={inscricaoCriada}
+          onClose={() => setInscricaoCriada(null)}
         />
       )}
 

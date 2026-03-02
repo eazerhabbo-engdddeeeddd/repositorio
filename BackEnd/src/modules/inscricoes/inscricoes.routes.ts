@@ -1112,6 +1112,11 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         numero: true,
         evento: { select: { id: true, titulo: true } },
         categoria: { select: { nome: true } },
+        pagamentos: {
+          select: { status: true, metodoPagamento: true },
+          orderBy: { criadoEm: 'desc' },
+          take: 1,
+        },
       },
       orderBy: { criadoEm: 'desc' },
     });

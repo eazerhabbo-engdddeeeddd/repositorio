@@ -23,6 +23,7 @@ interface Inscricao {
   numero: number | null;
   evento: { id: string; titulo: string };
   categoria: { nome: string };
+  pagamentos: { status: string; metodoPagamento: string }[];
 }
 
 interface Resumo {
@@ -56,6 +57,14 @@ function statusLabel(s: string) {
   return map[s] ?? s;
 }
 
+function getSubTipo(i: Inscricao): "expirado" | "recusado" | "reembolsada" | "outros" {
+  if (i.status === "REEMBOLSADA") return "reembolsada";
+  const pag = i.pagamentos?.[0];
+  if (pag?.metodoPagamento === "PIX" && pag?.status === "EXPIRADO") return "expirado";
+  if (pag?.status === "RECUSADO") return "recusado";
+  return "outros";
+}
+
 function statusColor(s: string) {
   if (s === "CONFIRMADA") return "text-emerald-700 bg-emerald-50";
   if (s === "CANCELADA" || s === "EXPIRADA" || s === "REEMBOLSADA") return "text-red-700 bg-red-50";
@@ -75,6 +84,7 @@ export default function InscricoesRelatorioPage() {
   const [dataFim, setDataFim] = useState("");
   const [eventoId, setEventoId] = useState("");
   const [statusFiltro, setStatusFiltro] = useState<"todas" | "confirmadas" | "canceladas">("todas");
+  const [subFiltro, setSubFiltro] = useState<"todos" | "expirado" | "recusado" | "reembolsada">("todos");
 
   // Resultado
   const [dados, setDados] = useState<RelatorioData | null>(null);
@@ -227,6 +237,9 @@ export default function InscricoesRelatorioPage() {
   // ─── Filtro de busca na tabela ───────────────────────────────────────────────
 
   const inscricoesFiltradas = (dados?.inscricoes ?? []).filter(i => {
+    if (statusFiltro === "canceladas" && subFiltro !== "todos") {
+      if (getSubTipo(i) !== subFiltro) return false;
+    }
     if (!busca) return true;
     const q = busca.toLowerCase();
     return (
@@ -343,7 +356,7 @@ export default function InscricoesRelatorioPage() {
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => setStatusFiltro(opt.value)}
+                  onClick={() => { setStatusFiltro(opt.value); setSubFiltro("todos"); }}
                   className={`px-3 py-2.5 rounded-xl text-sm font-medium border transition-all ${
                     statusFiltro === opt.value
                       ? "border-[#ed7424] bg-[#ed7424]/10 text-[#ed7424]"
@@ -356,6 +369,39 @@ export default function InscricoesRelatorioPage() {
             </div>
           </div>
         </div>
+
+        {/* Sub-filtro Cancelados */}
+        {statusFiltro === "canceladas" && (
+          <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-slate-100">
+            <span className="text-xs text-slate-500 font-medium">Motivo:</span>
+            {(
+              [
+                { value: "todos",       label: "Todos"           },
+                { value: "expirado",    label: "PIX Expirado"    },
+                { value: "recusado",    label: "Cartão Recusado" },
+                { value: "reembolsada", label: "Reembolsada"     },
+              ] as const
+            ).map((sub) => {
+              const active = subFiltro === sub.value;
+              const cls = {
+                todos:       { on: "bg-slate-700 text-white",  off: "bg-slate-100 text-slate-600 hover:bg-slate-200"   },
+                expirado:    { on: "bg-orange-500 text-white", off: "bg-orange-50 text-orange-700 hover:bg-orange-100" },
+                recusado:    { on: "bg-red-500 text-white",    off: "bg-red-50 text-red-600 hover:bg-red-100"          },
+                reembolsada: { on: "bg-purple-600 text-white", off: "bg-purple-50 text-purple-700 hover:bg-purple-100" },
+              };
+              return (
+                <button
+                  key={sub.value}
+                  type="button"
+                  onClick={() => setSubFiltro(sub.value)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${active ? cls[sub.value].on : cls[sub.value].off}`}
+                >
+                  {sub.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="flex justify-end pt-1">
           <button

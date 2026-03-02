@@ -1,6 +1,5 @@
 import { prisma } from '../config/database.js';
 import { hashCpf, normalizeCpf } from '../utils/cpf.js';
-import * as reservationService from './reservation.service.js';
 
 export async function isCpfBanned(cpf: string): Promise<boolean> {
   const cpfHash = hashCpf(cpf);
@@ -44,15 +43,13 @@ export async function banCpf(params: {
     },
   });
 
-  const inscricoesCanceladas = await cancelarInscricoesBanimento(norm);
-
   await prisma.logAuditoria.create({
     data: {
       usuarioId: params.adminId,
       tipo: 'OUTRO',
       entidade: 'CpfBan',
       descricao: `CPF ***${cpfLast4} banido`,
-      dadosDepois: { cpfLast4, motivo: params.motivo ?? null, inscricoesCanceladas },
+      dadosDepois: { cpfLast4, motivo: params.motivo ?? null },
       ipAddress: params.ip,
       userAgent: params.userAgent,
     },
@@ -130,29 +127,4 @@ export async function unbanCpfById(params: {
       userAgent: params.userAgent,
     },
   });
-}
-
-async function cancelarInscricoesBanimento(cpfRaw: string): Promise<number> {
-  const inscricoes = await prisma.inscricao.findMany({
-    where: {
-      cpf: cpfRaw,
-      status: { in: ['RESERVADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO', 'CONFIRMADA'] },
-    },
-    select: { id: true, status: true, categoriaId: true },
-  });
-
-  for (const inscricao of inscricoes) {
-    await prisma.inscricao.update({
-      where: { id: inscricao.id },
-      data: { status: 'CANCELADA', canceladaEm: new Date() },
-    });
-
-    if (inscricao.status === 'CONFIRMADA') {
-      await reservationService.cancelarInscricaoConfirmada(inscricao.categoriaId);
-    } else {
-      await reservationService.liberarVagaReservada(inscricao.categoriaId);
-    }
-  }
-
-  return inscricoes.length;
 }

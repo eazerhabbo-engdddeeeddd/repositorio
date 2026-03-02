@@ -12,6 +12,10 @@ declare module 'fastify' {
       tipo: string;
       status: string;
     };
+    colaboradorPdv?: {
+      id: string;
+      usuarioId: string;
+    };
   }
 }
 
@@ -64,4 +68,27 @@ export async function adminMiddleware(
       statusCode: 403,
     });
   }
+}
+
+export async function colaboradorPdvMiddleware(
+  request: FastifyRequest,
+  reply: FastifyReply
+) {
+  await authMiddleware(request, reply);
+
+  if (reply.sent) return;
+
+  const colab = await prisma.colaboradorPdv.findUnique({
+    where: { usuarioId: request.usuario!.id },
+    select: { id: true, usuarioId: true },
+  });
+
+  if (!colab) {
+    return reply.status(403).send({
+      error: 'Acesso não autorizado. Você não é um colaborador PDV.',
+      statusCode: 403,
+    });
+  }
+
+  request.colaboradorPdv = colab;
 }

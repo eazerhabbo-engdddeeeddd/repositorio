@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { API_BASE } from "@/lib/api";
 
-type User = { id: string; nome: string; email: string; tipo: string; avatar?: string | null } | null;
+type User = { id: string; nome: string; email: string; tipo: string; avatar?: string | null; isColaboradorPdv?: boolean } | null;
 
 interface AuthCtx {
   user: User;

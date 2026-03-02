@@ -1,51 +1,143 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
-import { adminMiddleware } from '../../middlewares/auth.middleware.js';
+import { adminMiddleware, colaboradorPdvMiddleware } from '../../middlewares/auth.middleware.js';
 
-const colaboradorSchema = z.object({
-  nome:     z.string().min(3, 'Nome deve ter pelo menos 3 caracteres'),
-  cpfCnpj:  z.string().min(11, 'CPF/CNPJ inválido').max(18, 'CPF/CNPJ inválido'),
-  endereco: z.string().min(5, 'Endereço deve ter pelo menos 5 caracteres'),
-  cep:      z.string().min(8, 'CEP inválido').max(9, 'CEP inválido'),
-  cidade:   z.string().min(2, 'Cidade inválida'),
-  estado:   z.string().length(2, 'Estado deve ter 2 caracteres'),
+const criarColaboradorSchema = z.object({
+  cpf: z.string().length(11, 'CPF deve ter 11 dígitos'),
 });
 
 const vincularEventoSchema = z.object({
   eventoId: z.string().min(1, 'Evento é obrigatório'),
-  remessa:  z.number().int().min(0).default(0),
-});
-
-const atualizarVendasSchema = z.object({
-  remessa:            z.number().int().min(0).optional(),
-  inscricoesVendidas: z.number().int().min(0).optional(),
-  valorPix:           z.number().min(0).optional(),
-  valorCartao:        z.number().min(0).optional(),
-  valorDinheiro:      z.number().min(0).optional(),
 });
 
 const colaboradorInclude = {
+  usuario: {
+    select: { id: true, nome: true, cpf: true, email: true, cidade: true, estado: true, avatar: true },
+  },
   eventos: {
     include: {
       evento: {
-        select: {
-          id: true,
-          titulo: true,
-          dataEvento: true,
-          cidade: true,
-          estado: true,
-          status: true,
-        },
+        select: { id: true, titulo: true, dataEvento: true, cidade: true, estado: true, status: true },
       },
     },
     orderBy: { criadoEm: 'desc' as const },
   },
+  _count: { select: { inscricoes: true } },
 };
 
 export async function colaboradoresPdvRoutes(app: FastifyInstance) {
+
+  // GET /api/colaboradores-pdv/buscar-cpf?cpf=xxx — preview de atleta antes de vincular
+  app.get<{ Querystring: { cpf?: string } }>(
+    '/buscar-cpf',
+    { preHandler: [adminMiddleware] },
+    async (request, reply) => {
+      const cpf = request.query.cpf?.replace(/\D/g, '');
+      if (!cpf || cpf.length !== 11) {
+        return reply.status(400).send({ error: 'CPF inválido', statusCode: 400 });
+      }
+
+      const usuario = await prisma.usuario.findUnique({
+        where: { cpf },
+        select: { id: true, nome: true, cpf: true, email: true, cidade: true, estado: true, avatar: true },
+      });
+
+      if (!usuario) {
+        return reply.status(404).send({ error: 'Nenhum atleta encontrado com este CPF.', statusCode: 404 });
+      }
+
+      const jaColaborador = await prisma.colaboradorPdv.findUnique({ where: { usuarioId: usuario.id } });
+      if (jaColaborador) {
+        return reply.status(409).send({ error: 'Este atleta já é um colaborador PDV.', statusCode: 409 });
+      }
+
+      return { usuario };
+    }
+  );
+
+  // GET /api/colaboradores-pdv/me/eventos — meus eventos autorizados
+  app.get('/me/eventos', { preHandler: [colaboradorPdvMiddleware] }, async (request, reply) => {
+    const colaboradorId = request.colaboradorPdv!.id;
+
+    const vinculos = await prisma.colaboradorPdvEvento.findMany({
+      where: { colaboradorId },
+      include: {
+        evento: {
+          select: {
+            id: true, titulo: true, slug: true, dataEvento: true,
+            cidade: true, estado: true, status: true, cardImagemKey: true,
+          },
+        },
+      },
+      orderBy: { criadoEm: 'desc' },
+    });
+
+    // Contagem de inscrições por evento
+    const counts = await prisma.inscricao.groupBy({
+      by: ['eventoId'],
+      where: { colaboradorPdvId: colaboradorId },
+      _count: { id: true },
+    });
+    const countMap = Object.fromEntries(counts.map((c) => [c.eventoId, c._count.id]));
+
+    const eventos = vinculos.map((v) => ({
+      ...v.evento,
+      inscricoesCount: countMap[v.eventoId] ?? 0,
+    }));
+
+    return { eventos };
+  });
+
+  // GET /api/colaboradores-pdv/me/eventos/:eventoId/inscricoes — inscrições do colaborador neste evento
+  app.get<{ Params: { eventoId: string } }>(
+    '/me/eventos/:eventoId/inscricoes',
+    { preHandler: [colaboradorPdvMiddleware] },
+    async (request, reply) => {
+      const colaboradorId = request.colaboradorPdv!.id;
+      const { eventoId } = request.params;
+
+      // Verificar autorização
+      const vinculo = await prisma.colaboradorPdvEvento.findUnique({
+        where: { colaboradorId_eventoId: { colaboradorId, eventoId } },
+      });
+      if (!vinculo) {
+        return reply.status(403).send({ error: 'Evento não autorizado para este colaborador.', statusCode: 403 });
+      }
+
+      const evento = await prisma.evento.findUnique({
+        where: { id: eventoId },
+        select: {
+          id: true, titulo: true, dataEvento: true, cidade: true, estado: true,
+          categorias: { select: { id: true, nome: true, distancia: true, genero: true } },
+          lotes: { select: { id: true, nome: true, valor: true, status: true } },
+          possuiKit: true, tamanhosDisponiveis: true,
+          kits: {
+            include: {
+              itens: {
+                include: { tamanhos: { orderBy: { ordem: 'asc' } } },
+                orderBy: { ordem: 'asc' },
+              },
+            },
+            orderBy: { ordem: 'asc' },
+          },
+        },
+      });
+
+      const inscricoes = await prisma.inscricao.findMany({
+        where: { eventoId, colaboradorPdvId: colaboradorId },
+        include: {
+          categoria: { select: { id: true, nome: true, distancia: true, genero: true } },
+        },
+        orderBy: { criadoEm: 'desc' },
+      });
+
+      return { evento, inscricoes };
+    }
+  );
+
   // GET /api/colaboradores-pdv — listar todos
-  app.get('/', { preHandler: [adminMiddleware] }, async (request, reply) => {
+  app.get('/', { preHandler: [adminMiddleware] }, async (_request, _reply) => {
     const colaboradores = await prisma.colaboradorPdv.findMany({
       include: colaboradorInclude,
       orderBy: { criadoEm: 'desc' },
@@ -56,60 +148,52 @@ export async function colaboradoresPdvRoutes(app: FastifyInstance) {
   // GET /api/colaboradores-pdv/:id — buscar por id
   app.get<{ Params: { id: string } }>('/:id', { preHandler: [adminMiddleware] }, async (request, reply) => {
     const { id } = request.params;
+
     const colaborador = await prisma.colaboradorPdv.findUnique({
       where: { id },
       include: colaboradorInclude,
     });
+
     if (!colaborador) {
       return reply.status(404).send({ error: 'Colaborador não encontrado', statusCode: 404 });
     }
-    return { colaborador };
+
+    // Contagem de inscrições por evento
+    const inscricoesPorEvento = await prisma.inscricao.groupBy({
+      by: ['eventoId'],
+      where: { colaboradorPdvId: id },
+      _count: { id: true },
+    });
+
+    const inscricoesPorEventoMap = Object.fromEntries(
+      inscricoesPorEvento.map((r) => [r.eventoId, r._count.id])
+    );
+
+    return { colaborador, inscricoesPorEvento: inscricoesPorEventoMap };
   });
 
-  // POST /api/colaboradores-pdv — criar
+  // POST /api/colaboradores-pdv — criar (vincula atleta existente via CPF)
   app.post('/', { preHandler: [adminMiddleware] }, async (request, reply) => {
     try {
-      const body = colaboradorSchema.parse(request.body);
+      const body = criarColaboradorSchema.parse(request.body);
+      const cpf = body.cpf.replace(/\D/g, '');
+
+      const usuario = await prisma.usuario.findUnique({ where: { cpf } });
+      if (!usuario) {
+        return reply.status(404).send({ error: 'Nenhum atleta encontrado com este CPF.', statusCode: 404 });
+      }
+
+      const jaExiste = await prisma.colaboradorPdv.findUnique({ where: { usuarioId: usuario.id } });
+      if (jaExiste) {
+        return reply.status(409).send({ error: 'Este atleta já é um colaborador PDV.', statusCode: 409 });
+      }
+
       const colaborador = await prisma.colaboradorPdv.create({
-        data: {
-          nome:     body.nome,
-          cpfCnpj:  body.cpfCnpj,
-          endereco: body.endereco,
-          cep:      body.cep,
-          cidade:   body.cidade,
-          estado:   body.estado.toUpperCase(),
-        },
+        data: { usuarioId: usuario.id },
         include: colaboradorInclude,
       });
+
       return reply.status(201).send({ colaborador });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return reply.status(400).send({ error: 'Dados inválidos', details: error.errors, statusCode: 400 });
-      }
-      throw error;
-    }
-  });
-
-  // PUT /api/colaboradores-pdv/:id — atualizar
-  app.put<{ Params: { id: string } }>('/:id', { preHandler: [adminMiddleware] }, async (request, reply) => {
-    try {
-      const { id } = request.params;
-      const body = colaboradorSchema.partial().parse(request.body);
-
-      const existe = await prisma.colaboradorPdv.findUnique({ where: { id } });
-      if (!existe) {
-        return reply.status(404).send({ error: 'Colaborador não encontrado', statusCode: 404 });
-      }
-
-      const dados: Record<string, unknown> = { ...body };
-      if (body.estado) dados.estado = body.estado.toUpperCase();
-
-      const colaborador = await prisma.colaboradorPdv.update({
-        where: { id },
-        data: dados,
-        include: colaboradorInclude,
-      });
-      return { colaborador };
     } catch (error) {
       if (error instanceof z.ZodError) {
         return reply.status(400).send({ error: 'Dados inválidos', details: error.errors, statusCode: 400 });
@@ -147,8 +231,8 @@ export async function colaboradoresPdvRoutes(app: FastifyInstance) {
 
       const vinculo = await prisma.colaboradorPdvEvento.upsert({
         where: { colaboradorId_eventoId: { colaboradorId: id, eventoId: body.eventoId } },
-        update: { remessa: body.remessa },
-        create: { colaboradorId: id, eventoId: body.eventoId, remessa: body.remessa },
+        update: {},
+        create: { colaboradorId: id, eventoId: body.eventoId },
         include: {
           evento: {
             select: { id: true, titulo: true, dataEvento: true, cidade: true, estado: true, status: true },
@@ -165,56 +249,22 @@ export async function colaboradoresPdvRoutes(app: FastifyInstance) {
     }
   });
 
-  // PATCH /api/colaboradores-pdv/:id/eventos/:eventoId — atualizar dados de venda
-  app.patch<{ Params: { id: string; eventoId: string } }>('/:id/eventos/:eventoId', { preHandler: [adminMiddleware] }, async (request, reply) => {
-    try {
+  // DELETE /api/colaboradores-pdv/:id/eventos/:eventoId — desvincular evento
+  app.delete<{ Params: { id: string; eventoId: string } }>(
+    '/:id/eventos/:eventoId',
+    { preHandler: [adminMiddleware] },
+    async (request, reply) => {
       const { id, eventoId } = request.params;
-      const body = atualizarVendasSchema.parse(request.body);
-
       const vinculo = await prisma.colaboradorPdvEvento.findUnique({
         where: { colaboradorId_eventoId: { colaboradorId: id, eventoId } },
       });
       if (!vinculo) {
         return reply.status(404).send({ error: 'Vínculo não encontrado', statusCode: 404 });
       }
-
-      const atualizado = await prisma.colaboradorPdvEvento.update({
+      await prisma.colaboradorPdvEvento.delete({
         where: { colaboradorId_eventoId: { colaboradorId: id, eventoId } },
-        data: {
-          ...(body.remessa            !== undefined && { remessa: body.remessa }),
-          ...(body.inscricoesVendidas !== undefined && { inscricoesVendidas: body.inscricoesVendidas }),
-          ...(body.valorPix           !== undefined && { valorPix: body.valorPix }),
-          ...(body.valorCartao        !== undefined && { valorCartao: body.valorCartao }),
-          ...(body.valorDinheiro      !== undefined && { valorDinheiro: body.valorDinheiro }),
-        },
-        include: {
-          evento: {
-            select: { id: true, titulo: true, dataEvento: true, cidade: true, estado: true, status: true },
-          },
-        },
       });
-
-      return { vinculo: atualizado };
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return reply.status(400).send({ error: 'Dados inválidos', details: error.errors, statusCode: 400 });
-      }
-      throw error;
+      return { message: 'Evento desvinculado com sucesso' };
     }
-  });
-
-  // DELETE /api/colaboradores-pdv/:id/eventos/:eventoId — desvincular evento
-  app.delete<{ Params: { id: string; eventoId: string } }>('/:id/eventos/:eventoId', { preHandler: [adminMiddleware] }, async (request, reply) => {
-    const { id, eventoId } = request.params;
-    const vinculo = await prisma.colaboradorPdvEvento.findUnique({
-      where: { colaboradorId_eventoId: { colaboradorId: id, eventoId } },
-    });
-    if (!vinculo) {
-      return reply.status(404).send({ error: 'Vínculo não encontrado', statusCode: 404 });
-    }
-    await prisma.colaboradorPdvEvento.delete({
-      where: { colaboradorId_eventoId: { colaboradorId: id, eventoId } },
-    });
-    return { message: 'Evento desvinculado com sucesso' };
-  });
+  );
 }

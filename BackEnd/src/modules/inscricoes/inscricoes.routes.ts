@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
-import { authMiddleware, adminMiddleware } from '../../middlewares/auth.middleware.js';
+import { authMiddleware, adminMiddleware, colaboradorPdvMiddleware } from '../../middlewares/auth.middleware.js';
 import { reservationService } from '../../services/reservation.service.js';
 import { numeroPeitoService } from '../../services/numero-peito.service.js';
 import { env } from '../../config/env.js';
@@ -1136,5 +1136,204 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       },
       inscricoes,
     });
+  });
+
+  // POST /api/inscricoes/colaborador-create - Criar inscrição manual pelo colaborador PDV
+  const colaboradorCriarInscricaoSchema = z.object({
+    eventoId:       z.string().min(1),
+    categoriaId:    z.string().min(1),
+    nomeAtleta:     z.string().min(3),
+    cpf:            z.string().length(11),
+    email:          z.string().email(),
+    telefone:       z.string().min(10),
+    dataNascimento: z.string().transform((s) => new Date(s)),
+    sexo:           z.enum(['M', 'F']),
+    cidade:         z.string().min(2),
+    estado:         z.string().length(2),
+    equipe:         z.string().optional(),
+    pcd:            z.boolean().optional(),
+    tamanhoKit:     z.string().optional(),
+    extras:         z.array(z.object({
+      itemId:  z.string(),
+      tamanho: z.string().optional(),
+    })).optional().default([]),
+  });
+
+  app.post('/colaborador-create', { preHandler: [colaboradorPdvMiddleware] }, async (request, reply) => {
+    try {
+      const body = colaboradorCriarInscricaoSchema.parse(request.body);
+      const colaboradorId = request.colaboradorPdv!.id;
+
+      // 1. Verificar que o colaborador está autorizado para este evento
+      const vinculo = await prisma.colaboradorPdvEvento.findUnique({
+        where: { colaboradorId_eventoId: { colaboradorId, eventoId: body.eventoId } },
+      });
+      if (!vinculo) {
+        return reply.status(403).send({ error: 'Evento não autorizado para este colaborador.', statusCode: 403 });
+      }
+
+      // 2. Verificar evento
+      const evento = await prisma.evento.findUnique({ where: { id: body.eventoId } });
+      if (!evento) {
+        return reply.status(404).send({ error: 'Evento não encontrado', statusCode: 404 });
+      }
+
+      // 3. Verificar categoria
+      const categoria = await prisma.categoria.findFirst({
+        where: { id: body.categoriaId, eventoId: body.eventoId },
+      });
+      if (!categoria) {
+        return reply.status(404).send({ error: 'Categoria não encontrada', statusCode: 404 });
+      }
+
+      // 4. Verificar disponibilidade de vagas
+      const disponibilidade = await reservationService.verificarDisponibilidade(body.categoriaId);
+      if (!disponibilidade.disponivel) {
+        return reply.status(400).send({ error: 'Sem vagas disponíveis nesta categoria', statusCode: 400 });
+      }
+
+      // 5. Resolver usuário (encontrar ou criar)
+      let usuario = await prisma.usuario.findUnique({
+        where: { email: body.email },
+        select: { id: true, status: true },
+      });
+
+      if (!usuario) {
+        const cpfExiste = await prisma.usuario.findUnique({ where: { cpf: body.cpf } });
+        if (cpfExiste) {
+          return reply.status(409).send({
+            error: 'CPF já cadastrado com outro email.',
+            code: 'CPF_DUPLICADO',
+            statusCode: 409,
+          });
+        }
+        usuario = await prisma.usuario.create({
+          data: {
+            email: body.email,
+            nome: body.nomeAtleta,
+            cpf: body.cpf,
+            telefone: body.telefone,
+            dataNascimento: body.dataNascimento,
+            sexo: body.sexo,
+            cidade: body.cidade,
+            estado: body.estado.toUpperCase(),
+            senha: null,
+            emailVerificado: false,
+            status: 'ATIVO',
+            tipo: 'ATLETA',
+          },
+          select: { id: true, status: true },
+        });
+      }
+
+      const usuarioId = usuario.id;
+
+      // 6. Verificar inscrição duplicada ativa
+      const inscricaoExistente = await prisma.inscricao.findFirst({
+        where: {
+          usuarioId,
+          eventoId: body.eventoId,
+          categoriaId: body.categoriaId,
+          status: { in: ['RESERVADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO', 'CONFIRMADA'] },
+        },
+      });
+      if (inscricaoExistente) {
+        return reply.status(409).send({
+          error: 'Já existe uma inscrição ativa nesta categoria para este atleta.',
+          code: 'INSCRICAO_DUPLICADA',
+          statusCode: 409,
+        });
+      }
+
+      // 7. Processar extras do kit (preco sempre 0)
+      const extrasComDetalhes: { itemId: string; nome: string; tamanho?: string; preco: number }[] = [];
+      for (const extra of body.extras) {
+        const item = await prisma.itemKit.findUnique({ where: { id: extra.itemId }, select: { id: true, nome: true } });
+        if (!item) continue;
+        extrasComDetalhes.push({ itemId: item.id, nome: item.nome, tamanho: extra.tamanho, preco: 0 });
+      }
+
+      // 8. Reservar vaga atomicamente
+      const vagaReservada = await reservationService.reservarVagaAtomica(body.categoriaId);
+      if (!vagaReservada) {
+        return reply.status(400).send({ error: 'Sem vagas disponíveis. Tente novamente.', statusCode: 400 });
+      }
+
+      // 9. Criar inscrição diretamente como CONFIRMADA
+      let inscricao;
+      try {
+        inscricao = await prisma.$transaction(async (tx) => {
+          await tx.inscricao.deleteMany({
+            where: {
+              usuarioId,
+              eventoId: body.eventoId,
+              categoriaId: body.categoriaId,
+              status: { in: ['CANCELADA', 'EXPIRADA', 'REEMBOLSADA'] },
+            },
+          });
+
+          return await tx.inscricao.create({
+            data: {
+              usuarioId,
+              eventoId: body.eventoId,
+              categoriaId: body.categoriaId,
+              colaboradorPdvId: colaboradorId,
+              nomeAtleta: body.nomeAtleta,
+              cpf: body.cpf,
+              email: body.email,
+              telefone: body.telefone,
+              dataNascimento: body.dataNascimento,
+              sexo: body.sexo,
+              cidade: body.cidade,
+              estado: body.estado.toUpperCase(),
+              equipe: body.equipe,
+              pcd: body.pcd ?? false,
+              tamanhoKit: body.tamanhoKit,
+              valorInscricao: 0,
+              valorDesconto: 0,
+              valorExtras: 0,
+              extrasJson: extrasComDetalhes.length > 0 ? extrasComDetalhes : undefined,
+              valorFinal: 0,
+              status: 'CONFIRMADA',
+              confirmadaEm: new Date(),
+              reservaExpiraEm: null,
+            },
+          });
+        });
+      } catch (err) {
+        await reservationService.liberarVagaReservada(body.categoriaId);
+        throw err;
+      }
+
+      // 10. Mover vaga de reservada para confirmada
+      await reservationService.confirmarInscricao(body.categoriaId);
+
+      // 11. Gerar número de peito
+      await numeroPeitoService.gerarNumero(inscricao.id, body.eventoId);
+
+      const inscricaoFinal = await prisma.inscricao.findUnique({
+        where: { id: inscricao.id },
+        select: { id: true, numero: true, nomeAtleta: true, status: true, categoriaId: true },
+      });
+
+      return reply.status(201).send({
+        message: 'Inscrição criada com sucesso',
+        inscricao: inscricaoFinal,
+      });
+
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return reply.status(400).send({ error: 'Dados inválidos', details: error.errors, statusCode: 400 });
+      }
+      if ((error as any)?.code === 'P2002') {
+        return reply.status(409).send({
+          error: 'Já existe uma inscrição ativa nesta categoria.',
+          code: 'INSCRICAO_DUPLICADA',
+          statusCode: 409,
+        });
+      }
+      console.error('[ColaboradorCreate] Erro:', error);
+      return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
+    }
   });
 }

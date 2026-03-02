@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 
-const menuItems = [
+const BASE_MENU_ITEMS = [
   {
     href: "/atleta",
     icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6",
@@ -18,12 +18,19 @@ const menuItems = [
     icon: "M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z",
     label: "Minhas Inscrições"
   },
-  {
-    href: "/atleta/perfil",
-    icon: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
-    label: "Meu Perfil"
-  },
 ];
+
+const PDV_MENU_ITEM = {
+  href: "/atleta/pdv",
+  icon: "M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z",
+  label: "Inscrições PDV",
+};
+
+const PERFIL_MENU_ITEM = {
+  href: "/atleta/perfil",
+  icon: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
+  label: "Meu Perfil"
+};
 
 export default function AtletaLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -33,6 +40,12 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
 
   const { user, loading, logout: handleLogout } = useAuth();
 
+  const menuItems = [
+    ...BASE_MENU_ITEMS,
+    ...(user?.isColaboradorPdv ? [PDV_MENU_ITEM] : []),
+    PERFIL_MENU_ITEM,
+  ];
+
   useEffect(() => {
     if (loading) return;
     if (!user) { router.push("/login"); return; }
@@ -40,7 +53,7 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
   }, [user, loading, router]);
 
   const isActive = (item: typeof menuItems[0]) => {
-    if (item.exact) {
+    if ((item as any).exact) {
       return pathname === item.href;
     }
     return pathname.startsWith(item.href);

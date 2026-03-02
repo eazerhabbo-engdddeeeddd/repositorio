@@ -183,6 +183,7 @@ export async function authRoutes(app: FastifyInstance) {
           sexo: true, cep: true, logradouro: true, numero: true,
           complemento: true, bairro: true, cidade: true, estado: true,
           equipe: true, pcd: true, tipoPcd: true, newsletter: true, criadoEm: true,
+          colaboradorPdv: { select: { id: true } },
         },
       });
 
@@ -190,7 +191,8 @@ export async function authRoutes(app: FastifyInstance) {
         return reply.status(401).send({ error: 'Usuário não encontrado ou inativo', statusCode: 401 });
       }
 
-      return reply.send({ usuario });
+      const { colaboradorPdv, ...usuarioSemRelacao } = usuario;
+      return reply.send({ usuario: { ...usuarioSemRelacao, isColaboradorPdv: !!colaboradorPdv } });
     } catch {
       return reply.status(401).send({ error: 'Token inválido ou expirado', statusCode: 401 });
     }

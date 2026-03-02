@@ -42,6 +42,7 @@ model Usuario {
   passwordResetTokens PasswordResetToken[]
   magicLinkTokens     MagicLinkToken[]
   cpfBans             CpfBan[]
+  colaboradorPdv      ColaboradorPdv?
 
   @@map("usuarios")
 }
@@ -252,11 +253,13 @@ model Inscricao {
   canceladaEm          DateTime?       @map("cancelada_em")
   concluidaPeloAtleta  Boolean         @default(false) @map("concluida_pelo_atleta")
   concluidaEm          DateTime?       @map("concluida_em")
+  colaboradorPdvId     String?         @map("colaborador_pdv_id")
   categoria            Categoria       @relation(fields: [categoriaId], references: [id])
   cupom                Cupom?          @relation(fields: [cupomId], references: [id])
   evento               Evento          @relation(fields: [eventoId], references: [id])
   lote                 Lote?           @relation(fields: [loteId], references: [id])
   usuario              Usuario         @relation(fields: [usuarioId], references: [id])
+  colaboradorPdv       ColaboradorPdv? @relation(fields: [colaboradorPdvId], references: [id])
   pagamentos           Pagamento[]
 
   @@unique([eventoId, numero])
@@ -267,6 +270,7 @@ model Inscricao {
   @@index([numero])
   @@index([status, reservaExpiraEm])
   @@index([categoriaId, status])
+  @@index([colaboradorPdvId])
   @@map("inscricoes")
 }
 
@@ -620,31 +624,23 @@ model EmailJob {
 
 model ColaboradorPdv {
   id           String                 @id @default(cuid())
-  nome         String
-  cpfCnpj      String                 @map("cpf_cnpj")
-  endereco     String
-  cep          String
-  cidade       String
-  estado       String
+  usuarioId    String                 @unique @map("usuario_id")
   criadoEm     DateTime               @default(now()) @map("criado_em")
   atualizadoEm DateTime               @updatedAt @map("atualizado_em")
+  usuario      Usuario                @relation(fields: [usuarioId], references: [id])
   eventos      ColaboradorPdvEvento[]
+  inscricoes   Inscricao[]
 
   @@map("colaboradores_pdv")
 }
 
 model ColaboradorPdvEvento {
-  id                 String         @id @default(cuid())
-  colaboradorId      String         @map("colaborador_id")
-  eventoId           String         @map("evento_id")
-  remessa            Int            @default(0)
-  inscricoesVendidas Int            @default(0) @map("inscricoes_vendidas")
-  valorPix           Float          @default(0) @map("valor_pix")
-  valorCartao        Float          @default(0) @map("valor_cartao")
-  valorDinheiro      Float          @default(0) @map("valor_dinheiro")
-  criadoEm          DateTime       @default(now()) @map("criado_em")
-  colaborador        ColaboradorPdv @relation(fields: [colaboradorId], references: [id], onDelete: Cascade)
-  evento             Evento         @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  id            String         @id @default(cuid())
+  colaboradorId String         @map("colaborador_id")
+  eventoId      String         @map("evento_id")
+  criadoEm      DateTime       @default(now()) @map("criado_em")
+  colaborador   ColaboradorPdv @relation(fields: [colaboradorId], references: [id], onDelete: Cascade)
+  evento        Evento         @relation(fields: [eventoId], references: [id], onDelete: Cascade)
 
   @@unique([colaboradorId, eventoId])
   @@index([colaboradorId])

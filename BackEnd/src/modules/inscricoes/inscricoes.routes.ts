@@ -752,6 +752,36 @@ export async function inscricoesRoutes(app: FastifyInstance) {
     }
   });
 
+  // PATCH /api/inscricoes/:id/concluir - Atleta marca corrida como concluída
+  app.patch<{ Params: { id: string } }>('/:id/concluir', { preHandler: [authMiddleware] }, async (request, reply) => {
+    try {
+      const { id } = request.params;
+      const usuarioId = request.usuario!.id;
+
+      const inscricao = await prisma.inscricao.findFirst({ where: { id, usuarioId } });
+
+      if (!inscricao) {
+        return reply.status(404).send({ error: 'Inscrição não encontrada' });
+      }
+      if (inscricao.status !== 'CONFIRMADA') {
+        return reply.status(400).send({ error: 'Apenas inscrições confirmadas podem ser marcadas como concluídas' });
+      }
+      if (inscricao.concluidaPeloAtleta) {
+        return reply.status(400).send({ error: 'Corrida já marcada como concluída' });
+      }
+
+      const updated = await prisma.inscricao.update({
+        where: { id },
+        data: { concluidaPeloAtleta: true, concluidaEm: new Date() },
+      });
+
+      return reply.send(updated);
+    } catch (error) {
+      console.error('Erro ao concluir inscrição:', error);
+      return reply.status(500).send({ error: 'Erro interno do servidor' });
+    }
+  });
+
   // PUT /api/inscricoes/:id/confirmar - Confirmar inscrição manualmente (admin)
   app.put<{ Params: { id: string } }>('/:id/confirmar', { preHandler: [adminMiddleware] }, async (request, reply) => {
     try {

@@ -31,6 +31,7 @@ interface Inscricao {
     nome: string;
     distancia: string;
   };
+  concluidaPeloAtleta: boolean;
   pagamento?: {
     id: string;
     status: string;
@@ -70,7 +71,7 @@ export default function AtletaDashboard() {
           (i: Inscricao) => i.status === "CONFIRMADA" || i.status === "PENDENTE_PAGAMENTO" || i.status === "AGUARDANDO_CONFIRMACAO"
         ).length;
         const concluidas = data.inscricoes.filter(
-          (i: Inscricao) => i.evento && new Date(i.evento.dataEvento) < new Date() && i.status === "CONFIRMADA"
+          (i: Inscricao) => i.concluidaPeloAtleta
         ).length;
 
         setStats({

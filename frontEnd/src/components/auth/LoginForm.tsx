@@ -39,7 +39,11 @@ export default function LoginForm({ onSubmit }: LoginFormProps) {
 
   // Caps lock detection
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => setCapsLock(e.getModifierState("CapsLock"));
+    const handler = (e: KeyboardEvent) => {
+      if (typeof e.getModifierState === "function") {
+        setCapsLock(e.getModifierState("CapsLock"));
+      }
+    };
     window.addEventListener("keydown", handler);
     window.addEventListener("keyup", handler);
     return () => {

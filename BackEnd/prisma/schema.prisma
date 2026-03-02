@@ -249,6 +249,8 @@ model Inscricao {
   atualizadoEm         DateTime        @updatedAt @map("atualizado_em")
   confirmadaEm         DateTime?       @map("confirmada_em")
   canceladaEm          DateTime?       @map("cancelada_em")
+  concluidaPeloAtleta  Boolean         @default(false) @map("concluida_pelo_atleta")
+  concluidaEm          DateTime?       @map("concluida_em")
   categoria            Categoria       @relation(fields: [categoriaId], references: [id])
   cupom                Cupom?          @relation(fields: [cupomId], references: [id])
   evento               Evento          @relation(fields: [eventoId], references: [id])

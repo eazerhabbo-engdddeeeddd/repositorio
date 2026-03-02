@@ -53,6 +53,8 @@ interface InscricaoDetalhes {
   valorFinal: number;
   criadoEm: string;
   confirmadaEm: string | null;
+  concluidaPeloAtleta: boolean;
+  concluidaEm: string | null;
   tempoOficial: string | null;
   colocacaoGeral: number | null;
   colocacaoCategoria: number | null;
@@ -102,6 +104,8 @@ export default function DetalhesInscricaoPage() {
   const [inscricao, setInscricao] = useState<InscricaoDetalhes | null>(null);
   const [loading, setLoading] = useState(true);
   const [cancelando, setCancelando] = useState(false);
+  const [concluindo, setConcluindo] = useState(false);
+  const [showConcluirModal, setShowConcluirModal] = useState(false);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
   const [showPixModal, setShowPixModal] = useState(false);
   const [pixModalData, setPixModalData] = useState<{
@@ -197,6 +201,24 @@ export default function DetalhesInscricaoPage() {
 
     return () => clearInterval(interval);
   }, [pixModalData?.pixExpiresEm]);
+
+  async function handleConcluir() {
+    setShowConcluirModal(false);
+    setConcluindo(true);
+    try {
+      const response = await apiFetch(`/inscricoes/${params.id}/concluir`, { method: "PATCH" });
+      if (response.ok) {
+        setInscricao((prev) => prev ? { ...prev, concluidaPeloAtleta: true } : prev);
+      } else {
+        const data = await response.json();
+        alert(data.error || "Erro ao marcar corrida como concluída");
+      }
+    } catch {
+      alert("Erro ao marcar corrida como concluída");
+    } finally {
+      setConcluindo(false);
+    }
+  }
 
   async function handleCancelar() {
     if (!confirm("Tem certeza que deseja cancelar esta inscrição?")) return;
@@ -583,6 +605,28 @@ export default function DetalhesInscricaoPage() {
           </button>
         )}
 
+        {inscricao.status === "CONFIRMADA" && (
+          inscricao.concluidaPeloAtleta ? (
+            <div className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold rounded-xl">
+              <CheckCircle className="w-5 h-5" />
+              Corrida concluída
+            </div>
+          ) : (
+            <button
+              onClick={() => setShowConcluirModal(true)}
+              disabled={concluindo}
+              className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
+            >
+              {concluindo ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <Trophy className="w-5 h-5" />
+              )}
+              Marcar como concluída
+            </button>
+          )
+        )}
+
         <Link
           href="/atleta/inscricoes"
           className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 bg-slate-100 text-slate-700 font-semibold rounded-xl hover:bg-slate-200 transition-colors"
@@ -591,6 +635,40 @@ export default function DetalhesInscricaoPage() {
           Voltar
         </Link>
       </div>
+      {/* Modal Confirmar Conclusão */}
+      {showConcluirModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowConcluirModal(false)} />
+          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
+            <div className="flex flex-col items-center text-center gap-4">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#ed7424]/15 to-[#ed7424]/5 flex items-center justify-center">
+                <Trophy className="w-8 h-8 text-[#ed7424]" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-slate-900 mb-1">Marcar como concluída?</h3>
+                <p className="text-sm text-slate-500 leading-relaxed">
+                  Confirme que você participou desta corrida. Essa ação não pode ser desfeita.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => setShowConcluirModal(false)}
+                className="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 font-semibold rounded-xl hover:bg-slate-200 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleConcluir}
+                className="flex-1 px-4 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity"
+              >
+                Confirmar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal PIX */}
       {showPixModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">

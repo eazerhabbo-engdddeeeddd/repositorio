@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { Info, AlertCircle, MapPin, Users, Trophy, ScrollText, X } from "lucide-react";
+"use client";
+
+import { useState, useRef, useEffect } from "react";
+import { Info, AlertCircle, MapPin, Users, Trophy, ScrollText, X, Play, Pause, Volume2, VolumeX, Maximize, Minimize } from "lucide-react";
 
 interface TamanhoItem {
     id: string;
@@ -48,6 +50,180 @@ interface EventContentProps {
     categorias: Categoria[];
     observacoes: string | null;
     contatoEvento: string | null;
+}
+
+function formatTime(s: number) {
+    if (!s || isNaN(s)) return "0:00";
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return `${m}:${sec.toString().padStart(2, "0")}`;
+}
+
+function VideoPlayer({ src }: { src: string }) {
+    const videoRef = useRef<HTMLVideoElement>(null);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const progressRef = useRef<HTMLDivElement>(null);
+    const hideTimeout = useRef<NodeJS.Timeout | null>(null);
+
+    const [isPlaying, setIsPlaying] = useState(false);
+    const [isMuted, setIsMuted] = useState(false);
+    const [currentTime, setCurrentTime] = useState(0);
+    const [duration, setDuration] = useState(0);
+    const [showControls, setShowControls] = useState(true);
+    const [isFullscreen, setIsFullscreen] = useState(false);
+
+    const progress = duration ? (currentTime / duration) * 100 : 0;
+
+    useEffect(() => {
+        const onFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+        document.addEventListener("fullscreenchange", onFsChange);
+        return () => document.removeEventListener("fullscreenchange", onFsChange);
+    }, []);
+
+    function scheduleHide() {
+        if (hideTimeout.current) clearTimeout(hideTimeout.current);
+        hideTimeout.current = setTimeout(() => setShowControls(false), 2500);
+    }
+
+    function handleMouseMove() {
+        setShowControls(true);
+        if (isPlaying) scheduleHide();
+    }
+
+    function togglePlay() {
+        const v = videoRef.current;
+        if (!v) return;
+        if (v.paused) { v.play(); }
+        else { v.pause(); }
+    }
+
+    function toggleMute() {
+        const v = videoRef.current;
+        if (!v) return;
+        v.muted = !v.muted;
+        setIsMuted(v.muted);
+    }
+
+    function handleSeek(e: React.MouseEvent<HTMLDivElement>) {
+        const v = videoRef.current;
+        const bar = progressRef.current;
+        if (!v || !bar || !duration) return;
+        const rect = bar.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        v.currentTime = ratio * duration;
+    }
+
+    function toggleFullscreen() {
+        const c = containerRef.current;
+        if (!c) return;
+        if (!document.fullscreenElement) {
+            c.requestFullscreen();
+        } else {
+            document.exitFullscreen();
+        }
+    }
+
+    return (
+        <div
+            ref={containerRef}
+            className="relative w-full rounded-2xl overflow-hidden bg-slate-900 flex-shrink-0 cursor-pointer select-none"
+            style={{ aspectRatio: "16/9" }}
+            onMouseMove={handleMouseMove}
+            onMouseLeave={() => isPlaying && setShowControls(false)}
+            onClick={togglePlay}
+        >
+            <video
+                ref={videoRef}
+                src={src}
+                className="w-full h-full object-cover"
+                disablePictureInPicture
+                disableRemotePlayback
+                onTimeUpdate={() => setCurrentTime(videoRef.current?.currentTime ?? 0)}
+                onLoadedMetadata={() => setDuration(videoRef.current?.duration ?? 0)}
+                onPlay={() => { setIsPlaying(true); scheduleHide(); }}
+                onPause={() => { setIsPlaying(false); setShowControls(true); if (hideTimeout.current) clearTimeout(hideTimeout.current); }}
+                onEnded={() => { setIsPlaying(false); setShowControls(true); }}
+            />
+
+            {/* Centro: botão play grande quando pausado */}
+            <div
+                className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 ${!isPlaying ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+                onClick={(e) => { e.stopPropagation(); togglePlay(); }}
+            >
+                <div className="w-16 h-16 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center border border-white/20 shadow-xl">
+                    <Play className="w-7 h-7 text-white fill-white ml-1" />
+                </div>
+            </div>
+
+            {/* Controls overlay */}
+            <div
+                className={`absolute inset-x-0 bottom-0 transition-opacity duration-300 ${showControls ? "opacity-100" : "opacity-0"}`}
+                onClick={(e) => e.stopPropagation()}
+            >
+                {/* Gradiente */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent pointer-events-none rounded-b-2xl" />
+
+                <div className="relative px-4 pb-4 pt-10">
+                    {/* Barra de progresso */}
+                    <div
+                        ref={progressRef}
+                        className="w-full h-1 bg-white/25 rounded-full mb-3 cursor-pointer group/bar hover:h-1.5 transition-all"
+                        onClick={handleSeek}
+                    >
+                        <div
+                            className="h-full bg-[#ed7424] rounded-full relative transition-all"
+                            style={{ width: `${progress}%` }}
+                        >
+                            <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-3 h-3 bg-white rounded-full shadow-md opacity-0 group-hover/bar:opacity-100 transition-opacity" />
+                        </div>
+                    </div>
+
+                    {/* Linha de controles */}
+                    <div className="flex items-center gap-3">
+                        {/* Play/Pause */}
+                        <button
+                            onClick={togglePlay}
+                            className="text-white hover:text-[#ed7424] transition-colors p-1 rounded-lg hover:bg-white/10"
+                        >
+                            {isPlaying
+                                ? <Pause className="w-5 h-5 fill-current" />
+                                : <Play className="w-5 h-5 fill-current ml-0.5" />
+                            }
+                        </button>
+
+                        {/* Tempo */}
+                        <span className="text-white/75 text-xs font-mono tabular-nums">
+                            {formatTime(currentTime)} / {formatTime(duration)}
+                        </span>
+
+                        <div className="flex-1" />
+
+                        {/* Volume */}
+                        <button
+                            onClick={toggleMute}
+                            className="text-white hover:text-[#ed7424] transition-colors p-1 rounded-lg hover:bg-white/10"
+                        >
+                            {isMuted
+                                ? <VolumeX className="w-4 h-4" />
+                                : <Volume2 className="w-4 h-4" />
+                            }
+                        </button>
+
+                        {/* Fullscreen */}
+                        <button
+                            onClick={toggleFullscreen}
+                            className="text-white hover:text-[#ed7424] transition-colors p-1 rounded-lg hover:bg-white/10"
+                        >
+                            {isFullscreen
+                                ? <Minimize className="w-4 h-4" />
+                                : <Maximize className="w-4 h-4" />
+                            }
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
 }
 
 export function EventContent({
@@ -126,7 +302,6 @@ export function EventContent({
                 })}
             </div>
 
-            {/* Tab Panels with explicit fade-in animation could be added here */}
             <div className="min-h-[400px]">
 
                 {/* === INFO TAB === */}
@@ -162,13 +337,8 @@ export function EventContent({
                             <div className="flex flex-col md:flex-row gap-6">
                                 {/* Vídeo do percurso ou placeholder */}
                                 {percursoVideoUrl ? (
-                                    <div className="w-full md:w-2/5 rounded-2xl overflow-hidden bg-slate-900 flex-shrink-0">
-                                        <video
-                                            src={percursoVideoUrl}
-                                            controls
-                                            className="w-full h-full object-cover"
-                                            style={{ aspectRatio: '16/9' }}
-                                        />
+                                    <div className="w-full md:w-2/5 flex-shrink-0">
+                                        <VideoPlayer src={percursoVideoUrl} />
                                     </div>
                                 ) : (
                                     <div className="w-full md:w-2/5 flex-shrink-0 aspect-video bg-slate-100 rounded-2xl flex items-center justify-center border border-slate-200 overflow-hidden relative group">
@@ -197,7 +367,6 @@ export function EventContent({
                                     <span className="w-full h-px bg-slate-100 flex-1 ml-4" />
                                 </h3>
 
-                                {/* Imagem do kit */}
                                 {kitImagemUrl && (
                                     <div className="rounded-2xl overflow-hidden bg-slate-50 border border-slate-100 mb-6 group">
                                         <img
@@ -208,11 +377,9 @@ export function EventContent({
                                     </div>
                                 )}
 
-                                {/* Descrição geral do kit */}
                                 {descricaoKit && (
                                     <p className="text-slate-600 whitespace-pre-line mb-6">{descricaoKit}</p>
                                 )}
-
                             </section>
                         )}
 
@@ -278,7 +445,6 @@ export function EventContent({
                                                 </div>
                                             </div>
 
-                                            {/* Stats Right Side */}
                                             {vagasRestantes !== null && (
                                                 <div className="md:text-right pt-4 md:pt-0 border-t md:border-t-0 border-slate-100 mt-4 md:mt-0">
                                                     {esgotada ? (

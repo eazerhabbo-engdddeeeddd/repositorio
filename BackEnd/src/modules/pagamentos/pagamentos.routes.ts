@@ -709,6 +709,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         });
       }
     });
+  }
 
   // ============================================
   // RELATÓRIO DE FATURAMENTO (com filtros)
@@ -815,5 +816,4 @@ export async function pagamentosRoutes(app: FastifyInstance) {
       return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
     }
   });
-  }
 }

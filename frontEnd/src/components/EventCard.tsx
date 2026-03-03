@@ -11,12 +11,6 @@ interface Categoria {
   distancia: string;
 }
 
-interface Lote {
-  id:string;
-  valor: number;
-  status: string;
-}
-
 export interface Evento {
   id: string;
   titulo: string;
@@ -32,7 +26,6 @@ export interface Evento {
   destaque?: boolean;
   status: string;
   categorias: Categoria[];
-  lotes: Lote[];
 }
 
 interface EventCardProps {
@@ -114,15 +107,7 @@ export default function EventCard({ evento }: EventCardProps) {
     }
   };
 
-  const getPrecoMinimo = () => {
-    const lotesAtivos = evento.lotes?.filter(l => l.status === 'ATIVO');
-    if (!lotesAtivos || lotesAtivos.length === 0) return null;
-    const menorValor = Math.min(...lotesAtivos.map(l => l.valor));
-    return (menorValor / 100);
-  };
-
   const statusInfo = getStatusInfo();
-  const precoMinimo = getPrecoMinimo();
 
   const handleCardClick = () => {
     router.push(`/eventos/${evento.slug}`);
@@ -236,32 +221,18 @@ export default function EventCard({ evento }: EventCardProps) {
           {/* Divider with gradient */}
           <div className="my-4 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
 
-          {/* Footer: Price and CTA */}
-          <div className="flex items-end justify-between gap-4">
-            {/* Price */}
-            <div>
-              <p className="text-xs text-slate-400 uppercase tracking-wider mb-1">A partir de</p>
-              <div className="flex items-baseline gap-1">
-                <span className="text-sm text-slate-500">R$</span>
-                <span className="text-2xl font-black text-slate-800">
-                  {precoMinimo ? precoMinimo.toLocaleString('pt-BR', { minimumFractionDigits: 0 }) : '--'}
-                </span>
-              </div>
-            </div>
-
-            {/* CTA Button */}
-            <button
-              className="relative overflow-hidden flex items-center gap-2 bg-gradient-to-r from-orange to-orange/80 text-slate-900 font-bold text-sm py-3 px-5 rounded-xl transition-all duration-300 group-hover:shadow-lg group-hover:shadow-orange/40 group-hover:scale-105"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleCardClick();
-              }}
-            >
-              <span className="relative z-10">Inscrever</span>
-              <ArrowRight className="relative z-10 w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-              <div className="absolute inset-0 bg-gradient-to-r from-orange via-amber-500 to-orange bg-[length:200%_100%] opacity-0 group-hover:opacity-100 group-hover:animate-pulse transition-opacity" />
-            </button>
-          </div>
+          {/* CTA Button — full width */}
+          <button
+            className="relative overflow-hidden w-full flex items-center justify-center gap-2 bg-gradient-to-r from-orange to-orange/80 text-slate-900 font-bold text-sm py-3 px-5 rounded-xl transition-all duration-300 group-hover:shadow-lg group-hover:shadow-orange/40 group-hover:scale-105"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleCardClick();
+            }}
+          >
+            <span className="relative z-10">Inscrever</span>
+            <ArrowRight className="relative z-10 w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+            <div className="absolute inset-0 bg-gradient-to-r from-orange via-amber-500 to-orange bg-[length:200%_100%] opacity-0 group-hover:opacity-100 group-hover:animate-pulse transition-opacity" />
+          </button>
         </div>
       </div>
     </div>

@@ -42,7 +42,6 @@ function calcularIdade(dataNascimento: Date): number {
 const guestInscricaoSchema = z.object({
   eventoId: z.string().min(1),
   categoriaId: z.string().min(1),
-  loteId: z.string().optional(),
   cupomCodigo: z.string().optional(),
   nomeAtleta: z.string().min(3, 'Nome deve ter pelo menos 3 caracteres'),
   cpf: z.string().length(11, 'CPF deve ter 11 dígitos'),
@@ -331,7 +330,6 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
                 usuarioId,
                 eventoId: body.eventoId,
                 categoriaId: body.categoriaId,
-                loteId: body.loteId ?? null,
                 cupomId,
                 nomeAtleta: body.nomeAtleta,
                 cpf: body.cpf,

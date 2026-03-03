@@ -76,11 +76,6 @@ interface InscricaoDetalhes {
     distancia: string;
     genero: string;
   };
-  lote?: {
-    id: string;
-    nome: string;
-    valor: number;
-  } | null;
   pagamento?: {
     id: string;
     status: string;
@@ -467,12 +462,6 @@ export default function DetalhesInscricaoPage() {
         <div className="bg-white rounded-2xl border border-slate-100 p-6">
           <h3 className="text-lg font-bold text-slate-900 mb-4">Pagamento</h3>
           <div className="space-y-3">
-            {inscricao.lote && (
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Lote</span>
-                <span className="font-semibold text-slate-900">{inscricao.lote.nome}</span>
-              </div>
-            )}
             <div className="flex items-center justify-between">
               <span className="text-slate-500">Valor original</span>
               <span className="font-semibold text-slate-900">{formatCurrency(inscricao.valorInscricao)}</span>

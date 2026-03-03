@@ -124,7 +124,6 @@ model Evento {
   criadoPor           Usuario      @relation("EventoEditor", fields: [criadoPorId], references: [id])
   inscricoes          Inscricao[]
   kits                Kit[]
-  lotes               Lote[]
   filas               Fila[]
   colaboradoresPdv    ColaboradorPdvEvento[]
 
@@ -162,30 +161,6 @@ model Categoria {
   @@map("categorias")
 }
 
-model Lote {
-  id                String      @id @default(cuid())
-  eventoId          String      @map("evento_id")
-  nome              String
-  descricao         String?
-  valor             Int
-  valorPcd          Int?        @map("valor_pcd")
-  valorIdoso        Int?        @map("valor_idoso")
-  quantidadeTotal   Int?        @map("quantidade_total")
-  quantidadeVendida Int         @default(0) @map("quantidade_vendida")
-  dataInicio        DateTime    @map("data_inicio")
-  dataFim           DateTime    @map("data_fim")
-  status            StatusLote  @default(ATIVO)
-  ordem             Int         @default(0)
-  criadoEm          DateTime    @default(now()) @map("criado_em")
-  atualizadoEm      DateTime    @updatedAt @map("atualizado_em")
-  inscricoes        Inscricao[]
-  evento            Evento      @relation(fields: [eventoId], references: [id], onDelete: Cascade)
-
-  @@index([eventoId])
-  @@index([status])
-  @@map("lotes")
-}
-
 model Cupom {
   id              String      @id @default(cuid())
   eventoId        String?     @map("evento_id")
@@ -215,7 +190,6 @@ model Inscricao {
   usuarioId            String          @map("usuario_id")
   eventoId             String          @map("evento_id")
   categoriaId          String          @map("categoria_id")
-  loteId               String?         @map("lote_id")
   cupomId              String?         @map("cupom_id")
   nomeAtleta           String          @map("nome_atleta")
   cpf                  String
@@ -258,7 +232,6 @@ model Inscricao {
   categoria            Categoria       @relation(fields: [categoriaId], references: [id])
   cupom                Cupom?          @relation(fields: [cupomId], references: [id])
   evento               Evento          @relation(fields: [eventoId], references: [id])
-  lote                 Lote?           @relation(fields: [loteId], references: [id])
   usuario              Usuario         @relation(fields: [usuarioId], references: [id])
   colaboradorPdv       ColaboradorPdv? @relation(fields: [colaboradorPdvId], references: [id])
   kit                  Kit?            @relation(fields: [kitId], references: [id])
@@ -468,13 +441,6 @@ enum StatusEvento {
   EM_BREVE
   INSCRICOES_ESGOTADAS
   INSCRICOES_CANCELADAS
-}
-
-enum StatusLote {
-  ATIVO
-  ESGOTADO
-  EXPIRADO
-  INATIVO
 }
 
 enum TipoModalidade {

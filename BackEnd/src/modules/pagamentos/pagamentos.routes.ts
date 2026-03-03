@@ -46,7 +46,6 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         include: {
           evento: { select: { titulo: true } },
           categoria: { select: { nome: true, distancia: true } },
-          lote: { select: { nome: true } },
         }
       });
 
@@ -475,7 +474,6 @@ export async function pagamentosRoutes(app: FastifyInstance) {
                 cidade: true,
                 estado: true,
                 categoria: { select: { nome: true, distancia: true } },
-                lote: { select: { nome: true } },
               },
             },
           },

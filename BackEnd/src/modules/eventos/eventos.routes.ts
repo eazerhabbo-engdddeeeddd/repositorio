@@ -114,23 +114,6 @@ export async function eventosRoutes(app: FastifyInstance) {
             ativo: true,
           },
         },
-        lotes: {
-          select: {
-            id: true,
-            nome: true,
-            valor: true,
-            dataInicio: true,
-            dataFim: true,
-            status: true,
-          },
-          where: {
-            status: 'ATIVO',
-          },
-          orderBy: {
-            ordem: 'asc',
-          },
-          take: 1,
-        },
       },
       orderBy: [
         { destaque: 'desc' },
@@ -153,9 +136,6 @@ export async function eventosRoutes(app: FastifyInstance) {
       include: {
         categorias: {
           where: { ativo: true },
-          orderBy: { ordem: 'asc' },
-        },
-        lotes: {
           orderBy: { ordem: 'asc' },
         },
       },
@@ -233,7 +213,6 @@ export async function eventosRoutes(app: FastifyInstance) {
         },
         include: {
           categorias: true,
-          lotes: true,
         },
       });
 
@@ -307,7 +286,6 @@ export async function eventosRoutes(app: FastifyInstance) {
         data: dadosAtualizacao,
         include: {
           categorias: true,
-          lotes: true,
         },
       });
 
@@ -440,9 +418,6 @@ export async function eventosRoutes(app: FastifyInstance) {
         where: { id },
         include: {
           categorias: {
-            orderBy: { ordem: 'asc' },
-          },
-          lotes: {
             orderBy: { ordem: 'asc' },
           },
           cupons: {

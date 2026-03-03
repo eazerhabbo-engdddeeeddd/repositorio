@@ -53,7 +53,6 @@ function calcularIdade(dataNascimento: Date): number {
 const criarInscricaoSchema = z.object({
   eventoId: z.string().min(1, 'ID do evento é obrigatório'),
   categoriaId: z.string().min(1, 'ID da categoria é obrigatório'),
-  loteId: z.string().optional(),
   cupomCodigo: z.string().optional(),
   // Dados do atleta
   nomeAtleta: z.string().min(3, 'Nome deve ter pelo menos 3 caracteres'),
@@ -396,7 +395,6 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               usuarioId,
               eventoId: body.eventoId,
               categoriaId: body.categoriaId,
-              loteId: body.loteId ?? null,
               cupomId,
               nomeAtleta: body.nomeAtleta,
               cpf: body.cpf,
@@ -538,13 +536,6 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               genero: true,
             },
           },
-          lote: {
-            select: {
-              id: true,
-              nome: true,
-              valor: true,
-            },
-          },
           pagamentos: true,
           cupom: {
             select: {
@@ -682,12 +673,6 @@ export async function inscricoesRoutes(app: FastifyInstance) {
                 id: true,
                 nome: true,
                 distancia: true,
-              },
-            },
-            lote: {
-              select: {
-                id: true,
-                nome: true,
               },
             },
             pagamentos: {

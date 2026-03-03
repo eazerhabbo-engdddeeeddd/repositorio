@@ -60,10 +60,6 @@ interface Inscricao {
     nome: string;
     distancia: string;
   };
-  lote?: {
-    id: string;
-    nome: string;
-  } | null;
   pagamentos?: Array<{
     id: string;
     status: string;
@@ -441,7 +437,6 @@ export default function InscritosEventoPage() {
       "Estado",
       "Categoria",
       "Distância",
-      "Lote",
       "Valor",
       "Status",
       "Kit",
@@ -461,7 +456,6 @@ export default function InscritosEventoPage() {
       i.estado,
       i.categoria.nome,
       i.categoria.distancia,
-      i.lote?.nome || "-",
       formatCurrency(i.valorFinal),
       statusConfig[i.status]?.label || i.status,
       i.tamanhoKit || "-",
@@ -975,12 +969,6 @@ export default function InscritosEventoPage() {
                     <span className="text-slate-500 block mb-1">Categoria</span>
                     <span className="text-slate-900 font-medium">{modalDetalhes.categoria.nome} - {modalDetalhes.categoria.distancia}</span>
                   </div>
-                  {modalDetalhes.lote && (
-                  <div>
-                    <span className="text-slate-500 block mb-1">Lote</span>
-                    <span className="text-slate-900 font-medium">{modalDetalhes.lote.nome}</span>
-                  </div>
-                  )}
                   {modalDetalhes.pagamentos?.[0] && (
                     <div>
                       <span className="text-slate-500 block mb-1">Forma de Pagamento</span>

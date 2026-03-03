@@ -62,6 +62,8 @@ export async function adminMiddleware(
 ) {
   await authMiddleware(request, reply);
 
+  if (reply.sent) return;
+
   if (request.usuario?.tipo !== 'ADMIN') {
     return reply.status(403).send({
       error: 'Acesso negado. Apenas administradores.',

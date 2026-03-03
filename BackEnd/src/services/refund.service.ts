@@ -45,9 +45,17 @@ export async function refundInscricao(params: {
     throw new Error('Pagamento sem ID do Mercado Pago — não é possível reembolsar automaticamente');
   }
 
-  // 2. Idempotência — reembolsoEm preenchido = processo já iniciado
+  // 2. Idempotência — se já está REEMBOLSADO no banco, retorna sucesso
+  if (pagamento.status === 'REEMBOLSADO') {
+    return { ok: true, message: 'Reembolso já processado' };
+  }
+  // Se reembolsoEm está setado mas status ainda é APROVADO, tentativa anterior
+  // falhou no Mercado Pago — reseta o flag para permitir retry
   if (pagamento.reembolsoEm !== null) {
-    return { ok: true, message: 'Reembolso já em andamento' };
+    await prisma.pagamento.update({
+      where: { id: pagamento.id },
+      data: { reembolsoEm: null, reembolsoMotivo: null },
+    });
   }
 
   // 3. Validar valor parcial
@@ -61,11 +69,22 @@ export async function refundInscricao(params: {
     data: { reembolsoMotivo: params.motivo, reembolsoEm: new Date() },
   });
 
-  // 5. Chamar Mercado Pago
-  const { refundId } = await paymentService.refundPayment({
-    mercadopagoId: pagamento.mercadopagoId,
-    amountCentavos: params.amountCentavos,
-  });
+  // 5. Chamar Mercado Pago (com reset do flag se falhar, para permitir retry)
+  let refundId: string | null = null;
+  try {
+    const result = await paymentService.refundPayment({
+      mercadopagoId: pagamento.mercadopagoId,
+      amountCentavos: params.amountCentavos,
+    });
+    refundId = result.refundId;
+  } catch (mpError: any) {
+    // Reseta o flag de idempotência para que o admin possa tentar novamente
+    await prisma.pagamento.update({
+      where: { id: pagamento.id },
+      data: { reembolsoEm: null, reembolsoMotivo: null },
+    }).catch(() => {});
+    throw new Error(mpError.message || 'Erro ao processar reembolso no Mercado Pago');
+  }
 
   // 6. Atualizar banco
   await prisma.pagamento.update({

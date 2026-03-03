@@ -158,7 +158,7 @@ export default function FaturamentoEventoPage() {
         method: "POST",
         body: JSON.stringify({ motivo: motivoReembolso }),
       });
-      const resData = await res.json();
+      const resData = await res.json().catch(() => ({}));
       if (!res.ok) {
         setErroReembolso(resData.error || "Erro ao processar reembolso.");
         return;
@@ -166,6 +166,10 @@ export default function FaturamentoEventoPage() {
       setModalTransacao(null);
       setMotivoReembolso("");
       await fetchDetalhe();
+    } catch (err: any) {
+      if (err.message !== "SESSION_EXPIRED") {
+        setErroReembolso("Erro de rede. Tente novamente.");
+      }
     } finally {
       setReembolsando(false);
     }

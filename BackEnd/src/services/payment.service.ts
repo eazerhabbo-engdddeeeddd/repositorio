@@ -314,6 +314,20 @@ export class PaymentService {
     } catch (error: any) {
       console.error('[MP Refund] Erro:', error.message);
       if (error.cause) console.error('[MP Refund] Cause:', JSON.stringify(error.cause, null, 2));
+
+      // Detectar saldo insuficiente na conta Mercado Pago
+      const msg: string = (error.message ?? '').toLowerCase();
+      const causeCode: string = JSON.stringify(error.cause ?? '').toLowerCase();
+      const isInsufficientBalance =
+        msg.includes('insufficient') ||
+        msg.includes('balance') ||
+        causeCode.includes('insufficient') ||
+        causeCode.includes('balance');
+
+      if (isInsufficientBalance) {
+        throw new Error('Saldo insuficiente na conta Mercado Pago para processar o reembolso');
+      }
+
       throw new Error(error.message || 'Erro ao processar reembolso');
     }
   }

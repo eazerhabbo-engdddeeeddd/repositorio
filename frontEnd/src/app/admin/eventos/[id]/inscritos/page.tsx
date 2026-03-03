@@ -328,7 +328,7 @@ export default function InscritosEventoPage() {
         method: "POST",
         body: JSON.stringify({ motivo: motivoReembolso }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setErroReembolso(data.error || "Erro ao processar reembolso.");
         return;
@@ -336,6 +336,10 @@ export default function InscritosEventoPage() {
       setModalReembolso(null);
       setMotivoReembolso("");
       await fetchDados();
+    } catch (err: any) {
+      if (err.message !== "SESSION_EXPIRED") {
+        setErroReembolso("Erro de rede. Tente novamente.");
+      }
     } finally {
       setReembolsando(false);
     }

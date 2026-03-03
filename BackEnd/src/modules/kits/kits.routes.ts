@@ -19,6 +19,7 @@ const itemKitSchema = z.object({
   descricao: z.string().optional().nullable(),
   temTamanhos: z.boolean().default(false),
   preco: z.number().int().min(0).optional().nullable(),
+  quantidade: z.number().int().min(0).optional().nullable(),
   tamanhos: z.array(tamanhoSchema).default([]),
   ordem: z.number().default(0),
 });
@@ -77,6 +78,7 @@ export async function kitsRoutes(app: FastifyInstance) {
               descricao: item.descricao,
               temTamanhos: item.temTamanhos,
               preco: item.preco ?? null,
+              quantidade: item.quantidade ?? null,
               ordem: item.ordem,
               tamanhos: {
                 create: item.tamanhos.map((tamanho) => ({
@@ -254,6 +256,7 @@ export async function kitsRoutes(app: FastifyInstance) {
                   descricao: item.descricao,
                   temTamanhos: item.temTamanhos,
                   preco: item.preco ?? null,
+                  quantidade: item.quantidade ?? null,
                   ordem: item.ordem,
                   tamanhos: {
                     create: item.tamanhos.map((tamanho) => ({

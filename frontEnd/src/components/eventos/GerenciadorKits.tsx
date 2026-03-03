@@ -16,6 +16,7 @@ export interface ItemKit {
   descricao: string;
   temTamanhos: boolean;
   preco: number | null; // null = incluso no kit; valor em centavos = item opcional pago
+  quantidade: number | null; // null = sem limite de estoque
   tamanhos: Tamanho[];
   ordem: number;
 }
@@ -75,6 +76,7 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
       descricao: '',
       temTamanhos: false,
       preco: null,
+      quantidade: null,
       tamanhos: [],
       ordem: kit.itens.length,
     };
@@ -340,6 +342,43 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
                                 className="w-40 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[#ed7424]"
                               />
                             </div>
+                          )}
+                        </div>
+
+                        {/* Toggle quantidade do item */}
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => atualizarItem(kit.id, item.id, 'quantidade', item.quantidade === null ? 0 : null)}
+                              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                                item.quantidade !== null ? 'bg-[#ed7424]' : 'bg-slate-300'
+                              }`}
+                            >
+                              <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+                                item.quantidade !== null ? 'translate-x-4' : 'translate-x-0.5'
+                              }`} />
+                            </button>
+                            <span className="text-xs text-slate-600 font-medium">Controlar quantidade do item</span>
+                            {item.quantidade !== null && item.quantidade > 0 && (
+                              <span className="text-xs px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full font-medium">
+                                {item.quantidade} un.
+                              </span>
+                            )}
+                          </div>
+                          {item.quantidade !== null && (
+                            <input
+                              type="number"
+                              placeholder="Quantidade"
+                              min="0"
+                              step="1"
+                              value={item.quantidade > 0 ? item.quantidade : ''}
+                              onChange={e => {
+                                const val = parseInt(e.target.value);
+                                atualizarItem(kit.id, item.id, 'quantidade', isNaN(val) ? 0 : val);
+                              }}
+                              className="w-40 px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[#ed7424]"
+                            />
                           )}
                         </div>
 

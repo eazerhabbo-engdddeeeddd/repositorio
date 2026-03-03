@@ -432,6 +432,14 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         });
       }
 
+      // Decrementar quantidade usada dos itens de kit selecionados
+      for (const extra of body.extras ?? []) {
+        await prisma.itemKit.updateMany({
+          where: { id: extra.itemId },
+          data: { quantidadeUsada: { increment: 1 } },
+        });
+      }
+
       console.log(`[Inscricao] Reservada: ${inscricao.id} - Expira em: ${reservaExpiraEm.toISOString()}`);
 
       return reply.status(201).send({
@@ -1079,6 +1087,14 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         });
       }
 
+      // Decrementar quantidade usada dos itens de kit selecionados
+      for (const extra of body.extras ?? []) {
+        await prisma.itemKit.updateMany({
+          where: { id: extra.itemId },
+          data: { quantidadeUsada: { increment: 1 } },
+        });
+      }
+
       // 10. Gerar número de peito atomicamente
       await numeroPeitoService.gerarNumero(inscricao.id, body.eventoId);
 
@@ -1379,6 +1395,14 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       if (body.kitId) {
         await prisma.kit.update({
           where: { id: body.kitId },
+          data: { quantidadeUsada: { increment: 1 } },
+        });
+      }
+
+      // Decrementar quantidade usada dos itens de kit selecionados
+      for (const extra of body.extras ?? []) {
+        await prisma.itemKit.updateMany({
+          where: { id: extra.itemId },
           data: { quantidadeUsada: { increment: 1 } },
         });
       }

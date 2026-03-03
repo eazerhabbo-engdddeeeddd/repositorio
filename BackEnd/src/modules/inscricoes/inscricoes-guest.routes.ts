@@ -384,6 +384,14 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
           });
         }
 
+        // Decrementar quantidade usada dos itens de kit selecionados
+        for (const extra of body.extras ?? []) {
+          await prisma.itemKit.updateMany({
+            where: { id: extra.itemId },
+            data: { quantidadeUsada: { increment: 1 } },
+          });
+        }
+
         // ── 12. Criar pagamento PIX ───────────────────────────────────────────
         const descricao = `${inscricao.evento.titulo} - ${inscricao.categoria.nome} ${inscricao.categoria.distancia}`;
         const pixResult = await paymentService.criarPagamentoPix({

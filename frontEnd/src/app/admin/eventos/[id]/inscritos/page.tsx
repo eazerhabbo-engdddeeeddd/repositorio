@@ -28,7 +28,6 @@ import {
   X,
   FileSpreadsheet,
   UserCheck,
-  UserX,
   Eye,
   UserPlus,
   ShieldBan,
@@ -322,29 +321,6 @@ export default function InscritosEventoPage() {
       }
     } catch (error) {
       alert("Erro ao confirmar inscrição");
-    } finally {
-      setActionLoading(null);
-      setMenuAberto(null);
-    }
-  }
-
-  async function handleCancelar(inscricaoId: string) {
-    if (!confirm("Tem certeza que deseja cancelar esta inscrição?")) return;
-
-    setActionLoading(inscricaoId);
-    try {
-      const response = await apiFetch(`/inscricoes/${inscricaoId}/cancelar`, {
-        method: "PUT",
-      });
-
-      if (response.ok) {
-        fetchDados();
-      } else {
-        const data = await response.json();
-        alert(data.error || "Erro ao cancelar inscrição");
-      }
-    } catch (error) {
-      alert("Erro ao cancelar inscrição");
     } finally {
       setActionLoading(null);
       setMenuAberto(null);
@@ -842,20 +818,6 @@ export default function InscritosEventoPage() {
                                           Confirmar Manual
                                         </button>
                                       )}
-                                      {inscricao.status !== "CANCELADA" && (
-                                        <button
-                                          onClick={() => handleCancelar(inscricao.id)}
-                                          disabled={actionLoading === inscricao.id}
-                                          className="w-full flex items-center gap-2 px-4 py-2.5 text-red-600 hover:bg-slate-50 transition-colors disabled:opacity-50"
-                                        >
-                                          {actionLoading === inscricao.id ? (
-                                            <Loader2 className="w-4 h-4 animate-spin" />
-                                          ) : (
-                                            <UserX className="w-4 h-4" />
-                                          )}
-                                          Cancelar Inscrição
-                                        </button>
-                                      )}
                                     </div>
                                   </div>
                                 )}
@@ -1085,18 +1047,6 @@ export default function InscritosEventoPage() {
                   >
                     <UserCheck className="w-5 h-5" />
                     Confirmar Manual
-                  </button>
-                )}
-                {modalDetalhes.status !== "CANCELADA" && (
-                  <button
-                    onClick={() => {
-                      handleCancelar(modalDetalhes.id);
-                      setModalDetalhes(null);
-                    }}
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-red-50 text-red-600 font-semibold rounded-xl hover:bg-red-100 transition-colors"
-                  >
-                    <UserX className="w-5 h-5" />
-                    Cancelar
                   </button>
                 )}
               </div>

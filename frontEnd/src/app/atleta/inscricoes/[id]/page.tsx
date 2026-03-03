@@ -103,7 +103,6 @@ export default function DetalhesInscricaoPage() {
   const searchParams = useSearchParams();
   const [inscricao, setInscricao] = useState<InscricaoDetalhes | null>(null);
   const [loading, setLoading] = useState(true);
-  const [cancelando, setCancelando] = useState(false);
   const [concluindo, setConcluindo] = useState(false);
   const [showConcluirModal, setShowConcluirModal] = useState(false);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
@@ -217,29 +216,6 @@ export default function DetalhesInscricaoPage() {
       alert("Erro ao marcar corrida como concluída");
     } finally {
       setConcluindo(false);
-    }
-  }
-
-  async function handleCancelar() {
-    if (!confirm("Tem certeza que deseja cancelar esta inscrição?")) return;
-
-    setCancelando(true);
-    try {
-      const response = await apiFetch(`/inscricoes/${params.id}/cancelar`, {
-        method: "PUT",
-      });
-
-      if (response.ok) {
-        alert("Inscrição cancelada com sucesso");
-        fetchInscricao();
-      } else {
-        const data = await response.json();
-        alert(data.error || "Erro ao cancelar inscrição");
-      }
-    } catch (error) {
-      alert("Erro ao cancelar inscrição");
-    } finally {
-      setCancelando(false);
     }
   }
 
@@ -605,21 +581,6 @@ export default function DetalhesInscricaoPage() {
 
       {/* Ações */}
       <div className="flex flex-col sm:flex-row gap-4">
-        {(inscricao.status === "PENDENTE_PAGAMENTO" || inscricao.status === "AGUARDANDO_CONFIRMACAO") && (
-          <button
-            onClick={handleCancelar}
-            disabled={cancelando}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 bg-white border border-red-200 text-red-600 font-semibold rounded-xl hover:bg-red-50 transition-colors disabled:opacity-50"
-          >
-            {cancelando ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
-              <XCircle className="w-5 h-5" />
-            )}
-            {inscricao.status === "PENDENTE_PAGAMENTO" ? "Cancelar Pagamento" : "Cancelar Inscrição"}
-          </button>
-        )}
-
         {inscricao.status === "CONFIRMADA" && (
           inscricao.concluidaPeloAtleta ? (
             <div className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold rounded-xl">

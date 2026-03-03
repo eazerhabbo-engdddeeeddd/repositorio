@@ -15,6 +15,7 @@ export async function refundInscricao(params: {
   const inscricao = await prisma.inscricao.findUnique({
     where: { id: params.inscricaoId },
     include: {
+      evento: { select: { titulo: true } },
       pagamentos: {
         where: { status: 'APROVADO' },
         orderBy: { criadoEm: 'desc' },
@@ -80,7 +81,21 @@ export async function refundInscricao(params: {
   // 7. Liberar vaga
   await reservationService.cancelarInscricaoConfirmada(inscricao.categoriaId);
 
-  // 8. LogAuditoria
+  // 8. Enfileirar email de reembolso para o atleta
+  await prisma.emailJob.create({
+    data: {
+      type: 'REEMBOLSO_PROCESSADO',
+      to: inscricao.email,
+      payloadJson: {
+        nome: inscricao.nomeAtleta,
+        nomeEvento: inscricao.evento.titulo,
+        valorReembolsado: params.amountCentavos ?? pagamento.valor,
+      },
+      dedupeKey: `reembolso-${inscricao.id}`,
+    },
+  }).catch((e) => console.error('[Reembolso] Erro ao enfileirar email:', e));
+
+  // 9. LogAuditoria
   await prisma.logAuditoria.create({
     data: {
       usuarioId: params.adminId,

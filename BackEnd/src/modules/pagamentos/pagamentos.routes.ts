@@ -138,6 +138,23 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         });
       }
 
+      // 8. Enfileirar email com QR code e copia e cola
+      await prisma.emailJob.create({
+        data: {
+          type: 'PIX_GERADO',
+          to: inscricao.email,
+          payloadJson: {
+            nome: inscricao.nomeAtleta,
+            nomeEvento: inscricao.evento.titulo,
+            valor: pagamento.valor,
+            pixCopiaECola: pagamento.pixCopiaECola ?? '',
+            pixQrCodeBase64: pagamento.pixQrCodeBase64 ?? '',
+            pixExpiresEm: pagamento.pixExpiresEm?.toISOString() ?? null,
+          },
+          dedupeKey: `pix-gerado-${pagamento.id}`,
+        },
+      }).catch((e) => console.error('[Pagamento PIX] Erro ao enfileirar email:', e));
+
       console.log(`[Pagamento PIX] Criado: ${pagamento.id} - MP: ${pixResult.mercadopagoId}`);
 
       return reply.status(201).send({

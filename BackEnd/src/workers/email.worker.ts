@@ -18,6 +18,8 @@ import {
   sendResetPasswordEmail,
   sendMagicLinkEmail,
   sendInscricaoConfirmadaEmail,
+  sendPixGeradoEmail,
+  sendReembolsoEmail,
 } from '../services/email.service.js';
 
 const MAX_ATTEMPTS = 5;
@@ -77,6 +79,12 @@ async function processarLote() {
       } else if (job.type === 'INSCRICAO_CONFIRMADA') {
         const p = job.payloadJson as { nome: string; nomeEvento: string; numeroPeito: number | null; linkAcesso: string };
         providerId = await comTimeout(sendInscricaoConfirmadaEmail(job.to, p.nome, p.nomeEvento, p.numeroPeito, p.linkAcesso), SEND_TIMEOUT_MS);
+      } else if (job.type === 'PIX_GERADO') {
+        const p = job.payloadJson as { nome: string; nomeEvento: string; valor: number; pixCopiaECola: string; pixQrCodeBase64: string; pixExpiresEm: string | null };
+        providerId = await comTimeout(sendPixGeradoEmail(job.to, p.nome, p.nomeEvento, p.valor, p.pixCopiaECola, p.pixQrCodeBase64, p.pixExpiresEm), SEND_TIMEOUT_MS);
+      } else if (job.type === 'REEMBOLSO_PROCESSADO') {
+        const p = job.payloadJson as { nome: string; nomeEvento: string; valorReembolsado: number };
+        providerId = await comTimeout(sendReembolsoEmail(job.to, p.nome, p.nomeEvento, p.valorReembolsado), SEND_TIMEOUT_MS);
       }
 
       await prisma.emailJob.update({

@@ -44,7 +44,7 @@ interface Transacao {
     cidade: string;
     estado: string;
     categoria: { nome: string; distancia: string };
-    lote: { nome: string };
+    lote?: { nome: string } | null;
   };
 }
 
@@ -457,10 +457,12 @@ export default function FaturamentoEventoPage() {
                     <span className="text-slate-500">Distância</span>
                     <span className="font-medium text-slate-900">{modalTransacao.inscricao.categoria.distancia}</span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">Lote</span>
-                    <span className="font-medium text-slate-900">{modalTransacao.inscricao.lote.nome}</span>
-                  </div>
+                  {modalTransacao.inscricao.lote && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-500">Lote</span>
+                      <span className="font-medium text-slate-900">{modalTransacao.inscricao.lote.nome}</span>
+                    </div>
+                  )}
                 </div>
               </div>
 

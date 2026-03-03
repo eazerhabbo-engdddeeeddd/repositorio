@@ -60,10 +60,10 @@ interface Inscricao {
     nome: string;
     distancia: string;
   };
-  lote: {
+  lote?: {
     id: string;
     nome: string;
-  };
+  } | null;
   pagamentos?: Array<{
     id: string;
     status: string;
@@ -461,7 +461,7 @@ export default function InscritosEventoPage() {
       i.estado,
       i.categoria.nome,
       i.categoria.distancia,
-      i.lote.nome,
+      i.lote?.nome || "-",
       formatCurrency(i.valorFinal),
       statusConfig[i.status]?.label || i.status,
       i.tamanhoKit || "-",

@@ -267,6 +267,13 @@ export default function InscricaoPage() {
           credentials: "include",
         });
 
+        if (response.status === 403) {
+          clearInterval(interval);
+          await fetch(`${API_BASE}/auth/logout`, { method: "POST", credentials: "include" });
+          router.push("/login");
+          return;
+        }
+
         if (response.ok) {
           const data = await response.json();
           if (data.pagamento.status === "APROVADO") {
@@ -866,6 +873,12 @@ export default function InscricaoPage() {
       const response = await fetch(`${API_BASE}/pagamentos/${pagamentoPix.id}`, {
         credentials: "include",
       });
+
+      if (response.status === 403) {
+        await fetch(`${API_BASE}/auth/logout`, { method: "POST", credentials: "include" });
+        router.push("/login");
+        return;
+      }
 
       if (response.ok) {
         const data = await response.json();

@@ -92,3 +92,24 @@ export async function colaboradorPdvMiddleware(
 
   request.colaboradorPdv = colab;
 }
+
+export async function optionalAuthMiddleware(
+  request: FastifyRequest,
+  _reply: FastifyReply
+) {
+  const cookies = (request as any).cookies;
+  const accessToken =
+    cookies?.[env.COOKIE_NAME_ACCESS] ??
+    request.headers.authorization?.split(' ')[1];
+
+  if (!accessToken) return;
+
+  try {
+    const payload = verifyAccessToken(accessToken);
+    const usuario = await prisma.usuario.findUnique({
+      where: { id: payload.sub },
+      select: { id: true, email: true, nome: true, tipo: true, status: true },
+    });
+    if (usuario?.status === 'ATIVO') request.usuario = usuario;
+  } catch { /* token inválido ou expirado → ignora, continua como guest */ }
+}

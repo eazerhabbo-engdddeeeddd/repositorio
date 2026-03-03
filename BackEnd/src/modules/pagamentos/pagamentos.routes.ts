@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { StatusPagamento } from '@prisma/client';
 import { prisma } from '../../config/database.js';
 import { env } from '../../config/env.js';
-import { authMiddleware, adminMiddleware } from '../../middlewares/auth.middleware.js';
+import { authMiddleware, adminMiddleware, optionalAuthMiddleware } from '../../middlewares/auth.middleware.js';
 import { paymentService } from '../../services/payment.service.js';
 import { reservationService } from '../../services/reservation.service.js';
 import { numeroPeitoService } from '../../services/numero-peito.service.js';
@@ -516,10 +516,9 @@ export async function pagamentosRoutes(app: FastifyInstance) {
    * IMPORTANTE: Se o pagamento estiver PENDENTE, consulta o Mercado Pago
    * para verificar se o status mudou (fallback quando webhook não funciona)
    */
-  app.get<{ Params: { id: string } }>('/:id', { preHandler: [authMiddleware] }, async (request, reply) => {
+  app.get<{ Params: { id: string } }>('/:id', { preHandler: [optionalAuthMiddleware] }, async (request, reply) => {
     try {
       const { id } = request.params;
-      const usuarioId = (request as any).usuario.id;
 
       let pagamento = await prisma.pagamento.findUnique({
         where: { id },
@@ -543,8 +542,13 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         return reply.status(404).send({ error: 'Pagamento nao encontrado' });
       }
 
-      if (pagamento.inscricao.usuarioId !== usuarioId) {
-        return reply.status(403).send({ error: 'Pagamento nao pertence a este usuario' });
+      const usuarioLogado = request.usuario;
+      if (
+        usuarioLogado &&
+        usuarioLogado.tipo !== 'ADMIN' &&
+        pagamento.inscricao.usuarioId !== usuarioLogado.id
+      ) {
+        return reply.status(403).send({ error: 'Pagamento não pertence a este usuário', code: 'WRONG_USER', statusCode: 403 });
       }
 
       // Se pagamento está PENDENTE e tem mercadopagoId, consultar MP diretamente

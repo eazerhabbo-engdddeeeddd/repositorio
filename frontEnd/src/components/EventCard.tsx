@@ -184,23 +184,6 @@ export default function EventCard({ evento }: EventCardProps) {
 
         {/* Content Section */}
         <div className="flex flex-col flex-grow p-5 pt-4">
-          {/* Categories as Pills */}
-          <div className="flex flex-wrap gap-2 mb-4">
-            {evento.categorias.slice(0, 3).map((cat, index) => (
-              <span
-                key={cat.id}
-                className="px-3 py-1 text-xs font-bold bg-slate-100 text-slate-600 rounded-full border border-slate-200"
-              >
-                {cat.distancia}
-              </span>
-            ))}
-            {evento.categorias.length > 3 && (
-              <span className="px-3 py-1 text-xs font-bold bg-orange/10 text-orange rounded-full border border-orange/20">
-                +{evento.categorias.length - 3}
-              </span>
-            )}
-          </div>
-
           {/* Title */}
           <h3 className="text-lg font-bold text-slate-800 leading-snug line-clamp-2 group-hover:text-orange transition-colors duration-300">
             {evento.titulo}

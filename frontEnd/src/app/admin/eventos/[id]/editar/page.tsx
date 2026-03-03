@@ -1316,8 +1316,7 @@ export default function EditarEventoPage() {
                   onChange={handleChange}
                   required
                   rows={3}
-                  maxLength={200}
-                  placeholder="Breve descrição do evento (máximo 200 caracteres)"
+                  placeholder="Descrição do evento"
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] resize-none"
                 />
               </div>

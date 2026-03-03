@@ -43,6 +43,7 @@ export default function NovoEventoPage() {
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [videoProgress, setVideoProgress] = useState(0);
   const [subEtapaInscricoes, setSubEtapaInscricoes] = useState<"quantidade" | "modalidades" | "kits">("quantidade");
+  const [rascunhoRestaurado, setRascunhoRestaurado] = useState(false);
 
   // Estado para kits
   const [kits, setKits] = useState<Kit[]>([]);
@@ -239,6 +240,35 @@ export default function NovoEventoPage() {
     "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN",
     "RS", "RO", "RR", "SC", "SP", "SE", "TO"
   ];
+
+  // Carregar rascunho do localStorage ao montar
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("cp_evento_draft");
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      if (draft.formData) setFormData((prev) => ({ ...prev, ...draft.formData }));
+      if (draft.modalidades) setModalidades(draft.modalidades);
+      if (draft.kits) setKits(draft.kits);
+      if (draft.cupons) setCupons(draft.cupons);
+      if (draft.etapa) setEtapa(draft.etapa);
+      if (draft.subEtapaInscricoes) setSubEtapaInscricoes(draft.subEtapaInscricoes);
+      setRascunhoRestaurado(true);
+    } catch {}
+  }, []);
+
+  // Salvar rascunho no localStorage sempre que o formulário mudar
+  useEffect(() => {
+    const draft = {
+      formData: { ...formData, cardImagemFile: null, kitImagemFile: null, bannerImagemFile: null, percursoVideoFile: null },
+      modalidades,
+      kits,
+      cupons,
+      etapa,
+      subEtapaInscricoes,
+    };
+    localStorage.setItem("cp_evento_draft", JSON.stringify(draft));
+  }, [formData, modalidades, kits, cupons, etapa, subEtapaInscricoes]);
 
   // Gerar slug automaticamente a partir do título
   useEffect(() => {
@@ -525,6 +555,7 @@ export default function NovoEventoPage() {
           }
         }
 
+        localStorage.removeItem("cp_evento_draft");
         router.push("/admin/eventos");
       } else {
         setErro(data.error || "Erro ao criar evento");
@@ -584,6 +615,23 @@ export default function NovoEventoPage() {
           ))}
         </div>
       </div>
+
+      {/* Banner de rascunho restaurado */}
+      {rascunhoRestaurado && (
+        <div className="mb-6 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 flex items-center justify-between text-sm text-blue-700">
+          <span>Rascunho restaurado — seus dados foram recuperados.</span>
+          <button
+            type="button"
+            onClick={() => {
+              localStorage.removeItem("cp_evento_draft");
+              window.location.reload();
+            }}
+            className="text-blue-500 underline ml-4 whitespace-nowrap"
+          >
+            Descartar rascunho
+          </button>
+        </div>
+      )}
 
       {/* Erro */}
       {erro && (
@@ -817,8 +865,7 @@ export default function NovoEventoPage() {
                   onChange={handleChange}
                   required
                   rows={3}
-                  maxLength={200}
-                  placeholder="Breve descrição do evento (máximo 200 caracteres)"
+                  placeholder="Descrição do evento"
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] resize-none"
                 />
               </div>

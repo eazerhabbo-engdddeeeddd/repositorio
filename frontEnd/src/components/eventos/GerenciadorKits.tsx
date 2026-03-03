@@ -176,7 +176,6 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
       {/* Cards de kit */}
       {kits.map((kit) => {
         const expandido = kitExpandido === kit.id;
-        const quantidadeExcede = totalVagas !== null && kit.quantidade !== null && kit.quantidade > totalVagas;
         const itensPageados = kit.itens.filter(i => i.preco !== null && i.preco > 0).length;
 
         return (
@@ -215,7 +214,7 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
                   </span>
                 )}
                 {kit.quantidade !== null && (
-                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${quantidadeExcede ? 'bg-red-100 text-red-600' : 'bg-orange-100 text-orange-600'}`}>
+                  <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-orange-100 text-orange-600">
                     {kit.quantidade} un.
                   </span>
                 )}
@@ -238,11 +237,6 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
                 <div>
                   <label className="block text-xs font-medium text-slate-500 mb-1.5">
                     Quantidade de kits
-                    {totalVagas !== null && (
-                      <span className="ml-1 font-normal text-slate-400">
-                        (máx. {totalVagas.toLocaleString('pt-BR')} vagas)
-                      </span>
-                    )}
                   </label>
                   <div className="relative">
                     <Users className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -251,20 +245,10 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
                       placeholder="Sem limite"
                       value={kit.quantidade ?? ''}
                       min={1}
-                      max={totalVagas ?? undefined}
                       onChange={e => atualizarKit(kit.id, 'quantidade', e.target.value ? parseInt(e.target.value) : null)}
-                      className={`w-full pl-9 pr-3 py-2.5 bg-slate-50 border rounded-lg text-slate-900 placeholder-slate-400 text-sm focus:outline-none ${
-                        quantidadeExcede
-                          ? 'border-red-400 focus:border-red-500'
-                          : 'border-slate-200 focus:border-[#ed7424]'
-                      }`}
+                      className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[#ed7424]"
                     />
                   </div>
-                  {quantidadeExcede && (
-                    <p className="text-xs text-red-500 mt-1">
-                      Excede o total de vagas ({totalVagas?.toLocaleString('pt-BR')})
-                    </p>
-                  )}
                 </div>
 
                 {/* Itens do kit */}

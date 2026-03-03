@@ -113,7 +113,45 @@ export async function inscricoesRoutes(app: FastifyInstance) {
   app.post('/', { preHandler: [authMiddleware] }, async (request, reply) => {
     try {
       const body = criarInscricaoSchema.parse(request.body);
-      const usuarioId = request.usuario!.id;
+
+      // Resolver usuário pelo email do formulário (não pelo JWT)
+      let usuarioResolvido = await prisma.usuario.findUnique({
+        where: { email: body.email },
+        select: { id: true, status: true },
+      });
+
+      if (!usuarioResolvido) {
+        // CPF já existe com outro email?
+        const cpfExiste = await prisma.usuario.findUnique({ where: { cpf: body.cpf } });
+        if (cpfExiste) {
+          return reply.status(409).send({
+            error: 'CPF já cadastrado com outro email.',
+            code: 'CPF_DUPLICADO',
+            statusCode: 409,
+          });
+        }
+        // Criar usuário sem senha (acesso via magic link)
+        usuarioResolvido = await prisma.usuario.create({
+          data: {
+            email: body.email,
+            nome: body.nomeAtleta,
+            cpf: body.cpf,
+            telefone: body.telefone,
+            dataNascimento: body.dataNascimento,
+            sexo: body.sexo,
+            cidade: body.cidade,
+            estado: body.estado.toUpperCase(),
+            emailVerificado: false,
+            status: 'ATIVO',
+            tipo: 'ATLETA',
+          },
+          select: { id: true, status: true },
+        });
+      } else if (usuarioResolvido.status !== 'ATIVO') {
+        return reply.status(403).send({ error: 'Conta bloqueada. Entre em contato com o suporte.', statusCode: 403 });
+      }
+
+      const usuarioId = usuarioResolvido.id;
 
       // Verificar se evento existe e está aberto para inscrições
       const evento = await prisma.evento.findUnique({

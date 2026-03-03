@@ -41,19 +41,6 @@ interface Categoria {
   idadeMaxima: number | null;
 }
 
-interface Lote {
-  id: string;
-  nome: string;
-  descricao: string | null;
-  valor: number;
-  valorPcd: number | null;
-  dataInicio: string;
-  dataFim: string;
-  quantidadeTotal: number | null;
-  quantidadeVendida: number;
-  status: string;
-}
-
 interface Evento {
   id: string;
   titulo: string;
@@ -86,7 +73,6 @@ interface Evento {
   observacoes: string | null;
   contatoEvento: string | null;
   categorias: Categoria[];
-  lotes: Lote[];
 }
 
 export default function EventoDetalhesPage() {
@@ -140,19 +126,7 @@ export default function EventoDetalhesPage() {
     };
   }
 
-  function getLoteAtivo(): Lote | null {
-    if (!evento) return null;
-    const agora = new Date();
-    return evento.lotes.find(
-      (lote) =>
-        lote.status === "ATIVO" &&
-        new Date(lote.dataInicio) <= agora &&
-        new Date(lote.dataFim) >= agora &&
-        (!lote.quantidadeTotal || lote.quantidadeVendida < lote.quantidadeTotal)
-    ) || null;
-  }
-
-  function getStatusEvento() {
+function getStatusEvento() {
     if (!evento) return null;
 
     const statusMap: Record<string, { label: string; color: string; canRegister: boolean }> = {
@@ -202,7 +176,6 @@ export default function EventoDetalhesPage() {
   }
 
   const dateInfo = formatDate(evento.dataEvento);
-  const loteAtivo = getLoteAtivo();
   const statusEvento = getStatusEvento();
   const vagas = getTotalVagas();
 
@@ -248,9 +221,7 @@ export default function EventoDetalhesPage() {
             <EventSidebar
               eventoSlug={evento.slug}
               tituloEvento={evento.titulo}
-              lotes={evento.lotes}
               statusEvento={statusEvento}
-              loteAtivo={loteAtivo}
               vagas={vagas}
               possuiKit={evento.possuiKit}
             />

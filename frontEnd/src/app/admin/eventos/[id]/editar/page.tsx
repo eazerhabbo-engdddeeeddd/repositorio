@@ -406,6 +406,8 @@ export default function EditarEventoPage() {
                   nome: item.nome,
                   descricao: item.descricao || "",
                   temTamanhos: item.temTamanhos,
+                  preco: item.preco ?? null,
+                  quantidade: item.quantidade ?? null,
                   ordem: item.ordem,
                   tamanhos: item.tamanhos.map((t: any) => ({
                     id: t.id,
@@ -845,6 +847,8 @@ export default function EditarEventoPage() {
                       nome: item.nome,
                       descricao: item.descricao || undefined,
                       temTamanhos: item.temTamanhos,
+                      preco: item.preco ?? null,
+                      quantidade: item.quantidade ?? null,
                       ordem: item.ordem,
                       tamanhos: item.tamanhos.map((tamanho) => ({
                         nome: tamanho.nome,
@@ -868,6 +872,8 @@ export default function EditarEventoPage() {
                       nome: item.nome,
                       descricao: item.descricao || undefined,
                       temTamanhos: item.temTamanhos,
+                      preco: item.preco ?? null,
+                      quantidade: item.quantidade ?? null,
                       ordem: item.ordem,
                       tamanhos: item.tamanhos.map((tamanho) => ({
                         nome: tamanho.nome,

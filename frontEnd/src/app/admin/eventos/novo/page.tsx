@@ -540,6 +540,8 @@ export default function NovoEventoPage() {
                       nome: item.nome,
                       descricao: item.descricao || undefined,
                       temTamanhos: item.temTamanhos,
+                      preco: item.preco ?? null,
+                      quantidade: item.quantidade ?? null,
                       ordem: item.ordem,
                       tamanhos: item.tamanhos.map((tamanho) => ({
                         nome: tamanho.nome,

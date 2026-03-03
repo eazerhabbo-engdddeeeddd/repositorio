@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { StatusPagamento } from '@prisma/client';
 import { prisma } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import { authMiddleware, adminMiddleware } from '../../middlewares/auth.middleware.js';
@@ -742,9 +743,9 @@ export async function pagamentosRoutes(app: FastifyInstance) {
       if (eventoId) whereBase.inscricao = { eventoId };
 
       // Filtro de status
-      const statusConfirmadas   = ['APROVADO'];
-      const statusNaoFinalizadas = ['EXPIRADO', 'RECUSADO', 'CANCELADO', 'PENDENTE'];
-      const statusReembolsadas  = ['REEMBOLSADO', 'ESTORNADO'];
+      const statusConfirmadas:    StatusPagamento[] = ['APROVADO'];
+      const statusNaoFinalizadas: StatusPagamento[] = ['EXPIRADO', 'RECUSADO', 'CANCELADO', 'PENDENTE'];
+      const statusReembolsadas:   StatusPagamento[] = ['REEMBOLSADO', 'ESTORNADO'];
 
       const statusWhere: Record<string, any> = {};
       if (status === 'confirmadas')    statusWhere.status = { in: statusConfirmadas };
@@ -794,14 +795,14 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         }),
       ]);
 
-      const totalValor = (aggConfirmadas._sum.valor ?? 0) + (aggNaoFinalizadas._sum.valor ?? 0) + (aggReembolsadas._sum.valor ?? 0);
-      const totalQtd   = aggConfirmadas._count._all + aggNaoFinalizadas._count._all + aggReembolsadas._count._all;
+      const totalValor = (aggConfirmadas._sum?.valor ?? 0) + (aggNaoFinalizadas._sum?.valor ?? 0) + (aggReembolsadas._sum?.valor ?? 0);
+      const totalQtd   = (aggConfirmadas._count?._all ?? 0) + (aggNaoFinalizadas._count?._all ?? 0) + (aggReembolsadas._count?._all ?? 0);
 
       return {
         resumo: {
-          confirmadas:    { valor: aggConfirmadas._sum.valor    ?? 0, quantidade: aggConfirmadas._count._all },
-          naoFinalizadas: { valor: aggNaoFinalizadas._sum.valor ?? 0, quantidade: aggNaoFinalizadas._count._all },
-          reembolsadas:   { valor: aggReembolsadas._sum.valor   ?? 0, quantidade: aggReembolsadas._count._all },
+          confirmadas:    { valor: aggConfirmadas._sum?.valor    ?? 0, quantidade: aggConfirmadas._count?._all    ?? 0 },
+          naoFinalizadas: { valor: aggNaoFinalizadas._sum?.valor ?? 0, quantidade: aggNaoFinalizadas._count?._all ?? 0 },
+          reembolsadas:   { valor: aggReembolsadas._sum?.valor   ?? 0, quantidade: aggReembolsadas._count?._all   ?? 0 },
           total:          { valor: totalValor, quantidade: totalQtd },
         },
         transacoes,

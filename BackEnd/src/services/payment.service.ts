@@ -1,4 +1,4 @@
-import { MercadoPagoConfig, Payment, Preference } from 'mercadopago';
+import { MercadoPagoConfig, Payment, PaymentRefund, Preference } from 'mercadopago';
 import { addMinutes } from 'date-fns';
 import { env } from '../config/env.js';
 
@@ -11,6 +11,7 @@ const client = new MercadoPagoConfig({
 });
 
 const payment = new Payment(client);
+const paymentRefund = new PaymentRefund(client);
 const preference = new Preference(client);
 
 console.log(`[Mercado Pago] ✅ Configurado em modo: ${env.mercadopagoModo}`);
@@ -299,8 +300,8 @@ export class PaymentService {
 
       console.log(`[MP Refund] Iniciando reembolso para pagamento ${params.mercadopagoId}`);
 
-      const result = await payment.refund({
-        id: Number(params.mercadopagoId),
+      const result = await paymentRefund.create({
+        payment_id: Number(params.mercadopagoId),
         body,
       });
 

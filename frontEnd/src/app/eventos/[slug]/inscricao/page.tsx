@@ -551,6 +551,10 @@ export default function InscricaoPage() {
           setError(`Esta categoria exige idade máxima de ${categoria.idadeMaxima} anos.`);
           return false;
         }
+        if (categoria.tipo === 'SENIOR' && !isIdoso(formData.dataNascimento)) {
+          setError("Você não pode se inscrever nessa modalidade");
+          return false;
+        }
       }
     }
 

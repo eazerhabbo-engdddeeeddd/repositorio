@@ -1030,11 +1030,11 @@ export default function NovoEventoPage() {
               </h2>
 
               {/* Sub-abas de navegação */}
-              <div className="flex gap-2 mt-4 border-b border-slate-200 pb-4">
+              <div className="flex gap-2 mt-4 border-b border-slate-200 pb-4 overflow-x-auto">
                 <button
                   type="button"
                   onClick={() => setSubEtapaInscricoes("quantidade")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
+                  className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
                     subEtapaInscricoes === "quantidade"
                       ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
                       : "bg-slate-50 text-slate-500 hover:text-slate-700"
@@ -1046,7 +1046,7 @@ export default function NovoEventoPage() {
                 <button
                   type="button"
                   onClick={() => setSubEtapaInscricoes("modalidades")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
+                  className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
                     subEtapaInscricoes === "modalidades"
                       ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
                       : "bg-slate-50 text-slate-500 hover:text-slate-700"
@@ -1058,7 +1058,7 @@ export default function NovoEventoPage() {
                 <button
                   type="button"
                   onClick={() => setSubEtapaInscricoes("kits")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
+                  className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
                     subEtapaInscricoes === "kits"
                       ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
                       : "bg-slate-50 text-slate-500 hover:text-slate-700"
@@ -1198,10 +1198,10 @@ export default function NovoEventoPage() {
                           : "bg-slate-50/50 border-slate-200 hover:border-slate-300"
                       }`}
                     >
-                      <div className="flex items-center gap-4">
+                      <div className="flex flex-wrap items-start sm:items-center gap-3 sm:gap-4">
                         {/* Toggle (visual only) */}
                         <div
-                          className={`w-6 h-6 flex-shrink-0 rounded-lg border-2 flex items-center justify-center transition-colors ${
+                          className={`w-6 h-6 flex-shrink-0 mt-0.5 sm:mt-0 rounded-lg border-2 flex items-center justify-center transition-colors ${
                             modalidade.ativo
                               ? "bg-[#ed7424] border-[#ed7424]"
                               : "border-slate-200"
@@ -1211,11 +1211,11 @@ export default function NovoEventoPage() {
                         </div>
 
                         {/* Info */}
-                        <div className="flex-1 flex items-center gap-3">
+                        <div className="flex-1 flex items-center gap-3 min-w-0">
                           <p className={`font-medium text-sm ${modalidade.ativo ? "text-slate-900" : "text-slate-500"}`}>
                             {modalidade.nome}
                           </p>
-                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${
                             modalidade.tipo === "UNISSEX" ? "bg-orange-100 text-orange-600" :
                             modalidade.tipo === "SENIOR" ? "bg-blue-100 text-blue-600" :
                             "bg-green-100 text-green-600"
@@ -1226,7 +1226,7 @@ export default function NovoEventoPage() {
 
                         {/* Valor + Vagas */}
                         {modalidade.ativo && (
-                          <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+                          <div className="w-full sm:w-auto flex items-center gap-3 pl-9 sm:pl-0" onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center gap-2">
                               <span className="text-sm text-slate-500">R$</span>
                               <input

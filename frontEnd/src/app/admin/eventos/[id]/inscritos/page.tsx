@@ -617,12 +617,12 @@ export default function InscritosEventoPage() {
             className="w-full pl-10 pr-4 py-3 bg-white border border-slate-100 rounded-xl text-slate-900 placeholder-gray-400 focus:outline-none focus:border-[#ed7424]"
           />
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           {/* Filtro Status */}
-          <div ref={statusRef} className="relative flex-shrink-0">
+          <div ref={statusRef} className="relative flex-1 min-w-[140px]">
             <button
               onClick={() => { setStatusAberto((v) => !v); setCategoriaAberta(false); }}
-              className={`flex items-center gap-2 pl-3 pr-3 py-3 bg-white border rounded-xl text-sm font-medium transition-all min-w-[170px] ${
+              className={`w-full flex items-center gap-2 pl-3 pr-3 py-3 bg-white border rounded-xl text-sm font-medium transition-all ${
                 statusAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
                 : filtroStatus !== "TODOS" ? "border-[#ed7424]/50 text-slate-700"
                 : "border-slate-200 text-slate-700 hover:border-slate-300"
@@ -653,10 +653,10 @@ export default function InscritosEventoPage() {
           </div>
 
           {/* Filtro Categoria */}
-          <div ref={categoriaRef} className="relative flex-shrink-0">
+          <div ref={categoriaRef} className="relative flex-1 min-w-[140px]">
             <button
               onClick={() => { setCategoriaAberta((v) => !v); setStatusAberto(false); }}
-              className={`flex items-center gap-2 pl-3 pr-3 py-3 bg-white border rounded-xl text-sm font-medium transition-all min-w-[190px] ${
+              className={`w-full flex items-center gap-2 pl-3 pr-3 py-3 bg-white border rounded-xl text-sm font-medium transition-all ${
                 categoriaAberta ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
                 : filtroCategoria !== "TODAS" ? "border-[#ed7424]/50 text-slate-700"
                 : "border-slate-200 text-slate-700 hover:border-slate-300"
@@ -708,8 +708,11 @@ export default function InscritosEventoPage() {
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-slate-100">
-          <div>
-            <table className="w-full">
+          <p className="md:hidden text-xs text-slate-400 text-center py-2 border-b border-slate-100">
+            ← Deslize para ver mais →
+          </p>
+          <div className="overflow-x-auto table-scroll">
+            <table className="w-full min-w-[660px]">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
                   <th className="text-left py-4 px-4 text-sm font-medium text-slate-500">#</th>

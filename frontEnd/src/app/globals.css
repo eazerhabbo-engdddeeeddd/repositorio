@@ -195,6 +195,25 @@
   }
 }
 
+/* =============================================
+   Fix: input[type="time"] no iOS Safari
+   Sem isso, o browser renderiza um widget
+   nativo minúsculo que ignora w-full / padding.
+   ============================================= */
+input[type="time"] {
+  -webkit-appearance: textfield;
+  appearance: textfield;
+  min-height: 50px;
+}
+
+/* =============================================
+   Scrollbar customizado para tabelas mobile
+   Uso: adicionar classe "table-scroll" no wrapper
+   ============================================= */
+.table-scroll::-webkit-scrollbar { height: 5px; }
+.table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
+.table-scroll::-webkit-scrollbar-thumb { background: #ed7424; border-radius: 10px; }
+
 .header-shine-overlay {
   position: absolute;
   inset: 0;

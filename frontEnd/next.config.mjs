@@ -52,6 +52,10 @@ const nextConfig = {
         protocol: "https",
         hostname: "**.ngrok-free.dev",
       },
+      {
+        protocol: "https",
+        hostname: "contapassos.com.br",
+      },
     ],
   },
 };

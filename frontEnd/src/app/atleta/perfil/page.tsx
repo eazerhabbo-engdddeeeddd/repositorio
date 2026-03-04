@@ -348,39 +348,28 @@ export default function PerfilPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-4xl mx-auto p-6 md:p-10">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/atleta"
-            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div>
-            <h1
-              className="text-2xl font-bold text-slate-900"
-              style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}
-            >
-              Meu Perfil
-            </h1>
-            <p className="text-slate-500 text-sm">Gerencie suas informações pessoais</p>
-          </div>
+        <div>
+          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+            Meu Perfil
+          </h1>
+          <p className="text-slate-500 mt-1 text-sm">Gerencie suas informações pessoais</p>
         </div>
         <button
           onClick={handleSubmit}
           disabled={saving}
-          className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed"
+          className="hidden sm:inline-flex items-center justify-center gap-2 px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl shadow-md shadow-slate-900/10 transition-all disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed7424]"
         >
           {saving ? (
             <>
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" />
               Salvando...
             </>
           ) : (
             <>
-              <Save className="w-5 h-5" />
+              <Save className="w-4 h-4" />
               Salvar Alterações
             </>
           )}
@@ -390,11 +379,10 @@ export default function PerfilPage() {
       {/* Mensagem de feedback */}
       {message && (
         <div
-          className={`mb-6 p-4 rounded-xl flex items-center gap-3 ${
-            message.type === "success"
-              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-              : "bg-red-50 text-red-700 border border-red-200"
-          }`}
+          className={`mb-6 p-4 rounded-xl flex items-center gap-3 ${message.type === "success"
+            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+            : "bg-red-50 text-red-700 border border-red-200"
+            }`}
         >
           {message.type === "success" ? (
             <CheckCircle className="w-5 h-5 flex-shrink-0" />
@@ -407,13 +395,13 @@ export default function PerfilPage() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Card: Dados Pessoais */}
-        <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center">
-              <User className="w-5 h-5 text-blue-600" />
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-6 py-5 border-b border-slate-100 flex items-center gap-4">
+            <div className="w-11 h-11 bg-slate-100 rounded-lg flex items-center justify-center">
+              <User className="w-5 h-5 text-slate-600" />
             </div>
             <div>
-              <h2 className="font-semibold text-slate-900">Dados Pessoais</h2>
+              <h2 className="font-bold text-slate-900 text-base">Dados Pessoais</h2>
               <p className="text-sm text-slate-500">Informações básicas do seu cadastro</p>
             </div>
           </div>
@@ -425,10 +413,10 @@ export default function PerfilPage() {
                 <img
                   src={authUser.avatar}
                   alt="Foto de perfil"
-                  className="w-20 h-20 rounded-xl object-cover"
+                  className="w-20 h-20 rounded-xl object-cover ring-1 ring-slate-200"
                 />
               ) : (
-                <div className="w-20 h-20 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center">
+                <div className="w-20 h-20 bg-[#ed7424] rounded-xl flex items-center justify-center">
                   <span className="text-white font-bold text-2xl">
                     {user.nome.charAt(0).toUpperCase()}
                   </span>
@@ -452,15 +440,15 @@ export default function PerfilPage() {
               </label>
             </div>
             <div>
-              <p className="text-sm font-semibold text-slate-900">Foto de perfil</p>
-              <p className="text-xs text-slate-500 mt-0.5">Passe o mouse e clique para alterar</p>
+              <p className="text-base font-bold text-slate-900">Foto de perfil</p>
+              <p className="text-sm text-slate-500 mt-0.5">Passe o mouse e clique para alterar</p>
             </div>
           </div>
 
           <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Nome */}
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-2">
+              <label className="block text-sm font-bold text-slate-700 uppercase tracking-wide mb-2">
                 Nome Completo
               </label>
               <input
@@ -470,17 +458,17 @@ export default function PerfilPage() {
                 onChange={handleInputChange}
                 required
                 minLength={3}
-                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
+                className="w-full px-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                 placeholder="Seu nome completo"
               />
             </div>
 
             {/* Email (readonly) */}
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
+              <label className="block text-sm font-bold text-slate-700 uppercase tracking-wide mb-2">
                 <span className="flex items-center gap-2">
                   Email
-                  <Lock className="w-3 h-3 text-slate-400" />
+                  <Lock className="w-4 h-4 text-slate-400" />
                 </span>
               </label>
               <div className="relative">
@@ -489,30 +477,30 @@ export default function PerfilPage() {
                   type="email"
                   value={user.email}
                   readOnly
-                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed"
+                  className="w-full pl-11 pr-4 py-3 text-base bg-slate-50 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed shadow-sm"
                 />
               </div>
             </div>
 
             {/* CPF (readonly) */}
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
+              <label className="block text-sm font-bold text-slate-700 uppercase tracking-wide mb-2">
                 <span className="flex items-center gap-2">
                   CPF
-                  <Lock className="w-3 h-3 text-slate-400" />
+                  <Lock className="w-4 h-4 text-slate-400" />
                 </span>
               </label>
               <input
                 type="text"
                 value={formatCPF(user.cpf)}
                 readOnly
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed"
+                className="w-full px-4 py-3 text-base bg-slate-50 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed shadow-sm"
               />
             </div>
 
             {/* Telefone */}
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Telefone</label>
+              <label className="block text-sm font-bold text-slate-700 uppercase tracking-wide mb-2">Telefone</label>
               <div className="relative">
                 <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                 <input
@@ -521,7 +509,7 @@ export default function PerfilPage() {
                   value={formData.telefone}
                   onChange={handlePhoneChange}
                   maxLength={15}
-                  className="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
+                  className="w-full pl-11 pr-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                   placeholder="(00) 00000-0000"
                 />
               </div>
@@ -529,7 +517,7 @@ export default function PerfilPage() {
 
             {/* Data de Nascimento */}
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
+              <label className="block text-sm font-bold text-slate-700 uppercase tracking-wide mb-2">
                 Data de Nascimento
               </label>
               <div className="relative">
@@ -539,19 +527,19 @@ export default function PerfilPage() {
                   name="dataNascimento"
                   value={formData.dataNascimento}
                   onChange={handleInputChange}
-                  className="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
+                  className="w-full pl-11 pr-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                 />
               </div>
             </div>
 
             {/* Sexo */}
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Sexo</label>
+              <label className="block text-sm font-bold text-slate-700 uppercase tracking-wide mb-2">Sexo</label>
               <select
                 name="sexo"
                 value={formData.sexo}
                 onChange={handleInputChange}
-                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all appearance-none cursor-pointer"
+                className="w-full px-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all appearance-none cursor-pointer shadow-sm"
               >
                 <option value="">Selecione...</option>
                 <option value="M">Masculino</option>
@@ -562,20 +550,20 @@ export default function PerfilPage() {
         </div>
 
         {/* Card: Endereço */}
-        <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-            <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center">
-              <MapPin className="w-5 h-5 text-emerald-600" />
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-6 py-5 border-b border-slate-100 flex items-center gap-4">
+            <div className="w-11 h-11 bg-slate-100 rounded-lg flex items-center justify-center">
+              <MapPin className="w-5 h-5 text-slate-600" />
             </div>
             <div>
-              <h2 className="font-semibold text-slate-900">Endereço</h2>
+              <h2 className="font-bold text-slate-900 text-base">Endereço</h2>
               <p className="text-sm text-slate-500">Usado para retirada de kit e correspondências</p>
             </div>
           </div>
           <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* CEP */}
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">CEP</label>
+              <label className="block text-sm font-bold text-slate-700 uppercase tracking-wide mb-2">CEP</label>
               <div className="relative">
                 <input
                   type="text"
@@ -583,7 +571,7 @@ export default function PerfilPage() {
                   value={formData.cep}
                   onChange={handleCEPChange}
                   maxLength={9}
-                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
+                  className="w-full px-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                   placeholder="00000-000"
                 />
                 {buscandoCep && (
@@ -594,7 +582,7 @@ export default function PerfilPage() {
 
             {/* Logradouro */}
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-2">Logradouro</label>
+              <label className="block text-sm font-bold text-slate-700 uppercase tracking-wide mb-2">Logradouro</label>
               <div className="relative">
                 <Home className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                 <input
@@ -602,7 +590,7 @@ export default function PerfilPage() {
                   name="logradouro"
                   value={formData.logradouro}
                   onChange={handleInputChange}
-                  className="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
+                  className="w-full pl-11 pr-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                   placeholder="Rua, Avenida, etc."
                 />
               </div>
@@ -610,46 +598,46 @@ export default function PerfilPage() {
 
             {/* Número */}
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Número</label>
+              <label className="block text-sm font-bold text-slate-700 uppercase tracking-wide mb-2">Número</label>
               <input
                 type="text"
                 name="numero"
                 value={formData.numero}
                 onChange={handleInputChange}
-                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
+                className="w-full px-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                 placeholder="123"
               />
             </div>
 
             {/* Complemento */}
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-2">Complemento</label>
+              <label className="block text-sm font-bold text-slate-700 uppercase tracking-wide mb-2">Complemento</label>
               <input
                 type="text"
                 name="complemento"
                 value={formData.complemento}
                 onChange={handleInputChange}
-                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
+                className="w-full px-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                 placeholder="Apto, Bloco, etc."
               />
             </div>
 
             {/* Bairro */}
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Bairro</label>
+              <label className="block text-sm font-bold text-slate-700 uppercase tracking-wide mb-2">Bairro</label>
               <input
                 type="text"
                 name="bairro"
                 value={formData.bairro}
                 onChange={handleInputChange}
-                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
+                className="w-full px-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                 placeholder="Bairro"
               />
             </div>
 
             {/* Cidade */}
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Cidade</label>
+              <label className="block text-sm font-bold text-slate-700 uppercase tracking-wide mb-2">Cidade</label>
               <div className="relative">
                 <Building className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                 <input
@@ -657,7 +645,7 @@ export default function PerfilPage() {
                   name="cidade"
                   value={formData.cidade}
                   onChange={handleInputChange}
-                  className="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
+                  className="w-full pl-11 pr-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                   placeholder="Cidade"
                 />
               </div>
@@ -665,12 +653,12 @@ export default function PerfilPage() {
 
             {/* Estado */}
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Estado</label>
+              <label className="block text-sm font-bold text-slate-700 uppercase tracking-wide mb-2">Estado</label>
               <select
                 name="estado"
                 value={formData.estado}
                 onChange={handleInputChange}
-                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all appearance-none cursor-pointer"
+                className="w-full px-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all appearance-none cursor-pointer shadow-sm"
               >
                 <option value="">Selecione...</option>
                 {estadosBrasileiros.map((estado) => (
@@ -684,25 +672,25 @@ export default function PerfilPage() {
         </div>
 
         {/* Card: Preferências */}
-        <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-            <div className="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center">
-              <Bell className="w-5 h-5 text-amber-600" />
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-6 py-5 border-b border-slate-100 flex items-center gap-4">
+            <div className="w-11 h-11 bg-slate-100 rounded-lg flex items-center justify-center">
+              <Bell className="w-5 h-5 text-slate-600" />
             </div>
             <div>
-              <h2 className="font-semibold text-slate-900">Preferências</h2>
+              <h2 className="font-bold text-slate-900 text-base">Preferências</h2>
               <p className="text-sm text-slate-500">Configure suas notificações</p>
             </div>
           </div>
           <div className="p-6">
             <label className="flex items-center justify-between gap-4 cursor-pointer group">
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:bg-amber-100 transition-colors">
-                  <Mail className="w-5 h-5 text-amber-600" />
+                <div className="w-11 h-11 bg-slate-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Mail className="w-5 h-5 text-slate-600" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">Newsletter por email</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Fique por dentro dos próximos eventos e promoções</p>
+                  <p className="text-base font-bold text-slate-900">Newsletter por email</p>
+                  <p className="text-sm text-slate-500 mt-0.5">Fique por dentro dos próximos eventos e promoções</p>
                 </div>
               </div>
               {/* Toggle switch */}
@@ -714,27 +702,27 @@ export default function PerfilPage() {
                   onChange={handleInputChange}
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-slate-200 peer-checked:bg-[#ed7424] rounded-full transition-colors duration-200" />
-                <div className="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform duration-200 peer-checked:translate-x-5" />
+                <div className="w-12 h-7 bg-slate-200 peer-checked:bg-[#ed7424] rounded-full transition-colors duration-200" />
+                <div className="absolute top-[2px] left-[2px] w-6 h-6 bg-white rounded-full shadow-sm transition-transform duration-200 peer-checked:translate-x-5" />
               </div>
             </label>
           </div>
         </div>
 
         {/* Card: Informações da Conta */}
-        <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-            <div className="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center">
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-6 py-5 border-b border-slate-100 flex items-center gap-4">
+            <div className="w-11 h-11 bg-slate-100 rounded-lg flex items-center justify-center">
               <Lock className="w-5 h-5 text-slate-600" />
             </div>
             <div>
-              <h2 className="font-semibold text-slate-900">Informações da Conta</h2>
+              <h2 className="font-bold text-slate-900 text-base">Informações da Conta</h2>
               <p className="text-sm text-slate-500">Dados do sistema</p>
             </div>
           </div>
           <div className="p-6">
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <Calendar className="w-4 h-4" />
+            <div className="flex items-center gap-2 text-base font-medium text-slate-600">
+              <Calendar className="w-5 h-5" />
               <span>Conta criada em {formatDate(user.criadoEm)}</span>
             </div>
           </div>
@@ -745,16 +733,16 @@ export default function PerfilPage() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full flex items-center justify-center gap-2 px-6 py-4 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl shadow-md transition-all disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {saving ? (
               <>
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
                 Salvando...
               </>
             ) : (
               <>
-                <Save className="w-5 h-5" />
+                <Save className="w-4 h-4" />
                 Salvar Alterações
               </>
             )}

@@ -334,16 +334,25 @@ export default function DetalhesInscricaoPage() {
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4 border-b border-slate-100 pb-6 mb-2">
         <Link
           href="/atleta/inscricoes"
-          className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+          className="hidden sm:flex p-2 -ml-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors mt-1"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-6 h-6" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Detalhes da Inscrição</h1>
-          <p className="text-slate-500">Inscrição #{inscricao.numero}</p>
+          <div className="flex items-center gap-2 mb-1 sm:hidden">
+            <Link
+              href="/atleta/inscricoes"
+              className="p-1 -ml-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Link>
+            <span className="text-sm font-bold text-slate-500 uppercase tracking-widest">Inscrição #{inscricao.numero}</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Detalhes da Inscrição</h1>
+          <p className="hidden sm:block text-base text-slate-500 mt-1">Inscrição #{inscricao.numero}</p>
         </div>
       </div>
 
@@ -371,15 +380,22 @@ export default function DetalhesInscricaoPage() {
       )}
 
       {/* Status Banner */}
-      <div className={`rounded-2xl border p-6 ${statusConfig.color}`}>
-        <div className="flex items-start gap-4">
-          <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${statusConfig.color}`}>
-            <StatusIcon className={`w-6 h-6 ${statusConfig.iconColor}`} />
-          </div>
-          <div className="flex-1">
-            <h2 className={`text-lg font-bold ${statusConfig.textColor}`}>{statusConfig.label}</h2>
-            <p className={`text-sm mt-1 ${statusConfig.textColor} opacity-80`}>{statusConfig.description}</p>
-          </div>
+      <div className={`flex items-center gap-4 p-5 rounded-2xl bg-white border border-slate-200 shadow-sm`}>
+        <div className={`w-1 self-stretch rounded-full flex-shrink-0 ${inscricao.status === "CONFIRMADA" ? "bg-emerald-400" :
+            inscricao.status === "PENDENTE_PAGAMENTO" ? "bg-amber-400" :
+              inscricao.status === "AGUARDANDO_CONFIRMACAO" ? "bg-blue-400" :
+                inscricao.status === "CANCELADA" ? "bg-red-400" : "bg-slate-300"
+          }`} />
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${inscricao.status === "CONFIRMADA" ? "bg-emerald-50" :
+            inscricao.status === "PENDENTE_PAGAMENTO" ? "bg-amber-50" :
+              inscricao.status === "AGUARDANDO_CONFIRMACAO" ? "bg-blue-50" :
+                inscricao.status === "CANCELADA" ? "bg-red-50" : "bg-slate-50"
+          }`}>
+          <StatusIcon className={`w-5 h-5 ${statusConfig.iconColor}`} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className={`font-bold text-base ${statusConfig.textColor}`}>{statusConfig.label}</p>
+          <p className="text-sm text-slate-500 mt-0.5 leading-snug">{statusConfig.description}</p>
         </div>
       </div>
 
@@ -387,49 +403,61 @@ export default function DetalhesInscricaoPage() {
       {inscricao.status === "PENDENTE_PAGAMENTO" && (
         <button
           onClick={handleRealizarPagamento}
-          className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity"
+          className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 bg-slate-900 hover:bg-slate-800 text-white text-base font-bold rounded-xl shadow-md shadow-slate-900/10 transition-all"
         >
           <CreditCard className="w-5 h-5" />
-          Realizar Pagamento
+          Realizar Pagamento via PIX
         </button>
       )}
 
       {/* Evento Info */}
-      <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
-        <div className="p-6 border-b border-slate-100">
-          <h3 className="text-lg font-bold text-slate-900">Evento</h3>
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-6 py-5 border-b border-slate-100 flex items-center gap-4">
+          <div className="w-11 h-11 bg-slate-100 rounded-lg flex items-center justify-center">
+            <Calendar className="w-5 h-5 text-slate-600" />
+          </div>
+          <div>
+            <h2 className="font-bold text-slate-900 text-base">Evento</h2>
+            <p className="text-sm text-slate-500">Informações da corrida</p>
+          </div>
         </div>
         <div className="p-6">
           <div className="flex flex-col md:flex-row gap-6">
-            <div className={`flex-shrink-0 w-24 h-24 rounded-xl flex flex-col items-center justify-center ${isPast ? "bg-slate-200" : "bg-gradient-to-br from-[#ed7424] to-[#de5a1a]"}`}>
-              <span className={`text-3xl font-extrabold ${isPast ? "text-slate-500" : "text-white"}`}>
-                {new Date(inscricao.evento.dataEvento).getDate().toString().padStart(2, "0")}
-              </span>
-              <span className={`text-sm font-bold uppercase ${isPast ? "text-slate-400" : "text-white/90"}`}>
+            {/* Badge de Data */}
+            <div className={`flex-shrink-0 w-20 h-20 rounded-2xl flex flex-col items-center justify-center text-center border-2 ${isPast
+                ? "bg-slate-50 border-slate-200"
+                : "bg-white border-[#ed7424]/30 shadow-sm shadow-[#ed7424]/10"
+              }`}>
+              <span className={`text-xs font-bold uppercase tracking-widest mb-0.5 ${isPast ? "text-slate-400" : "text-[#de5a1a]/80"
+                }`}>
                 {new Date(inscricao.evento.dataEvento).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}
+              </span>
+              <span className={`text-4xl font-black leading-none ${isPast ? "text-slate-500" : "text-[#ed7424]"
+                }`}>
+                {new Date(inscricao.evento.dataEvento).getDate().toString().padStart(2, "0")}
               </span>
             </div>
             <div className="flex-1">
-              <h4 className="text-xl font-bold text-slate-900 mb-3">{inscricao.evento.titulo}</h4>
-              <div className="space-y-2 text-sm text-slate-600">
-                <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-slate-400" />
+              <h4 className="text-2xl font-black text-slate-900 mb-4">{inscricao.evento.titulo}</h4>
+              <div className="space-y-3 text-base text-slate-600 font-medium">
+                <div className="flex items-center gap-3">
+                  <Calendar className="w-5 h-5 text-slate-400" />
                   <span className="capitalize">{dateInfo.diaSemana}, {dateInfo.completa}</span>
                 </div>
                 {inscricao.evento.horarioLargada && (
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-slate-400" />
+                  <div className="flex items-center gap-3">
+                    <Clock className="w-5 h-5 text-slate-400" />
                     <span>Largada às {inscricao.evento.horarioLargada}</span>
                   </div>
                 )}
-                <div className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-slate-400" />
-                  <span>{inscricao.evento.localNome} - {inscricao.evento.endereco}, {inscricao.evento.cidade}/{inscricao.evento.estado}</span>
+                <div className="flex items-start gap-3">
+                  <MapPin className="w-5 h-5 text-slate-400 flex-shrink-0 mt-0.5" />
+                  <span className="leading-relaxed">{inscricao.evento.localNome} - {inscricao.evento.endereco}, {inscricao.evento.cidade}/{inscricao.evento.estado}</span>
                 </div>
               </div>
               <Link
                 href={`/eventos/${inscricao.evento.slug}`}
-                className="inline-flex items-center gap-1 mt-4 text-sm font-semibold text-[#ed7424] hover:text-[#de5a1a] transition-colors"
+                className="inline-flex items-center gap-1.5 mt-5 text-sm font-bold text-[#ed7424] hover:text-[#de5a1a] transition-colors"
               >
                 Ver página do evento
                 <ExternalLink className="w-4 h-4" />
@@ -441,27 +469,43 @@ export default function DetalhesInscricaoPage() {
 
       {/* Categoria e Lote */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-100 p-6">
-          <h3 className="text-lg font-bold text-slate-900 mb-4">Categoria</h3>
-          <div className="space-y-3">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-6 py-5 border-b border-slate-100 flex items-center gap-4">
+            <div className="w-11 h-11 bg-slate-100 rounded-lg flex items-center justify-center">
+              <Shirt className="w-5 h-5 text-slate-600" />
+            </div>
+            <div>
+              <h2 className="font-bold text-slate-900 text-base">Categoria</h2>
+              <p className="text-sm text-slate-500">Modalidade escolhida</p>
+            </div>
+          </div>
+          <div className="p-6 space-y-4 text-base">
             <div className="flex items-center justify-between">
               <span className="text-slate-500">Modalidade</span>
-              <span className="font-semibold text-slate-900">{inscricao.categoria.nome}</span>
+              <span className="font-semibold text-slate-900 text-right">{inscricao.categoria.nome}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-500">Distância</span>
-              <span className="font-semibold text-slate-900">{inscricao.categoria.distancia}</span>
+              <span className="font-semibold text-slate-900 text-right">{inscricao.categoria.distancia}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-500">Gênero</span>
-              <span className="font-semibold text-slate-900">{inscricao.categoria.genero}</span>
+              <span className="font-semibold text-slate-900 text-right">{inscricao.categoria.genero}</span>
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-100 p-6">
-          <h3 className="text-lg font-bold text-slate-900 mb-4">Pagamento</h3>
-          <div className="space-y-3">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-6 py-5 border-b border-slate-100 flex items-center gap-4">
+            <div className="w-11 h-11 bg-slate-100 rounded-lg flex items-center justify-center">
+              <CreditCard className="w-5 h-5 text-slate-600" />
+            </div>
+            <div>
+              <h2 className="font-bold text-slate-900 text-base">Pagamento</h2>
+              <p className="text-sm text-slate-500">Resumo financeiro</p>
+            </div>
+          </div>
+          <div className="p-6 space-y-4 text-base">
             <div className="flex items-center justify-between">
               <span className="text-slate-500">Valor original</span>
               <span className="font-semibold text-slate-900">{formatCurrency(inscricao.valorInscricao)}</span>
@@ -473,68 +517,69 @@ export default function DetalhesInscricaoPage() {
               </div>
             )}
             <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-              <span className="text-slate-700 font-medium">Total pago</span>
-              <span className="text-xl font-bold text-slate-900">{formatCurrency(inscricao.valorFinal)}</span>
+              <span className="text-slate-700 font-semibold">Total pago</span>
+              <span className="text-2xl font-black text-slate-900">{formatCurrency(inscricao.valorFinal)}</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Dados do Atleta */}
-      <div className="bg-white rounded-2xl border border-slate-100 p-6">
-        <h3 className="text-lg font-bold text-slate-900 mb-4">Dados do Atleta</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex items-center gap-3">
-            <User className="w-5 h-5 text-slate-400" />
-            <div>
-              <p className="text-xs text-slate-400">Nome</p>
-              <p className="font-medium text-slate-900">{inscricao.nomeAtleta}</p>
-            </div>
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-6 py-5 border-b border-slate-100 flex items-center gap-4">
+          <div className="w-11 h-11 bg-slate-100 rounded-lg flex items-center justify-center">
+            <User className="w-5 h-5 text-slate-600" />
           </div>
-          <div className="flex items-center gap-3">
-            <Hash className="w-5 h-5 text-slate-400" />
-            <div>
-              <p className="text-xs text-slate-400">CPF</p>
-              <p className="font-medium text-slate-900">{formatCPF(inscricao.cpf)}</p>
-            </div>
+          <div>
+            <h2 className="font-bold text-slate-900 text-base">Dados do Atleta</h2>
+            <p className="text-sm text-slate-500">Informações do inscrito</p>
           </div>
-          <div className="flex items-center gap-3">
-            <Mail className="w-5 h-5 text-slate-400" />
-            <div>
-              <p className="text-xs text-slate-400">Email</p>
-              <p className="font-medium text-slate-900">{inscricao.email}</p>
-            </div>
+        </div>
+        <div className="p-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+          <div className="space-y-1">
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+              <User className="w-3.5 h-3.5" /> Nome
+            </p>
+            <p className="text-base font-semibold text-slate-900">{inscricao.nomeAtleta}</p>
           </div>
-          <div className="flex items-center gap-3">
-            <Phone className="w-5 h-5 text-slate-400" />
-            <div>
-              <p className="text-xs text-slate-400">Telefone</p>
-              <p className="font-medium text-slate-900">{formatPhone(inscricao.telefone)}</p>
-            </div>
+          <div className="space-y-1">
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+              <Hash className="w-3.5 h-3.5" /> CPF
+            </p>
+            <p className="text-base font-semibold text-slate-900">{formatCPF(inscricao.cpf)}</p>
           </div>
-          <div className="flex items-center gap-3">
-            <MapPin className="w-5 h-5 text-slate-400" />
-            <div>
-              <p className="text-xs text-slate-400">Cidade</p>
-              <p className="font-medium text-slate-900">{inscricao.cidade}/{inscricao.estado}</p>
-            </div>
+          <div className="space-y-1">
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+              <Mail className="w-3.5 h-3.5" /> Email
+            </p>
+            <p className="text-base font-semibold text-slate-900 truncate" title={inscricao.email}>{inscricao.email}</p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+              <Phone className="w-3.5 h-3.5" /> Telefone
+            </p>
+            <p className="text-base font-semibold text-slate-900">{formatPhone(inscricao.telefone)}</p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5" /> Cidade/UF
+            </p>
+            <p className="text-base font-semibold text-slate-900">{inscricao.cidade}/{inscricao.estado}</p>
           </div>
           {inscricao.tamanhoKit && (
-            <div className="flex items-center gap-3">
-              <Shirt className="w-5 h-5 text-slate-400" />
-              <div>
-                <p className="text-xs text-slate-400">Tamanho do Kit</p>
-                <p className="font-medium text-slate-900">{inscricao.tamanhoKit}</p>
-              </div>
+            <div className="space-y-1">
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <Shirt className="w-3.5 h-3.5" /> Tamanho do Kit
+              </p>
+              <p className="text-base font-semibold text-slate-900">{inscricao.tamanhoKit}</p>
             </div>
           )}
           {inscricao.equipe && (
-            <div className="flex items-center gap-3">
-              <Trophy className="w-5 h-5 text-slate-400" />
-              <div>
-                <p className="text-xs text-slate-400">Equipe</p>
-                <p className="font-medium text-slate-900">{inscricao.equipe}</p>
-              </div>
+            <div className="space-y-1 md:col-span-3">
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <Trophy className="w-3.5 h-3.5" /> Equipe
+              </p>
+              <p className="text-base font-semibold text-slate-900">{inscricao.equipe}</p>
             </div>
           )}
         </div>
@@ -571,21 +616,30 @@ export default function DetalhesInscricaoPage() {
       )}
 
       {/* Ações */}
-      <div className="flex flex-col sm:flex-row gap-4">
-        {inscricao.status === "CONFIRMADA" && (
-          inscricao.concluidaPeloAtleta ? (
-            <div className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold rounded-xl">
-              <CheckCircle className="w-5 h-5" />
-              Corrida concluída
-            </div>
-          ) : (
-            <div className="flex-1 flex flex-col gap-1.5">
+      <div className="space-y-3 pt-4">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Link
+            href="/atleta/inscricoes"
+            className="flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-4 bg-white border border-slate-200 text-slate-700 text-base font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm order-2 sm:order-1"
+          >
+            <ArrowLeft className="w-5 h-5" />
+            Voltar às inscrições
+          </Link>
+
+          {inscricao.status === "CONFIRMADA" && (
+            inscricao.concluidaPeloAtleta ? (
+              <div className="flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-4 bg-emerald-50 border border-emerald-200 text-emerald-700 text-base font-bold rounded-xl shadow-sm order-1 sm:order-2">
+                <CheckCircle className="w-5 h-5" />
+                Corrida concluída
+              </div>
+            ) : (
               <button
                 onClick={() => setShowConcluirModal(true)}
                 disabled={!podeConcluir || concluindo}
-                className={`inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl transition-opacity ${
-                  !podeConcluir ? "opacity-40 cursor-not-allowed" : "hover:opacity-90"
-                }`}
+                className={`flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-4 order-1 sm:order-2 ${!podeConcluir
+                  ? "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed"
+                  : "bg-slate-900 hover:bg-slate-800 text-white shadow-md shadow-slate-900/10"
+                  } text-base font-bold rounded-xl transition-all`}
               >
                 {concluindo ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
@@ -594,30 +648,21 @@ export default function DetalhesInscricaoPage() {
                 )}
                 Marcar como concluída
               </button>
-              {!podeConcluir && inscricao.evento.horarioLargada && (() => {
-                const base = new Date(inscricao.evento.dataEvento);
-                const [h, m] = inscricao.evento.horarioLargada.split(':').map(Number);
-                // unlock em UTC; exibe no fuso de Brasília (UTC-3)
-                const unlockUtc = Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), h + 3, m)
-                  + 3 * 60 * 60 * 1000;
-                const unlockBrasilia = new Date(unlockUtc - 3 * 60 * 60 * 1000); // UTC → UTC-3
-                return (
-                  <p className="text-xs text-center text-slate-400">
-                    Disponível após as {String(unlockBrasilia.getUTCHours()).padStart(2, '0')}:{String(unlockBrasilia.getUTCMinutes()).padStart(2, '0')} (3h após a largada)
-                  </p>
-                );
-              })()}
-            </div>
-          )
-        )}
-
-        <Link
-          href="/atleta/inscricoes"
-          className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 bg-slate-100 text-slate-700 font-semibold rounded-xl hover:bg-slate-200 transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Voltar
-        </Link>
+            )
+          )}
+        </div>
+        {/* Hint text abaixo dos botões — não afeta a altura deles */}
+        {inscricao.status === "CONFIRMADA" && !inscricao.concluidaPeloAtleta && !podeConcluir && inscricao.evento.horarioLargada && (() => {
+          const base = new Date(inscricao.evento.dataEvento);
+          const [h, m] = inscricao.evento.horarioLargada.split(':').map(Number);
+          const unlockUtc = Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), h + 3, m) + 3 * 60 * 60 * 1000;
+          const unlockBrasilia = new Date(unlockUtc - 3 * 60 * 60 * 1000);
+          return (
+            <p className="text-sm text-center font-medium text-slate-400">
+              Disponível após as {String(unlockBrasilia.getUTCHours()).padStart(2, '0')}:{String(unlockBrasilia.getUTCMinutes()).padStart(2, '0')} (3h após a largada)
+            </p>
+          );
+        })()}
       </div>
       {/* Modal Confirmar Conclusão */}
       {showConcluirModal && (

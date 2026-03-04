@@ -67,150 +67,141 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
             <div className="absolute inset-0 rounded-full border-4 border-slate-200"></div>
             <div className="absolute inset-0 rounded-full border-4 border-[#ed7424] border-t-transparent animate-spin"></div>
           </div>
-          <p className="text-slate-600 font-medium">Carregando...</p>
+          <p className="text-slate-600 font-medium tracking-tight">Carregando...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="min-h-screen bg-slate-50 flex">
       {/* Sidebar */}
       <aside
         className={`
           fixed inset-y-0 left-0 z-50 bg-white border-r border-slate-200
-          transform transition-all duration-300 ease-out
+          transform transition-all duration-300 ease-out flex flex-col
           ${sidebarCollapsed ? "lg:w-20" : "lg:w-72"} w-72
           ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0
         `}
       >
-        <div className="flex flex-col h-full">
-          {/* Logo */}
-          <div className={`relative flex items-center h-20 border-b border-slate-100 ${sidebarCollapsed ? "justify-center px-2" : "justify-center px-6"}`}>
-            <Link href="/" className="flex items-center gap-2">
-              {sidebarCollapsed ? (
-                <div className="w-10 h-10 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/20">
-                  <span className="text-white font-bold text-sm">CP</span>
-                </div>
-              ) : (
-                <Image src="/CP_Horizontal.png" alt="Conta Passos" width={140} height={40} className="h-13 w-auto" style={{ filter: 'brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)' }} />
-              )}
-            </Link>
-            <button
-              onClick={() => setSidebarOpen(false)}
-              className={`lg:hidden absolute right-4 p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors ${sidebarCollapsed ? "hidden" : ""}`}
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-
-          {/* User profile card */}
-          <div className={`py-6 ${sidebarCollapsed ? "px-2" : "px-4"}`}>
-            <div className={`flex items-center bg-gradient-to-r from-slate-50 to-slate-100 rounded-2xl ${sidebarCollapsed ? "justify-center p-3" : "gap-4 p-4"}`}>
-              {user.avatar ? (
-                <img src={user.avatar} alt="Foto de perfil" className="w-12 h-12 rounded-xl object-cover flex-shrink-0" />
-              ) : (
-                <div className="w-12 h-12 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/20 flex-shrink-0">
-                  <span className="text-white font-bold text-lg">{user.nome.charAt(0).toUpperCase()}</span>
-                </div>
-              )}
-              {!sidebarCollapsed && (
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-slate-900 truncate" style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}>
-                    {user.nome}
-                  </p>
-                  <p className="text-xs text-slate-500">Atleta</p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Navigation */}
-          <nav className={`flex-1 space-y-1 ${sidebarCollapsed ? "px-2" : "px-4"}`}>
-            {!sidebarCollapsed && (
-              <p className="px-4 py-2 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Menu</p>
+        {/* Logo Handle */}
+        <div className={`flex items-center h-20 border-b border-slate-100 ${sidebarCollapsed ? "justify-center px-2" : "justify-center px-6"}`}>
+          <Link href="/" className="flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed7424] rounded-lg">
+            {sidebarCollapsed ? (
+              <div className="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center shadow-sm">
+                <span className="text-white font-extrabold text-sm tracking-tight text-[#ed7424]">CP</span>
+              </div>
+            ) : (
+              <Image src="/CP_Horizontal.png" alt="Conta Passos" width={140} height={40} className="h-10 w-auto" style={{ filter: 'brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)' }} />
             )}
-            {menuItems.map((item) => {
-              const active = isActive(item);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setSidebarOpen(false)}
-                  title={sidebarCollapsed ? item.label : undefined}
-                  className={`
-                    group flex items-center rounded-xl font-medium text-sm transition-all duration-200
-                    ${sidebarCollapsed ? "justify-center p-3" : "gap-3 px-4 py-3"}
-                    ${active
-                      ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white shadow-lg shadow-orange-500/25"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                    }
-                  `}
-                >
-                  <svg
-                    className={`w-5 h-5 transition-colors flex-shrink-0 ${active ? "text-white" : "text-slate-400 group-hover:text-slate-600"}`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} />
-                  </svg>
-                  {!sidebarCollapsed && (
-                    <>
-                      <span>{item.label}</span>
-                      {active && (
-                        <svg className="w-4 h-4 ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-                        </svg>
-                      )}
-                    </>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
+          </Link>
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className={`lg:hidden absolute right-4 p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed7424] ${sidebarCollapsed ? "hidden" : ""}`}
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
 
-          {/* Bottom section */}
-          <div className={`border-t border-slate-100 ${sidebarCollapsed ? "p-2" : "p-4"}`}>
-            <Link
-              href="/"
-              title={sidebarCollapsed ? "Ver eventos" : undefined}
-              className={`flex items-center text-slate-600 hover:bg-slate-100 hover:text-slate-900 rounded-xl font-medium text-sm transition-all duration-200 mb-2 ${sidebarCollapsed ? "justify-center p-3" : "gap-3 px-4 py-3"}`}
-            >
-              <svg className="w-5 h-5 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-              {!sidebarCollapsed && <span>Ver eventos</span>}
-            </Link>
-            <button
-              onClick={handleLogout}
-              title={sidebarCollapsed ? "Sair da conta" : undefined}
-              className={`w-full flex items-center text-red-600 hover:bg-red-50 rounded-xl font-medium text-sm transition-all duration-200 ${sidebarCollapsed ? "justify-center p-3" : "gap-3 px-4 py-3"}`}
-            >
-              <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-              {!sidebarCollapsed && <span>Sair da conta</span>}
-            </button>
+        {/* User profile card */}
+        <div className={`p-4 ${sidebarCollapsed ? "px-2" : "px-5"}`}>
+          <div className={`flex items-center bg-white border border-slate-200 rounded-xl shadow-sm ${sidebarCollapsed ? "justify-center p-2" : "gap-3 p-3"}`}>
+            {user.avatar ? (
+              <img src={user.avatar} alt="Foto de perfil" className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
+            ) : (
+              <div className="w-10 h-10 bg-[#ed7424] rounded-lg flex items-center justify-center text-white font-bold flex-shrink-0">
+                {user.nome.charAt(0).toUpperCase()}
+              </div>
+            )}
+            {!sidebarCollapsed && (
+              <div className="flex-1 min-w-0 pr-2">
+                <p className="text-sm font-bold text-slate-900 truncate leading-tight">
+                  {user.nome}
+                </p>
+                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mt-0.5">Atleta</p>
+              </div>
+            )}
           </div>
+        </div>
+
+        {/* Navigation */}
+        <nav className={`flex-1 overflow-y-auto py-2 space-y-0.5 ${sidebarCollapsed ? "px-2" : "px-4"}`}>
+          {!sidebarCollapsed && (
+            <p className="px-3 pt-2 pb-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Menu</p>
+          )}
+          {menuItems.map((item) => {
+            const active = isActive(item);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setSidebarOpen(false)}
+                title={sidebarCollapsed ? item.label : undefined}
+                className={`
+                    group flex items-center rounded-lg font-semibold text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed7424]
+                    ${sidebarCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"}
+                    ${active
+                    ? "bg-slate-900 text-white shadow-md shadow-slate-900/10"
+                    : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
+                  }
+                  `}
+              >
+                <svg
+                  className={`w-5 h-5 flex-shrink-0 transition-colors ${active ? "text-[#ed7424]" : "text-slate-400 group-hover:text-slate-600"}`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} />
+                </svg>
+                {!sidebarCollapsed && (
+                  <span className="truncate">{item.label}</span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Bottom section */}
+        <div className={`p-4 border-t border-slate-100 ${sidebarCollapsed ? "px-2" : "px-4"}`}>
+          <Link
+            href="/"
+            title={sidebarCollapsed ? "Ver eventos" : undefined}
+            className={`flex items-center text-slate-500 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-semibold text-sm transition-all duration-200 mb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed7424] ${sidebarCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"}`}
+          >
+            <svg className="w-5 h-5 flex-shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            {!sidebarCollapsed && <span>Explorar Eventos</span>}
+          </Link>
+          <button
+            onClick={handleLogout}
+            title={sidebarCollapsed ? "Sair da conta" : undefined}
+            className={`w-full flex items-center text-slate-500 hover:bg-red-50 hover:text-red-600 rounded-lg font-semibold text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${sidebarCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"}`}
+          >
+            <svg className="w-5 h-5 flex-shrink-0 text-slate-400 group-hover:text-red-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            {!sidebarCollapsed && <span className="group-hover:text-red-600">Sair da conta</span>}
+          </button>
         </div>
       </aside>
 
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 lg:hidden"
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Main content */}
-      <div className={`min-h-screen flex flex-col transition-all duration-300 ${sidebarCollapsed ? "lg:pl-20" : "lg:pl-72"}`}>
+      <div className={`flex-1 flex flex-col transition-all duration-300 min-w-0 ${sidebarCollapsed ? "lg:pl-20" : "lg:pl-72"}`}>
         {/* Top bar */}
-        <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200">
-          <div className="flex items-center justify-between h-16 px-4 lg:px-8 max-w-full">
+        <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-slate-200">
+          <div className="flex items-center justify-between h-16 px-4 lg:px-8">
             <div className="flex items-center gap-4">
               {/* Hamburger menu button */}
               <button
@@ -221,32 +212,32 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
                     setSidebarCollapsed(!sidebarCollapsed);
                   }
                 }}
-                className="flex items-center justify-center w-10 h-10 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors border border-slate-200"
-                title="Minimizar/Expandir menu"
+                className="flex items-center justify-center w-10 h-10 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed7424]"
+                title="Alternar menu"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
               </button>
               <div className="hidden sm:block">
-                <h1 className="text-lg font-bold text-slate-900" style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}>
-                  {menuItems.find(item => isActive(item))?.label || "Dashboard"}
+                <h1 className="text-lg font-bold text-slate-900 tracking-tight">
+                  {menuItems.find(item => isActive(item))?.label || "ContaPassos"}
                 </h1>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               {/* User dropdown on desktop */}
-              <div className="hidden lg:flex items-center gap-3 pl-3 border-l border-slate-200">
+              <div className="hidden lg:flex items-center gap-3">
                 <div className="text-right">
-                  <p className="text-sm font-semibold text-slate-900">{user.nome}</p>
-                  <p className="text-xs text-slate-500">Atleta</p>
+                  <p className="text-[13px] font-bold text-slate-900 leading-tight">{user.nome.split(' ')[0]}</p>
+                  <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Atleta</p>
                 </div>
                 {user.avatar ? (
-                  <img src={user.avatar} alt="Foto de perfil" className="w-10 h-10 rounded-xl object-cover" />
+                  <img src={user.avatar} alt="Foto de perfil" className="w-9 h-9 rounded-lg object-cover ring-2 ring-white shadow-sm" />
                 ) : (
-                  <div className="w-10 h-10 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/20">
-                    <span className="text-white font-bold">{user.nome.charAt(0).toUpperCase()}</span>
+                  <div className="w-9 h-9 bg-slate-100 text-[#ed7424] rounded-lg flex items-center justify-center font-bold text-sm ring-1 ring-slate-200">
+                    {user.nome.charAt(0).toUpperCase()}
                   </div>
                 )}
               </div>
@@ -255,10 +246,8 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
         </header>
 
         {/* Page content */}
-        <main className="flex-1 p-4 lg:p-8 overflow-x-hidden">
-          <div className="max-w-full">
-            {children}
-          </div>
+        <main className="flex-1 w-full max-w-[1600px] mx-auto">
+          {children}
         </main>
       </div>
     </div>

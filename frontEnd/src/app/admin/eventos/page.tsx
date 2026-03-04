@@ -21,9 +21,13 @@ import {
   AlertTriangle,
   XCircle,
   X,
-  CheckCircle,
   TrendingUp,
   Filter,
+  Ticket,
+  Ban,
+  Archive,
+  Loader2,
+  CheckCircle
 } from "lucide-react";
 
 interface Evento {
@@ -50,26 +54,38 @@ interface FaturamentoEvento {
   reembolsadas: { valor: number; quantidade: number };
 }
 
-const statusLabels: Record<string, { label: string; color: string }> = {
-  RASCUNHO: { label: "Rascunho", color: "bg-slate-400" },
-  PRE_VENDA: { label: "Pré-Venda", color: "bg-purple-500" },
-  INSCRICOES_ABERTAS: { label: "Inscrições Abertas", color: "bg-emerald-500" },
-  ULTIMAS_UNIDADES: { label: "Últimas Vagas", color: "bg-orange-500" },
-  EM_BREVE: { label: "Em Breve", color: "bg-blue-500" },
-  INSCRICOES_ESGOTADAS: { label: "Esgotado", color: "bg-red-500" },
-  INSCRICOES_CANCELADAS: { label: "Cancelado", color: "bg-slate-500" },
+// ----------------------------------------------------------------------
+// DESIGN SYSTEM: Status Badges mapeados profissionalmente
+// ----------------------------------------------------------------------
+const statusBadgeStyles: Record<string, { label: string; twClass: string; icon?: React.ElementType }> = {
+  RASCUNHO: { label: "Rascunho", twClass: "bg-slate-100 text-slate-600 ring-1 ring-slate-500/10", icon: Archive },
+  PRE_VENDA: { label: "Pré-Venda", twClass: "bg-purple-50 text-purple-700 ring-1 ring-purple-600/20" },
+  INSCRICOES_ABERTAS: { label: "Abertas", twClass: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20" },
+  ULTIMAS_UNIDADES: { label: "Últimas Vagas", twClass: "bg-orange-50 text-orange-700 ring-1 ring-orange-600/20" },
+  EM_BREVE: { label: "Em Breve", twClass: "bg-blue-50 text-blue-700 ring-1 ring-blue-600/20" },
+  INSCRICOES_ESGOTADAS: { label: "Esgotado", twClass: "bg-red-50 text-red-700 ring-1 ring-red-600/20" },
+  INSCRICOES_CANCELADAS: { label: "Cancelado", twClass: "bg-slate-100 text-slate-500 ring-1 ring-slate-500/10", icon: Ban },
 };
 
 function formatCurrency(valor: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(valor / 100);
 }
 
+function formatDate(dateString: string) {
+  return new Date(dateString).toLocaleDateString("pt-BR", {
+    day: "2-digit", month: "short", year: "numeric", timeZone: "UTC"
+  });
+}
+
+// ----------------------------------------------------------------------
+// PAGE COMPONENT MAIN
+// ----------------------------------------------------------------------
 export default function EventosAdminPage() {
   const router = useRouter();
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [filtroId, setFiltroId] = useState(""); // "" | "RASCUNHO" | eventoId
+  const [filtroId, setFiltroId] = useState("");
   const [filtroAberto, setFiltroAberto] = useState(false);
   const filtroRef = useRef<HTMLDivElement>(null);
   const [menuAberto, setMenuAberto] = useState<string | null>(null);
@@ -78,7 +94,7 @@ export default function EventosAdminPage() {
   const [modalErro, setModalErro] = useState<string | null>(null);
   const [deletando, setDeletando] = useState(false);
 
-  // Faturamento
+  // Faturamento States
   const [totalConfirmadas, setTotalConfirmadas] = useState<{ valor: number; quantidade: number } | null>(null);
   const [faturamentoEventos, setFaturamentoEventos] = useState<FaturamentoEvento[]>([]);
 
@@ -105,9 +121,7 @@ export default function EventosAdminPage() {
         setTotalConfirmadas(json.totais.confirmadas);
         setFaturamentoEventos(json.eventos ?? []);
       }
-    } catch {
-      // silencioso
-    }
+    } catch { }
   }
 
   async function fetchEventos() {
@@ -197,17 +211,9 @@ export default function EventosAdminPage() {
     }
   }
 
-  function formatDate(dateString: string) {
-    return new Date(dateString).toLocaleDateString("pt-BR", {
-      day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC",
-    });
-  }
-
-  // ─── Stats filtradas ──────────────────────────────────────────────────────
-
+  // Lógica de Filtros e KPIs preservada integralmente
   const statsAtivas = (() => {
     if (!filtroId || filtroId === "RASCUNHO") {
-      // Rascunhos não têm faturamento
       if (filtroId === "RASCUNHO") return { quantidade: 0, valor: 0 };
       return totalConfirmadas ?? { quantidade: 0, valor: 0 };
     }
@@ -215,17 +221,15 @@ export default function EventosAdminPage() {
     return fat?.confirmadas ?? { quantidade: 0, valor: 0 };
   })();
 
-  // Inscrições confirmadas pelo evento selecionado (do _count já filtrado pelo backend)
   const inscricoesAtivas = (() => {
     if (!filtroId) return eventos.reduce((a, e) => a + e._count.inscricoes, 0);
     if (filtroId === "RASCUNHO") return 0;
     return eventos.find((e) => e.id === filtroId)?._count.inscricoes ?? 0;
   })();
 
-  // ─── Filtro da lista ──────────────────────────────────────────────────────
-
   const eventosFiltrados = eventos.filter((evento) => {
-    const matchSearch = evento.titulo.toLowerCase().includes(searchTerm.toLowerCase());
+    const term = searchTerm.toLowerCase();
+    const matchSearch = evento.titulo.toLowerCase().includes(term) || evento.cidade.toLowerCase().includes(term);
     if (!matchSearch) return false;
     if (!filtroId) return true;
     if (filtroId === "RASCUNHO") return evento.status === "RASCUNHO";
@@ -233,192 +237,123 @@ export default function EventosAdminPage() {
   });
 
   const eventoParaDeletar = eventos.find((e) => e.id === modalConfirmar);
-
-  // Eventos não-rascunho para o select
   const eventosParaFiltro = eventos.filter((e) => e.status !== "RASCUNHO");
 
   const filtroLabel = (() => {
-    if (!filtroId) return "Todos os eventos";
+    if (!filtroId) return "Todos os eventos ativos";
     if (filtroId === "RASCUNHO") return "Rascunhos";
-    return eventosParaFiltro.find((e) => e.id === filtroId)?.titulo ?? "Todos os eventos";
+    return eventosParaFiltro.find((e) => e.id === filtroId)?.titulo ?? "Filtro Ativo";
   })();
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-7xl mx-auto space-y-8 pb-12">
 
-      {/* Modal de Confirmação de Delete */}
-      {modalConfirmar && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !deletando && setModalConfirmar(null)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
-                <AlertTriangle className="w-6 h-6 text-red-600" />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-lg font-bold text-slate-900">Excluir evento</h3>
-                <p className="text-slate-500 mt-1 text-sm">
-                  Tem certeza que deseja excluir{" "}
-                  <span className="font-semibold text-slate-700">"{eventoParaDeletar?.titulo}"</span>?
-                  Esta ação não pode ser desfeita.
-                </p>
-              </div>
-              <button onClick={() => setModalConfirmar(null)} disabled={deletando} className="p-1 text-slate-400 hover:text-slate-600 transition-colors">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="flex items-center justify-end gap-3 mt-6">
-              <button onClick={() => setModalConfirmar(null)} disabled={deletando} className="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors disabled:opacity-50">
-                Cancelar
-              </button>
-              <button onClick={confirmarDelete} disabled={deletando} className="px-4 py-2.5 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors disabled:opacity-50 flex items-center gap-2">
-                {deletando ? (
-                  <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Excluindo...</>
-                ) : (
-                  <><Trash2 className="w-4 h-4" />Sim, excluir</>
-                )}
-              </button>
-            </div>
-          </div>
+      {/* 1. Header & Actions */}
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Painel de Eventos</h1>
+          <p className="text-slate-500 mt-1 text-base">Gerencie competições, status e inscrições da plataforma</p>
         </div>
-      )}
+        <button
+          onClick={handleNovoEvento}
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-slate-900 text-white font-semibold rounded-xl shadow-sm hover:bg-slate-800 transition-all focus:ring-2 focus:ring-slate-900 focus:ring-offset-2"
+        >
+          <Plus className="w-5 h-5 text-slate-300" />
+          Configurar Novo Evento
+        </button>
+      </header>
 
-      {/* Modal de Erro ao Deletar */}
-      {modalErro && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setModalErro(null)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center flex-shrink-0">
-                <XCircle className="w-6 h-6 text-orange-600" />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-lg font-bold text-slate-900">Não foi possível excluir</h3>
-                <p className="text-slate-500 mt-1 text-sm">{modalErro}</p>
-              </div>
-              <button onClick={() => setModalErro(null)} className="p-1 text-slate-400 hover:text-slate-600 transition-colors">
-                <X className="w-5 h-5" />
-              </button>
+      {/* 2. Resumo Operacional (KPI Rows) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Volumetria</p>
+              <h3 className="text-3xl font-black text-slate-900 tabular-nums">
+                {totalConfirmadas !== null ? inscricoesAtivas : "—"}
+              </h3>
             </div>
-            <div className="flex justify-end mt-6">
-              <button onClick={() => setModalErro(null)} className="px-5 py-2.5 text-sm font-semibold text-white bg-[#ed7424] hover:bg-[#d96a20] rounded-xl transition-colors">
-                Entendido
-              </button>
+            <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center">
+              <Ticket className="w-6 h-6" />
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Eventos</h1>
-        <p className="text-slate-500 mt-1">Gerencie os eventos da plataforma</p>
-      </div>
-
-      {/* Cards de resumo */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center">
-              <CheckCircle className="w-5 h-5 text-emerald-600" />
-            </div>
-            <span className="text-slate-500 text-sm">Inscrições Confirmadas</span>
-          </div>
-          <p className="text-3xl font-bold text-emerald-600">
-            {totalConfirmadas !== null ? inscricoesAtivas : "—"}
+          <p className="text-sm text-slate-500 font-medium">
+            {filtroId && filtroId !== "RASCUNHO" ? "Inscrições pagas e confirmadas neste evento" : "Total de ingressos confirmados na plataforma"}
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center">
-              <TrendingUp className="w-5 h-5 text-emerald-600" />
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Caixa Confirmado</p>
+              <h3 className="text-3xl font-black text-emerald-600 tabular-nums">
+                {totalConfirmadas !== null ? formatCurrency(statsAtivas.valor) : "—"}
+              </h3>
             </div>
-            <span className="text-slate-500 text-sm">Faturamento</span>
+            <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center">
+              <TrendingUp className="w-6 h-6" />
+            </div>
           </div>
-          <p className="text-2xl font-bold text-emerald-600">
-            {totalConfirmadas !== null ? formatCurrency(statsAtivas.valor) : "—"}
-          </p>
-          <p className="text-xs text-slate-400 mt-1">
-            {totalConfirmadas !== null ? `${statsAtivas.quantidade} transações` : ""}
+          <p className="text-sm text-slate-500 font-medium">
+            {totalConfirmadas !== null ? `Baseado em ${statsAtivas.quantidade} transações pagas` : "Calculando..."}
           </p>
         </div>
       </div>
 
-      {/* Barra de pesquisa + filtro */}
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+      {/* 3. Toolbar (Pesquisa e Filtros alinhados) */}
+      <div className="flex flex-col sm:flex-row items-center gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="relative flex-1 w-full">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
           <input
             type="text"
-            placeholder="Buscar evento..."
+            placeholder="Procurar evento por nome ou cidade..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
+            className="w-full pl-12 pr-4 py-2.5 bg-slate-50/50 border-none rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 text-sm font-medium transition-shadow"
           />
         </div>
 
-        <button
-          onClick={handleNovoEvento}
-          className="flex-shrink-0 inline-flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white text-sm font-semibold rounded-xl shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 transition-all"
-        >
-          <Plus className="w-4 h-4" />
-          Novo Evento
-        </button>
+        <div className="w-px h-8 bg-slate-200 hidden sm:block"></div>
 
-        <div ref={filtroRef} className="relative flex-shrink-0">
+        <div ref={filtroRef} className="relative w-full sm:w-auto">
           <button
-            onClick={() => setFiltroAberto((v) => !v)}
-            className={`flex items-center gap-2 pl-3 pr-3 py-3 bg-white border rounded-xl text-sm font-medium transition-all min-w-[190px] ${
-              filtroAberto
-                ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
-                : filtroId
-                ? "border-[#ed7424]/50 text-slate-700"
-                : "border-slate-200 text-slate-700 hover:border-slate-300"
-            }`}
+            onClick={() => setFiltroAberto(!filtroAberto)}
+            className={`w-full sm:w-auto flex items-center justify-between gap-3 px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm font-semibold transition-colors hover:bg-slate-50 ${filtroAberto ? "border-slate-300 ring-4 ring-slate-100" : ""}`}
+            style={{ minHeight: '44px' }}
           >
-            <Filter className={`w-4 h-4 flex-shrink-0 ${filtroId ? "text-[#ed7424]" : "text-slate-400"}`} />
-            <span className="flex-1 text-left truncate">{filtroLabel}</span>
-            <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${filtroAberto ? "rotate-180" : ""}`} />
+            <div className="flex items-center gap-2">
+              <Filter className={`w-4 h-4 ${filtroId ? "text-[#ed7424]" : "text-slate-400"}`} />
+              <span className="text-slate-700">{filtroLabel}</span>
+            </div>
+            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${filtroAberto ? "rotate-180" : ""}`} />
           </button>
 
           {filtroAberto && (
-            <div className="absolute right-0 top-full mt-2 w-56 bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-              <div className="p-1.5">
-                {[
-                  { value: "", label: "Todos os eventos" },
-                  { value: "RASCUNHO", label: "Rascunhos" },
-                ].map((opt) => (
-                  <button
-                    key={opt.value}
-                    onClick={() => { setFiltroId(opt.value); setFiltroAberto(false); }}
-                    className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
-                      filtroId === opt.value
-                        ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold"
-                        : "text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    {filtroId === opt.value && <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />}
-                    <span className={filtroId === opt.value ? "" : "pl-3.5"}>{opt.label}</span>
-                  </button>
-                ))}
+            <div className="absolute right-0 top-full mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden py-2 animate-in fade-in zoom-in-95 duration-150">
+              <button
+                onClick={() => { setFiltroId(""); setFiltroAberto(false); }}
+                className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${!filtroId ? "bg-slate-50 font-bold text-[#ed7424]" : "text-slate-700 hover:bg-slate-50 font-medium"}`}
+              >
+                Todos os eventos ativos
+              </button>
+              <button
+                onClick={() => { setFiltroId("RASCUNHO"); setFiltroAberto(false); }}
+                className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${filtroId === "RASCUNHO" ? "bg-slate-50 font-bold text-[#ed7424]" : "text-slate-700 hover:bg-slate-50 font-medium"}`}
+              >
+                Apenas Rascunhos
+              </button>
 
-                {eventosParaFiltro.length > 0 && (
-                  <div className="mx-2 my-1.5 border-t border-slate-100" />
-                )}
+              {eventosParaFiltro.length > 0 && <div className="mx-4 my-2 border-t border-slate-100" />}
 
+              <div className="max-h-60 overflow-y-auto custom-scrollbar">
                 {eventosParaFiltro.map((e) => (
                   <button
                     key={e.id}
                     onClick={() => { setFiltroId(e.id); setFiltroAberto(false); }}
-                    className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
-                      filtroId === e.id
-                        ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold"
-                        : "text-slate-700 hover:bg-slate-50"
-                    }`}
+                    className={`w-full flex items-center px-4 py-2.5 text-sm transition-colors truncate ${filtroId === e.id ? "bg-slate-50 font-bold text-[#ed7424]" : "text-slate-700 hover:bg-slate-50 font-medium"}`}
+                    title={e.titulo}
                   >
-                    {filtroId === e.id && <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />}
-                    <span className={`truncate ${filtroId === e.id ? "" : "pl-3.5"}`}>{e.titulo}</span>
+                    <span className="truncate">{e.titulo}</span>
                   </button>
                 ))}
               </div>
@@ -427,176 +362,217 @@ export default function EventosAdminPage() {
         </div>
       </div>
 
-      {/* Lista de eventos */}
+      {/* 4. Data Table Dinâmica */}
       {loading ? (
-        <div className="flex items-center justify-center py-12">
-          <div className="w-8 h-8 border-4 border-slate-200 border-t-[#ed7424] rounded-full animate-spin"></div>
+        <div className="flex items-center justify-center py-24 bg-white rounded-2xl border border-slate-200 shadow-sm">
+          <Loader2 className="w-8 h-8 text-[#ed7424] animate-spin" />
         </div>
       ) : eventosFiltrados.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-slate-100">
-          <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-          <h3 className="text-lg font-medium text-slate-900 mb-1">Nenhum evento encontrado</h3>
-          <p className="text-slate-500 mb-4">
-            {searchTerm || filtroId ? "Tente uma busca ou filtro diferente" : "Comece criando seu primeiro evento"}
+        <div className="flex flex-col items-center justify-center py-20 px-4 bg-white rounded-2xl border border-slate-200 border-dashed text-center">
+          <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mb-4">
+            <Search className="w-8 h-8 text-slate-400" />
+          </div>
+          <h3 className="text-xl font-bold text-slate-900 mb-2">Nenhum evento encontrado</h3>
+          <p className="text-slate-500 max-w-md">
+            {searchTerm || filtroId
+              ? `Não encontramos resultados para sua busca${searchTerm ? ` "${searchTerm}"` : ''}. Tente alterar os filtros.`
+              : "Parece que você ainda não configurou nenhum evento no sistema."}
           </p>
           {!searchTerm && !filtroId && (
             <button
               onClick={handleNovoEvento}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity"
+              className="mt-6 inline-flex items-center gap-2 px-6 py-3 bg-[#ed7424] text-white font-bold rounded-xl hover:bg-[#de5a1a] transition-all shadow-md shadow-[#ed7424]/20"
             >
-              <Plus className="w-5 h-5" />
-              Criar Evento
+              <Plus className="w-5 h-5 text-white/80" />
+              Criar Primeiro Evento
             </button>
           )}
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-100">
-          <table className="w-full">
-            <thead className="bg-slate-50 border-b border-slate-100">
-              <tr>
-                <th className="text-left py-4 px-6 text-sm font-semibold text-slate-600">Evento</th>
-                <th className="text-left py-4 px-6 text-sm font-semibold text-slate-600">Data</th>
-                <th className="text-left py-4 px-6 text-sm font-semibold text-slate-600">Local</th>
-                <th className="text-left py-4 px-6 text-sm font-semibold text-slate-600">Status</th>
-                <th className="text-left py-4 px-6 text-sm font-semibold text-slate-600">Inscrições</th>
-                <th className="text-right py-4 px-6 text-sm font-semibold text-slate-600">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {eventosFiltrados.map((evento) => (
-                <tr
-                  key={evento.id}
-                  className="hover:bg-slate-50 transition-colors cursor-pointer"
-                  onClick={() => router.push(`/admin/eventos/${evento.id}/editar`)}
-                >
-                  <td className="py-4 px-6">
-                    <div className="flex items-center gap-3">
-                      <div>
-                        <p className="font-semibold text-slate-900">{evento.titulo}</p>
-                        <p className="text-sm text-slate-500">{evento._count.categorias} categorias</p>
-                      </div>
-                      {evento.destaque && (
-                        <span className="px-2 py-0.5 bg-yellow-100 text-yellow-700 text-xs font-medium rounded-full">
-                          Destaque
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="py-4 px-6">
-                    <div className="flex items-center gap-2 text-slate-600">
-                      <Calendar className="w-4 h-4 text-slate-400" />
-                      {formatDate(evento.dataEvento)}
-                    </div>
-                  </td>
-                  <td className="py-4 px-6">
-                    <div className="flex items-center gap-2 text-slate-600">
-                      <MapPin className="w-4 h-4 text-slate-400" />
-                      {evento.cidade}/{evento.estado}
-                    </div>
-                  </td>
-                  <td className="py-4 px-6">
-                    <span className={`inline-flex px-2.5 py-1 text-xs font-semibold text-white rounded-full ${statusLabels[evento.status]?.color || "bg-slate-500"}`}>
-                      {statusLabels[evento.status]?.label || evento.status}
-                    </span>
-                  </td>
-                  <td className="py-4 px-6">
-                    <div className="flex items-center gap-2 text-slate-600">
-                      <Users className="w-4 h-4 text-slate-400" />
-                      {evento._count.inscricoes}
-                    </div>
-                  </td>
-                  <td className="py-4 px-6" onClick={(e) => e.stopPropagation()}>
-                    <div className="flex items-center justify-end gap-1 relative">
-                      <Link
-                        href={`/admin/eventos/${evento.id}/inscritos`}
-                        className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
-                        title="Ver Inscritos"
-                      >
-                        <UserCheck className="w-4 h-4" />
-                      </Link>
-                      <Link
-                        href={`/eventos/${evento.slug}`}
-                        target="_blank"
-                        className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                        title="Visualizar"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </Link>
-                      <Link
-                        href={`/admin/eventos/${evento.id}/editar`}
-                        className="p-2 text-slate-400 hover:text-[#ed7424] hover:bg-orange-50 rounded-lg transition-colors"
-                        title="Editar"
-                      >
-                        <Edit className="w-4 h-4" />
-                      </Link>
-                      <button
-                        onClick={() => setMenuAberto(menuAberto === evento.id ? null : evento.id)}
-                        className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-                      >
-                        <MoreVertical className="w-4 h-4" />
-                      </button>
-
-                      {menuAberto === evento.id && (
-                        <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-slate-200 rounded-xl shadow-lg z-50">
-                          <div
-                            className="relative"
-                            onMouseEnter={() => setSubmenuStatus(evento.id)}
-                            onMouseLeave={() => setSubmenuStatus(null)}
-                          >
-                            <button className="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-slate-700 hover:bg-slate-50 transition-colors rounded-t-xl">
-                              <div className="flex items-center gap-2">
-                                <RefreshCw className="w-4 h-4" />
-                                Mudar Status
-                              </div>
-                              <ChevronRight className="w-4 h-4" />
-                            </button>
-
-                            {submenuStatus === evento.id && (
-                              <div className="absolute right-full top-0 mr-1 w-48 bg-white border border-slate-200 rounded-xl shadow-lg z-50">
-                                <div className="py-1">
-                                  <div className="px-3 py-1.5 text-xs font-semibold text-slate-400 uppercase">Inscrições Abertas</div>
-                                  {["PRE_VENDA", "INSCRICOES_ABERTAS", "ULTIMAS_UNIDADES"].map((status) => (
-                                    <button
-                                      key={status}
-                                      onClick={() => handleChangeStatus(evento.id, status)}
-                                      className={`w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50 transition-colors ${evento.status === status ? "bg-slate-100 font-semibold" : ""}`}
-                                    >
-                                      <span className={`w-2 h-2 rounded-full ${statusLabels[status]?.color}`}></span>
-                                      {statusLabels[status]?.label}
-                                    </button>
-                                  ))}
-                                  <div className="border-t border-slate-100 my-1"></div>
-                                  <div className="px-3 py-1.5 text-xs font-semibold text-slate-400 uppercase">Inscrições Fechadas</div>
-                                  {["EM_BREVE", "INSCRICOES_ESGOTADAS", "INSCRICOES_CANCELADAS"].map((status) => (
-                                    <button
-                                      key={status}
-                                      onClick={() => handleChangeStatus(evento.id, status)}
-                                      className={`w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50 transition-colors ${evento.status === status ? "bg-slate-100 font-semibold" : ""}`}
-                                    >
-                                      <span className={`w-2 h-2 rounded-full ${statusLabels[status]?.color}`}></span>
-                                      {statusLabels[status]?.label}
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                          </div>
-
-                          <button
-                            onClick={() => handleDelete(evento.id)}
-                            className="w-full flex items-center gap-2 px-4 py-2.5 text-red-600 hover:bg-red-50 transition-colors rounded-b-xl border-t border-slate-100"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                            Deletar
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </td>
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-visible">
+          <div className="overflow-x-auto sm:overflow-visible" style={{ paddingBottom: menuAberto ? '120px' : '0' }}>
+            <table className="w-full text-left whitespace-nowrap">
+              <thead className="bg-slate-50/80 border-b border-slate-200">
+                <tr>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider rounded-tl-2xl">Identificação do Evento</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Local & Data</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Status Operacional</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Inscritos</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right rounded-tr-2xl">Ações Rápidas</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {eventosFiltrados.map((evento) => (
+                  <tr
+                    key={evento.id}
+                    className={`hover:bg-slate-50/50 transition-colors group ${menuAberto === evento.id ? "relative z-10" : "relative z-0"}`}
+                  >
+                    <td className="px-6 py-4 cursor-pointer" onClick={() => router.push(`/admin/eventos/${evento.id}/editar`)}>
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center flex-shrink-0">
+                          <Ticket className="w-5 h-5 text-slate-500" />
+                        </div>
+                        <div>
+                          <p className="font-bold text-slate-900 text-sm group-hover:text-[#ed7424] transition-colors flex items-center">
+                            {evento.titulo}
+                            {evento.destaque && (
+                              <span className="ml-2 px-2 py-0.5 bg-yellow-100 text-yellow-800 text-[10px] font-bold uppercase rounded-md tracking-wider">
+                                ★ Destaque
+                              </span>
+                            )}
+                          </p>
+                          <p className="text-xs text-slate-500 mt-0.5 font-medium">{evento._count.categorias} modalidades ativas</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex flex-col gap-1 text-sm">
+                        <span className="font-semibold text-slate-700 flex items-center gap-1.5">
+                          <Calendar className="w-4 h-4 text-slate-400" />
+                          {formatDate(evento.dataEvento)}
+                        </span>
+                        <span className="text-xs text-slate-500 flex items-center gap-1.5 ml-0.5">
+                          <MapPin className="w-3.5 h-3.5 text-slate-300" /> {evento.cidade}/{evento.estado}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-full ${statusBadgeStyles[evento.status]?.twClass || "bg-slate-100 text-slate-600 ring-1 ring-slate-200"}`}>
+                        {statusBadgeStyles[evento.status]?.label || evento.status}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex flex-col items-end">
+                        <span className="text-slate-900 font-bold tabular-nums text-sm">
+                          {evento._count.inscricoes} <span className="text-slate-400 text-xs ml-0.5 font-medium">atletas</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-right border-l border-slate-50">
+                      <div className="flex items-center justify-end gap-1.5 relative">
+                        <Link
+                          href={`/admin/eventos/${evento.id}/inscritos`}
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-600 hover:text-slate-900 text-xs font-bold rounded-lg transition-all shadow-sm"
+                          title="Gerenciar lista de inscritos"
+                        >
+                          <Users className="w-3.5 h-3.5" /> Atletas
+                        </Link>
+
+                        <div className="w-px h-6 bg-slate-200 mx-1 hidden sm:block"></div>
+
+                        <Link
+                          href={`/eventos/${evento.slug}`}
+                          target="_blank"
+                          className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                          title="Página Pública"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </Link>
+                        <Link
+                          href={`/admin/eventos/${evento.id}/editar`}
+                          className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
+                          title="Editar Setup"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Link>
+                        <button
+                          onClick={() => setMenuAberto(menuAberto === evento.id ? null : evento.id)}
+                          className={`p-1.5 rounded-md transition-colors focus:outline-none ${menuAberto === evento.id ? "bg-slate-100 text-slate-900" : "text-slate-400 hover:text-slate-900 hover:bg-slate-100"}`}
+                        >
+                          <MoreVertical className="w-4 h-4" />
+                        </button>
+
+                        {/* Menu Kebab Flutuante */}
+                        {menuAberto === evento.id && (
+                          <div className="absolute right-0 top-full mt-2 w-52 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden text-left">
+                            <div className="px-3 py-2 border-b border-slate-100 bg-slate-50/50">
+                              <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">Status do Evento</p>
+                            </div>
+                            <div className="py-1">
+                              {["PRE_VENDA", "INSCRICOES_ABERTAS", "ULTIMAS_UNIDADES", "EM_BREVE", "INSCRICOES_ESGOTADAS", "INSCRICOES_CANCELADAS"].map((status) => (
+                                <button
+                                  key={status}
+                                  onClick={() => handleChangeStatus(evento.id, status)}
+                                  className={`w-full text-left px-4 py-2 text-sm hover:bg-slate-50 transition-colors flex items-center justify-between ${evento.status === status ? "bg-slate-50 font-bold text-slate-900" : "text-slate-600 font-medium"}`}
+                                >
+                                  {statusBadgeStyles[status]?.label}
+                                  {evento.status === status && <CheckCircle className="w-4 h-4 text-emerald-500" />}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="border-t border-slate-100 p-1">
+                              <button
+                                onClick={() => handleDelete(evento.id)}
+                                className="w-full flex items-center gap-2 px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg text-sm font-bold transition-colors"
+                              >
+                                <Trash2 className="w-4 h-4" /> Deletar Evento
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* --- Modais --- */}
+      {modalConfirmar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={() => !deletando && setModalConfirmar(null)} />
+          <div className="relative bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-6 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="absolute top-0 left-0 w-full h-1 bg-red-500"></div>
+            <div className="flex flex-col items-center text-center gap-3 pt-2">
+              <div className="w-14 h-14 rounded-full bg-red-50 ring-4 ring-red-50/50 flex items-center justify-center mb-1">
+                <AlertTriangle className="w-7 h-7 text-red-500" />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-slate-900">Confirma a exclusão?</h3>
+                <p className="text-slate-500 mt-2 text-sm leading-relaxed">
+                  Você está prestes a deletar o evento <br /><span className="font-bold text-slate-700">"{eventoParaDeletar?.titulo}"</span>.<br />Esta ação não pode ser revertida.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 mt-8">
+              <button
+                onClick={confirmarDelete}
+                disabled={deletando}
+                className="w-full px-4 py-3 text-sm font-bold text-white bg-red-500 hover:bg-red-600 rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm"
+              >
+                {deletando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                {deletando ? "Excluindo..." : "Sim, deletar para sempre"}
+              </button>
+              <button
+                onClick={() => setModalConfirmar(null)}
+                disabled={deletando}
+                className="w-full px-4 py-3 text-sm font-bold text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition-colors disabled:opacity-50"
+              >
+                Cancelar operação
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modalErro && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={() => setModalErro(null)} />
+          <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 bg-orange-50 rounded-full flex items-center justify-center">
+                <XCircle className="w-5 h-5 text-orange-500" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900">Ação Negada</h3>
+            </div>
+            <p className="text-slate-600 text-sm mb-6 leading-relaxed">{modalErro}</p>
+            <button onClick={() => setModalErro(null)} className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-sm transition-colors shadow-sm">
+              Entendido
+            </button>
+          </div>
         </div>
       )}
     </div>

@@ -12,7 +12,10 @@ import {
   CreditCard,
   CheckCircle,
   XCircle,
-  AlertCircle
+  AlertCircle,
+  Calendar,
+  Filter,
+  Loader2
 } from "lucide-react";
 
 interface Inscricao {
@@ -46,6 +49,56 @@ interface Inscricao {
   } | null;
 }
 
+// ----------------------------------------------------------------------
+// DESIGN SYSTEM: Status Badges mapeados
+// ----------------------------------------------------------------------
+function getStatusConfig(status: string) {
+  switch (status) {
+    case "CONFIRMADA":
+      return {
+        label: "Confirmada",
+        twClass: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20",
+        icon: CheckCircle,
+        iconTw: "text-emerald-500",
+      };
+    case "PENDENTE_PAGAMENTO":
+      return {
+        label: "Pendente Pagamento",
+        twClass: "bg-yellow-50 text-yellow-700 ring-1 ring-yellow-600/20",
+        icon: CreditCard,
+        iconTw: "text-yellow-600",
+      };
+    case "AGUARDANDO_CONFIRMACAO":
+      return {
+        label: "Aguardando",
+        twClass: "bg-blue-50 text-blue-700 ring-1 ring-blue-600/20",
+        icon: AlertCircle,
+        iconTw: "text-blue-500",
+      };
+    case "CANCELADA":
+      return {
+        label: "Cancelada",
+        twClass: "bg-red-50 text-red-700 ring-1 ring-red-600/20",
+        icon: XCircle,
+        iconTw: "text-red-500",
+      };
+    case "REEMBOLSADA":
+      return {
+        label: "Reembolsada",
+        twClass: "bg-slate-100 text-slate-600 ring-1 ring-slate-500/10",
+        icon: XCircle,
+        iconTw: "text-slate-400",
+      };
+    default:
+      return {
+        label: status,
+        twClass: "bg-slate-100 text-slate-600 ring-1 ring-slate-500/10",
+        icon: AlertCircle,
+        iconTw: "text-slate-400",
+      };
+  }
+}
+
 export default function MinhasInscricoesPage() {
   const [inscricoes, setInscricoes] = useState<Inscricao[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,7 +112,6 @@ export default function MinhasInscricoesPage() {
   async function fetchInscricoes() {
     try {
       const response = await apiFetch("/inscricoes/usuario/minhas");
-
       if (response.ok) {
         const data = await response.json();
         setInscricoes(data.inscricoes);
@@ -82,9 +134,9 @@ export default function MinhasInscricoesPage() {
     return {
       dia: date.getDate().toString().padStart(2, "0"),
       mes: date.toLocaleDateString("pt-BR", { month: "short" }).toUpperCase().replace(".", ""),
-      completa: date.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" }),
-      diaSemana: date.toLocaleDateString("pt-BR", { weekday: "long" }),
-      hora: date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+      completa: date.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }),
+      diaSemana: date.toLocaleDateString("pt-BR", { weekday: "long", timeZone: "UTC" }),
+      hora: date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }),
     };
   }
 
@@ -93,53 +145,6 @@ export default function MinhasInscricoesPage() {
       style: "currency",
       currency: "BRL",
     }).format(value / 100);
-  }
-
-  function getStatusConfig(status: string) {
-    switch (status) {
-      case "CONFIRMADA":
-        return {
-          label: "Confirmada",
-          color: "bg-emerald-50 text-emerald-700 border-emerald-200",
-          icon: CheckCircle,
-          iconColor: "text-emerald-500",
-        };
-      case "PENDENTE_PAGAMENTO":
-        return {
-          label: "Aguardando Pagamento",
-          color: "bg-yellow-50 text-yellow-700 border-yellow-200",
-          icon: CreditCard,
-          iconColor: "text-yellow-500",
-        };
-      case "AGUARDANDO_CONFIRMACAO":
-        return {
-          label: "Aguardando Confirmação",
-          color: "bg-blue-50 text-blue-700 border-blue-200",
-          icon: AlertCircle,
-          iconColor: "text-blue-500",
-        };
-      case "CANCELADA":
-        return {
-          label: "Cancelada",
-          color: "bg-red-50 text-red-700 border-red-200",
-          icon: XCircle,
-          iconColor: "text-red-500",
-        };
-      case "REEMBOLSADA":
-        return {
-          label: "Reembolsada",
-          color: "bg-gray-50 text-gray-700 border-gray-200",
-          icon: XCircle,
-          iconColor: "text-gray-500",
-        };
-      default:
-        return {
-          label: status,
-          color: "bg-gray-50 text-gray-700 border-gray-200",
-          icon: AlertCircle,
-          iconColor: "text-gray-500",
-        };
-    }
   }
 
   const statusOptions = [
@@ -173,88 +178,98 @@ export default function MinhasInscricoesPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-12 p-6 md:p-10">
+    <div className="max-w-5xl mx-auto space-y-8 pb-12 p-6 md:p-10">
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-6 mb-2">
+      {/* 1. Header & Actions */}
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">Minhas Inscrições</h1>
-          <p className="text-slate-500 mt-2 text-base">Acompanhe o histórico e status de cada evento.</p>
+          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Minhas Inscrições</h1>
+          <p className="text-slate-500 mt-1 text-base">Acompanhe o histórico, recibos e status de cada evento</p>
         </div>
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 px-8 py-3.5 bg-slate-900 hover:bg-slate-800 text-white text-base font-semibold rounded-xl shadow-md shadow-slate-900/10 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed7424] focus-visible:ring-offset-2 self-start sm:self-center"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-slate-900 text-white font-semibold rounded-xl shadow-sm hover:bg-slate-800 transition-all focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 self-start sm:self-auto"
         >
-          <Ticket className="w-5 h-5" />
+          <Ticket className="w-5 h-5 text-slate-300" />
           Nova Inscrição
         </Link>
-      </div>
+      </header>
 
-      {/* Filtros */}
-      <div className="flex flex-col sm:flex-row gap-4 mb-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Buscar por evento..."
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-base text-slate-900 placeholder-slate-400 shadow-sm focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
-          />
-        </div>
-        <select
-          value={filtroStatus}
-          onChange={(e) => setFiltroStatus(e.target.value)}
-          className="px-5 py-3 bg-white border border-slate-200 rounded-xl text-base font-medium text-slate-700 shadow-sm focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
-        >
-          {statusOptions.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
-          ))}
-        </select>
-      </div>
-
-      {/* Estatísticas — sempre visível quando há dados */}
+      {/* 2. Resumo Operacional (Stats) */}
       {!loading && inscricoes.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
-            { label: "Total", value: inscricoes.length, cls: "text-slate-900", bg: "bg-white border-slate-200" },
-            { label: "Confirmadas", value: totalConfirmadas, cls: "text-emerald-700", bg: "bg-emerald-50/50 border-emerald-100" },
-            { label: "Pendentes", value: totalPendentes, cls: "text-amber-700", bg: "bg-amber-50/50 border-amber-100" },
-            { label: "Canceladas", value: totalCanceladas, cls: "text-red-700", bg: "bg-rose-50/50 border-rose-100" },
+            { label: "Total em Histórico", value: inscricoes.length, textCls: "text-slate-900", bgCls: "bg-white border-slate-200" },
+            { label: "Ativas / Pagas", value: totalConfirmadas, textCls: "text-emerald-700", bgCls: "bg-emerald-50 border-emerald-100" },
+            { label: "Aguardando Pgto", value: totalPendentes, textCls: "text-amber-700", bgCls: "bg-amber-50 border-amber-100" },
+            { label: "Canceladas", value: totalCanceladas, textCls: "text-red-700", bgCls: "bg-red-50 border-red-100" },
           ].map((stat) => (
-            <div key={stat.label} className={`${stat.bg} border rounded-2xl p-6 shadow-sm flex flex-col items-center justify-center transition-all hover:shadow-md`}>
-              <p className={`text-4xl font-black tracking-tight ${stat.cls}`}>{stat.value}</p>
-              <p className="text-sm font-bold text-slate-600 uppercase tracking-widest mt-1.5">{stat.label}</p>
+            <div key={stat.label} className={`${stat.bgCls} border rounded-2xl p-5 shadow-sm flex flex-col justify-between transition-all hover:shadow-md`}>
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 opacity-80">{stat.label}</p>
+              <h3 className={`text-4xl font-black tabular-nums tracking-tight ${stat.textCls}`}>{stat.value}</h3>
             </div>
           ))}
         </div>
       )}
 
-      {/* Lista de Inscrições */}
+      {/* 3. Toolbar (Pesquisa e Filtros alinhados) */}
+      <div className="flex flex-col sm:flex-row items-center gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="relative flex-1 w-full">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+          <input
+            type="text"
+            placeholder="Procurar evento por nome..."
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            className="w-full pl-12 pr-4 py-2.5 bg-slate-50/50 border-none rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 text-sm font-medium transition-shadow"
+          />
+        </div>
+
+        <div className="w-px h-8 bg-slate-200 hidden sm:block"></div>
+
+        <div className="relative w-full sm:w-auto">
+          <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
+            <Filter className="w-4 h-4 text-slate-400" />
+          </div>
+          <select
+            value={filtroStatus}
+            onChange={(e) => setFiltroStatus(e.target.value)}
+            className="w-full sm:w-auto appearance-none pl-11 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-100 transition-colors"
+            style={{ backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`, backgroundPosition: `right 0.5rem center`, backgroundRepeat: `no-repeat`, backgroundSize: `1.5em 1.5em` }}
+          >
+            {statusOptions.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* 4. Lista de Inscrições / Empty State */}
       {loading ? (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <InscricaoSkeleton />
           <InscricaoSkeleton />
           <InscricaoSkeleton />
         </div>
       ) : inscricoesFiltradas.length === 0 ? (
-        <div className="flex flex-col items-center justify-center p-12 text-center bg-slate-50 rounded-2xl border border-slate-200 border-dashed">
-          <div className="w-16 h-16 bg-white border border-slate-200 rounded-full flex items-center justify-center mb-5 shadow-sm">
+        <div className="flex flex-col items-center justify-center p-16 text-center bg-white rounded-2xl border border-slate-200 border-dashed shadow-sm">
+          <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mb-5">
             <Ticket className="w-8 h-8 text-slate-400" />
           </div>
-          <h3 className="text-xl font-bold text-slate-800 mb-2">
-            {busca || filtroStatus !== "TODAS" ? "Nenhuma inscrição encontrada" : "Você ainda não tem inscrições"}
+          <h3 className="text-xl font-bold text-slate-900 mb-2">
+            {busca || filtroStatus !== "TODAS" ? "Nenhuma inscrição encontrada" : "Seu histórico está vazio"}
           </h3>
-          <p className="text-base text-slate-500 max-w-sm mb-8">
+          <p className="text-slate-500 max-w-sm mb-8">
             {busca || filtroStatus !== "TODAS"
-              ? "Tente ajustar os filtros de busca acima."
-              : "Explore nossos eventos e faça sua primeira inscrição!"}
+              ? "Tente limpar os filtros para ver mais resultados."
+              : "Você ainda não participou de nenhum evento. Que tal encontrar o seu próximo desafio?"}
           </p>
           {!busca && filtroStatus === "TODAS" && (
             <Link
               href="/"
-              className="inline-flex items-center justify-center px-8 py-3.5 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 text-base font-bold rounded-xl shadow-sm transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[#ed7424] text-white font-bold rounded-xl hover:bg-[#de5a1a] transition-all shadow-md shadow-[#ed7424]/20"
             >
+              <Search className="w-5 h-5 text-white/80" />
               Explorar Eventos
             </Link>
           )}
@@ -271,65 +286,74 @@ export default function MinhasInscricoesPage() {
               <Link
                 key={inscricao.id}
                 href={`/atleta/inscricoes/${inscricao.id}`}
-                className={`group flex flex-col sm:flex-row items-start sm:items-center gap-6 p-6 sm:p-7 bg-white border border-slate-200 rounded-2xl shadow-sm hover:border-[#ed7424]/30 hover:shadow-md transition-all duration-300 ${isPast ? "opacity-60 bg-slate-50/50" : ""
-                  }`}
+                className={`group flex flex-col sm:flex-row items-start sm:items-center gap-6 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm hover:border-slate-300 hover:shadow-md transition-all duration-300 ${isPast ? "opacity-75" : ""}`}
               >
-                {/* Badge de Data */}
-                <div className={`w-[72px] h-[72px] sm:w-[84px] sm:h-[84px] flex-shrink-0 border rounded-2xl flex flex-col items-center justify-center text-center transition-colors ${isPast ? "bg-slate-100 border-slate-200" : "bg-[#ed7424]/10 border-[#ed7424]/20 group-hover:bg-[#ed7424]/20"}`}>
-                  <span className={`text-3xl sm:text-4xl font-black leading-none ${isPast ? "text-slate-500" : "text-[#ed7424]"}`}>{dateInfo.dia}</span>
-                  <span className={`text-xs font-bold uppercase tracking-wider mt-1 ${isPast ? "text-slate-400" : "text-[#de5a1a]"}`}>{dateInfo.mes}</span>
+                {/* Badge de Data Tipo Calendário Premium */}
+                <div className="flex-shrink-0 flex flex-col overflow-hidden w-[72px] rounded-xl border border-slate-200 bg-white group-hover:border-[#ed7424]/30 transition-colors shadow-sm">
+                  <div className={`py-1 text-center text-[10px] font-black uppercase tracking-widest ${isPast ? 'bg-slate-100 text-slate-500' : 'bg-red-500 text-white group-hover:bg-red-600 transition-colors'}`}>
+                    {dateInfo.mes}
+                  </div>
+                  <div className="flex-1 flex items-center justify-center py-2">
+                    <span className={`text-2xl font-black tabular-nums tracking-tighter ${isPast ? 'text-slate-600' : 'text-slate-900'}`}>{dateInfo.dia}</span>
+                  </div>
                 </div>
 
                 {/* Conteúdo Central */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-3 mb-2.5">
-                    <h3 className="font-black text-slate-900 text-xl group-hover:text-[#ed7424] transition-colors truncate">
+                  <div className="flex flex-wrap items-center gap-3 mb-2">
+                    <h3 className="font-bold text-slate-900 text-lg group-hover:text-[#ed7424] transition-colors truncate">
                       {inscricao.evento.titulo}
                     </h3>
-                    <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg border ${statusConfig.color} flex-shrink-0`}>
-                      <StatusIcon className={`w-4 h-4 ${statusConfig.iconColor}`} />
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider rounded-md ${statusConfig.twClass} flex-shrink-0`}>
+                      <StatusIcon className={`w-3.5 h-3.5 ${statusConfig.iconTw}`} />
                       {statusConfig.label}
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 text-base text-slate-600 font-medium">
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-5 h-5 text-slate-400" />
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-500 font-medium">
+                    <div className="flex items-center gap-1.5">
+                      <MapPin className="w-4 h-4 text-slate-400" />
                       <span className="truncate max-w-[200px] sm:max-w-none">{inscricao.evento.cidade} - {inscricao.evento.estado}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-5 h-5 text-slate-400" />
+                    <div className="flex items-center gap-1.5">
+                      <Clock className="w-4 h-4 text-slate-400" />
                       <span className="capitalize">{dateInfo.diaSemana}, {dateInfo.hora}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Ticket className="w-5 h-5 text-slate-400" />
-                      <span>{inscricao.categoria.nome} - {inscricao.categoria.distancia}</span>
+                    <div className="flex items-center gap-1.5 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-100">
+                      <Ticket className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="text-slate-600 text-xs font-bold">{inscricao.categoria.nome} - {inscricao.categoria.distancia}</span>
                     </div>
                   </div>
+
                   {/* Metadados linha inferior */}
-                  <div className="flex items-center gap-3 mt-4 text-xs font-semibold text-slate-400">
-                    <span className="bg-slate-50 px-2.5 py-1.5 rounded-md border border-slate-100 text-slate-500 tracking-wide">Inscrição #{inscricao.numero}</span>
-                    <span>Inscrito em {new Date(inscricao.criadoEm).toLocaleDateString("pt-BR")}</span>
+                  <div className="flex flex-wrap items-center gap-3 mt-4 text-xs font-semibold text-slate-400">
+                    <span className="text-slate-500">#{inscricao.numero.toString().padStart(5, '0')}</span>
+                    <span className="w-1 h-1 bg-slate-200 rounded-full" />
+                    <span>Cadastrado em {new Date(inscricao.criadoEm).toLocaleDateString("pt-BR")}</span>
                     {inscricao.tamanhoKit && (
                       <>
-                        <span className="w-1.5 h-1.5 bg-slate-300 rounded-full" />
-                        <span>Kit: {inscricao.tamanhoKit}</span>
+                        <span className="w-1 h-1 bg-slate-200 rounded-full" />
+                        <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">Tamanho Kit: {inscricao.tamanhoKit}</span>
                       </>
                     )}
                   </div>
                 </div>
 
                 {/* Lado Direito: Valor + CTA */}
-                <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 w-full sm:w-auto pt-5 sm:pt-0 border-t sm:border-0 border-slate-100 mt-4 sm:mt-0">
-                  <div className="text-right">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none mb-1.5">Valor pago</p>
-                    <p className="text-2xl font-black text-slate-900 leading-none">{formatCurrency(inscricao.valorFinal)}</p>
+                <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 w-full sm:w-auto pt-4 sm:pt-0 border-t sm:border-0 border-slate-100 mt-4 sm:mt-0">
+                  <div className="text-right flex items-center gap-4 sm:block">
+                    <div className="text-left sm:text-right">
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">Valor pago</p>
+                      <p className="text-xl font-black text-slate-900 tabular-nums leading-none">{formatCurrency(inscricao.valorFinal)}</p>
+                    </div>
                     {inscricao.valorDesconto > 0 && (
-                      <p className="text-xs font-bold text-emerald-600 mt-1.5">-{formatCurrency(inscricao.valorDesconto)} desconto</p>
+                      <p className="text-[10px] max-w-[80px] sm:max-w-none font-bold text-emerald-600 leading-tight mt-1 bg-emerald-50 px-1.5 py-0.5 rounded text-center sm:text-right">
+                        -{formatCurrency(inscricao.valorDesconto)} Off
+                      </p>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 text-slate-500 group-hover:text-[#ed7424] transition-colors mt-2 sm:mt-3 bg-slate-50 group-hover:bg-[#ed7424]/10 px-4 py-2 rounded-xl border border-transparent group-hover:border-[#ed7424]/20">
-                    <span className="text-sm font-bold">Ver detalhes</span>
+                  <div className="flex items-center justify-center w-10 h-10 sm:w-auto sm:h-auto sm:gap-1.5 text-slate-400 group-hover:text-[#ed7424] transition-colors mt-0 sm:mt-2 bg-slate-50 sm:bg-transparent group-hover:bg-[#ed7424]/10 rounded-full sm:rounded-none">
+                    <span className="text-sm font-bold hidden sm:inline">Gerenciar</span>
                     <ChevronRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </div>

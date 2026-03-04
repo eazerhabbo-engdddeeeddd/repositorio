@@ -5,6 +5,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { ChevronDown, ExternalLink, LogOut, ShieldAlert } from "lucide-react";
+
+// Centralizando a cor principal (Laranja ContaPassos)
+const BRAND_COLOR = "#ed7424";
 
 const menuItems = [
   {
@@ -25,7 +29,7 @@ const menuItems = [
   {
     href: "/admin/colaboradores-pdv",
     icon: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z",
-    label: "Colaborador PDV",
+    label: "PDV",
   },
   {
     href: "/admin/financeiro",
@@ -40,7 +44,7 @@ const menuItems = [
   {
     href: "/admin/configuracoes",
     icon: "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z",
-    label: "Configurações",
+    label: "Ajustes Globais",
   },
 ];
 
@@ -61,186 +65,189 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return pathname.startsWith(item.href);
   };
 
+  const activeItem = menuItems.find((item) => isActive(item));
+
   if (loading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="text-center">
-          <div className="relative w-16 h-16 mx-auto mb-4">
-            <div className="absolute inset-0 rounded-full border-4 border-slate-700"></div>
-            <div className="absolute inset-0 rounded-full border-4 border-[#ed7424] border-t-transparent animate-spin"></div>
+          <div className="relative w-12 h-12 mx-auto mb-4">
+            <div className="absolute inset-0 rounded-full border-[3px] border-slate-200" />
+            <div className="absolute inset-0 rounded-full border-[3px] border-[#ed7424] border-t-transparent animate-spin" />
           </div>
-          <p className="text-slate-400 font-medium">Carregando...</p>
+          <p className="text-slate-500 text-sm font-medium">Carregando workspace...</p>
         </div>
       </div>
     );
   }
 
+  const initials = user.nome.split(" ").map((n: string) => n[0]).slice(0, 2).join("").toUpperCase();
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Sidebar */}
+    <div className="min-h-screen bg-slate-50 flex">
+
+      {/* ─────────────── App Sidebar (Light & Clean) ─────────────── */}
       <aside
         className={`
-          fixed inset-y-0 left-0 z-50 w-72 bg-slate-900
+          fixed inset-y-0 left-0 z-50 w-[260px] flex flex-col
+          bg-white border-r border-slate-200/80 shadow-sm
           transform transition-transform duration-300 ease-out
           lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
         `}
       >
-        <div className="flex flex-col h-full">
-          {/* Logo */}
-          <div className="relative flex items-center justify-center h-20 px-6 border-b border-slate-800">
-            <Link href="/" className="flex items-center gap-2">
-              <Image src="/CP_Horizontal.png" alt="Conta Passos" width={160} height={40} className="h-13 w-auto" />
+        {/* Workspace Brand */}
+        <div className="flex items-center justify-between h-[60px] px-6 border-b border-slate-100/80 flex-shrink-0">
+          <Link href="/" className="flex items-center gap-2 group">
+            {/* O filtro CSS vai converter a logo originalmente com texto branco em cinza bem escuro (grafite) */}
+            <Image
+              src="/CP_Horizontal.png"
+              alt="Conta Passos"
+              width={130}
+              height={32}
+              className="h-8 w-auto brightness-0 opacity-80 group-hover:opacity-100 transition-opacity"
+            />
+          </Link>
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="lg:hidden p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-lg transition-colors"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Workspace Context Picker (Static but elegant) */}
+        <div className="px-5 py-4 flex-shrink-0">
+          <div className="flex items-center gap-3 w-full bg-slate-50 border border-slate-100 p-2.5 rounded-xl text-left shadow-sm">
+            <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center flex-shrink-0">
+              <ShieldAlert className="w-4 h-4 text-[#ed7424]" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-bold text-slate-900 leading-tight">Plataforma</p>
+              <p className="text-xs font-medium text-slate-500 leading-tight">Admin System</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation Menu */}
+        <nav className="flex-1 px-3 py-1 overflow-y-auto space-y-1 custom-scrollbar">
+          <p className="px-3 pt-2 pb-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">General</p>
+
+          {menuItems.map((item) => {
+            const active = isActive(item);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setSidebarOpen(false)}
+                className={`
+                  group flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 outline-none
+                  ${active
+                    ? "bg-[#ed7424]/10 text-[#ed7424]"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  }
+                `}
+              >
+                <svg
+                  className={`w-5 h-5 flex-shrink-0 transition-colors ${active ? "text-[#ed7424]" : "text-slate-400 group-hover:text-slate-600"}`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={active ? 2.5 : 2} d={item.icon} />
+                </svg>
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* User Footer Component */}
+        <div className="p-4 border-t border-slate-100 flex-shrink-0">
+          {/* Actions Grid */}
+          <div className="grid grid-cols-2 gap-2 mb-4">
+            <Link
+              href="/"
+              className="flex flex-col items-center justify-center gap-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 p-2.5 rounded-xl text-xs font-semibold transition-colors border border-slate-100"
+            >
+              <ExternalLink className="w-4 h-4 text-slate-400" />
+              Acessar Site
             </Link>
             <button
-              onClick={() => setSidebarOpen(false)}
-              className="lg:hidden absolute right-4 p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors"
+              onClick={handleLogout}
+              className="flex flex-col items-center justify-center gap-1.5 bg-red-50 hover:bg-red-100 text-red-600 p-2.5 rounded-xl text-xs font-semibold transition-colors border border-red-100"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <LogOut className="w-4 h-4 text-red-400" />
+              Sair
             </button>
           </div>
 
-          {/* Admin Badge */}
-          <div className="px-6 py-4">
-            <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-[#ed7424]/20 to-[#de5a1a]/10 rounded-xl border border-[#ed7424]/20">
-              <div className="w-8 h-8 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-lg flex items-center justify-center">
-                <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-              </div>
-              <div>
-                <p className="text-sm font-bold text-white" style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}>Painel Admin</p>
-                <p className="text-xs text-slate-400">Gerenciamento completo</p>
-              </div>
+          {/* Simple User Meta */}
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 bg-slate-900 text-white flex items-center justify-center rounded-xl font-bold text-sm">
+              {initials}
             </div>
-          </div>
-
-          {/* Navigation */}
-          <nav className="flex-1 px-4 space-y-1 overflow-y-auto">
-            <p className="px-4 py-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Menu Principal</p>
-            {menuItems.map((item) => {
-              const active = isActive(item);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setSidebarOpen(false)}
-                  className={`
-                    group flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200
-                    ${active
-                      ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white shadow-lg shadow-orange-500/25"
-                      : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                    }
-                  `}
-                >
-                  <svg
-                    className={`w-5 h-5 transition-colors ${active ? "text-white" : "text-slate-500 group-hover:text-slate-300"}`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} />
-                  </svg>
-                  <span>{item.label}</span>
-                  {active && (
-                    <svg className="w-4 h-4 ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-                    </svg>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* User section */}
-          <div className="p-4 border-t border-slate-800">
-            <div className="flex items-center gap-3 p-3 mb-3 bg-slate-800/50 rounded-xl">
-              <div className="w-10 h-10 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/20">
-                <span className="text-white font-bold">{user.nome.charAt(0).toUpperCase()}</span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-white truncate" style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}>
-                  {user.nome}
-                </p>
-                <p className="text-xs text-slate-500">Administrador</p>
-              </div>
-            </div>
-            <div className="space-y-1">
-              <Link
-                href="/"
-                className="flex items-center gap-3 px-4 py-2.5 text-slate-400 hover:bg-slate-800 hover:text-white rounded-xl font-medium text-sm transition-all duration-200"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                </svg>
-                <span>Ver site</span>
-              </Link>
-              <button
-                onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-red-400 hover:bg-red-500/10 rounded-xl font-medium text-sm transition-all duration-200"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
-                <span>Sair da conta</span>
-              </button>
+            <div>
+              <p className="text-sm font-bold text-slate-800 leading-tight">{user.nome}</p>
+              <p className="text-xs font-medium text-slate-500 leading-tight">Master Admin</p>
             </div>
           </div>
         </div>
       </aside>
 
-      {/* Mobile overlay */}
+      {/* Mobile Sidebar Overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-40 lg:hidden"
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 lg:hidden transition-opacity"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* Main content */}
-      <div className="lg:pl-72 min-h-screen flex flex-col">
-        {/* Top bar */}
-        <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200">
-          <div className="flex items-center justify-between h-16 px-4 lg:px-8 max-w-full">
+      {/* ─────────────── Main Canvas ─────────────── */}
+      <div className="lg:pl-[260px] flex-1 flex flex-col min-w-0">
+
+        {/* App Header (Clean & Seamless) */}
+        <header className="sticky top-0 z-30 bg-slate-50/80 backdrop-blur-md border-b border-transparent">
+          <div className="flex items-center justify-between h-[60px] px-4 lg:px-8">
+
+            {/* Left: Mobile trigger & Modern Breadcrumb */}
             <div className="flex items-center gap-4">
               <button
                 onClick={() => setSidebarOpen(true)}
-                className="lg:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                className="lg:hidden p-2 -ml-2 text-slate-600 hover:bg-slate-200/50 rounded-xl transition-colors"
+                aria-label="Menu"
               >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
               </button>
-              <div className="hidden sm:flex items-center gap-3">
-                <h1 className="text-lg font-bold text-slate-900" style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}>
-                  {menuItems.find(item => isActive(item))?.label || "Eventos"}
-                </h1>
-                <span className="px-2.5 py-1 bg-slate-100 text-slate-600 text-xs font-medium rounded-full">Admin</span>
+
+              <nav className="sm:flex items-center text-sm font-semibold text-slate-500 hidden gap-1.5">
+                <span className="text-slate-400">Plataforma</span>
+                <span className="text-slate-300">/</span>
+                <span className="text-slate-900">{activeItem?.label || "Página"}</span>
+              </nav>
+            </div>
+
+            {/* Right: Actions / Settings */}
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 bg-white px-2 py-1.5 rounded-full shadow-sm shadow-slate-200/50 border border-slate-200/60 cursor-pointer hover:border-slate-300 transition-colors">
+                <div className="w-7 h-7 bg-slate-100 rounded-full flex items-center justify-center">
+                  <span className="text-slate-600 text-[10px] font-black">{initials}</span>
+                </div>
+                <span className="text-xs font-bold text-slate-700 pr-2">{user.nome.split(" ")[0]}</span>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              {/* User on desktop */}
-              <div className="hidden lg:flex items-center gap-3 pl-3 border-l border-slate-200">
-                <div className="text-right">
-                  <p className="text-sm font-semibold text-slate-900">{user.nome}</p>
-                  <p className="text-xs text-slate-500">Admin</p>
-                </div>
-                <div className="w-10 h-10 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/20">
-                  <span className="text-white font-bold">{user.nome.charAt(0).toUpperCase()}</span>
-                </div>
-              </div>
-            </div>
           </div>
         </header>
 
-        {/* Page content */}
-        <main className="flex-1 p-4 lg:p-8 overflow-x-hidden">
-          <div className="max-w-full">
-            {children}
-          </div>
+        {/* Content Viewport */}
+        <main className="flex-1 p-4 lg:p-8">
+          {children}
         </main>
+
       </div>
     </div>
   );

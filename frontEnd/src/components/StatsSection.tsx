@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 
 const stats = [
   {
-    value: 500,
-    suffix: "k",
-    label: "Atletas ativos",
+    value: 100,
+    suffix: "%",
+    label: "Qualidade Consistente",
+    sublabel: "O mesmo padrão em cada corrida",
   },
   {
     value: 1200,
@@ -14,10 +15,10 @@ const stats = [
     label: "Eventos realizados",
   },
   {
-    value: 4.9,
-    suffix: "/5",
-    label: "Avaliação da plataforma",
-    decimals: 1,
+    value: 100,
+    suffix: "%",
+    label: "Entrega Profissional",
+    sublabel: "Do planejamento à linha de chegada",
   },
   {
     value: 100,
@@ -91,10 +92,10 @@ export default function StatsSection() {
           {/* Headline Sóbrio */}
           <div className="max-w-xl">
             <h2 className="text-3xl md:text-5xl font-black text-white tracking-tight mb-4 leading-tight">
-              A força motriz de centenas de corridas pelo <span className="text-[#ed7424]">Brasil</span>
+              Conta Passos: produção de corrida com <span className="text-[#ed7424]">padrão alto</span>
             </h2>
             <p className="text-slate-400 text-lg">
-              Tecnologia de ponta em pagamentos, infraestrutura robusta e zero fricção para focar no que realmente importa: a próxima linha de chegada.
+              Da estrutura à experiência do atleta, cuidamos de cada etapa para transformar eventos em grandes momentos.
             </p>
           </div>
 
@@ -103,12 +104,15 @@ export default function StatsSection() {
             {stats.map((stat, index) => (
               <div key={index} className="flex flex-col">
                 <div className="flex items-baseline text-4xl md:text-5xl font-black text-white tracking-tighter mb-1">
-                  <CountUp end={stat.value} decimals={stat.decimals} />
+                  <CountUp end={stat.value} />
                   <span className="text-2xl text-[#ed7424] ml-1">{stat.suffix}</span>
                 </div>
-                <div className="text-sm font-semibold text-slate-500 uppercase tracking-widest">
+                <div className="text-sm font-semibold text-slate-400 uppercase tracking-widest">
                   {stat.label}
                 </div>
+                {"sublabel" in stat && stat.sublabel && (
+                  <div className="text-xs text-slate-500 mt-1">{stat.sublabel}</div>
+                )}
               </div>
             ))}
           </div>

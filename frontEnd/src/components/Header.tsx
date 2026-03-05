@@ -58,7 +58,7 @@ export default function Header() {
                 src="/CP_Horizontal.png"
                 alt="Conta Passos"
                 className="h-10 w-auto object-contain transition-opacity hover:opacity-80"
-                style={{ filter: "brightness(0) saturate(100%) invert(8%) sepia(50%) saturate(1637%) hue-rotate(195deg) brightness(91%) contrast(97%)" }} // Corresponde aproximadamente a um Azul Meia-Noite Profundo
+                style={{ filter: "brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)" }}
               />
             </Link>
 
@@ -151,7 +151,7 @@ export default function Header() {
                     </Link>
                     <Link
                       href="/cadastro"
-                      className="group inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#0A0F1E] text-white font-semibold text-sm shadow-sm hover:bg-[#10172C] transition-all duration-200 hover:-translate-y-px hover:shadow-md"
+                      className="group inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#254A8F] text-white font-semibold text-sm shadow-sm hover:bg-[#1C3A73] transition-all duration-200 hover:-translate-y-px hover:shadow-md"
                     >
                       <span>Criar Conta</span>
                       <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />

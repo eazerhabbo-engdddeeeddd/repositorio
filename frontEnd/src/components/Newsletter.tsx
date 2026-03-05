@@ -24,10 +24,10 @@ export default function Newsletter() {
     <section id="contact" className="section-padding bg-navy-medium">
       <div className="container-custom">
         <div className="relative text-center max-w-3xl mx-auto">
-          <h2 className="text-5xl font-black text-off-white mb-4">
+          <h2 className="text-5xl font-black text-slate-900 mb-4">
             Não Perca a Largada
           </h2>
-          <p className="text-xl text-slate-light mb-8">
+          <p className="text-xl text-slate-300 mb-8">
             Inscreva-se e receba os melhores eventos e cupons para você!
           </p>
 

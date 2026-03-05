@@ -92,20 +92,6 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
           </div>
         </form>
 
-        {/* Tags de confiança textuais e integradas (sem coloridos/emojis/bg redondos) */}
-        <div className="hidden md:flex items-center justify-center gap-6 mt-5 text-[11px] font-bold text-slate-400 uppercase tracking-widest">
-          <span className="flex items-center gap-1.5 hover:text-slate-600 transition-colors cursor-default">
-            <Trophy className="w-3.5 h-3.5" strokeWidth={2.5} /> +50 Eventos Reais
-          </span>
-          <span className="w-1 h-1 rounded-full bg-slate-300" />
-          <span className="flex items-center gap-1.5 hover:text-slate-600 transition-colors cursor-default">
-            <Users className="w-3.5 h-3.5" strokeWidth={2.5} /> Milhares de Atletas
-          </span>
-          <span className="w-1 h-1 rounded-full bg-slate-300" />
-          <span className="flex items-center gap-1.5 hover:text-slate-600 transition-colors cursor-default">
-            <Target className="w-3.5 h-3.5" strokeWidth={2.5} /> Inscrição Oficial Remota
-          </span>
-        </div>
       </div>
     </div>
   );

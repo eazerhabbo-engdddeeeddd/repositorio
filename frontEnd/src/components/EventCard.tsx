@@ -2,13 +2,13 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Calendar, MapPin, ArrowRight, CheckCircle, XCircle, Clock, Flame, Users } from 'lucide-react';
+import { Calendar, MapPin, ArrowRight, Tag } from "lucide-react";
 
-// Interfaces to maintain data compatibility
-interface Categoria {
+export interface Categoria {
   id: string;
   nome: string;
   distancia: string;
+  valor?: number;
 }
 
 export interface Evento {
@@ -22,7 +22,6 @@ export interface Evento {
   imagemCapa: string | null;
   cardImagemUrl?: string | null;
   bannerImagemUrl?: string | null;
-  kitImagemUrl?: string | null;
   destaque?: boolean;
   status: string;
   categorias: Categoria[];
@@ -32,192 +31,146 @@ interface EventCardProps {
   evento: Evento;
 }
 
-// Helper to format date
-function formatarData(dataISO: string): { dia: string; mes: string; dataCompleta: string } {
-  if (!dataISO) return { dia: '??', mes: '???', dataCompleta: '??/??/????' };
+// Formatador de data simplificado
+function formatarData(dataISO: string) {
+  if (!dataISO) return { curto: "?? ???", completo: "Início a definir" };
   try {
     const data = new Date(dataISO);
-    const dia = data.toLocaleDateString('pt-BR', { day: '2-digit', timeZone: 'UTC' });
-    const mes = data.toLocaleDateString('pt-BR', { month: 'short', timeZone: 'UTC' }).replace('.', '').toUpperCase();
-    const dataCompleta = data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
-    return { dia, mes, dataCompleta };
+    const dia = data.toLocaleDateString("pt-BR", { day: "2-digit", timeZone: "UTC" });
+    const mes = data.toLocaleDateString("pt-BR", { month: "short", timeZone: "UTC" }).replace(".", "").toUpperCase();
+    const ano = data.toLocaleDateString("pt-BR", { year: "numeric", timeZone: "UTC" });
+    return { curto: `${dia} ${mes}`, completo: `${dia} de ${mes}, ${ano}` };
   } catch (error) {
-    return { dia: '??', mes: '???', dataCompleta: '??/??/????' };
+    return { curto: "?? ???", completo: "Data inválida" };
   }
 }
 
 export default function EventCard({ evento }: EventCardProps) {
   const router = useRouter();
+  const { curto, completo } = formatarData(evento.dataEvento);
 
-  const { dia, mes, dataCompleta } = formatarData(evento.dataEvento);
-
-  const getStatusInfo = () => {
+  // Status map (Sem gradientes genéricos, foco em cores de sistema sólidas)
+  const getStatusConfig = () => {
     switch (evento.status) {
-      // Inscrições Abertas
-      case 'PRE_VENDA':
-        return {
-          text: 'Pré-Venda',
-          icon: <CheckCircle className="w-3.5 h-3.5" />,
-          className: 'bg-gradient-to-r from-purple-500 to-violet-400 text-white shadow-lg shadow-purple-500/30',
-          pulse: true,
-          ctaEnabled: true,
-        };
-      case 'INSCRICOES_ABERTAS':
-        return {
-          text: 'Inscrições Abertas',
-          icon: <CheckCircle className="w-3.5 h-3.5" />,
-          className: 'bg-gradient-to-r from-emerald-500 to-green-400 text-white shadow-lg shadow-emerald-500/30',
-          pulse: true,
-          ctaEnabled: true,
-        };
-      case 'ULTIMAS_UNIDADES':
-        return {
-          text: 'Últimas Vagas',
-          icon: <CheckCircle className="w-3.5 h-3.5" />,
-          className: 'bg-gradient-to-r from-amber-500 to-orange-400 text-white shadow-lg shadow-amber-500/30',
-          pulse: true,
-          ctaEnabled: true,
-        };
-      // Inscrições Fechadas
-      case 'INSCRICOES_ESGOTADAS':
-        return {
-          text: 'Esgotado',
-          icon: <XCircle className="w-3.5 h-3.5" />,
-          className: 'bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-500/30',
-          pulse: false,
-          ctaEnabled: false,
-        };
-      case 'INSCRICOES_CANCELADAS':
-        return {
-          text: 'Cancelado',
-          icon: <XCircle className="w-3.5 h-3.5" />,
-          className: 'bg-gradient-to-r from-slate-600 to-slate-500 text-white shadow-lg shadow-slate-500/30',
-          pulse: false,
-          ctaEnabled: false,
-        };
-      case 'EM_BREVE':
+      case "PRE_VENDA":
+        return { label: "Pré-Venda", bg: "bg-purple-100", text: "text-purple-700", ring: "ring-purple-200" };
+      case "INSCRICOES_ABERTAS":
+        return { label: "Inscrições Abertas", bg: "bg-emerald-100", text: "text-emerald-700", ring: "ring-emerald-200" };
+      case "ULTIMAS_UNIDADES":
+        return { label: "Últimas Vagas", bg: "bg-amber-100", text: "text-amber-700", ring: "ring-amber-200" };
+      case "INSCRICOES_ESGOTADAS":
+        return { label: "Esgotado", bg: "bg-red-50", text: "text-red-700", ring: "ring-red-100" };
+      case "INSCRICOES_CANCELADAS":
+        return { label: "Cancelado", bg: "bg-slate-100", text: "text-slate-600", ring: "ring-slate-200" };
+      case "EM_BREVE":
       default:
-        return {
-          text: 'Em Breve',
-          icon: <Clock className="w-3.5 h-3.5" />,
-          className: 'bg-gradient-to-r from-sky-500 to-blue-400 text-white shadow-lg shadow-sky-500/30',
-          pulse: false,
-          ctaEnabled: false,
-        };
+        return { label: "Em Breve", bg: "bg-blue-50", text: "text-blue-700", ring: "ring-blue-100" };
     }
   };
 
-  const statusInfo = getStatusInfo();
+  const status = getStatusConfig();
 
-  const handleCardClick = () => {
-    router.push(`/eventos/${evento.slug}`);
-  };
+  // Pegar menor preço se disponível na API
+  const precosValidos = evento.categorias?.map(c => c.valor).filter((v): v is number => v !== undefined && v !== null && v > 0);
+  const menorPreco = precosValidos?.length ? Math.min(...precosValidos) : null;
 
   return (
     <div
-      className="group relative flex flex-col rounded-3xl overflow-hidden cursor-pointer transition-all duration-500 hover:-translate-y-3 hover:scale-[1.02]"
-      onClick={handleCardClick}
-      role="link"
-      tabIndex={0}
-      onKeyDown={(e) => e.key === 'Enter' && handleCardClick()}
+      onClick={() => router.push(`/eventos/${evento.slug}`)}
+      className="group flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden cursor-pointer hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:border-slate-300 transition-all duration-300 hover:-translate-y-1 h-full"
     >
-      {/* Glow Effect Background */}
-      <div className="absolute -inset-0.5 bg-gradient-to-r from-orange via-orange/50 to-orange rounded-3xl opacity-0 group-hover:opacity-100 blur-xl transition-all duration-500 group-hover:duration-200" />
+      {/* Imagem Cover (16:9 ratio aproximado) */}
+      <div className="relative h-48 sm:h-52 w-full overflow-hidden bg-slate-100">
 
-      {/* Card Container */}
-      <div className="relative flex flex-col h-full bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-[0_4px_24px_rgba(0,0,0,0.12)] group-hover:border-orange/30 group-hover:shadow-[0_8px_32px_rgba(0,0,0,0.18)] transition-all duration-300">
+        {evento.cardImagemUrl ? (
+          <img
+            src={evento.cardImagemUrl}
+            alt={evento.titulo}
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+            loading="lazy"
+          />
+        ) : (
+          <Image
+            src={evento.imagemCapa || "https://images.unsplash.com/photo-1571008887538-b36bb32f4571?q=80&w=600&auto=format&fit=crop"}
+            alt={evento.titulo}
+            fill
+            sizes="(max-width: 768px) 100vw, 33vw"
+            className="object-cover transition-transform duration-700 group-hover:scale-105"
+          />
+        )}
 
-        {/* Image Section */}
-        <div className="relative h-60 w-full overflow-hidden">
-          {/* Usa img normal para URLs dinâmicas (R2) para evitar restrições de domínio */}
-          {evento.cardImagemUrl ? (
-            <img
-              src={evento.cardImagemUrl}
-              alt={evento.titulo}
-              className="absolute inset-0 w-full h-full object-cover transition-all duration-700 group-hover:scale-110 group-hover:brightness-110 z-0"
-              onError={(e) => {
-                console.log('Erro ao carregar imagem:', evento.cardImagemUrl);
-              }}
-              onLoad={() => {
-                console.log('Imagem carregada com sucesso!');
-              }}
-            />
-          ) : (
-            <Image
-              src={evento.imagemCapa || `https://plus.unsplash.com/premium_photo-1674605365723-15e6749630f4?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D`}
-              alt={evento.titulo}
-              fill
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              className="object-cover transition-all duration-700 group-hover:scale-110 group-hover:brightness-110"
-            />
-          )}
-
-          {/* Gradient Overlays */}
-          <div className="absolute inset-0 bg-gradient-to-t from-navy-dark via-navy-dark/50 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-br from-orange/10 via-transparent to-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-
-          {/* Date Badge - Redesigned */}
-          <div className="absolute top-4 left-4 flex items-center gap-3">
-            <div className="relative">
-              <div className="absolute inset-0 bg-orange/20 blur-xl rounded-full" />
-              <div className="relative flex flex-col items-center justify-center w-16 h-16 bg-gradient-to-br from-navy-dark/90 to-navy-medium/90 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl">
-                <span className="text-2xl font-black text-white leading-none">{dia}</span>
-                <span className="text-[10px] font-bold text-orange tracking-widest uppercase">{mes}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Status Badge - Enhanced */}
-          <div className={`absolute top-4 right-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold ${statusInfo.className}`}>
-            {statusInfo.pulse && (
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
-              </span>
-            )}
-            {statusInfo.icon}
-            <span>{statusInfo.text}</span>
-          </div>
-
-
+        {/* Status Badge flutuando sobre a foto */}
+        <div className="absolute top-3 left-3 flex items-center gap-2">
+          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase shadow-sm ring-1 ${status.bg} ${status.text} ${status.ring}`}>
+            {status.label}
+          </span>
         </div>
 
-        {/* Content Section */}
-        <div className="flex flex-col flex-grow p-5 pt-4">
-          {/* Title */}
-          <h3 className="text-lg font-bold text-slate-800 leading-snug line-clamp-2 group-hover:text-orange transition-colors duration-300">
-            {evento.titulo}
-          </h3>
+        {/* Gradient shadow interior inferior leve só para contraste de info futura se precisar */}
+        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/20 to-transparent opacity-50" />
+      </div>
 
-          {/* Date, time and location */}
-          <div className="mt-2 mb-auto flex flex-col gap-1">
-            <div className="flex items-center gap-1.5 text-sm text-slate-500">
-              <Calendar className="w-3.5 h-3.5 text-orange shrink-0" />
-              <span>{dataCompleta}{evento.horarioLargada ? ` - ${evento.horarioLargada}` : ''}</span>
+      {/* Conteúdo Body */}
+      <div className="flex flex-col flex-1 p-5">
+
+        {/* Data curta em destaque visual (substituindo o antigo bloco flutuante) */}
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-[11px] font-bold text-[#ed7424] tracking-wider uppercase bg-orange-50 px-2.5 py-1 rounded-md">
+            {curto}
+          </span>
+          {/* Categorias compactas */}
+          {evento.categorias?.length > 0 && (
+            <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+              <Tag className="w-3 h-3" />
+              <span>{evento.categorias.length} Modalidade{eventsLengthPlural(evento.categorias.length)}</span>
             </div>
-            <div className="flex items-center gap-1.5 text-sm text-slate-500">
-              <MapPin className="w-3.5 h-3.5 text-orange shrink-0" />
-              <span>{evento.cidade} - {evento.estado}</span>
-            </div>
+          )}
+        </div>
+
+        {/* Titulo */}
+        <h3 className="text-lg font-bold text-slate-900 leading-tight line-clamp-2 mb-4 group-hover:text-[#ed7424] transition-colors">
+          {evento.titulo}
+        </h3>
+
+        {/* Local e Info */}
+        <div className="mt-auto space-y-2.5">
+          <div className="flex items-center gap-2 text-sm text-slate-600">
+            <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
+            <span className="truncate">{completo} {evento.horarioLargada ? `às ${evento.horarioLargada}` : ""}</span>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-slate-600">
+            <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+            <span className="truncate">{evento.cidade} - {evento.estado}</span>
+          </div>
+        </div>
+
+        {/* Linha separadora */}
+        <div className="h-px w-full bg-slate-100 my-4" />
+
+        {/* Footer info (Preço ou CTA) */}
+        <div className="flex items-center justify-between mt-auto">
+          <div>
+            {menorPreco ? (
+              <div className="flex flex-col">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">A partir de</span>
+                <span className="text-sm font-black text-slate-800 leading-none">
+                  R$ {(menorPreco / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+            ) : (
+              <span className="text-xs font-semibold text-slate-500">
+                Lotes não divulgados
+              </span>
+            )}
           </div>
 
-          {/* Divider with gradient */}
-          <div className="my-4 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
-
-          {/* CTA Button — full width */}
-          <button
-            className="relative overflow-hidden w-full flex items-center justify-center gap-2 bg-gradient-to-r from-orange to-orange/80 text-slate-900 font-bold text-sm py-3 px-5 rounded-xl transition-all duration-300 group-hover:shadow-lg group-hover:shadow-orange/40 group-hover:scale-105"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleCardClick();
-            }}
-          >
-            <span className="relative z-10">Inscrever</span>
-            <ArrowRight className="relative z-10 w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-            <div className="absolute inset-0 bg-gradient-to-r from-orange via-amber-500 to-orange bg-[length:200%_100%] opacity-0 group-hover:opacity-100 group-hover:animate-pulse transition-opacity" />
-          </button>
+          <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 group-hover:bg-[#ed7424] group-hover:text-white transition-colors">
+            <ArrowRight className="w-4 h-4" />
+          </div>
         </div>
       </div>
     </div>
   );
 }
+
+const eventsLengthPlural = (len: number) => len > 1 ? "s" : "";

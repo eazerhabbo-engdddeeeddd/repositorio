@@ -9,7 +9,7 @@ import Footer from "@/components/Footer";
 
 export default function Home() {
   return (
-    <div className="bg-navy-dark">
+    <div className="bg-slate-50 min-h-screen text-slate-900 font-sans">
       <Header />
       <main>
         <Hero />

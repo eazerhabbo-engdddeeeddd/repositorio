@@ -3,70 +3,45 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import EventCard, { type Evento } from "./EventCard";
-import { AlertTriangle, CalendarX, ChevronDown, Sparkles } from "lucide-react";
+import { AlertTriangle, CalendarX, ChevronDown } from "lucide-react";
 import { API_BASE } from "@/lib/api";
-import { motion } from "framer-motion";
-
-function FloatingPaths({ position }: { position: number }) {
-  const paths = Array.from({ length: 24 }, (_, i) => ({
-    id: i,
-    d: `M-${380 - i * 5 * position} -${189 + i * 6}C-${380 - i * 5 * position} -${189 + i * 6} -${312 - i * 5 * position} ${216 - i * 6} ${152 - i * 5 * position} ${343 - i * 6}C${616 - i * 5 * position} ${470 - i * 6} ${684 - i * 5 * position} ${875 - i * 6} ${684 - i * 5 * position} ${875 - i * 6}`,
-    width: 0.5 + i * 0.04,
-  }));
-  return (
-    <div className="absolute inset-0 pointer-events-none">
-      <svg className="w-full h-full" viewBox="0 0 696 316" fill="none" preserveAspectRatio="xMidYMid slice">
-        {paths.map((path) => (
-          <motion.path
-            key={path.id}
-            d={path.d}
-            stroke="#ed7424"
-            strokeWidth={path.width}
-            strokeOpacity={0.06 + path.id * 0.015}
-            initial={{ pathLength: 0.3, opacity: 0.5 }}
-            animate={{ pathLength: 1, opacity: [0.2, 0.5, 0.2], pathOffset: [0, 1, 0] }}
-            transition={{ duration: 18 + path.id * 0.5, repeat: Infinity, ease: "linear" }}
-          />
-        ))}
-      </svg>
-    </div>
-  );
-}
 
 const INITIAL_VISIBLE = 4;
 
-// Skeleton card for loading state
+// ── Skeleton do novo EventCard ──────────────────────────────
 function EventCardSkeleton() {
   return (
-    <div className="relative rounded-3xl overflow-hidden">
-      <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-slate-200/60 to-transparent" />
-      <div className="bg-white rounded-3xl overflow-hidden border border-slate-200">
-        {/* Image skeleton */}
-        <div className="relative h-60 w-full bg-slate-100">
-          <div className="absolute top-4 left-4 w-16 h-16 bg-slate-200 rounded-2xl" />
-          <div className="absolute top-4 right-4 w-28 h-7 bg-slate-200 rounded-full" />
-          <div className="absolute bottom-4 left-4 w-32 h-5 bg-slate-200 rounded-lg" />
+    <div className="relative flex flex-col h-[420px] bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-slate-200/60 to-transparent z-10" />
+
+      {/* Imagem Cover */}
+      <div className="relative h-48 sm:h-52 w-full bg-slate-100 flex-shrink-0">
+        <div className="absolute top-3 left-3 w-24 h-6 bg-slate-200 rounded-full" />
+      </div>
+
+      {/* Conteúdo Body */}
+      <div className="flex flex-col flex-1 p-5">
+        <div className="flex justify-between items-center mb-3">
+          <div className="w-16 h-5 bg-orange-100 rounded-md" />
+          <div className="w-24 h-4 bg-slate-100 rounded" />
         </div>
 
-        {/* Content skeleton */}
-        <div className="p-5 pt-4">
-          <div className="flex gap-2 mb-4">
-            <div className="w-14 h-6 bg-slate-100 rounded-full" />
-            <div className="w-14 h-6 bg-slate-100 rounded-full" />
-            <div className="w-14 h-6 bg-slate-100 rounded-full" />
-          </div>
-          <div className="w-full h-6 bg-slate-100 rounded-lg mb-2" />
-          <div className="w-2/3 h-6 bg-slate-100 rounded-lg mb-4" />
+        <div className="w-full h-6 bg-slate-200 rounded-md mb-2" />
+        <div className="w-2/3 h-6 bg-slate-200 rounded-md mb-4" />
 
-          <div className="h-px bg-slate-100 my-4" />
+        <div className="mt-auto space-y-2.5">
+          <div className="w-3/4 h-4 bg-slate-100 rounded" />
+          <div className="w-1/2 h-4 bg-slate-100 rounded" />
+        </div>
 
-          <div className="flex justify-between items-end">
-            <div>
-              <div className="w-16 h-3 bg-slate-100 rounded mb-2" />
-              <div className="w-20 h-8 bg-slate-100 rounded-lg" />
-            </div>
-            <div className="w-28 h-11 bg-slate-100 rounded-xl" />
+        <div className="h-px w-full bg-slate-100 my-4" />
+
+        <div className="flex justify-between items-end mt-auto">
+          <div>
+            <div className="w-16 h-3 bg-slate-100 rounded mb-1" />
+            <div className="w-20 h-5 bg-slate-200 rounded" />
           </div>
+          <div className="w-8 h-8 rounded-full bg-slate-100" />
         </div>
       </div>
     </div>
@@ -93,6 +68,7 @@ export default function EventList() {
 
   const filtroAtivo = busca || dataInicio || dataFim;
   const hasMore = eventosFiltrados.length > INITIAL_VISIBLE;
+  // Na home vamos exibir até INITIAL_VISIBLE na tela principal sem estourar altura
   const eventosVisiveis = showAll ? eventosFiltrados : eventosFiltrados.slice(0, INITIAL_VISIBLE);
 
   useEffect(() => {
@@ -120,8 +96,8 @@ export default function EventList() {
   const renderContent = () => {
     if (loading) {
       return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-          {Array.from({ length: 8 }).map((_, i) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {Array.from({ length: INITIAL_VISIBLE }).map((_, i) => (
             <EventCardSkeleton key={i} />
           ))}
         </div>
@@ -130,106 +106,84 @@ export default function EventList() {
 
     if (error) {
       return (
-        <div className="relative overflow-hidden flex flex-col items-center justify-center text-center py-20 bg-white rounded-3xl border border-red-200 shadow-sm">
-          <div className="absolute inset-0 bg-gradient-to-br from-red-50 via-transparent to-transparent rounded-3xl" />
-          <div className="relative">
-            <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-red-100 flex items-center justify-center">
-              <AlertTriangle className="w-10 h-10 text-red-500" />
-            </div>
-            <h3 className="text-2xl font-bold text-slate-800 mb-3">Ocorreu um Erro</h3>
-            <p className="text-slate-500 max-w-sm mb-8">{error}</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="px-8 py-3 bg-orange-500 text-white font-bold rounded-xl hover:bg-orange-600 hover:shadow-lg transition-all duration-300 hover:scale-105"
-            >
-              Tentar Novamente
-            </button>
+        <div className="flex flex-col items-center justify-center text-center py-20 bg-white rounded-3xl border border-red-100 shadow-sm max-w-2xl mx-auto">
+          <div className="w-16 h-16 mb-5 rounded-2xl bg-red-50 flex items-center justify-center border border-red-100">
+            <AlertTriangle className="w-8 h-8 text-red-500" />
           </div>
+          <h3 className="text-xl font-bold text-slate-800 mb-2">Ops, algo deu errado</h3>
+          <p className="text-sm text-slate-500 max-w-sm mb-6">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-6 py-2.5 bg-white text-slate-700 font-bold rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors shadow-sm"
+          >
+            Tentar Novamente
+          </button>
         </div>
       );
     }
 
     if (eventosFiltrados.length === 0) {
       return (
-        <div className="relative overflow-hidden flex flex-col items-center justify-center text-center py-20 bg-white rounded-3xl border border-slate-200 shadow-sm">
-          <div className="absolute inset-0 bg-gradient-to-br from-orange-50/50 via-transparent to-purple-50/50 rounded-3xl" />
-          <div className="relative">
-            <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-slate-100 flex items-center justify-center">
-              <CalendarX className="w-10 h-10 text-slate-400" />
-            </div>
-            <h3 className="text-2xl font-bold text-slate-800 mb-3">Nenhum Evento Encontrado</h3>
-            <p className="text-slate-500 max-w-sm">
-              {filtroAtivo
-                ? "Nenhum evento corresponde aos filtros aplicados. Tente ajustar a busca."
-                : "No momento, não há eventos disponíveis. Fique de olho para futuras corridas!"}
-            </p>
+        <div className="flex flex-col items-center justify-center text-center py-24 bg-white rounded-3xl border border-slate-100 shadow-sm max-w-2xl mx-auto">
+          <div className="w-16 h-16 mb-5 rounded-2xl bg-slate-50 flex items-center justify-center border border-slate-100">
+            <CalendarX className="w-8 h-8 text-slate-400" />
           </div>
+          <h3 className="text-xl font-bold text-slate-800 mb-2">Nenhum evento encontrado</h3>
+          <p className="text-sm text-slate-500 max-w-sm">
+            {filtroAtivo
+              ? "Experimente mudar as datas ou limpar o campo de busca."
+              : "Ainda não temos eventos programados. Fique de olho!"}
+          </p>
         </div>
       );
     }
 
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-        {eventosVisiveis.map((evento, index) => (
-          <div
-            key={evento.id}
-            className="animate-enter"
-            style={{ "--delay": `${index * 80}ms` } as React.CSSProperties}
-          >
-            <EventCard evento={evento} />
-          </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+        {eventosVisiveis.map((evento) => (
+          <EventCard key={evento.id} evento={evento} />
         ))}
       </div>
     );
   };
 
   return (
-    <section id="events" className="relative pt-24 pb-32 bg-gray-50 overflow-hidden">
-      {/* Background Effects */}
-      <div className="absolute inset-0 pointer-events-none">
-        <FloatingPaths position={1} />
-        <FloatingPaths position={-1} />
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 w-[600px] h-48 bg-[#ed7424]/8 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/3 right-1/4 w-72 h-72 bg-white/40 rounded-full blur-3xl" />
-      </div>
+    <section id="events" className="relative pt-16 pb-24 bg-slate-50">
+      <div className="w-full max-w-[1400px] mx-auto px-4 md:px-6">
 
-      <div className="container-custom relative">
         {/* Section Header */}
-        <div className="mb-16 flex flex-col items-center text-center">
-          {/* Title */}
-          {/* Title */}
-          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 mb-4">
-            Próximos{" "}
-            <span className="text-shimmer-orange">
-              Eventos
-            </span>
-          </h2>
-
-          {/* Description */}
-          <p className="text-lg text-slate-500 max-w-xl">
-            Encontre seu próximo desafio. Escolha entre diversas corridas e conquiste novos objetivos.
-          </p>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <div>
+            <h2 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
+              Próximos <span className="text-[#ed7424]">Desafios</span>
+            </h2>
+            <p className="text-slate-500 mt-2 max-w-xl">
+              Confira os próximos eventos de corrida com inscrições abertas e garanta sua vaga.
+            </p>
+          </div>
+          {eventosFiltrados.length > 0 && (
+            <div className="text-sm font-semibold text-slate-500 bg-white px-4 py-2 rounded-lg shadow-sm border border-slate-200 shrink-0">
+              {eventosFiltrados.length} evento{eventosFiltrados.length > 1 && "s"} encontrado{eventosFiltrados.length > 1 && "s"}
+            </div>
+          )}
         </div>
 
         {/* Event Grid */}
         {renderContent()}
 
-        {/* Show More Button - only when there are more events than the initial row */}
+        {/* Show More Button */}
         {!loading && !error && hasMore && !showAll && (
-          <div className="mt-16 text-center">
+          <div className="mt-12 text-center">
             <button
               onClick={() => setShowAll(true)}
-              className="inline-flex items-center gap-3 px-8 py-4 bg-white text-slate-700 font-bold rounded-2xl border border-slate-200 hover:border-orange-400 hover:text-orange-500 transition-all duration-300 hover:scale-105 shadow-sm"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-slate-700 font-bold rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 hover:shadow-sm transition-all"
             >
-              <span>Explorar Mais Eventos</span>
-              <ChevronDown className="w-5 h-5" />
+              Carregar todos os eventos
+              <ChevronDown className="w-4 h-4 text-slate-400" />
             </button>
           </div>
         )}
       </div>
-
-      {/* Gradient Transition */}
-      <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-b from-transparent to-[#0A0F1E] pointer-events-none z-10" />
     </section>
   );
 }

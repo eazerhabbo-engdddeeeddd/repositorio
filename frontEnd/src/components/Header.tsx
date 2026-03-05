@@ -45,14 +45,9 @@ export default function Header() {
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-shadow duration-300 ${scrolled ? "shadow-md" : "border-b border-slate-100"
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? "bg-white/90 backdrop-blur-md shadow-sm border-b border-slate-200 py-0" : "bg-transparent py-2"
           }`}
-        style={{ background: "linear-gradient(to right, #e0e0e0 0%, #e0e0e0 27%, #ffffff 100%)" }}
       >
-        {/* Shine overlay — overflow-hidden isolado para não cortar dropdown */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="header-shine-overlay" />
-        </div>
         <div className="container-custom">
           <div className="flex items-center justify-between h-20">
 
@@ -62,8 +57,8 @@ export default function Header() {
               <img
                 src="/CP_Horizontal.png"
                 alt="Conta Passos"
-                className="h-16 w-auto"
-                style={{ filter: 'brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)' }}
+                className="h-14 w-auto object-contain"
+              // Removido o filter complexo pois o fundo agora é claro/branco
               />
             </Link>
 

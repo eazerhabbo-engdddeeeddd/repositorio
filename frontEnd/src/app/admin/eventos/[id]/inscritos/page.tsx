@@ -30,6 +30,7 @@ import {
   UserPlus,
   ShieldBan,
   ReceiptText,
+  Ban
 } from "lucide-react";
 import { KPIGrid, KPIItem } from "@/components/admin/KPIGrid";
 import { Drawer } from "@/components/admin/Drawer";
@@ -202,6 +203,9 @@ export default function InscritosEventoPage() {
 
   // Banimento de CPF
   const [banindoCpf, setBanindoCpf] = useState<string | null>(null);
+  const [modalBanirCpf, setModalBanirCpf] = useState<Inscricao | null>(null);
+  const [motivoBanimento, setMotivoBanimento] = useState("");
+  const [erroBanimento, setErroBanimento] = useState<string | null>(null);
 
   // Reembolso
   const [modalReembolso, setModalReembolso] = useState<Inscricao | null>(null);
@@ -388,22 +392,31 @@ export default function InscritosEventoPage() {
     }
   }
 
-  async function handleBanirCpf(inscricao: Inscricao) {
-    const motivo = prompt(`Banir CPF de "${inscricao.nomeAtleta}"?\nMotivo (opcional):`);
-    if (motivo === null) return; // cancelou
-    setBanindoCpf(inscricao.cpf);
+  function abrirModalBanimento(inscricao: Inscricao) {
+    setModalBanirCpf(inscricao);
+    setMotivoBanimento("");
+    setErroBanimento(null);
     setMenuAberto(null);
+  }
+
+  async function confirmarBanimento() {
+    if (!modalBanirCpf) return;
+    setBanindoCpf(modalBanirCpf.cpf);
+    setErroBanimento(null);
     try {
       const res = await apiFetch("/admin/cpf-bans", {
         method: "POST",
-        body: JSON.stringify({ cpf: inscricao.cpf, motivo: motivo || undefined }),
+        body: JSON.stringify({ cpf: modalBanirCpf.cpf, motivo: motivoBanimento || undefined }),
       });
       if (res.ok) {
-        alert(`CPF banido com sucesso.`);
+        setModalBanirCpf(null);
+        // Opcional: mostrar um toast de sucesso
       } else {
         const data = await res.json();
-        alert(data.error || "Erro ao banir CPF.");
+        setErroBanimento(data.error || "Erro ao banir CPF.");
       }
+    } catch {
+      setErroBanimento("Erro de conexão ao tentar banir CPF.");
     } finally {
       setBanindoCpf(null);
     }
@@ -919,7 +932,7 @@ export default function InscritosEventoPage() {
                                     )}
 
                                     <button
-                                      onClick={() => handleBanirCpf(inscricao)}
+                                      onClick={() => abrirModalBanimento(inscricao)}
                                       disabled={banindoCpf === inscricao.cpf}
                                       className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors font-medium disabled:opacity-50 text-left"
                                     >
@@ -1496,6 +1509,84 @@ export default function InscritosEventoPage() {
       {/* Click outside to close menu */}
       {menuAberto && (
         <div className="fixed inset-0 z-10" onClick={() => setMenuAberto(null)} />
+      )}
+
+      {/* Modal Banir CPF */}
+      {modalBanirCpf && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => !banindoCpf && setModalBanirCpf(null)} />
+          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            {/* Header Red */}
+            <div className="bg-red-600 px-6 py-5 flex items-start gap-4">
+              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+                <Ban className="w-5 h-5 text-white" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-bold text-white">Banir CPF da Plataforma</h3>
+                <p className="text-red-100 text-sm mt-0.5">Esta ação impedirá novas inscrições para este documento.</p>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-5">
+              {/* Alert Info */}
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
+                <p className="text-xs text-slate-500 font-medium uppercase tracking-wider mb-1">Atleta selecionado</p>
+                <p className="font-bold text-slate-900">{modalBanirCpf.nomeAtleta}</p>
+                <p className="font-mono text-sm text-slate-600 mt-0.5">{formatCPF(modalBanirCpf.cpf)}</p>
+              </div>
+
+              {erroBanimento && (
+                <div className="flex items-center gap-2 px-4 py-3 bg-red-50 text-red-700 rounded-xl text-sm border border-red-100">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  {erroBanimento}
+                </div>
+              )}
+
+              {/* Form Motivo */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-900 mb-1.5">
+                  Motivo do banimento <span className="text-slate-400 font-normal">(opcional)</span>
+                </label>
+                <textarea
+                  value={motivoBanimento}
+                  onChange={(e) => setMotivoBanimento(e.target.value)}
+                  placeholder="Ex: Fraude de pagamento, Chargeback, Pedido da organização..."
+                  rows={3}
+                  className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 resize-none"
+                />
+                <p className="text-xs text-slate-500 mt-2">O motivo ficará visível apenas para os administradores no histórico da plataforma.</p>
+              </div>
+
+              {/* Ações */}
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => setModalBanirCpf(null)}
+                  disabled={!!banindoCpf}
+                  className="flex-1 px-4 py-3 bg-slate-100 text-slate-700 font-semibold rounded-xl hover:bg-slate-200 transition-colors disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={confirmarBanimento}
+                  disabled={!!banindoCpf}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-red-600 text-white font-semibold rounded-xl hover:bg-red-700 transition-colors disabled:opacity-60"
+                >
+                  {banindoCpf ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Banindo...
+                    </>
+                  ) : (
+                    <>
+                      <Ban className="w-4 h-4" />
+                      Confirmar Banimento
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Modal Reembolso */}

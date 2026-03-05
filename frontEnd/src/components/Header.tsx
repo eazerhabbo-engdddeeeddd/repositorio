@@ -57,13 +57,13 @@ export default function Header() {
               <img
                 src="/CP_Horizontal.png"
                 alt="Conta Passos"
-                className="h-14 w-auto object-contain"
-              // Removido o filter complexo pois o fundo agora é claro/branco
+                className="h-10 w-auto object-contain transition-opacity hover:opacity-80"
+                style={{ filter: "brightness(0) saturate(100%) invert(8%) sepia(50%) saturate(1637%) hue-rotate(195deg) brightness(91%) contrast(97%)" }} // Corresponde aproximadamente a um Azul Meia-Noite Profundo
               />
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden lg:flex items-center gap-1">
+            <nav className="hidden lg:flex items-center gap-2">
               {navLinks.map((link) =>
                 link.external ? (
                   <a
@@ -71,7 +71,7 @@ export default function Header() {
                     href={link.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-orange-500 transition-colors rounded-lg"
+                    className="px-4 py-2 text-sm font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 transition-all rounded-full"
                   >
                     {link.label}
                   </a>
@@ -79,7 +79,7 @@ export default function Header() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-orange-500 transition-colors rounded-lg"
+                    className="px-4 py-2 text-sm font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 transition-all rounded-full"
                   >
                     {link.label}
                   </Link>
@@ -88,19 +88,19 @@ export default function Header() {
             </nav>
 
             {/* Desktop Actions */}
-            <div className="hidden lg:flex items-center gap-3">
+            <div className="hidden lg:flex items-center gap-4">
               {!loading && (
                 user ? (
                   <div className="relative" ref={userMenuRef}>
                     <button
                       onClick={() => setUserMenuOpen((v) => !v)}
-                      className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors"
+                      className="flex items-center gap-2.5 pl-2 pr-4 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 hover:shadow-sm transition-all shadow-sm"
                     >
                       {user.avatar ? (
-                        <img src={user.avatar} alt="Foto de perfil" className="w-9 h-9 rounded-full object-cover shadow-sm" />
+                        <img src={user.avatar} alt="Foto de perfil" className="w-8 h-8 rounded-full object-cover" />
                       ) : (
-                        <div className="w-9 h-9 rounded-full bg-orange-500 flex items-center justify-center shadow-sm">
-                          <span className="text-white font-bold text-sm">
+                        <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center">
+                          <span className="text-white font-bold text-xs">
                             {user.nome.charAt(0).toUpperCase()}
                           </span>
                         </div>
@@ -108,8 +108,8 @@ export default function Header() {
                       <span className="text-sm font-semibold text-slate-700 max-w-[120px] truncate">
                         {user.nome.split(" ")[0]}
                       </span>
-                      <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      <svg className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${userMenuOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
                       </svg>
                     </button>
 
@@ -145,13 +145,13 @@ export default function Header() {
                   <>
                     <Link
                       href="/login"
-                      className="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-orange-500 transition-colors"
+                      className="px-5 py-2.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors"
                     >
                       Entrar
                     </Link>
                     <Link
                       href="/cadastro"
-                      className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-orange-500 text-white font-semibold text-sm shadow-sm hover:bg-orange-600 transition-all duration-200 hover:-translate-y-px hover:shadow-md"
+                      className="group inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#0A0F1E] text-white font-semibold text-sm shadow-sm hover:bg-[#10172C] transition-all duration-200 hover:-translate-y-px hover:shadow-md"
                     >
                       <span>Criar Conta</span>
                       <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />

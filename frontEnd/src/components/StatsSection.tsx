@@ -1,59 +1,30 @@
 "use client";
 
-import { Users, Calendar, MapPin, Star } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 const stats = [
   {
-    icon: Users,
     value: 500,
-    suffix: "K+",
-    label: "Atletas na Plataforma",
-    color: "blue",
+    suffix: "k",
+    label: "Atletas ativos",
   },
   {
-    icon: Calendar,
-    value: 1.2,
-    suffix: "K+",
-    label: "Eventos Realizados",
-    color: "green",
-    decimals: 1,
-  },
-  {
-    icon: MapPin,
-    value: 200,
+    value: 1200,
     suffix: "+",
-    label: "Cidades Cobertas",
-    color: "yellow",
+    label: "Eventos realizados",
   },
   {
-    icon: Star,
     value: 4.9,
     suffix: "/5",
-    label: "Avaliação Média",
-    color: "red",
+    label: "Avaliação da plataforma",
     decimals: 1,
   },
+  {
+    value: 100,
+    suffix: "%",
+    label: "Garantia de segurança",
+  },
 ];
-
-const colorClasses = {
-    blue: {
-      glow: "hover:bg-accent-blue/10",
-      icon: "text-accent-blue",
-    },
-    green: {
-      glow: "hover:bg-emerald-400/10",
-      icon: "text-emerald-400",
-    },
-    yellow: {
-      glow: "hover:bg-amber-400/10",
-      icon: "text-amber-400",
-    },
-    red: {
-      glow: "hover:bg-rose-400/10",
-      icon: "text-rose-400",
-    },
-  };
 
 function CountUp({ end, decimals = 0 }: { end: number; decimals?: number }) {
   const [count, setCount] = useState(0);
@@ -91,11 +62,12 @@ function CountUp({ end, decimals = 0 }: { end: number; decimals?: number }) {
 
     const counter = setInterval(() => {
       frame++;
-      const progress = (frame / totalFrames) ** 2; // Ease-out
+      const progress = 1 - Math.pow(1 - frame / totalFrames, 3); // ease-out cubic
       const currentCount = progress * end;
       setCount(currentCount);
 
       if (frame === totalFrames) {
+        setCount(end);
         clearInterval(counter);
       }
     }, frameRate);
@@ -105,42 +77,42 @@ function CountUp({ end, decimals = 0 }: { end: number; decimals?: number }) {
 
   return (
     <span ref={ref}>
-      {count.toFixed(decimals)}
+      {count.toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
     </span>
   );
 }
 
 export default function StatsSection() {
   return (
-    <section className="section-padding bg-navy-dark">
-      <div className="container-custom">
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <h2 className="text-5xl font-black text-off-white mb-4">
-            Nossa Comunidade em <span className="text-gradient">Números</span>
-          </h2>
-          <p className="text-xl text-slate-light">
-            Conectando milhares de atletas a eventos incríveis.
-          </p>
-        </div>
+    <section className="py-24 bg-slate-900 border-t border-slate-800">
+      <div className="w-full max-w-[1400px] mx-auto px-4 md:px-6">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-12">
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          {stats.map((stat, index) => (
-            <div
-              key={index}
-              className={`relative text-center p-8 bg-navy-medium/60 backdrop-blur-sm rounded-2xl border border-navy-light/50 transition-all duration-300 ${colorClasses[stat.color as keyof typeof colorClasses].glow}`}
-            >
-              <div className="mb-4">
-                <stat.icon className={`w-14 h-14 inline-block ${colorClasses[stat.color as keyof typeof colorClasses].icon}`} strokeWidth={1.5} />
+          {/* Headline Sóbrio */}
+          <div className="max-w-xl">
+            <h2 className="text-3xl md:text-5xl font-black text-white tracking-tight mb-4 leading-tight">
+              A força motriz de centenas de corridas pelo <span className="text-[#ed7424]">Brasil</span>
+            </h2>
+            <p className="text-slate-400 text-lg">
+              Tecnologia de ponta em pagamentos, infraestrutura robusta e zero fricção para focar no que realmente importa: a próxima linha de chegada.
+            </p>
+          </div>
+
+          {/* Grid de Números Tipográficos */}
+          <div className="grid grid-cols-2 gap-x-12 gap-y-10">
+            {stats.map((stat, index) => (
+              <div key={index} className="flex flex-col">
+                <div className="flex items-baseline text-4xl md:text-5xl font-black text-white tracking-tighter mb-1">
+                  <CountUp end={stat.value} decimals={stat.decimals} />
+                  <span className="text-2xl text-[#ed7424] ml-1">{stat.suffix}</span>
+                </div>
+                <div className="text-sm font-semibold text-slate-500 uppercase tracking-widest">
+                  {stat.label}
+                </div>
               </div>
-              <h3 className="text-6xl font-extrabold text-off-white">
-                <CountUp end={stat.value} decimals={stat.decimals} />
-                <span className="text-4xl text-orange">{stat.suffix}</span>
-              </h3>
-              <p className="text-slate-light mt-2 text-lg">{stat.label}</p>
-            </div>
-          ))}
+            ))}
+          </div>
+
         </div>
       </div>
     </section>

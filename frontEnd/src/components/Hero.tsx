@@ -46,7 +46,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
           <div className="hidden md:block w-px bg-slate-200 self-stretch my-2" />
 
           {/* Data Início */}
-          <div className="relative flex flex-col justify-center w-full md:w-44 px-4 md:px-6 py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer group">
+          <div className="relative flex flex-col justify-center w-full md:w-36 px-4 md:px-5 py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer group">
             <label className="text-[10px] font-bold text-slate-800 uppercase tracking-wider mb-0.5">A partir de</label>
             <input
               type="date"
@@ -59,7 +59,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
           <div className="hidden md:block w-px bg-slate-200 self-stretch my-2" />
 
           {/* Data Fim */}
-          <div className="relative flex flex-col justify-center w-full md:w-44 px-4 md:px-6 py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer group">
+          <div className="relative flex flex-col justify-center w-full md:w-36 px-4 md:px-5 py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer group">
             <label className="text-[10px] font-bold text-slate-800 uppercase tracking-wider mb-0.5">Até</label>
             <input
               type="date"
@@ -91,36 +91,22 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
             </button>
           </div>
         </form>
+
+        {/* Tags de confiança textuais e integradas (sem coloridos/emojis/bg redondos) */}
+        <div className="hidden md:flex items-center justify-center gap-6 mt-5 text-[11px] font-bold text-slate-400 uppercase tracking-widest">
+          <span className="flex items-center gap-1.5 hover:text-slate-600 transition-colors cursor-default">
+            <Trophy className="w-3.5 h-3.5" strokeWidth={2.5} /> +50 Eventos Reais
+          </span>
+          <span className="w-1 h-1 rounded-full bg-slate-300" />
+          <span className="flex items-center gap-1.5 hover:text-slate-600 transition-colors cursor-default">
+            <Users className="w-3.5 h-3.5" strokeWidth={2.5} /> Milhares de Atletas
+          </span>
+          <span className="w-1 h-1 rounded-full bg-slate-300" />
+          <span className="flex items-center gap-1.5 hover:text-slate-600 transition-colors cursor-default">
+            <Target className="w-3.5 h-3.5" strokeWidth={2.5} /> Inscrição Oficial Remota
+          </span>
+        </div>
       </div>
-    </div>
-  );
-}
-
-// ─── Mini Cards (Resumo) ─────────────────────────────────────────────────────
-function MiniStats() {
-  const stats = [
-    { icon: Trophy, label: "Corridas de Rua", value: "50+ Eventos", color: "text-[#ed7424]", bg: "bg-orange-50" },
-    { icon: Users, label: "Atletas Ativos", value: "+10.000", color: "text-blue-600", bg: "bg-blue-50" },
-    { icon: MapPin, label: "Estados", value: "Presente em 4 UF", color: "text-emerald-600", bg: "bg-emerald-50" },
-    { icon: Target, label: "Inscrição Rápida", value: "100% Seguro", color: "text-purple-600", bg: "bg-purple-50" },
-  ];
-
-  return (
-    <div className="w-full max-w-5xl mx-auto px-4 mt-8 hidden sm:grid grid-cols-2 md:grid-cols-4 gap-4">
-      {stats.map((stat, i) => {
-        const Icon = stat.icon;
-        return (
-          <div key={i} className="flex items-center gap-3 p-3 rounded-2xl bg-white border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${stat.bg} ${stat.color}`}>
-              <Icon className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">{stat.label}</p>
-              <p className="text-sm font-bold text-slate-800">{stat.value}</p>
-            </div>
-          </div>
-        );
-      })}
     </div>
   );
 }
@@ -199,7 +185,6 @@ export default function Hero() {
         </div>
 
         <SearchBar {...searchBarProps} />
-        <MiniStats />
       </section>
     );
   }
@@ -285,11 +270,9 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* Search bar ancorada (sobe ligeiramente sobre a base do hero graças ao -mt-8 interno) */}
+      {/* Search bar ancorada com Tags Limpas */}
       <SearchBar {...searchBarProps} hideExplore />
 
-      {/* Stats Resumo */}
-      <MiniStats />
     </section>
   );
 }

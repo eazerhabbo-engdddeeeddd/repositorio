@@ -211,6 +211,7 @@ export default function InscritosEventoPage() {
 
   // Modal criar inscrição manual
   const [modalCriar, setModalCriar] = useState(false);
+  const [abrindoModal, setAbrindoModal] = useState(false);
   const [criandoInscricao, setCriandoInscricao] = useState(false);
   const [erroCriar, setErroCriar] = useState<string | null>(null);
   const [categoriasEvento, setCategoriasEvento] = useState<CategoriaEvento[]>([]);
@@ -632,11 +633,19 @@ export default function InscritosEventoPage() {
               Exportar CSV
             </button>
             <button
-              onClick={() => { setModalCriar(true); setErroCriar(null); }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#ed7424] text-white font-semibold rounded-xl hover:bg-[#de5a1a] transition-all shadow-sm shadow-[#ed7424]/20 text-sm"
+              onClick={() => {
+                setAbrindoModal(true);
+                setTimeout(() => {
+                  setModalCriar(true);
+                  setErroCriar(null);
+                  setAbrindoModal(false);
+                }, 300);
+              }}
+              disabled={abrindoModal}
+              className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 bg-[#ed7424] text-white font-semibold rounded-xl hover:bg-[#de5a1a] transition-all shadow-sm shadow-[#ed7424]/20 text-sm disabled:opacity-70"
             >
-              <UserPlus className="w-4 h-4" />
-              Criar inscrição
+              {abrindoModal ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
+              {abrindoModal ? "Carregando..." : "Criar inscrição"}
             </button>
           </div>
         </div>

@@ -158,7 +158,7 @@ export default function CpfBansPage() {
           <button
             onClick={handleBanir}
             disabled={banindo}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-red-600 text-white font-semibold rounded-xl hover:bg-red-700 transition-colors disabled:opacity-60 whitespace-nowrap"
+            className="cursor-pointer inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-red-600 text-white font-semibold rounded-xl hover:bg-red-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
           >
             {banindo ? (
               <Loader2 className="w-4 h-4 animate-spin" />

@@ -94,6 +94,7 @@ export default function EventosAdminPage() {
   const [modalConfirmar, setModalConfirmar] = useState<string | null>(null);
   const [modalErro, setModalErro] = useState<string | null>(null);
   const [deletando, setDeletando] = useState(false);
+  const [criandoNovo, setCriandoNovo] = useState(false);
 
   // Faturamento States
   const [totalConfirmadas, setTotalConfirmadas] = useState<{ valor: number; quantidade: number } | null>(null);
@@ -185,6 +186,7 @@ export default function EventosAdminPage() {
   }
 
   async function handleNovoEvento() {
+    setCriandoNovo(true);
     try {
       const response = await apiFetch("/eventos", {
         method: "POST",
@@ -203,12 +205,15 @@ export default function EventosAdminPage() {
       if (response.ok) {
         const data = await response.json();
         router.push(`/admin/eventos/${data.evento.id}/editar`);
+        // O estado permanece 'true' intencionalmente durante a transição de rota
       } else {
         const data = await response.json();
         alert(data.error || "Erro ao criar evento");
+        setCriandoNovo(false);
       }
     } catch {
       alert("Erro ao criar evento");
+      setCriandoNovo(false);
     }
   }
 
@@ -257,10 +262,11 @@ export default function EventosAdminPage() {
         </div>
         <button
           onClick={handleNovoEvento}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-slate-900 text-white font-semibold rounded-xl shadow-sm hover:bg-slate-800 transition-all focus:ring-2 focus:ring-slate-900 focus:ring-offset-2"
+          disabled={criandoNovo}
+          className="inline-flex cursor-pointer items-center justify-center gap-2 px-5 py-3 bg-slate-900 text-white font-semibold rounded-xl shadow-sm hover:bg-slate-800 transition-all focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 disabled:opacity-70 disabled:cursor-not-allowed"
         >
-          <Plus className="w-5 h-5 text-slate-300" />
-          Configurar Novo Evento
+          {criandoNovo ? <Loader2 className="w-5 h-5 text-slate-300 animate-spin" /> : <Plus className="w-5 h-5 text-slate-300" />}
+          {criandoNovo ? "Carregando..." : "Configurar Novo Evento"}
         </button>
       </header>
 

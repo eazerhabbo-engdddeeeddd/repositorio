@@ -137,7 +137,7 @@ export default function ColaboradoresPdvPage() {
         </div>
         <button
           onClick={abrirModal}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity shadow-lg shadow-orange-500/25"
+          className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity shadow-lg shadow-orange-500/25"
         >
           <Plus className="w-5 h-5" />
           Adicionar Colaborador

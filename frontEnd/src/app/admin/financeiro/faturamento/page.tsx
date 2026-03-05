@@ -30,10 +30,10 @@ interface Transacao {
 }
 
 interface Resumo {
-  confirmadas:    { valor: number; quantidade: number };
+  confirmadas: { valor: number; quantidade: number };
   naoFinalizadas: { valor: number; quantidade: number };
-  reembolsadas:   { valor: number; quantidade: number };
-  total:          { valor: number; quantidade: number };
+  reembolsadas: { valor: number; quantidade: number };
+  total: { valor: number; quantidade: number };
 }
 
 interface RelatorioData { resumo: Resumo; transacoes: Transacao[]; }
@@ -126,8 +126,8 @@ export default function FaturamentoRelatorioPage() {
     try {
       const params = new URLSearchParams();
       if (dataInicio) params.set("dataInicio", dataInicio);
-      if (dataFim)    params.set("dataFim", dataFim);
-      if (eventoId)   params.set("eventoId", eventoId);
+      if (dataFim) params.set("dataFim", dataFim);
+      if (eventoId) params.set("eventoId", eventoId);
       if (statusFiltro !== "todas") params.set("status", statusFiltro);
 
       const res = await apiFetch(`/pagamentos/admin/relatorio/faturamento?${params}`);
@@ -178,10 +178,10 @@ export default function FaturamentoRelatorioPage() {
 
       // ── Cards de resumo ──────────────────────────────────────────────────────
       const cards = [
-        { label: "Confirmadas",     valor: dados.resumo.confirmadas.valor,    qtd: dados.resumo.confirmadas.quantidade,    cor: [16, 185, 129] as [number,number,number] },
-        { label: "Não Finalizadas", valor: dados.resumo.naoFinalizadas.valor,  qtd: dados.resumo.naoFinalizadas.quantidade, cor: [148, 163, 184] as [number,number,number] },
-        { label: "Reembolsadas",    valor: dados.resumo.reembolsadas.valor,   qtd: dados.resumo.reembolsadas.quantidade,   cor: [59, 130, 246] as [number,number,number] },
-        { label: "Total Geral",     valor: dados.resumo.total.valor,          qtd: dados.resumo.total.quantidade,          cor: [237, 116, 36] as [number,number,number] },
+        { label: "Confirmadas", valor: dados.resumo.confirmadas.valor, qtd: dados.resumo.confirmadas.quantidade, cor: [16, 185, 129] as [number, number, number] },
+        { label: "Não Finalizadas", valor: dados.resumo.naoFinalizadas.valor, qtd: dados.resumo.naoFinalizadas.quantidade, cor: [148, 163, 184] as [number, number, number] },
+        { label: "Reembolsadas", valor: dados.resumo.reembolsadas.valor, qtd: dados.resumo.reembolsadas.quantidade, cor: [59, 130, 246] as [number, number, number] },
+        { label: "Total Geral", valor: dados.resumo.total.valor, qtd: dados.resumo.total.quantidade, cor: [237, 116, 36] as [number, number, number] },
       ];
       const cardW = (pageW - 28 - 9) / 4;
       cards.forEach((card, i) => {
@@ -259,10 +259,10 @@ export default function FaturamentoRelatorioPage() {
   const eventoSelecionado = eventos.find(e => e.id === eventoId);
 
   const STATUS_OPTS = [
-    { value: "todas",          label: "Todos os status" },
-    { value: "confirmadas",    label: "Confirmadas" },
+    { value: "todas", label: "Todos os status" },
+    { value: "confirmadas", label: "Confirmadas" },
     { value: "naoFinalizadas", label: "Não Finalizadas" },
-    { value: "reembolsadas",   label: "Reembolsadas" },
+    { value: "reembolsadas", label: "Reembolsadas" },
   ] as const;
 
   // ─── Render ─────────────────────────────────────────────────────────────────
@@ -319,9 +319,8 @@ export default function FaturamentoRelatorioPage() {
               <button
                 type="button"
                 onClick={() => setEventoAberto(v => !v)}
-                className={`flex items-center gap-2 pl-3 pr-3 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all min-w-[200px] ${
-                  eventoAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]" : "border-slate-200 text-slate-700 hover:border-slate-300"
-                }`}
+                className={`flex items-center gap-2 pl-3 pr-3 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all min-w-[200px] ${eventoAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]" : "border-slate-200 text-slate-700 hover:border-slate-300"
+                  }`}
               >
                 <span className="flex-1 text-left truncate">{eventoSelecionado?.titulo ?? "Todos os eventos"}</span>
                 <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${eventoAberto ? "rotate-180" : ""}`} />
@@ -363,11 +362,10 @@ export default function FaturamentoRelatorioPage() {
                   key={opt.value}
                   type="button"
                   onClick={() => setStatusFiltro(opt.value)}
-                  className={`px-3 py-2.5 rounded-xl text-sm font-medium border transition-all ${
-                    statusFiltro === opt.value
+                  className={`px-3 py-2.5 rounded-xl text-sm font-medium border transition-all ${statusFiltro === opt.value
                       ? "border-[#ed7424] bg-[#ed7424]/10 text-[#ed7424]"
                       : "border-slate-200 text-slate-600 hover:border-slate-300 bg-white"
-                  }`}
+                    }`}
                 >
                   {opt.label}
                 </button>
@@ -380,7 +378,7 @@ export default function FaturamentoRelatorioPage() {
           <button
             onClick={gerarRelatorio}
             disabled={loading}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:brightness-90 transition-all disabled:opacity-60"
+            className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:brightness-90 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <BarChart3 className="w-4 h-4" />}
             {loading ? "Gerando..." : "Gerar Relatório"}
@@ -401,10 +399,10 @@ export default function FaturamentoRelatorioPage() {
           {/* Cards de resumo */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { label: "Confirmadas",     data: dados.resumo.confirmadas,    icon: CheckCircle, cor: "text-emerald-600", bg: "bg-emerald-50", borda: "border-emerald-100" },
-              { label: "Não Finalizadas", data: dados.resumo.naoFinalizadas,  icon: XCircle,    cor: "text-slate-500",   bg: "bg-slate-50",   borda: "border-slate-200"  },
-              { label: "Reembolsadas",    data: dados.resumo.reembolsadas,   icon: RefreshCw,   cor: "text-blue-600",    bg: "bg-blue-50",    borda: "border-blue-100"   },
-              { label: "Total Geral",     data: dados.resumo.total,          icon: BarChart3,   cor: "text-[#ed7424]",   bg: "bg-orange-50",  borda: "border-orange-100" },
+              { label: "Confirmadas", data: dados.resumo.confirmadas, icon: CheckCircle, cor: "text-emerald-600", bg: "bg-emerald-50", borda: "border-emerald-100" },
+              { label: "Não Finalizadas", data: dados.resumo.naoFinalizadas, icon: XCircle, cor: "text-slate-500", bg: "bg-slate-50", borda: "border-slate-200" },
+              { label: "Reembolsadas", data: dados.resumo.reembolsadas, icon: RefreshCw, cor: "text-blue-600", bg: "bg-blue-50", borda: "border-blue-100" },
+              { label: "Total Geral", data: dados.resumo.total, icon: BarChart3, cor: "text-[#ed7424]", bg: "bg-orange-50", borda: "border-orange-100" },
             ].map(({ label, data, icon: Icon, cor, bg, borda }) => (
               <div key={label} className={`bg-white rounded-2xl border ${borda} p-4 shadow-sm`}>
                 <div className={`w-9 h-9 ${bg} rounded-xl flex items-center justify-center mb-3`}>
@@ -435,7 +433,7 @@ export default function FaturamentoRelatorioPage() {
                 <button
                   onClick={baixarPdf}
                   disabled={gerandoPdf || transacoesFiltradas.length === 0}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-xl hover:bg-slate-700 transition-colors disabled:opacity-50"
+                  className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-xl hover:bg-slate-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {gerandoPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
                   Baixar PDF

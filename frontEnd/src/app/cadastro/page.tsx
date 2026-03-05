@@ -4,20 +4,20 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { User, Mail, CreditCard, Phone, Calendar, Lock, Eye, EyeOff, ChevronDown, Shield, MapPin, Home, Building, Loader2 } from "lucide-react";
+import { User, Mail, CreditCard, Phone, Calendar, Lock, Eye, EyeOff, ChevronDown, Shield, MapPin, Home, Building, Loader2, ArrowLeft, ArrowRight, ShieldCheck, Zap, Trophy, CheckCircle2, AlertCircle } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 
 const estadosBrasileiros = [
-  { sigla: "AC", nome: "Acre" }, { sigla: "AL", nome: "Alagoas" }, { sigla: "AP", nome: "Amapa" },
-  { sigla: "AM", nome: "Amazonas" }, { sigla: "BA", nome: "Bahia" }, { sigla: "CE", nome: "Ceara" },
-  { sigla: "DF", nome: "Distrito Federal" }, { sigla: "ES", nome: "Espirito Santo" }, { sigla: "GO", nome: "Goias" },
-  { sigla: "MA", nome: "Maranhao" }, { sigla: "MT", nome: "Mato Grosso" }, { sigla: "MS", nome: "Mato Grosso do Sul" },
-  { sigla: "MG", nome: "Minas Gerais" }, { sigla: "PA", nome: "Para" }, { sigla: "PB", nome: "Paraiba" },
-  { sigla: "PR", nome: "Parana" }, { sigla: "PE", nome: "Pernambuco" }, { sigla: "PI", nome: "Piaui" },
+  { sigla: "AC", nome: "Acre" }, { sigla: "AL", nome: "Alagoas" }, { sigla: "AP", nome: "Amapá" },
+  { sigla: "AM", nome: "Amazonas" }, { sigla: "BA", nome: "Bahia" }, { sigla: "CE", nome: "Ceará" },
+  { sigla: "DF", nome: "Distrito Federal" }, { sigla: "ES", nome: "Espírito Santo" }, { sigla: "GO", nome: "Goiás" },
+  { sigla: "MA", nome: "Maranhão" }, { sigla: "MT", nome: "Mato Grosso" }, { sigla: "MS", nome: "Mato Grosso do Sul" },
+  { sigla: "MG", nome: "Minas Gerais" }, { sigla: "PA", nome: "Pará" }, { sigla: "PB", nome: "Paraíba" },
+  { sigla: "PR", nome: "Paraná" }, { sigla: "PE", nome: "Pernambuco" }, { sigla: "PI", nome: "Piauí" },
   { sigla: "RJ", nome: "Rio de Janeiro" }, { sigla: "RN", nome: "Rio Grande do Norte" }, { sigla: "RS", nome: "Rio Grande do Sul" },
-  { sigla: "RO", nome: "Rondonia" }, { sigla: "RR", nome: "Roraima" }, { sigla: "SC", nome: "Santa Catarina" },
-  { sigla: "SP", nome: "Sao Paulo" }, { sigla: "SE", nome: "Sergipe" }, { sigla: "TO", nome: "Tocantins" },
+  { sigla: "RO", nome: "Rondônia" }, { sigla: "RR", nome: "Roraima" }, { sigla: "SC", nome: "Santa Catarina" },
+  { sigla: "SP", nome: "São Paulo" }, { sigla: "SE", nome: "Sergipe" }, { sigla: "TO", nome: "Tocantins" },
 ];
 
 export default function CadastroPage() {
@@ -112,7 +112,7 @@ export default function CadastroPage() {
           }));
         }
       } catch {
-        // CEP nao encontrado
+        // Ignora erro silecniosamente no UX
       } finally {
         setBuscandoCep(false);
       }
@@ -124,7 +124,7 @@ export default function CadastroPage() {
 
     if (step === 1) {
       if (!formData.nome || !formData.email || !formData.cpf) {
-        setError("Preencha todos os campos obrigatorios");
+        setError("Preencha todos os campos obrigatórios");
         return;
       }
       setStep(2);
@@ -137,7 +137,7 @@ export default function CadastroPage() {
     }
 
     if (formData.senha !== formData.confirmarSenha) {
-      setError("As senhas nao coincidem");
+      setError("As senhas não coincidem");
       return;
     }
 
@@ -185,387 +185,428 @@ export default function CadastroPage() {
       setUser(data.usuario);
       router.push("/atleta");
     } catch {
-      setError("Erro ao conectar com o servidor. Tente novamente.");
+      setError("Erro de rede. Tente novamente mais tarde.");
       setLoading(false);
     }
   };
 
-  const inputClass = "flex items-center gap-3 h-12 px-4 bg-white border border-slate-200 rounded-xl hover:border-slate-300 focus-within:ring-2 focus-within:ring-[#ed7424]/20 focus-within:border-[#ed7424] transition-all duration-200";
+  const inputClass = "flex items-center gap-3 h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl hover:border-slate-300 focus-within:ring-2 focus-within:ring-[#ed7424]/20 focus-within:border-[#ed7424] focus-within:bg-white transition-all duration-200";
   const innerInputClass = "flex-1 h-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-sm";
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] overflow-hidden">
-      <div className="flex-1 flex flex-col min-w-0">
+    <div className="min-h-screen flex bg-slate-50 overflow-hidden font-sans">
 
-        {/* Banner mobile */}
-        <div className="lg:hidden relative h-24 flex-shrink-0 overflow-hidden">
+      {/* ── Coluna Esquerda — Formulário ───────────────────────────── */}
+      <div className="flex-1 flex flex-col min-w-0 relative">
+
+        {/* Background Sutil (Grid) */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden flex items-center justify-center opacity-[0.03]">
+          <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="currentColor" strokeWidth="1" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#grid)" />
+          </svg>
+        </div>
+
+        {/* Mobile Header c/ Imagem de Fundo Blurzada */}
+        <div className="lg:hidden relative h-36 flex-shrink-0 overflow-hidden">
           <Image
             src="https://images.unsplash.com/photo-1571008887538-b36bb32f4571?auto=format&fit=crop&w=800&q=70"
-            alt=""
+            alt="ContaPassos Cadastro"
             fill
-            className="object-cover object-center"
+            className="object-cover object-top opacity-50"
             priority
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-900/80 via-slate-900/60 to-[#F8FAFC]" />
-          <div className="absolute inset-0 flex items-center px-6">
-            <Link href="/">
-              <Image src="/CP_Horizontal.png" alt="Conta Passos" width={150} height={38} className="h-8 w-auto brightness-0 invert" />
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" />
+          <div className="absolute inset-0 flex items-center justify-center px-6 mt-4">
+            <Link href="/" className="hover:opacity-80 transition-opacity">
+              <Image src="/CP_Horizontal.png" alt="Conta Passos" width={180} height={46} className="h-10 w-auto brightness-0 invert" />
             </Link>
           </div>
         </div>
 
-        {/* Logo — desktop (fixa no topo, centralizada) */}
-        <div className="hidden lg:flex justify-center pt-10 px-6">
+        {/* Desktop Header */}
+        <div className="hidden lg:flex items-center justify-between pt-12 px-10 relative z-10 max-w-2xl mx-auto w-full">
+          <Link href="/" className="group flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-800 transition-colors">
+            <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
+            Voltar ao início
+          </Link>
           <Link href="/" className="group">
             <Image
               src="/CP_Horizontal.png"
               alt="Conta Passos"
-              width={280}
-              height={72}
-              className="h-16 w-auto transition-opacity duration-200 group-hover:opacity-80"
+              width={200}
+              height={50}
+              className="h-9 w-auto opacity-90 transition-opacity duration-200 group-hover:opacity-100"
               style={{ filter: "brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)" }}
               priority
             />
           </Link>
         </div>
 
-      <div className="flex-1 flex items-center justify-center px-6 py-8 lg:py-12">
-        <div className="w-full max-w-[480px]">
+        {/* Área Central / Card Formulário */}
+        <div className="flex-1 flex flex-col justify-center px-6 py-10 lg:py-12 relative z-10 w-full max-w-xl mx-auto">
 
-          <div className="mb-8">
-            <h1 className="text-[2rem] font-extrabold text-slate-900 leading-tight tracking-tight mb-2">
-              Crie sua conta
-            </h1>
-            <p className="text-slate-500 text-[15px] leading-relaxed">Junte-se a mais de 500 atletas em Brasília</p>
-          </div>
+          <div className="bg-white p-6 sm:p-10 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 relative">
 
-          {/* Progress Steps */}
-          <div className="flex items-center gap-3 mb-8">
-            <div className="flex items-center gap-2">
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm transition-all duration-300 ${step >= 1 ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white shadow-lg shadow-orange-500/25" : "bg-slate-100 text-slate-400"}`}>
-                {step > 1 ? <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg> : "1"}
-              </div>
-              <div className="hidden sm:block">
-                <p className={`text-xs font-semibold ${step >= 1 ? "text-slate-900" : "text-slate-400"}`}>Dados pessoais</p>
-              </div>
+            {/* Header Form */}
+            <div className="mb-8">
+              <h1 className="text-3xl font-black text-slate-900 tracking-tight mb-2">
+                Crie sua conta
+              </h1>
+              <p className="text-slate-500 text-sm md:text-base leading-relaxed">
+                Junte-se à comunidade oficial e inscreva-se nos melhores eventos. Leva menos de 1 minuto.
+              </p>
             </div>
 
-            <div className={`flex-1 h-1 rounded-full transition-all duration-300 ${step >= 2 ? "bg-[#ed7424]" : "bg-slate-200"}`} />
-
-            <div className="flex items-center gap-2">
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm transition-all duration-300 ${step >= 2 ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white shadow-lg shadow-orange-500/25" : "bg-slate-100 text-slate-400"}`}>
-                {step > 2 ? <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg> : "2"}
-              </div>
-              <div className="hidden sm:block">
-                <p className={`text-xs font-semibold ${step >= 2 ? "text-slate-900" : "text-slate-400"}`}>Endereco</p>
-              </div>
-            </div>
-
-            <div className={`flex-1 h-1 rounded-full transition-all duration-300 ${step >= 3 ? "bg-[#ed7424]" : "bg-slate-200"}`} />
-
-            <div className="flex items-center gap-2">
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm transition-all duration-300 ${step >= 3 ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white shadow-lg shadow-orange-500/25" : "bg-slate-100 text-slate-400"}`}>
-                3
-              </div>
-              <div className="hidden sm:block">
-                <p className={`text-xs font-semibold ${step >= 3 ? "text-slate-900" : "text-slate-400"}`}>Seguranca</p>
-              </div>
-            </div>
-          </div>
-
-          {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl flex items-start gap-3">
-              <svg className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span className="text-sm text-red-700">{error}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {step === 1 ? (
-              <>
-                <div>
-                  <label htmlFor="nome" className="block text-sm font-medium text-slate-700 mb-2">Nome completo</label>
-                  <div className={inputClass}>
-                    <User className="h-5 w-5 text-gray-500 flex-shrink-0" />
-                    <input id="nome" name="nome" type="text" required value={formData.nome} onChange={handleChange} className={innerInputClass} placeholder="Seu nome completo" />
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">Email</label>
-                  <div className={inputClass}>
-                    <Mail className="h-5 w-5 text-gray-500 flex-shrink-0" />
-                    <input id="email" name="email" type="email" required value={formData.email} onChange={handleChange} className={innerInputClass} placeholder="seu@email.com" />
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="cpf" className="block text-sm font-medium text-slate-700 mb-2">CPF</label>
-                  <div className={inputClass}>
-                    <CreditCard className="h-5 w-5 text-gray-500 flex-shrink-0" />
-                    <input id="cpf" name="cpf" type="text" required value={formData.cpf} onChange={handleCPFChange} maxLength={14} className={innerInputClass} placeholder="000.000.000-00" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="telefone" className="block text-sm font-medium text-slate-700 mb-2">Telefone</label>
-                    <div className={inputClass}>
-                      <Phone className="h-5 w-5 text-gray-500 flex-shrink-0" />
-                      <input id="telefone" name="telefone" type="tel" value={formData.telefone} onChange={handlePhoneChange} maxLength={15} className={innerInputClass} placeholder="(00) 00000-0000" />
-                    </div>
-                  </div>
-                  <div>
-                    <label htmlFor="sexo" className="block text-sm font-medium text-slate-700 mb-2">Sexo</label>
-                    <div className={inputClass}>
-                      <select id="sexo" name="sexo" value={formData.sexo} onChange={handleChange} className="flex-1 h-full bg-transparent border-none outline-none text-gray-900 appearance-none cursor-pointer">
-                        <option value="">Selecione</option>
-                        <option value="M">Masculino</option>
-                        <option value="F">Feminino</option>
-                      </select>
-                      <ChevronDown className="h-5 w-5 text-gray-400 flex-shrink-0 pointer-events-none" />
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="dataNascimento" className="block text-sm font-medium text-slate-700 mb-2">Data de nascimento</label>
-                  <div className={inputClass}>
-                    <Calendar className="h-5 w-5 text-gray-500 flex-shrink-0" />
-                    <input id="dataNascimento" name="dataNascimento" type="date" value={formData.dataNascimento} onChange={handleChange} className="flex-1 h-full bg-transparent border-none outline-none text-gray-900" />
-                  </div>
-                </div>
-              </>
-            ) : step === 2 ? (
-              <>
-                <div className="flex items-center gap-3 p-4 bg-emerald-50 rounded-xl border border-emerald-100">
-                  <MapPin className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-                  <p className="text-sm text-emerald-700">Preencha seu endereco para facilitar a retirada de kits e inscricoes.</p>
-                </div>
-                <div>
-                  <label htmlFor="cep" className="block text-sm font-medium text-slate-700 mb-2">CEP</label>
-                  <div className={inputClass}>
-                    <MapPin className="h-5 w-5 text-gray-500 flex-shrink-0" />
-                    <input id="cep" name="cep" type="text" value={formData.cep} onChange={handleCEPChange} maxLength={9} className={innerInputClass} placeholder="00000-000" />
-                    {buscandoCep && <Loader2 className="h-5 w-5 text-gray-400 flex-shrink-0 animate-spin" />}
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="col-span-2">
-                    <label htmlFor="logradouro" className="block text-sm font-medium text-slate-700 mb-2">Logradouro</label>
-                    <div className={inputClass}>
-                      <Home className="h-5 w-5 text-gray-500 flex-shrink-0" />
-                      <input id="logradouro" name="logradouro" type="text" value={formData.logradouro} onChange={handleChange} className={innerInputClass} placeholder="Rua, Av., etc." />
-                    </div>
-                  </div>
-                  <div>
-                    <label htmlFor="numero" className="block text-sm font-medium text-slate-700 mb-2">Numero</label>
-                    <div className={inputClass}>
-                      <input id="numero" name="numero" type="text" value={formData.numero} onChange={handleChange} className={innerInputClass} placeholder="123" />
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="complemento" className="block text-sm font-medium text-slate-700 mb-2">Complemento</label>
-                  <div className={inputClass}>
-                    <input id="complemento" name="complemento" type="text" value={formData.complemento} onChange={handleChange} className={innerInputClass} placeholder="Apto, Bloco, etc. (opcional)" />
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="bairro" className="block text-sm font-medium text-slate-700 mb-2">Bairro</label>
-                  <div className={inputClass}>
-                    <input id="bairro" name="bairro" type="text" value={formData.bairro} onChange={handleChange} className={innerInputClass} placeholder="Bairro" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="cidade" className="block text-sm font-medium text-slate-700 mb-2">Cidade</label>
-                    <div className={inputClass}>
-                      <Building className="h-5 w-5 text-gray-500 flex-shrink-0" />
-                      <input id="cidade" name="cidade" type="text" value={formData.cidade} onChange={handleChange} className={innerInputClass} placeholder="Cidade" />
-                    </div>
-                  </div>
-                  <div>
-                    <label htmlFor="estado" className="block text-sm font-medium text-slate-700 mb-2">Estado</label>
-                    <div className={inputClass}>
-                      <select id="estado" name="estado" value={formData.estado} onChange={handleChange} className="flex-1 h-full bg-transparent border-none outline-none text-gray-900 appearance-none cursor-pointer">
-                        <option value="">UF</option>
-                        {estadosBrasileiros.map((e) => (
-                          <option key={e.sigla} value={e.sigla}>{e.sigla}</option>
-                        ))}
-                      </select>
-                      <ChevronDown className="h-5 w-5 text-gray-400 flex-shrink-0 pointer-events-none" />
-                    </div>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                <div>
-                  <label htmlFor="senha" className="block text-sm font-medium text-slate-700 mb-2">Senha</label>
-                  <div className={inputClass}>
-                    <Lock className="h-5 w-5 text-gray-500 flex-shrink-0" />
-                    <input id="senha" name="senha" type={showPassword ? "text" : "password"} required value={formData.senha} onChange={handleChange} className={innerInputClass} placeholder="Minimo 6 caracteres" />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="flex-shrink-0 cursor-pointer" aria-label={showPassword ? "Esconder senha" : "Mostrar senha"}>
-                      {showPassword ? <EyeOff className="h-5 w-5 text-gray-500 hover:text-gray-700 transition-colors" /> : <Eye className="h-5 w-5 text-gray-500 hover:text-gray-700 transition-colors" />}
-                    </button>
-                  </div>
-                  <div className="mt-3 space-y-2">
-                    <div className="flex gap-1">
-                      {[1, 2, 3, 4].map((i) => (
-                        <div key={i} className={`h-1 flex-1 rounded-full transition-all duration-300 ${formData.senha.length >= i * 3 ? formData.senha.length >= 12 ? "bg-emerald-500" : formData.senha.length >= 8 ? "bg-amber-500" : "bg-red-500" : "bg-slate-200"}`} />
-                      ))}
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      {formData.senha.length === 0 ? "A senha deve ter no minimo 6 caracteres" : formData.senha.length < 6 ? "Senha muito curta" : formData.senha.length < 8 ? "Senha fraca" : formData.senha.length < 12 ? "Senha media" : "Senha forte"}
-                    </p>
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="confirmarSenha" className="block text-sm font-medium text-slate-700 mb-2">Confirmar senha</label>
-                  <div className={`flex items-center gap-3 h-12 px-4 bg-white border rounded-lg transition-all duration-200 ${
-                    formData.confirmarSenha && formData.senha !== formData.confirmarSenha
-                      ? "border-red-300 focus-within:ring-2 focus-within:ring-red-500 focus-within:border-red-500"
-                      : formData.confirmarSenha && formData.senha === formData.confirmarSenha
-                      ? "border-emerald-300 focus-within:ring-2 focus-within:ring-emerald-500 focus-within:border-emerald-500"
-                      : "border-gray-200 hover:border-gray-300 focus-within:ring-2 focus-within:ring-[#ed7424] focus-within:border-[#ed7424]"
-                  }`}>
-                    <Shield className="h-5 w-5 text-gray-500 flex-shrink-0" />
-                    <input id="confirmarSenha" name="confirmarSenha" type={showConfirmPassword ? "text" : "password"} required value={formData.confirmarSenha} onChange={handleChange} className={innerInputClass} placeholder="Repita sua senha" />
-                    <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="flex-shrink-0 cursor-pointer" aria-label={showConfirmPassword ? "Esconder senha" : "Mostrar senha"}>
-                      {showConfirmPassword ? <EyeOff className="h-5 w-5 text-gray-500 hover:text-gray-700 transition-colors" /> : <Eye className="h-5 w-5 text-gray-500 hover:text-gray-700 transition-colors" />}
-                    </button>
-                  </div>
-                  {formData.confirmarSenha && formData.senha === formData.confirmarSenha && (
-                    <p className="mt-2 text-xs text-emerald-600 flex items-center gap-1">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-                      Senhas conferem
-                    </p>
-                  )}
-                </div>
-                <div className="flex items-start gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-100">
-                  <input type="checkbox" id="termos" required className="w-5 h-5 mt-0.5 rounded-md border-2 border-slate-300 text-[#ed7424] focus:ring-[#ed7424] focus:ring-offset-0 cursor-pointer" />
-                  <label htmlFor="termos" className="text-sm text-slate-600 cursor-pointer">
-                    Li e aceito os{" "}<Link href="/termos" className="font-semibold text-[#ed7424] hover:text-[#de5a1a] transition-colors">Termos de Uso</Link>{" "}e a{" "}
-                    <Link href="/privacidade" className="font-semibold text-[#ed7424] hover:text-[#de5a1a] transition-colors">Politica de Privacidade</Link>
-                  </label>
-                </div>
-              </>
-            )}
-
-            <div className="flex gap-4 pt-2">
-              {step > 1 && (
-                <button type="button" onClick={() => setStep(step - 1)} className="flex-1 py-4 bg-slate-100 text-slate-700 font-semibold text-base rounded-xl hover:bg-slate-200 transition-all duration-200">
-                  <span className="flex items-center justify-center gap-2">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-                    Voltar
-                  </span>
-                </button>
-              )}
-              <button type="submit" disabled={loading} className="flex-1 py-4 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold text-base rounded-xl shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 transition-all duration-300 hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0">
-                {loading ? (
-                  <span className="flex items-center justify-center gap-3">
-                    <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                    </svg>
-                    <span>Criando conta...</span>
-                  </span>
-                ) : (
-                  <span className="flex items-center justify-center gap-2">
-                    {step === 3 ? "Criar minha conta" : "Continuar"}
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-                  </span>
-                )}
-              </button>
-            </div>
-          </form>
-
-          <div className="my-7 flex items-center gap-4">
-            <div className="flex-1 h-px bg-slate-200" />
-            <span className="text-xs text-slate-400 font-medium">ou</span>
-            <div className="flex-1 h-px bg-slate-200" />
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 flex items-center justify-between gap-4">
-            <p className="text-sm text-slate-600 leading-tight">Já tem uma conta?</p>
-            <Link href="/login" className="flex-shrink-0 text-sm font-semibold text-[#ed7424] hover:text-[#de5a1a] transition-colors bg-[#ed7424]/8 hover:bg-[#ed7424]/12 px-3.5 py-1.5 rounded-lg">
-              Fazer login
-            </Link>
-          </div>
-
-        </div>
-      </div>
-      </div>
-
-      {/* ── Coluna direita — Hero ─────────────────────────────────── */}
-      <div className="hidden lg:flex lg:w-[46%] xl:w-[48%] relative overflow-hidden flex-shrink-0">
-        <Image
-          src="https://images.unsplash.com/photo-1571008887538-b36bb32f4571?auto=format&fit=crop&w=1400&q=80"
-          alt="Atletas"
-          fill
-          className="object-cover object-center"
-          priority
-          sizes="46vw"
-        />
-        <div className="absolute inset-0 bg-gradient-to-br from-[#0B1220]/96 via-[#0B1220]/88 to-[#ed7424]/55" />
-        <div className="absolute top-1/4 -right-16 w-72 h-72 bg-[#ed7424]/25 rounded-full blur-[90px] pointer-events-none" />
-        <div className="absolute bottom-1/3 -left-16 w-72 h-72 bg-[#ed7424]/15 rounded-full blur-[90px] pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col justify-center items-center px-12 xl:px-16 text-white w-full text-center">
-          <div className="max-w-md w-full">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 mb-8">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-              </span>
-              <span className="text-xs font-medium text-white/80">+5.000 atletas cadastrados</span>
-            </div>
-
-            <h2 className="text-4xl xl:text-[2.75rem] font-extrabold leading-[1.15] tracking-tight mb-5">
-              Faça parte da
-              <br />
-              <span className="bg-gradient-to-r from-[#ed7424] to-[#f59e45] bg-clip-text text-transparent">
-                nossa comunidade
-              </span>
-            </h2>
-            <p className="text-[15px] text-slate-300/90 leading-relaxed mb-10 max-w-sm mx-auto">
-              Crie sua conta gratuita e tenha acesso a eventos exclusivos, acompanhe suas inscrições e conecte-se com outros atletas.
-            </p>
-
-            <div className="space-y-3.5">
-              {[
-                { icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z", text: "Inscrições rápidas e seguras" },
-                { icon: "M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z", text: "Acompanhe seus resultados" },
-              ].map((item, index) => (
-                <div key={index} className="flex items-center justify-center gap-3.5">
-                  <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center flex-shrink-0">
-                    <svg className="w-4 h-4 text-[#ed7424]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} />
-                    </svg>
-                  </div>
-                  <span className="text-sm text-slate-200">{item.text}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-10 pt-8 border-t border-white/10">
-              <p className="text-xs text-slate-400 mb-3.5 font-medium uppercase tracking-wide text-center">Seus dados estão seguros</p>
-              <div className="flex items-center justify-center gap-5">
+            {/* Stepper Premium */}
+            <div className="mb-10 flex flex-col gap-2">
+              <div className="flex items-center justify-between px-1">
                 {[
-                  { icon: "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z", text: "SSL Seguro" },
-                  { icon: "M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z", text: "Dados protegidos" },
-                ].map((item) => (
-                  <div key={item.text} className="flex items-center gap-1.5 text-slate-300">
-                    <svg className="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} />
-                    </svg>
-                    <span className="text-xs">{item.text}</span>
+                  { num: 1, label: "Perfil" },
+                  { num: 2, label: "Endereço" },
+                  { num: 3, label: "Segurança" }
+                ].map((s) => (
+                  <div key={s.num} className="flex flex-col items-center gap-2 relative z-10">
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-300 ${step > s.num ? "bg-emerald-500 text-white shadow-emerald-500/30" :
+                      step === s.num ? "bg-[#ed7424] text-white shadow-[#ed7424]/30" :
+                        "bg-slate-100 text-slate-400"
+                      }`}>
+                      {step > s.num ? <CheckCircle2 className="w-4.5 h-4.5" /> : s.num}
+                    </div>
+                    <span className={`text-xs font-semibold ${step >= s.num ? "text-slate-800" : "text-slate-400"}`}>
+                      {s.label}
+                    </span>
                   </div>
                 ))}
               </div>
+              <div className="relative h-1 bg-slate-100 rounded-full w-[calc(100%-3rem)] mx-auto -mt-[2.35rem] z-0">
+                <div
+                  className="absolute top-0 left-0 h-full bg-[#ed7424] rounded-full transition-all duration-500 ease-out"
+                  style={{ width: `${(step - 1) * 50}%` }}
+                />
+              </div>
+              <div className="h-6" /> {/* Espaçador estrutural pro stepper n quebrar o flex */}
             </div>
+
+            {/* Error State */}
+            {error && (
+              <div className="mb-8 p-4 bg-red-50/80 border border-red-200/60 rounded-xl flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
+                <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+                <span className="text-sm text-red-700 leading-snug">{error}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+
+              {/* Passo 1 - Pessoal */}
+              {step === 1 && (
+                <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                  <div>
+                    <label htmlFor="nome" className="block text-sm font-medium text-slate-700 mb-1.5 flex items-center justify-between">
+                      Nome completo
+                    </label>
+                    <div className={inputClass}>
+                      <User className="h-4 w-4 text-slate-400 shrink-0" />
+                      <input id="nome" name="nome" type="text" required value={formData.nome} onChange={handleChange} className={innerInputClass} placeholder="Digite como está no seu documento" />
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1.5">Email principal</label>
+                    <div className={inputClass}>
+                      <Mail className="h-4 w-4 text-slate-400 shrink-0" />
+                      <input id="email" name="email" type="email" required value={formData.email} onChange={handleChange} className={innerInputClass} placeholder="seu@email.com" />
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="cpf" className="block text-sm font-medium text-slate-700 mb-1.5 flex justify-between">
+                      CPF
+                    </label>
+                    <div className={inputClass}>
+                      <CreditCard className="h-4 w-4 text-slate-400 shrink-0" />
+                      <input id="cpf" name="cpf" type="text" required value={formData.cpf} onChange={handleCPFChange} maxLength={14} className={innerInputClass} placeholder="000.000.000-00" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="telefone" className="block text-sm font-medium text-slate-700 mb-1.5">WhatsApp / Celular</label>
+                      <div className={inputClass}>
+                        <Phone className="h-4 w-4 text-slate-400 shrink-0" />
+                        <input id="telefone" name="telefone" type="tel" value={formData.telefone} onChange={handlePhoneChange} maxLength={15} className={innerInputClass} placeholder="(00) 00000-0000" />
+                      </div>
+                    </div>
+                    <div>
+                      <label htmlFor="sexo" className="block text-sm font-medium text-slate-700 mb-1.5">Gênero</label>
+                      <div className={inputClass}>
+                        <select id="sexo" name="sexo" value={formData.sexo} onChange={handleChange} className="flex-1 h-full bg-transparent border-none outline-none text-slate-900 appearance-none cursor-pointer text-sm">
+                          <option value="">Selecionar</option>
+                          <option value="M">Masculino</option>
+                          <option value="F">Feminino</option>
+                        </select>
+                        <ChevronDown className="h-4 w-4 text-slate-400 shrink-0 pointer-events-none" />
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="dataNascimento" className="block text-sm font-medium text-slate-700 mb-1.5">Data de nascimento</label>
+                    <div className={inputClass}>
+                      <Calendar className="h-4 w-4 text-slate-400 shrink-0" />
+                      <input id="dataNascimento" name="dataNascimento" type="date" value={formData.dataNascimento} onChange={handleChange} className="flex-1 h-full bg-transparent border-none outline-none text-slate-900 text-sm" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Passo 2 - Endereço */}
+              {step === 2 && (
+                <div className="space-y-4 animate-in fade-in slide-in-from-right-2 duration-300">
+                  <div className="flex items-start gap-3 p-4 bg-emerald-50/50 rounded-xl border border-emerald-100 mb-2">
+                    <MapPin className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                    <p className="text-sm text-emerald-700 leading-relaxed">O endereço nos ajuda em métricas e envio de kits promocionais pelos organizadores.</p>
+                  </div>
+                  <div>
+                    <label htmlFor="cep" className="block text-sm font-medium text-slate-700 mb-1.5">CEP</label>
+                    <div className={inputClass}>
+                      <MapPin className="h-4 w-4 text-slate-400 shrink-0" />
+                      <input id="cep" name="cep" type="text" value={formData.cep} onChange={handleCEPChange} maxLength={9} className={innerInputClass} placeholder="00000-000" />
+                      {buscandoCep && <Loader2 className="h-4 w-4 text-slate-400 shrink-0 animate-spin" />}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="col-span-2">
+                      <label htmlFor="logradouro" className="block text-sm font-medium text-slate-700 mb-1.5">Logradouro</label>
+                      <div className={inputClass}>
+                        <Home className="h-4 w-4 text-slate-400 shrink-0" />
+                        <input id="logradouro" name="logradouro" type="text" value={formData.logradouro} onChange={handleChange} className={innerInputClass} placeholder="Rua, Av." />
+                      </div>
+                    </div>
+                    <div>
+                      <label htmlFor="numero" className="block text-sm font-medium text-slate-700 mb-1.5">Nº</label>
+                      <div className={inputClass}>
+                        <input id="numero" name="numero" type="text" value={formData.numero} onChange={handleChange} className={innerInputClass} placeholder="123" />
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="complemento" className="block text-sm font-medium text-slate-700 mb-1.5">Complemento</label>
+                    <div className={inputClass}>
+                      <input id="complemento" name="complemento" type="text" value={formData.complemento} onChange={handleChange} className={innerInputClass} placeholder="Apto, Bloco, Casa 2 (opcional)" />
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="bairro" className="block text-sm font-medium text-slate-700 mb-1.5">Bairro</label>
+                    <div className={inputClass}>
+                      <input id="bairro" name="bairro" type="text" value={formData.bairro} onChange={handleChange} className={innerInputClass} placeholder="Bairro" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="cidade" className="block text-sm font-medium text-slate-700 mb-1.5">Cidade</label>
+                      <div className={inputClass}>
+                        <Building className="h-4 w-4 text-slate-400 shrink-0" />
+                        <input id="cidade" name="cidade" type="text" value={formData.cidade} onChange={handleChange} className={innerInputClass} placeholder="Cidade" />
+                      </div>
+                    </div>
+                    <div>
+                      <label htmlFor="estado" className="block text-sm font-medium text-slate-700 mb-1.5">Estado</label>
+                      <div className={inputClass}>
+                        <select id="estado" name="estado" value={formData.estado} onChange={handleChange} className="flex-1 h-full bg-transparent border-none outline-none text-slate-900 appearance-none cursor-pointer text-sm">
+                          <option value="">UF</option>
+                          {estadosBrasileiros.map((e) => (
+                            <option key={e.sigla} value={e.sigla}>{e.sigla}</option>
+                          ))}
+                        </select>
+                        <ChevronDown className="h-4 w-4 text-slate-400 shrink-0 pointer-events-none" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Passo 3 - Segurança */}
+              {step === 3 && (
+                <div className="space-y-4 animate-in fade-in slide-in-from-right-2 duration-300">
+                  <div>
+                    <label htmlFor="senha" className="block text-sm font-medium text-slate-700 mb-1.5">Crie sua senha</label>
+                    <div className={inputClass}>
+                      <Lock className="h-4 w-4 text-slate-400 shrink-0" />
+                      <input id="senha" name="senha" type={showPassword ? "text" : "password"} required value={formData.senha} onChange={handleChange} className={innerInputClass} placeholder="Mínimo de 6 caracteres" />
+                      <button type="button" onClick={() => setShowPassword(!showPassword)} className="shrink-0 cursor-pointer" aria-label="Toggle senha">
+                        {showPassword ? <EyeOff className="h-4 w-4 text-slate-400 hover:text-slate-600" /> : <Eye className="h-4 w-4 text-slate-400 hover:text-slate-600" />}
+                      </button>
+                    </div>
+                    {/* Indicador de Força Aprimorado */}
+                    <div className="mt-2.5">
+                      <div className="flex gap-1.5 h-1.5">
+                        {[1, 2, 3, 4].map((i) => {
+                          const len = formData.senha.length;
+                          let activeColor = "bg-slate-200";
+                          if (len >= 12 && len >= i * 3) activeColor = "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]";
+                          else if (len >= 8 && len >= i * 2) activeColor = "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]";
+                          else if (len > 0 && len < 8 && i === 1) activeColor = "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]";
+
+                          return <div key={i} className={`flex-1 rounded-full transition-all duration-300 ${activeColor}`} />;
+                        })}
+                      </div>
+                      <p className="text-[11px] uppercase tracking-widest font-bold mt-1.5 text-right text-slate-400">
+                        {formData.senha.length === 0 ? "" : formData.senha.length < 6 ? "Inválida" : formData.senha.length < 8 ? "Fraca" : formData.senha.length < 12 ? "Boa" : "Excelente"}
+                      </p>
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="confirmarSenha" className="block text-sm font-medium text-slate-700 mb-1.5">Confirmar senha</label>
+                    <div className={`flex items-center gap-3 h-12 px-4 bg-slate-50 border rounded-xl transition-all duration-200 ${formData.confirmarSenha
+                      ? (formData.senha === formData.confirmarSenha
+                        ? "border-emerald-300 focus-within:ring-2 focus-within:ring-emerald-500 focus-within:border-emerald-500 bg-white"
+                        : "border-red-300 focus-within:ring-2 focus-within:ring-red-500 focus-within:border-red-500 bg-white")
+                      : "border-slate-200 hover:border-slate-300 focus-within:ring-2 focus-within:ring-[#ed7424] focus-within:border-[#ed7424] bg-white focus-within:bg-white"
+                      }`}>
+                      <Shield className="h-4 w-4 text-slate-400 shrink-0" />
+                      <input id="confirmarSenha" name="confirmarSenha" type={showConfirmPassword ? "text" : "password"} required value={formData.confirmarSenha} onChange={handleChange} className={innerInputClass} placeholder="Repita a senha cadastrada" />
+                      <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="shrink-0 cursor-pointer">
+                        {showConfirmPassword ? <EyeOff className="h-4 w-4 text-slate-400 hover:text-slate-600" /> : <Eye className="h-4 w-4 text-slate-400 hover:text-slate-600" />}
+                      </button>
+                    </div>
+                    {formData.confirmarSenha && formData.senha === formData.confirmarSenha && (
+                      <p className="mt-2 text-xs text-emerald-600 font-medium flex items-center gap-1.5 animate-in fade-in">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Senhas conferem!
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-start gap-3 p-4 mt-6 bg-slate-50/80 rounded-xl border border-slate-100 transition-colors hover:bg-slate-50">
+                    <input type="checkbox" id="termos" required className="w-5 h-5 mt-0.5 rounded-md border border-slate-300 text-[#ed7424] focus:ring-[#ed7424] focus:ring-offset-0 cursor-pointer shadow-sm transition-all" />
+                    <label htmlFor="termos" className="text-sm text-slate-600 cursor-pointer leading-snug">
+                      Estou de acordo com os{" "}<Link href="/termos" className="font-semibold text-[#ed7424] hover:underline underline-offset-2">Termos de Uso</Link>{" "}e a{" "}
+                      <Link href="/privacidade" className="font-semibold text-[#ed7424] hover:underline underline-offset-2">Política de Dados</Link>.
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {/* Botões do Stepper */}
+              <div className="flex gap-3 pt-6">
+                {step > 1 && (
+                  <button type="button" onClick={() => setStep(step - 1)} className="px-5 w-auto py-3.5 bg-white border border-slate-200 text-slate-700 font-semibold text-sm rounded-xl hover:bg-slate-50 hover:border-slate-300 transition-all duration-200 flex flex-none items-center shadow-sm">
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                )}
+                <button type="submit" disabled={loading || (step === 3 && (formData.senha !== formData.confirmarSenha || formData.senha.length < 6 || !formData.confirmarSenha))} className="flex-1 py-3.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold text-sm rounded-xl shadow-lg shadow-orange-500/20 hover:shadow-orange-500/35 hover:-translate-y-px transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 group flex items-center justify-center gap-2">
+                  {loading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin text-white" />
+                      Processando...
+                    </>
+                  ) : step === 3 ? (
+                    <>
+                      Concluir Cadastro
+                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                    </>
+                  ) : (
+                    <>
+                      Continuar
+                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+
+            <div className="mt-8 pt-6 border-t border-slate-100 flex items-center justify-between">
+              <span className="text-sm text-slate-500">Já tem cadastro?</span>
+              <Link href="/login" className="text-sm font-bold text-[#ed7424] hover:text-[#de5a1a] px-4 py-2 bg-[#ed7424]/10 hover:bg-[#ed7424]/15 rounded-lg transition-colors">
+                Entrar
+              </Link>
+            </div>
+
+          </div>
+
+          {/* Trust Cues */}
+          <div className="flex flex-wrap items-center justify-center gap-6 mt-8 text-xs font-medium text-slate-400">
+            <span className="flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-emerald-500" /> Plataforma criptografada SSL</span>
+            <span className="flex items-center gap-1.5"><Zap className="w-4 h-4 text-[#ed7424]" /> Emissão instantânea</span>
           </div>
         </div>
+
       </div>
+
+      {/* ── Coluna Direita — Hero Painel ───────────────────────────── */}
+      <div className="hidden lg:flex lg:w-[45%] xl:w-[50%] relative overflow-hidden bg-slate-900">
+
+        {/* Background Image Original c/ Zoom Effect */}
+        <Image
+          src="https://images.unsplash.com/photo-1571008887538-b36bb32f4571?auto=format&fit=crop&w=1400&q=80"
+          alt="Atletas cruzando a linha de chegada"
+          fill
+          className="object-cover object-center scale-105"
+          priority
+          sizes="50vw"
+        />
+
+        {/* Overlay Elegante Multi-camada */}
+        <div className="absolute inset-0 bg-[#0B1220]/80 mix-blend-multiply" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1220] via-[#0B1220]/50 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-tr from-[#ed7424]/20 to-transparent opacity-70" />
+
+        {/* Conteúdo Overlay */}
+        <div className="relative z-10 w-full h-full flex flex-col items-center justify-center p-12 xl:p-20">
+
+          {/* Glass Card de Valor */}
+          <div className="backdrop-blur-md bg-white/5 border border-white/10 p-8 rounded-3xl w-full max-w-xl">
+
+            <h2 className="text-3xl xl:text-4xl font-extrabold text-white leading-tight mb-4">
+              Acesso aos <span className="bg-gradient-to-r from-[#ed7424] to-[#f59e45] bg-clip-text text-transparent">melhores desafios</span> de Brasília.
+            </h2>
+
+            <p className="text-slate-300 text-lg leading-relaxed mb-10">
+              Ao criar sua conta, você agiliza seu checkout em todos os eventos do ecossistema ContaPassos. Assuma o controle.
+            </p>
+
+            {/* Mini timeline progress */}
+            <div className="flex flex-col p-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xl w-fit">
+              {/* Passo 1 */}
+              <div className="flex items-center gap-4">
+                <div className="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-white" />
+                </div>
+                <div className="text-sm font-medium text-emerald-400">Sua conta global criada</div>
+              </div>
+
+              {/* Linha 1 */}
+              <div className="flex items-center gap-4">
+                <div className="w-6 flex justify-center shrink-0 py-1">
+                  <div className="w-px h-6 bg-gradient-to-b from-emerald-500/50 to-white/20" />
+                </div>
+              </div>
+
+              {/* Passo 2 */}
+              <div className="flex items-center gap-4">
+                <div className="w-6 h-6 rounded-full bg-white/10 ring-1 ring-white/30 flex items-center justify-center text-[10px] font-bold text-white shrink-0">2</div>
+                <div className="text-sm font-medium text-white">Escolha um grande evento</div>
+              </div>
+
+              {/* Linha 2 */}
+              <div className="flex items-center gap-4">
+                <div className="w-6 flex justify-center shrink-0 py-1">
+                  <div className="w-px h-6 bg-white/20" />
+                </div>
+              </div>
+
+              {/* Passo 3 */}
+              <div className="flex items-center gap-4">
+                <div className="w-6 h-6 rounded-full bg-white/10 ring-1 ring-white/30 flex items-center justify-center text-[10px] font-bold text-white shrink-0">3</div>
+                <div className="text-sm font-medium text-slate-400">Inscreva-se com 1 clique</div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
     </div>
   );
 }

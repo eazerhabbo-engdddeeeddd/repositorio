@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import LoginForm from "@/components/auth/LoginForm";
 import { API_BASE } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ArrowLeft, ShieldCheck, Zap, Trophy } from "lucide-react";
 
 function LoginContent() {
   const router = useRouter();
@@ -52,67 +52,78 @@ function LoginContent() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] overflow-hidden">
+    <div className="min-h-screen flex bg-slate-50 overflow-hidden font-sans">
 
-      {/* ── Coluna esquerda — Formulário ───────────────────────────── */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* ── Coluna Esquerda — Formulário ───────────────────────────── */}
+      <div className="flex-1 flex flex-col min-w-0 relative">
 
-        {/* Banner mobile (visível apenas em telas < lg) */}
-        <div className="lg:hidden relative h-24 flex-shrink-0 overflow-hidden">
+        {/* Elementos de Background Sutis (Topografia / Grid) */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden flex items-center justify-center opacity-[0.03]">
+          <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="currentColor" strokeWidth="1" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#grid)" />
+          </svg>
+        </div>
+
+        {/* Mobile Header c/ Imagem de Fundo Blurzada */}
+        <div className="lg:hidden relative h-36 flex-shrink-0 overflow-hidden">
           <Image
             src="https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=800&q=70"
-            alt=""
+            alt="ContaPassos Login"
             fill
-            className="object-cover object-center"
+            className="object-cover object-top opacity-50"
             priority
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-900/80 via-slate-900/60 to-[#F8FAFC]" />
-          <div className="absolute inset-0 flex items-center px-6">
-            <Link href="/">
-              <Image
-                src="/CP_Horizontal.png"
-                alt="Conta Passos"
-                width={150}
-                height={38}
-                className="h-8 w-auto brightness-0 invert"
-              />
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" />
+          <div className="absolute inset-0 flex items-center justify-center px-6 mt-4">
+            <Link href="/" className="hover:opacity-80 transition-opacity">
+              <Image src="/CP_Horizontal.png" alt="Conta Passos" width={180} height={46} className="h-10 w-auto brightness-0 invert" />
             </Link>
           </div>
         </div>
 
-        {/* Logo — desktop (fixa no topo, centralizada) */}
-        <div className="hidden lg:flex justify-center pt-24 pb-0 px-6">
+        {/* Desktop Header */}
+        <div className="hidden lg:flex items-center justify-between pt-12 px-10 relative z-10 max-w-2xl mx-auto w-full">
+          <Link href="/" className="group flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-800 transition-colors">
+            <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
+            Voltar ao início
+          </Link>
           <Link href="/" className="group">
             <Image
               src="/CP_Horizontal.png"
               alt="Conta Passos"
-              width={280}
-              height={72}
-              className="h-16 w-auto transition-opacity duration-200 group-hover:opacity-80"
+              width={200}
+              height={50}
+              className="h-9 w-auto opacity-90 transition-opacity duration-200 group-hover:opacity-100"
               style={{ filter: "brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)" }}
               priority
             />
           </Link>
         </div>
 
-        {/* Conteúdo do formulário */}
-        <div className="flex-1 flex items-center justify-center px-6 py-8 lg:py-12">
-          <div className="w-full max-w-[420px]">
+        {/* Área Central / Card Login */}
+        <div className="flex-1 flex flex-col justify-center px-6 py-10 lg:py-12 relative z-10 w-full max-w-lg mx-auto">
 
-            {/* Header */}
-            <div className="mb-8 text-center">
-              <h1 className="text-[2rem] font-extrabold text-slate-900 leading-tight tracking-tight mb-2">
-                Bem-vindo de volta
+          <div className="bg-white p-8 sm:p-10 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 relative">
+
+            {/* Header Form */}
+            <div className="mb-8">
+              <h1 className="text-3xl font-black text-slate-900 tracking-tight mb-2">
+                Acesse sua conta
               </h1>
-              <p className="text-slate-500 text-[15px] leading-relaxed">
-                Entre na sua conta para continuar
+              <p className="text-slate-500 text-sm md:text-base leading-relaxed">
+                Bem-vindo de volta! Insira seus dados para continuar sua jornada.
               </p>
             </div>
 
-            {/* Erro de login */}
+            {/* Error State */}
             {loginError && (
-              <div className="mb-6 p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3">
-                <AlertCircle className="w-4.5 h-4.5 text-red-500 flex-shrink-0 mt-0.5" />
+              <div className="mb-6 p-4 bg-red-50/80 border border-red-200/60 rounded-xl flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
+                <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
                 <span className="text-sm text-red-700 leading-snug">{loginError}</span>
               </div>
             )}
@@ -120,98 +131,73 @@ function LoginContent() {
             {/* Formulário */}
             <LoginForm onSubmit={handleLogin} />
 
-            {/* Divisor */}
-            <div className="my-7 flex items-center gap-4">
-              <div className="flex-1 h-px bg-slate-200" />
-              <span className="text-xs text-slate-400 font-medium">ou</span>
-              <div className="flex-1 h-px bg-slate-200" />
-            </div>
-
-            {/* CTA Cadastro */}
-            <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 flex items-center justify-between gap-4">
-              <p className="text-sm text-slate-600 leading-tight">
-                Ainda não tem uma conta?
-              </p>
-              <Link
-                href="/cadastro"
-                className="flex-shrink-0 text-sm font-semibold text-[#ed7424] hover:text-[#de5a1a] transition-colors bg-[#ed7424]/8 hover:bg-[#ed7424]/12 px-3.5 py-1.5 rounded-lg"
-              >
-                Cadastre-se grátis
-              </Link>
+            <div className="mt-8 pt-8 border-t border-slate-100">
+              <div className="flex flex-col items-center justify-center text-center gap-3 text-sm text-slate-500">
+                <p>Ainda não faz parte? <Link href="/cadastro" className="font-bold text-[#ed7424] hover:text-[#de5a1a] transition-colors">Cadastre-se grátis</Link></p>
+              </div>
             </div>
 
           </div>
+
+          {/* Trust Cues */}
+          <div className="flex items-center justify-center gap-6 mt-8 text-xs font-medium text-slate-400">
+            <span className="flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-emerald-500" /> Acesso Seguro</span>
+            <span className="flex items-center gap-1.5"><Zap className="w-4 h-4 text-[#ed7424]" /> Checkout Rápido</span>
+          </div>
         </div>
+
       </div>
 
-      {/* ── Coluna direita — Hero ───────────────────────────────────── */}
-      <div className="hidden lg:flex lg:w-[46%] xl:w-[48%] relative overflow-hidden flex-shrink-0">
+      {/* ── Coluna Direita — Hero Painel ───────────────────────────── */}
+      <div className="hidden lg:flex lg:w-[45%] xl:w-[50%] relative overflow-hidden bg-slate-900">
 
-        {/* Imagem de fundo */}
+        {/* Background Image Original c/ Zoom Effect */}
         <Image
           src="https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=1400&q=80"
-          alt="Atletas correndo"
+          alt="Atletas correndo juntos"
           fill
-          className="object-cover object-center"
+          className="object-cover object-center scale-105"
           priority
-          sizes="46vw"
+          sizes="50vw"
         />
 
-        {/* Overlay gradiente */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[#0B1220]/96 via-[#0B1220]/88 to-[#ed7424]/55" />
+        {/* Overlay Elegante Multi-camada */}
+        <div className="absolute inset-0 bg-[#0A0F1E]/80 mix-blend-multiply" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0F1E] via-[#0A0F1E]/60 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-tr from-[#ed7424]/20 to-transparent opacity-80" />
 
-        {/* Orbes decorativos */}
-        <div className="absolute top-1/4 -right-16 w-72 h-72 bg-[#ed7424]/25 rounded-full blur-[90px] pointer-events-none" />
-        <div className="absolute bottom-1/3 -left-16 w-72 h-72 bg-[#ed7424]/15 rounded-full blur-[90px] pointer-events-none" />
+        {/* Conteúdo Overlay */}
+        <div className="relative z-10 w-full h-full flex flex-col items-center justify-center p-12 xl:p-20">
 
-        {/* Conteúdo hero */}
-        <div className="relative z-10 flex flex-col justify-center items-center px-12 xl:px-16 text-white w-full text-center">
-          <div className="max-w-md w-full">
+          {/* Glass Card de Valor */}
+          <div className="backdrop-blur-md bg-white/10 border border-white/20 p-8 rounded-3xl w-full max-w-xl shadow-2xl">
 
-            {/* Badge */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 mb-8">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-              </span>
-              <span className="text-xs font-medium text-white/80">Plataforma ativa</span>
-            </div>
-
-            {/* Headline */}
-            <h2 className="text-4xl xl:text-[2.75rem] font-extrabold leading-[1.15] tracking-tight mb-5">
-              Sua próxima
-              <br />
-              <span className="bg-gradient-to-r from-[#ed7424] to-[#f59e45] bg-clip-text text-transparent">
-                conquista começa aqui
-              </span>
+            <h2 className="text-3xl xl:text-4xl font-extrabold text-white leading-tight mb-4">
+              Sua próxima conquista começa aqui.
             </h2>
 
-            <p className="text-[15px] text-slate-300/90 leading-relaxed mb-10 max-w-sm">
-              Inscreva-se nos melhores eventos de corrida de Brasília.
-              Simples, rápido e seguro.
+            <p className="text-slate-300 text-lg leading-relaxed mb-8">
+              Simples, rápido e seguro. Tenha acesso antecipado a eventos, histórico de performance e gerencie suas inscrições sem fricção.
             </p>
 
-            {/* Stats — glassmorphism */}
-            <div className="flex gap-3">
-              {[
-                { value: "500+", label: "Atletas" },
-                { value: "12",   label: "Eventos" },
-                { value: "98%",  label: "Satisfação" },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="flex-1 backdrop-blur-sm bg-white/8 border border-white/12 rounded-2xl px-3 py-3.5 text-center"
-                >
-                  <div className="text-2xl font-extrabold text-white leading-none mb-1">
-                    {stat.value}
-                  </div>
-                  <div className="text-xs text-slate-400 font-medium">{stat.label}</div>
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center shrink-0">
+                  <Trophy className="w-4 h-4 text-[#ed7424]" />
                 </div>
-              ))}
+                <span className="text-sm font-medium text-slate-100">Centenas de eventos exclusivos no Centro-Oeste</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-4 h-4 text-[#ed7424]" />
+                </div>
+                <span className="text-sm font-medium text-slate-100">Transações e dados 100% criptografados</span>
+              </div>
             </div>
-
           </div>
+
         </div>
+
       </div>
 
     </div>
@@ -220,7 +206,7 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F8FAFC]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
       <LoginContent />
     </Suspense>
   );

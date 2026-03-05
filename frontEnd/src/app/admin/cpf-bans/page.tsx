@@ -9,6 +9,7 @@ import {
   AlertCircle,
   X,
   Ban,
+  CheckCircle,
 } from "lucide-react";
 import Loading from "@/app/loading";
 
@@ -49,6 +50,8 @@ export default function CpfBansPage() {
 
   // Revogando
   const [revogando, setRevogando] = useState<string | null>(null);
+  const [modalRevogarBan, setModalRevogarBan] = useState<CpfBan | null>(null);
+  const [erroRevogacao, setErroRevogacao] = useState<string | null>(null);
 
   useEffect(() => {
     fetchBans();
@@ -94,12 +97,26 @@ export default function CpfBansPage() {
     }
   }
 
-  async function handleRevogar(ban: CpfBan) {
-    if (!confirm(`Revogar ban do CPF ${maskCpf(ban.cpfLast4)}?`)) return;
-    setRevogando(ban.id);
+  function abrirModalRevogar(ban: CpfBan) {
+    setModalRevogarBan(ban);
+    setErroRevogacao(null);
+  }
+
+  async function confirmarRevogar() {
+    if (!modalRevogarBan) return;
+    setRevogando(modalRevogarBan.id);
+    setErroRevogacao(null);
     try {
-      await apiFetch(`/admin/cpf-bans/${ban.id}/unban`, { method: "POST" });
-      await fetchBans();
+      const res = await apiFetch(`/admin/cpf-bans/${modalRevogarBan.id}/unban`, { method: "POST" });
+      if (res.ok) {
+        setModalRevogarBan(null);
+        await fetchBans();
+      } else {
+        const data = await res.json();
+        setErroRevogacao(data.error || "Erro ao revogar ban.");
+      }
+    } catch {
+      setErroRevogacao("Erro de conexão ao tentar revogar.");
     } finally {
       setRevogando(null);
     }
@@ -240,7 +257,7 @@ export default function CpfBansPage() {
                   <td className="py-3 px-6 text-right">
                     {ban.status === "ATIVO" && (
                       <button
-                        onClick={() => handleRevogar(ban)}
+                        onClick={() => abrirModalRevogar(ban)}
                         disabled={revogando === ban.id}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors disabled:opacity-50"
                       >
@@ -259,6 +276,74 @@ export default function CpfBansPage() {
           </table>
         )}
       </div>
+
+      {/* Modal Revogar Ban */}
+      {modalRevogarBan && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => !revogando && setModalRevogarBan(null)} />
+          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            {/* Header Emerald */}
+            <div className="bg-emerald-600 px-6 py-5 flex items-start gap-4">
+              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5 text-white" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-bold text-white">Revogar Banimento</h3>
+                <p className="text-emerald-50 text-sm mt-0.5">O atleta voltará a ter acesso ao sistema.</p>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-5">
+              {/* Alert Info */}
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
+                <p className="text-xs text-slate-500 font-medium uppercase tracking-wider mb-1">CPF a ser liberado</p>
+                <p className="font-mono text-lg font-bold text-slate-900">{maskCpf(modalRevogarBan.cpfLast4)}</p>
+                {modalRevogarBan.motivo && (
+                  <p className="text-sm text-slate-600 mt-2 border-t border-slate-200/60 pt-2 line-clamp-2">
+                    <span className="font-medium text-slate-500 block mb-0.5 text-xs">Motivo original do ban:</span>
+                    {modalRevogarBan.motivo}
+                  </p>
+                )}
+              </div>
+
+              {erroRevogacao && (
+                <div className="flex items-center gap-2 px-4 py-3 bg-red-50 text-red-700 rounded-xl text-sm border border-red-100">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  {erroRevogacao}
+                </div>
+              )}
+
+              {/* Ações */}
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => setModalRevogarBan(null)}
+                  disabled={!!revogando}
+                  className="cursor-pointer flex-1 px-4 py-3 bg-slate-100 text-slate-700 font-semibold rounded-xl hover:bg-slate-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={confirmarRevogar}
+                  disabled={!!revogando}
+                  className="cursor-pointer flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 text-white font-semibold rounded-xl hover:bg-emerald-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {revogando ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                      Revogando...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle className="w-4 h-4 shrink-0" />
+                      Confirmar
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

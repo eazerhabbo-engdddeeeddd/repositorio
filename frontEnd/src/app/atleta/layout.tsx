@@ -85,14 +85,14 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
         `}
       >
         {/* Logo Handle */}
-        <div className={`flex items-center h-20 border-b border-slate-100 ${sidebarCollapsed ? "justify-center px-2" : "justify-center px-6"}`}>
-          <Link href="/" className="flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed7424] rounded-lg">
+        <div className={`flex items-center h-20 border-b border-slate-100 relative ${sidebarCollapsed ? "justify-center px-2" : "justify-center px-6"}`}>
+          <Link href="/" className="flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed7424] rounded-lg w-full">
             {sidebarCollapsed ? (
               <div className="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center shadow-sm">
                 <span className="text-white font-extrabold text-sm tracking-tight text-[#ed7424]">CP</span>
               </div>
             ) : (
-              <Image src="/CP_Horizontal.png" alt="Conta Passos" width={140} height={40} className="h-10 w-auto" style={{ filter: 'brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)' }} />
+              <Image src="/CP_Horizontal.png" alt="Conta Passos" width={170} height={50} className="h-12 w-auto mx-auto" style={{ filter: 'brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)' }} />
             )}
           </Link>
           <button

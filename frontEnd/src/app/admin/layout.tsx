@@ -97,14 +97,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       >
         {/* Workspace Brand */}
         <div className="flex items-center justify-between h-[60px] px-6 border-b border-slate-100/80 flex-shrink-0">
-          <Link href="/" className="flex items-center gap-2 group">
-            {/* O filtro CSS vai converter a logo originalmente com texto branco em cinza bem escuro (grafite) */}
+          <Link href="/" className="flex items-center gap-2 group w-full justify-center lg:justify-start">
+            {/* Logo com Azul Padrão Conta Passos */}
             <Image
               src="/CP_Horizontal.png"
               alt="Conta Passos"
-              width={130}
-              height={32}
-              className="h-8 w-auto brightness-0 opacity-80 group-hover:opacity-100 transition-opacity"
+              width={160}
+              height={45}
+              className="h-10 w-auto opacity-90 group-hover:opacity-100 transition-opacity"
+              style={{ filter: 'brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)' }}
             />
           </Link>
           <button

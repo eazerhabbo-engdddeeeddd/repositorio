@@ -2,7 +2,7 @@ import Image from "next/image";
 
 export default function Loading() {
     return (
-        <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-slate-50/80 backdrop-blur-md animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-slate-50/20 backdrop-blur-sm animate-in fade-in duration-300">
             {/* Glow de fundo */}
             <div className="absolute w-48 h-48 bg-[#ed7424]/10 blur-3xl rounded-full animate-pulse-glow" />
 

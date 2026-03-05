@@ -1,35 +1,34 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import {
-  Search,
   Users,
   CheckCircle,
   XCircle,
-  CreditCard,
   Calendar,
   Loader2,
   ChevronRight,
-  ChevronDown,
-  Filter,
+  DownloadCloud,
+  Eye,
+  FileSpreadsheet,
+  BarChart,
+  LayoutGrid
 } from "lucide-react";
+import { KPIGrid, KPIItem } from "@/components/admin/KPIGrid";
+import { FiltersBar } from "@/components/admin/FiltersBar";
+import { Drawer } from "@/components/admin/Drawer";
 
 interface EventoResumo {
   id: string;
   titulo: string;
-  slug: string;
   dataEvento: string;
   cidade: string;
   estado: string;
   status: string;
-  _count: {
-    inscricoes: number;
-  };
-  inscricoes: {
-    status: string;
-  }[];
+  _count: { inscricoes: number };
+  inscricoes: { status: string }[];
 }
 
 export default function InscricoesAdminPage() {
@@ -37,25 +36,15 @@ export default function InscricoesAdminPage() {
   const [loading, setLoading] = useState(true);
   const [busca, setBusca] = useState("");
   const [filtroId, setFiltroId] = useState("");
-  const [filtroAberto, setFiltroAberto] = useState(false);
-  const filtroRef = useRef<HTMLDivElement>(null);
+  const [selectedEvent, setSelectedEvent] = useState<EventoResumo | null>(null);
 
   useEffect(() => {
     fetchEventos();
   }, []);
 
-  useEffect(() => {
-    function handler(e: MouseEvent) {
-      if (filtroRef.current && !filtroRef.current.contains(e.target as Node)) setFiltroAberto(false);
-    }
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
   async function fetchEventos() {
     try {
       const response = await apiFetch("/eventos/admin/todos");
-
       if (response.ok) {
         const data = await response.json();
         setEventos(data.eventos);
@@ -69,9 +58,7 @@ export default function InscricoesAdminPage() {
 
   function formatDate(dateString: string) {
     return new Date(dateString).toLocaleDateString("pt-BR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
+      day: "2-digit", month: "2-digit", year: "numeric",
     });
   }
 
@@ -87,212 +74,218 @@ export default function InscricoesAdminPage() {
     })
     .sort((a, b) => new Date(b.dataEvento).getTime() - new Date(a.dataEvento).getTime());
 
-  const filtroLabel = filtroId ? (eventos.find((e) => e.id === filtroId)?.titulo ?? "Todos os eventos") : "Todos os eventos";
-
+  // Aggregate stats via filter
   const totalInscricoes = eventosFiltrados.reduce((acc, e) => acc + e._count.inscricoes, 0);
   const totalConfirmadas = eventosFiltrados.reduce((acc, e) => acc + getStatusCount(e.inscricoes, "CONFIRMADA"), 0);
   const totalCanceladas = eventosFiltrados.reduce((acc, e) =>
     acc + getStatusCount(e.inscricoes, "CANCELADA") + getStatusCount(e.inscricoes, "EXPIRADA") + getStatusCount(e.inscricoes, "REEMBOLSADA"), 0);
 
+  const conversionRate = totalInscricoes ? Math.round((totalConfirmadas / totalInscricoes) * 100) : 0;
+
+  const kpis: KPIItem[] = [
+    { label: "Total de Leads", value: totalInscricoes, icon: <Users className="w-5 h-5" />, iconBgColor: "bg-blue-50", iconTextColor: "text-blue-600" },
+    { label: "Visitas Convertidas", value: totalConfirmadas, icon: <CheckCircle className="w-5 h-5" />, iconBgColor: "bg-emerald-50", iconTextColor: "text-emerald-600", valueColor: "text-emerald-600" },
+    { label: "Canceladas/Falhas", value: totalCanceladas, icon: <XCircle className="w-5 h-5" />, iconBgColor: "bg-red-50", iconTextColor: "text-red-600", valueColor: "text-red-600" },
+    { label: "Taxa de Conversão", value: `${conversionRate}%`, icon: <BarChart className="w-5 h-5" />, iconBgColor: "bg-indigo-50", iconTextColor: "text-indigo-600", subtext: "Confirmadas vs Total" }
+  ];
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
         <Loader2 className="w-8 h-8 animate-spin text-[#ed7424]" />
+        <p className="text-slate-500 font-medium animate-pulse">Carregando métricas...</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Inscrições</h1>
-        <p className="text-slate-500 mt-1">Visão geral de todas as inscrições por evento</p>
+    <div className="space-y-6 relative">
+      <div className="absolute inset-0 -z-10 pointer-events-none overflow-hidden opacity-[0.02]">
+        <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="admin-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="currentColor" strokeWidth="1" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#admin-grid)" />
+        </svg>
       </div>
 
-      {/* Estatísticas Gerais */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center">
-              <Users className="w-5 h-5 text-blue-600" />
-            </div>
-            <span className="text-slate-500 text-sm">Total Geral</span>
-          </div>
-          <p className="text-3xl font-bold text-slate-900">{totalInscricoes}</p>
+      {/* Top Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-center gap-2 text-sm text-slate-500 font-medium mb-1">
+          <LayoutGrid className="w-4 h-4" /> ContaPassos <ChevronRight className="w-3.5 h-3.5" /> Inscrições
         </div>
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center">
-              <CheckCircle className="w-5 h-5 text-emerald-600" />
-            </div>
-            <span className="text-slate-500 text-sm">Confirmadas</span>
-          </div>
-          <p className="text-3xl font-bold text-emerald-600">{totalConfirmadas}</p>
-        </div>
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center">
-              <XCircle className="w-5 h-5 text-red-600" />
-            </div>
-            <span className="text-slate-500 text-sm">Canceladas</span>
-          </div>
-          <p className="text-3xl font-bold text-red-600">{totalCanceladas}</p>
-        </div>
-      </div>
-
-      {/* Busca + Filtro */}
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Buscar evento..."
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
-          />
-        </div>
-        <div ref={filtroRef} className="relative flex-shrink-0">
-          <button
-            onClick={() => setFiltroAberto((v) => !v)}
-            className={`flex items-center gap-2 pl-3 pr-3 py-3 bg-white border rounded-xl text-sm font-medium transition-all min-w-[190px] ${
-              filtroAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
-              : filtroId ? "border-[#ed7424]/50 text-slate-700"
-              : "border-slate-200 text-slate-700 hover:border-slate-300"
-            }`}
-          >
-            <Filter className={`w-4 h-4 flex-shrink-0 ${filtroId ? "text-[#ed7424]" : "text-slate-400"}`} />
-            <span className="flex-1 text-left truncate">{filtroLabel}</span>
-            <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${filtroAberto ? "rotate-180" : ""}`} />
+        <div className="flex items-center gap-3">
+          <button className="flex items-center gap-2 px-4 py-2 bg-white text-sm font-semibold text-slate-700 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors shadow-sm">
+            <DownloadCloud className="w-4 h-4" /> Download Resumo
           </button>
-          {filtroAberto && (
-            <div className="absolute right-0 top-full mt-2 w-56 bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-              <div className="p-1.5">
-                <button
-                  onClick={() => { setFiltroId(""); setFiltroAberto(false); }}
-                  className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
-                    !filtroId ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
-                  }`}
-                >
-                  {!filtroId && <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />}
-                  <span className={!filtroId ? "" : "pl-3.5"}>Todos os eventos</span>
-                </button>
-                {eventos.length > 0 && <div className="mx-2 my-1.5 border-t border-slate-100" />}
-                {eventos.map((e) => (
-                  <button
-                    key={e.id}
-                    onClick={() => { setFiltroId(e.id); setFiltroAberto(false); }}
-                    className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
-                      filtroId === e.id ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    {filtroId === e.id && <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />}
-                    <span className={`truncate ${filtroId === e.id ? "" : "pl-3.5"}`}>{e.titulo}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+        </div>
+      </div>
+      <div>
+        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Monitor de Inscrições</h1>
+        <p className="text-sm text-slate-500 mt-1">Visão geral, métricas de conversão e check-outs em tempo real.</p>
+      </div>
+
+      <KPIGrid kpis={kpis} />
+
+      <FiltersBar
+        busca={busca}
+        setBusca={setBusca}
+        filtroId={filtroId}
+        setFiltroId={setFiltroId}
+        opcoesFiltro={eventos.map(e => ({ id: e.id, label: e.titulo }))}
+      />
+
+      {/* Rich Table Container */}
+      {eventosFiltrados.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 px-4 bg-white rounded-2xl border border-slate-200/60 shadow-sm text-center">
+          <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mb-4">
+            <Calendar className="w-8 h-8 text-slate-300" />
+          </div>
+          <h3 className="text-lg font-bold text-slate-900 mb-1">Nada encontrado por aqui</h3>
+          <p className="text-slate-500 max-w-sm mb-6">
+            Não há eventos ou inscrições respondendo aos filtros atuais. Tente mudar o evento ou busque por outro termo.
+          </p>
+          {(busca || filtroId) && (
+            <button
+              onClick={() => { setBusca(""); setFiltroId(""); }}
+              className="px-5 py-2.5 bg-slate-900 text-white text-sm font-semibold rounded-xl hover:bg-slate-800 transition-colors"
+            >
+              Limpar Filtros
+            </button>
           )}
         </div>
-      </div>
-
-      {/* Lista de Eventos com Inscrições */}
-      {eventosFiltrados.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-slate-100">
-          <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-          <h3 className="text-lg font-medium text-slate-900 mb-1">Nenhum evento encontrado</h3>
-          <p className="text-slate-500">
-            {busca ? "Tente uma busca diferente" : "Crie um evento para começar a receber inscrições"}
-          </p>
-        </div>
       ) : (
-        <div className="space-y-4">
-          {eventosFiltrados.map((evento) => {
-            const confirmadas = getStatusCount(evento.inscricoes, "CONFIRMADA");
-            const canceladas = getStatusCount(evento.inscricoes, "CANCELADA") + getStatusCount(evento.inscricoes, "EXPIRADA") + getStatusCount(evento.inscricoes, "REEMBOLSADA");
-            const total = evento._count.inscricoes;
-            const isPast = new Date(evento.dataEvento) < new Date();
+        <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[800px]">
+              <thead>
+                <tr className="bg-slate-50/50 border-b border-slate-200/60 text-xs uppercase tracking-widest text-slate-500 font-semibold">
+                  <th className="px-6 py-4 font-semibold">Evento & Data</th>
+                  <th className="px-6 py-4 font-semibold text-center">Total</th>
+                  <th className="px-6 py-4 font-semibold text-center">Confirmadas</th>
+                  <th className="px-6 py-4 font-semibold text-center">Falhas</th>
+                  <th className="px-6 py-4 font-semibold text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {eventosFiltrados.map((evento) => {
+                  const confirmadas = getStatusCount(evento.inscricoes, "CONFIRMADA");
+                  const canceladas = getStatusCount(evento.inscricoes, "CANCELADA") + getStatusCount(evento.inscricoes, "EXPIRADA") + getStatusCount(evento.inscricoes, "REEMBOLSADA");
+                  const total = evento._count.inscricoes;
+                  const isPast = new Date(evento.dataEvento) < new Date();
 
-            return (
-              <Link
-                key={evento.id}
-                href={`/admin/eventos/${evento.id}/inscritos`}
-                className={`block bg-white rounded-2xl border border-slate-100 overflow-hidden hover:border-[#ed7424]/50 hover:shadow-lg hover:shadow-slate-200/50 transition-all group ${isPast ? "opacity-70" : ""}`}
-              >
-                <div className="p-6">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    {/* Info do Evento */}
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
-                        <h3 className="text-lg font-bold text-slate-900 group-hover:text-[#ed7424] transition-colors">
-                          {evento.titulo}
-                        </h3>
-                        {isPast && (
-                          <span className="px-2 py-0.5 bg-slate-100 text-slate-500 text-xs font-medium rounded-full">
-                            Realizado
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-4 text-sm text-slate-500">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-4 h-4" />
-                          {formatDate(evento.dataEvento)}
-                        </span>
-                        <span>{evento.cidade}/{evento.estado}</span>
-                      </div>
-                    </div>
-
-                    {/* Estatísticas */}
-                    <div className="flex items-center gap-6">
-                      <div className="text-center">
-                        <p className="text-2xl font-bold text-slate-900">{total}</p>
-                        <p className="text-xs text-slate-500">Total</p>
-                      </div>
-                      <div className="text-center">
-                        <p className="text-2xl font-bold text-emerald-600">{confirmadas}</p>
-                        <p className="text-xs text-slate-500">Confirmadas</p>
-                      </div>
-                      {canceladas > 0 && (
-                        <div className="text-center">
-                          <p className="text-2xl font-bold text-red-600">{canceladas}</p>
-                          <p className="text-xs text-slate-500">Canceladas</p>
+                  return (
+                    <tr
+                      key={evento.id}
+                      className={`group hover:bg-slate-50/80 transition-colors cursor-pointer ${isPast ? "opacity-75 bg-slate-50/30" : ""}`}
+                      onClick={() => setSelectedEvent(evento)}
+                    >
+                      <td className="px-6 py-4">
+                        <div className="font-bold text-slate-900 mb-1 group-hover:text-[#ed7424] transition-colors">{evento.titulo}</div>
+                        <div className="flex items-center gap-3 text-xs text-slate-500">
+                          <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {formatDate(evento.dataEvento)}</span>
+                          <span className="w-1 h-1 rounded-full bg-slate-300" />
+                          <span>{evento.cidade}/{evento.estado}</span>
+                          {isPast && <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-600 uppercase">Realizado</span>}
                         </div>
-                      )}
-                      <div className="pl-4 border-l border-slate-200">
-                        <div className="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center group-hover:bg-[#ed7424] transition-colors">
-                          <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-white transition-colors" />
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-100 font-bold text-slate-700">
+                          {total}
                         </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Barra de progresso */}
-                  {total > 0 && (
-                    <div className="mt-4 pt-4 border-t border-slate-100">
-                      <div className="flex h-2 rounded-full overflow-hidden bg-slate-100">
-                        {confirmadas > 0 && (
-                          <div
-                            className="bg-emerald-500"
-                            style={{ width: `${(confirmadas / total) * 100}%` }}
-                          />
-                        )}
-
-                        {canceladas > 0 && (
-                          <div
-                            className="bg-red-500"
-                            style={{ width: `${(canceladas / total) * 100}%` }}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </Link>
-            );
-          })}
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 font-bold">
+                          {confirmadas}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <div className={`inline-flex items-center justify-center w-10 h-10 rounded-xl font-bold ${canceladas > 0 ? "bg-red-50 text-red-600" : "text-slate-400"}`}>
+                          {canceladas}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <div className="flex items-center justify-end gap-2" onClick={e => e.stopPropagation()}>
+                          {/* Ações Rápidas Evitando o clique da linha */}
+                          <Link
+                            href={`/admin/eventos/${evento.id}/inscritos`}
+                            className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-100"
+                            title="Tabela de Participantes"
+                          >
+                            <Users className="w-4 h-4" />
+                          </Link>
+                          <button className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors border border-transparent hover:border-emerald-100" title="Exportar CSV">
+                            <FileSpreadsheet className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setSelectedEvent(evento)}
+                            className="p-2 text-slate-400 hover:text-[#ed7424] hover:bg-[#ed7424]/10 rounded-lg transition-colors border border-transparent hover:border-[#ed7424]/20"
+                            title="Detalhes Rápidos"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
+
+      {/* Drawer de Detalhes - Componente Reutilizável Acionado pela Row */}
+      <Drawer
+        isOpen={selectedEvent !== null}
+        onClose={() => setSelectedEvent(null)}
+        title="Detalhes Rápidos"
+      >
+        {selectedEvent && (
+          <div className="space-y-6">
+            <div>
+              <h3 className="text-lg font-bold text-slate-900 leading-tight">{selectedEvent.titulo}</h3>
+              <p className="text-sm text-slate-500 mt-1">{selectedEvent.cidade}/{selectedEvent.estado} • {formatDate(selectedEvent.dataEvento)}</p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-4 bg-white rounded-xl border border-slate-200">
+                <p className="text-xs text-slate-500 font-medium mb-1">Confirmadas</p>
+                <p className="text-2xl font-bold text-emerald-600">{getStatusCount(selectedEvent.inscricoes, "CONFIRMADA")}</p>
+              </div>
+              <div className="p-4 bg-white rounded-xl border border-slate-200">
+                <p className="text-xs text-slate-500 font-medium mb-1">Desistências</p>
+                <p className="text-2xl font-bold text-red-500">{
+                  getStatusCount(selectedEvent.inscricoes, "CANCELADA") + getStatusCount(selectedEvent.inscricoes, "EXPIRADA") + getStatusCount(selectedEvent.inscricoes, "REEMBOLSADA")
+                }</p>
+              </div>
+              <div className="col-span-2 p-4 bg-white rounded-xl border border-slate-200 flex items-center justify-between">
+                <div>
+                  <p className="text-xs text-slate-500 font-medium mb-1">Total de Captação</p>
+                  <p className="text-xl font-bold text-slate-900">{selectedEvent._count.inscricoes} <span className="text-sm font-medium text-slate-400">leads em check-out</span></p>
+                </div>
+                <Users className="w-8 h-8 text-slate-200" />
+              </div>
+            </div>
+
+            <div className="pt-4 space-y-3">
+              <Link
+                href={`/admin/eventos/${selectedEvent.id}/inscritos`}
+                className="w-full py-3 bg-slate-900 text-white font-semibold flex items-center justify-center gap-2 rounded-xl shadow-lg shadow-slate-900/20 hover:bg-slate-800 transition-colors"
+                onClick={() => setSelectedEvent(null)}
+              >
+                Ver Tabela Completa <ChevronRight className="w-4 h-4" />
+              </Link>
+              <button className="w-full py-3 bg-white border border-slate-200 text-slate-700 font-semibold flex items-center justify-center gap-2 rounded-xl hover:bg-slate-50 transition-colors">
+                <FileSpreadsheet className="w-4 h-4" /> Extrair CSV Imediato
+              </button>
+            </div>
+          </div>
+        )}
+      </Drawer>
+
     </div>
   );
 }

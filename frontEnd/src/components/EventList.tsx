@@ -148,7 +148,7 @@ export default function EventList() {
   };
 
   return (
-    <section id="events" className="relative pt-16 pb-24 bg-slate-50">
+    <section id="events" className="relative pt-4 md:pt-16 pb-24 bg-slate-50">
       <div className="w-full max-w-[1400px] mx-auto px-4 md:px-6">
 
         {/* Section Header */}

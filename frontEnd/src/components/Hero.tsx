@@ -29,10 +29,10 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
   return (
     <div className="w-full flex justify-center -mt-8 relative z-30 px-4">
       <div className="w-full max-w-5xl">
-        <form onSubmit={onSubmit} className="flex flex-col md:flex-row bg-white rounded-2xl md:rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-slate-200 p-2 md:p-3 overflow-hidden gap-2 md:gap-0">
+        <form onSubmit={onSubmit} className="flex flex-col md:flex-row bg-white rounded-2xl md:rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-slate-200 p-1.5 md:p-3 overflow-hidden gap-1 md:gap-0">
 
           {/* Busca por Nome */}
-          <div className="relative flex flex-col justify-center flex-1 px-4 md:px-6 py-2 hover:bg-slate-50 rounded-xl md:rounded-l-3xl transition-colors cursor-text group">
+          <div className="relative flex flex-col justify-center flex-1 px-3 md:px-6 py-1.5 md:py-2 hover:bg-slate-50 rounded-xl md:rounded-l-3xl transition-colors cursor-text group">
             <label className="text-[10px] font-bold text-slate-800 uppercase tracking-wider mb-0.5">Qual evento?</label>
             <input
               type="text"
@@ -46,7 +46,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
           <div className="hidden md:block w-px bg-slate-200 self-stretch my-2" />
 
           {/* Data Início */}
-          <div className="relative flex flex-col justify-center w-full md:w-36 px-4 md:px-5 py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer group">
+          <div className="relative flex flex-col justify-center w-full md:w-36 px-3 md:px-5 py-1.5 md:py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer group">
             <label className="text-[10px] font-bold text-slate-800 uppercase tracking-wider mb-0.5">A partir de</label>
             <input
               type="date"
@@ -59,7 +59,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
           <div className="hidden md:block w-px bg-slate-200 self-stretch my-2" />
 
           {/* Data Fim */}
-          <div className="relative flex flex-col justify-center w-full md:w-36 px-4 md:px-5 py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer group">
+          <div className="relative flex flex-col justify-center w-full md:w-36 px-3 md:px-5 py-1.5 md:py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer group">
             <label className="text-[10px] font-bold text-slate-800 uppercase tracking-wider mb-0.5">Até</label>
             <input
               type="date"
@@ -84,7 +84,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
 
             <button
               type="submit"
-              className="flex-1 md:flex-none flex items-center justify-center gap-2 h-12 md:h-14 md:w-14 rounded-xl md:rounded-2xl bg-[#ed7424] text-white hover:bg-[#de5a1a] transition-colors shadow-md shadow-orange-500/20"
+              className="flex-1 md:flex-none flex items-center justify-center gap-2 h-11 md:h-14 md:w-14 rounded-xl md:rounded-2xl bg-[#ed7424] text-white hover:bg-[#de5a1a] transition-colors shadow-md shadow-orange-500/20"
             >
               <Search className="w-5 h-5" strokeWidth={2.5} />
               <span className="md:hidden font-bold">Buscar</span>
@@ -177,12 +177,12 @@ export default function Hero() {
 
   // ── HAS featured events → premium banner hero ──────────────────────────────
   return (
-    <section className="flex flex-col bg-slate-50 pt-[104px] pb-12">
+    <section className="flex flex-col bg-slate-50 pt-[104px] pb-4 md:pb-12">
       {/* Container do Banner Emoldurado */}
       <div className="w-full max-w-[1400px] mx-auto px-4 md:px-6">
         <div className="relative bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden group">
 
-          <div className="relative h-[300px] md:h-[500px]">
+          <div className="relative h-[360px] md:h-[500px]">
             {eventosDestaque.map((evento, i) => (
               <div key={evento.id} className={`absolute inset-0 transition-opacity duration-1000 ${i === currentIndex ? "opacity-100 z-10" : "opacity-0 z-0"}`}>
 

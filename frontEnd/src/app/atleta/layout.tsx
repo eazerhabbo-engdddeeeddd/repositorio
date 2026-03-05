@@ -201,7 +201,21 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
       <div className={`flex-1 flex flex-col transition-all duration-300 min-w-0 ${sidebarCollapsed ? "lg:pl-20" : "lg:pl-72"}`}>
         {/* Top bar */}
         <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-slate-200">
-          <div className="flex items-center justify-between h-16 px-4 lg:px-8">
+          <div className="flex items-center justify-between h-16 px-4 lg:px-8 relative">
+
+            {/* Center: Mobile Logo */}
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 lg:hidden flex items-center justify-center pointer-events-none">
+              <Image
+                src="/CP_Horizontal.png"
+                alt="Conta Passos"
+                width={160}
+                height={48}
+                className="h-10 w-auto"
+                style={{ filter: "brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)" }}
+                priority
+              />
+            </div>
+
             <div className="flex items-center gap-4">
               {/* Hamburger menu button */}
               <button

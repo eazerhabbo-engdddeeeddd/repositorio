@@ -14,11 +14,14 @@ import {
   RefreshCw,
   X,
   CreditCard,
-  Phone,
-  Mail,
   ReceiptText,
   AlertCircle,
+  DollarSign,
+  Activity,
+  Mail,
+  Phone
 } from "lucide-react";
+import { Drawer } from "@/components/admin/Drawer";
 
 interface VendasResumo {
   valor: number;
@@ -222,115 +225,158 @@ export default function FaturamentoEventoPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4">
+      {/* Header Premium */}
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div className="flex items-start gap-4">
           <button
             onClick={() => router.back()}
-            className="mt-1 p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+            className="mt-1 p-2 text-slate-400 hover:text-slate-900 hover:bg-white rounded-xl border border-transparent hover:border-slate-200 transition-all shadow-sm shadow-transparent hover:shadow-sm shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">{evento.titulo}</h1>
-            <div className="flex items-center gap-4 text-sm text-slate-500 mt-1">
-              <span className="flex items-center gap-1">
-                <Calendar className="w-4 h-4" />
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">{evento.titulo}</h1>
+              {new Date(evento.dataEvento) < new Date() && (
+                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold bg-slate-200 text-slate-600 uppercase tracking-widest shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                  Apurado
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-500 mt-2 font-medium">
+              <span className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-slate-200 shadow-sm">
+                <Calendar className="w-4 h-4 text-slate-400" />
                 {formatDate(evento.dataEvento)}
               </span>
-              <span className="flex items-center gap-1">
-                <MapPin className="w-4 h-4" />
+              <span className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-slate-200 shadow-sm">
+                <MapPin className="w-4 h-4 text-slate-400" />
                 {evento.cidade}/{evento.estado}
               </span>
             </div>
           </div>
         </div>
+
         <button
           onClick={fetchDetalhe}
-          className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 transition-colors text-sm font-medium shrink-0"
+          disabled={loading}
+          className="flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-all font-semibold shadow-sm w-full md:w-auto disabled:opacity-70 disabled:cursor-wait"
         >
-          <RefreshCw className="w-4 h-4" />
-          Atualizar
+          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+          Sincronizar Caixa
         </button>
       </div>
 
-      {/* Cards de Resumo */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center">
-              <CheckCircle className="w-5 h-5 text-emerald-600" />
-            </div>
-            <span className="text-slate-500 text-sm">Confirmadas</span>
+      {/* Cards de Resumo Reestruturado (Hero Card + Minis) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Receita Líquida (Hero Card) */}
+        <div className="lg:col-span-6 xl:col-span-7 bg-white rounded-2xl p-6 border border-emerald-100 shadow-sm relative overflow-hidden flex flex-col justify-between">
+          <div className="absolute top-0 right-0 p-4 opacity-[0.03] pointer-events-none">
+            <DollarSign className="w-40 h-40 text-emerald-900" />
           </div>
-          <p className="text-2xl font-bold text-emerald-600">{formatCurrency(resumo.confirmadas.valor)}</p>
-          <p className="text-xs text-slate-400 mt-1">{resumo.confirmadas.quantidade} transações</p>
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center shrink-0">
+                <CheckCircle className="w-5 h-5 text-emerald-600" />
+              </div>
+              <div>
+                <span className="text-emerald-700 text-xs font-bold uppercase tracking-wider">Receita Líquida Estimada</span>
+                <p className="text-slate-500 text-[10px] font-medium uppercase tracking-wider mt-0.5">Faturamento limpo de reembolsos</p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex items-end gap-3 z-10 relative">
+              <p className="text-4xl md:text-5xl font-extrabold text-emerald-600 tracking-tight">{formatCurrency(resumo.confirmadas.valor)}</p>
+            </div>
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 pt-4 border-t border-slate-100 relative z-10">
+            <div>
+              <p className="text-xs text-slate-500 font-medium uppercase tracking-wider mb-0.5">Volume Bruto</p>
+              <p className="font-semibold text-slate-700">{formatCurrency(totalGeral)}</p>
+            </div>
+            <div className="hidden sm:block w-px h-8 bg-slate-200" />
+            <div>
+              <p className="text-xs text-slate-500 font-medium uppercase tracking-wider mb-0.5">TKT Médio</p>
+              <p className="font-semibold text-slate-700">
+                {resumo.confirmadas.quantidade > 0 ? formatCurrency(resumo.confirmadas.valor / resumo.confirmadas.quantidade) : "R$ 0,00"}
+              </p>
+            </div>
+            <div className="hidden sm:block w-px h-8 bg-slate-200" />
+            <div>
+              <p className="text-xs text-slate-500 font-medium uppercase tracking-wider mb-0.5">Saúde / Conversão</p>
+              <div className="flex items-center gap-2">
+                <p className="font-semibold text-slate-700">
+                  {totalGeral > 0 ? ((resumo.confirmadas.valor / totalGeral) * 100).toFixed(1) : "0"}%
+                </p>
+                {/* Linha Micro Barra de Saúde */}
+                {totalGeral > 0 && (
+                  <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden flex justify-start">
+                    <div className="bg-emerald-500 h-full" style={{ width: `${(resumo.confirmadas.valor / totalGeral) * 100}%` }} />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center">
-              <XCircle className="w-5 h-5 text-red-500" />
+        {/* Pendências e Reembolsos */}
+        <div className="lg:col-span-6 xl:col-span-5 grid grid-rows-2 gap-4">
+          <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between group">
+            <div>
+              <div className="flex items-center gap-2.5 mb-1.5">
+                <div className="w-8 h-8 bg-amber-50 rounded-lg flex items-center justify-center">
+                  <XCircle className="w-4 h-4 text-amber-500" />
+                </div>
+                <span className="text-slate-500 text-xs font-bold uppercase tracking-wider">Pagamentos Suspensos</span>
+              </div>
+              <p className="text-2xl font-bold text-amber-500">{formatCurrency(resumo.naoFinalizadas.valor)}</p>
+              <p className="text-xs text-slate-400 mt-0.5 font-medium">{resumo.naoFinalizadas.quantidade} recusas, abandonos ou expirações</p>
             </div>
-            <span className="text-slate-500 text-sm">Não Finalizadas</span>
+            <div className="hidden sm:flex text-slate-300 group-hover:text-amber-200 transition-colors">
+              <Activity className="w-12 h-12 stroke-[1.5]" />
+            </div>
           </div>
-          <p className="text-2xl font-bold text-red-500">{formatCurrency(resumo.naoFinalizadas.valor)}</p>
-          <p className="text-xs text-slate-400 mt-1">{resumo.naoFinalizadas.quantidade} transações</p>
-        </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-purple-50 rounded-xl flex items-center justify-center">
-              <TrendingDown className="w-5 h-5 text-purple-600" />
+          <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between group">
+            <div>
+              <div className="flex items-center gap-2.5 mb-1.5">
+                <div className="w-8 h-8 bg-purple-50 rounded-lg flex items-center justify-center">
+                  <TrendingDown className="w-4 h-4 text-purple-600" />
+                </div>
+                <span className="text-slate-500 text-xs font-bold uppercase tracking-wider">Estornos & Reembolsos</span>
+              </div>
+              <p className="text-2xl font-bold text-purple-600">{formatCurrency(resumo.reembolsadas.valor)}</p>
+              <p className="text-xs text-slate-400 mt-0.5 font-medium">{resumo.reembolsadas.quantidade} transações devolvidas aos clientes</p>
             </div>
-            <span className="text-slate-500 text-sm">Reembolsadas</span>
+            <div className="hidden sm:flex text-slate-300 group-hover:text-purple-200 transition-colors">
+              <TrendingDown className="w-12 h-12 stroke-[1.5]" />
+            </div>
           </div>
-          <p className="text-2xl font-bold text-purple-600">{formatCurrency(resumo.reembolsadas.valor)}</p>
-          <p className="text-xs text-slate-400 mt-1">{resumo.reembolsadas.quantidade} transações</p>
         </div>
       </div>
 
-      {/* Barra de distribuição */}
-      {totalGeral > 0 && (
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <p className="text-sm font-semibold text-slate-700 mb-3">Distribuição do Faturamento</p>
-          <div className="flex h-3 rounded-full overflow-hidden bg-slate-100 mb-3">
-            {resumo.confirmadas.valor > 0 && (
-              <div className="bg-emerald-500" style={{ width: `${(resumo.confirmadas.valor / totalGeral) * 100}%` }} />
-            )}
-            {resumo.naoFinalizadas.valor > 0 && (
-              <div className="bg-red-400" style={{ width: `${(resumo.naoFinalizadas.valor / totalGeral) * 100}%` }} />
-            )}
-            {resumo.reembolsadas.valor > 0 && (
-              <div className="bg-purple-500" style={{ width: `${(resumo.reembolsadas.valor / totalGeral) * 100}%` }} />
-            )}
-          </div>
-          <div className="flex flex-wrap gap-4 text-xs text-slate-500">
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />Confirmadas</span>
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-red-400 inline-block" />Não Finalizadas</span>
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block" />Reembolsadas</span>
-          </div>
-        </div>
-      )}
-
-      {/* Tabela de Transações */}
-      <div className="bg-white rounded-2xl border border-slate-100">
-        <div className="p-5 border-b border-slate-100">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Tabela de Transações SaaS */}
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden mt-6">
+        <div className="p-5 border-b border-slate-100 bg-slate-50/50">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Últimas Transações</h2>
-              <p className="text-sm text-slate-500 mt-0.5">As 50 transações mais recentes deste evento</p>
+              <h2 className="text-base font-bold text-slate-900">Histórico de Transações</h2>
+              <p className="text-sm text-slate-500 mt-0.5">As 50 operações mais recentes deste evento</p>
             </div>
-            <div className="flex items-center gap-1.5 flex-wrap">
+
+            {/* Filter Pills */}
+            <div className="flex bg-slate-100 p-1 rounded-xl overflow-x-auto hide-scrollbar max-w-full">
               {(["TODOS", "CONFIRMADAS", "NAO_FINALIZADAS", "REEMBOLSADAS"] as const).map((f) => {
-                const labels = { TODOS: "Todos", CONFIRMADAS: "Confirmadas", NAO_FINALIZADAS: "Não Finalizadas", REEMBOLSADAS: "Reembolsadas" };
-                const idle = { TODOS: "bg-slate-100 text-slate-600 hover:bg-slate-200", CONFIRMADAS: "bg-emerald-50 text-emerald-700 hover:bg-emerald-100", NAO_FINALIZADAS: "bg-red-50 text-red-600 hover:bg-red-100", REEMBOLSADAS: "bg-purple-50 text-purple-700 hover:bg-purple-100" };
-                const active = { TODOS: "bg-slate-700 text-white", CONFIRMADAS: "bg-emerald-600 text-white", NAO_FINALIZADAS: "bg-red-500 text-white", REEMBOLSADAS: "bg-purple-600 text-white" };
+                const labels = { TODOS: "Todas", CONFIRMADAS: "Pagas", NAO_FINALIZADAS: "Abandonos", REEMBOLSADAS: "Estornos" };
                 return (
                   <button
                     key={f}
                     onClick={() => setFiltroStatus(f)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${filtroStatus === f ? active[f] : idle[f]}`}
+                    className={`px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${filtroStatus === f
+                      ? "bg-white text-slate-900 shadow-sm"
+                      : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"
+                      }`}
                   >
                     {labels[f]}
                   </button>
@@ -341,25 +387,30 @@ export default function FaturamentoEventoPage() {
         </div>
 
         {transacoes.length === 0 ? (
-          <div className="p-8 text-center">
-            <CreditCard className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-            <p className="text-slate-500 text-sm">Nenhuma transação registrada para este evento</p>
+          <div className="p-12 flex flex-col items-center justify-center text-center">
+            <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mb-4">
+              <CreditCard className="w-8 h-8 text-slate-300" />
+            </div>
+            <h3 className="text-lg font-bold text-slate-900 mb-1">Nenhuma transação</h3>
+            <p className="text-slate-500 text-sm max-w-xs">Este evento ainda não gerou nenhuma movimentação financeira no gateway.</p>
           </div>
         ) : transacoesFiltradas.length === 0 ? (
-          <div className="p-8 text-center">
-            <CreditCard className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-            <p className="text-slate-500 text-sm">Nenhuma transação nesta categoria</p>
+          <div className="p-12 flex flex-col items-center justify-center text-center">
+            <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mb-4">
+              <CreditCard className="w-8 h-8 text-slate-300" />
+            </div>
+            <h3 className="text-lg font-bold text-slate-900 mb-1">Nenhum resultado</h3>
+            <p className="text-slate-500 text-sm max-w-xs">Não existem transações para o filtro selecionado.</p>
           </div>
         ) : (
-          <div>
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[800px]">
               <thead>
-                <tr className="border-b border-slate-100">
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Data</th>
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Atleta</th>
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Método</th>
-                  <th className="text-right px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Valor</th>
-                  <th className="text-center px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                <tr className="bg-white border-b border-slate-100 text-xs font-bold text-slate-400 uppercase tracking-widest text-left">
+                  <th className="px-6 py-4 rounded-tl-xl font-semibold">Cliente</th>
+                  <th className="px-6 py-4 font-semibold">Pagamento</th>
+                  <th className="px-6 py-4 font-semibold text-right">Líquido Recebido</th>
+                  <th className="px-6 py-4 rounded-tr-xl font-semibold text-center">Situação Final</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
@@ -369,22 +420,43 @@ export default function FaturamentoEventoPage() {
                     <tr
                       key={t.id}
                       onClick={() => { setModalTransacao(t); setMotivoReembolso(""); setErroReembolso(null); }}
-                      className="hover:bg-slate-50 transition-colors cursor-pointer"
+                      className="group hover:bg-slate-50/80 transition-colors cursor-pointer"
                     >
-                      <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">
-                        {formatDateTime(t.criadoEm)}
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center font-bold text-sm shrink-0 border border-orange-100">
+                            {t.inscricao.nomeAtleta.charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-slate-900 group-hover:text-[#ed7424] transition-colors">{t.inscricao.nomeAtleta}</p>
+                            <p className="text-xs text-slate-500 mt-0.5">{t.inscricao.email}</p>
+                          </div>
+                        </div>
                       </td>
-                      <td className="px-5 py-3.5 font-medium text-slate-900">
-                        {t.inscricao.nomeAtleta}
+                      <td className="px-6 py-4">
+                        <p className="font-medium text-slate-700 flex items-center gap-1.5">
+                          {formatMetodo(t.metodoPagamento)}
+                        </p>
+                        <p className="text-[11px] text-slate-400 mt-1 uppercase tracking-wider font-semibold">
+                          {formatDateTime(t.criadoEm)}
+                        </p>
                       </td>
-                      <td className="px-5 py-3.5 text-slate-600 hidden md:table-cell">
-                        {formatMetodo(t.metodoPagamento)}
+                      <td className="px-6 py-4 text-right">
+                        <div className="flex flex-col items-end">
+                          <span className="font-bold text-slate-900">{formatCurrency(t.valorLiquido || t.valor)}</span>
+                          {t.taxaGateway > 0 ? (
+                            <span className="text-[10px] text-slate-400 font-semibold line-through mt-0.5">
+                              Bruto: {formatCurrency(t.valor)}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 font-semibold mt-0.5">
+                              Bruto igual ao Líquido
+                            </span>
+                          )}
+                        </div>
                       </td>
-                      <td className="px-5 py-3.5 text-right font-semibold text-slate-900">
-                        {formatCurrency(t.valor)}
-                      </td>
-                      <td className="px-5 py-3.5 text-center">
-                        <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${status.className}`}>
+                      <td className="px-6 py-4 text-center">
+                        <span className={`inline-flex items-center justify-center px-3 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border border-current ${status.className} bg-white bg-opacity-10 backdrop-blur-sm`}>
                           {status.label}
                         </span>
                       </td>
@@ -397,168 +469,162 @@ export default function FaturamentoEventoPage() {
         )}
       </div>
 
-      {/* Modal de Detalhes da Transação */}
-      {modalTransacao && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            {/* Header do modal */}
-            <div className="flex items-center justify-between p-6 border-b border-slate-100">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Detalhes da Transação</h2>
-                <p className="text-sm text-slate-500 mt-0.5">{formatDateTime(modalTransacao.criadoEm)}</p>
+      {/* Drawer de Detalhes da Transação (Substitui Modal Antigo) */}
+      <Drawer
+        isOpen={modalTransacao !== null}
+        onClose={() => { setModalTransacao(null); setMotivoReembolso(""); setErroReembolso(null); }}
+        title="Recibo da Transação"
+      >
+        {modalTransacao && (
+          <div className="space-y-6">
+
+            {/* Cabecalho Simples */}
+            <div className="text-center pb-6 border-b border-slate-100 border-dashed">
+              <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                <ReceiptText className="w-8 h-8 text-slate-300" />
               </div>
-              <button
-                onClick={() => { setModalTransacao(null); setMotivoReembolso(""); setErroReembolso(null); }}
-                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <h3 className="text-2xl font-bold text-slate-900">{formatCurrency(modalTransacao.valorLiquido || modalTransacao.valor)}</h3>
+              <p className="text-sm text-slate-500 font-medium mt-1">{formatMetodo(modalTransacao.metodoPagamento)}</p>
+              <div className="mt-3">
+                <span className={`inline-flex px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider ${getTransacaoConfig(modalTransacao).className}`}>
+                  {getTransacaoConfig(modalTransacao).label}
+                </span>
+              </div>
             </div>
 
-            <div className="p-6 space-y-5">
-              {/* Dados do Atleta */}
-              <div>
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Dados do Atleta</p>
-                <div className="bg-slate-50 rounded-xl p-4 space-y-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center shrink-0">
-                      <span className="text-white font-bold text-sm">
-                        {modalTransacao.inscricao.nomeAtleta.charAt(0).toUpperCase()}
-                      </span>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-slate-900">{modalTransacao.inscricao.nomeAtleta}</p>
-                      <p className="text-sm text-slate-500">{formatCpf(modalTransacao.inscricao.cpf)}</p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 gap-2 pt-1">
-                    <div className="flex items-center gap-2 text-sm text-slate-600">
-                      <Mail className="w-4 h-4 text-slate-400 shrink-0" />
-                      <span>{modalTransacao.inscricao.email}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-slate-600">
-                      <Phone className="w-4 h-4 text-slate-400 shrink-0" />
-                      <span>{formatTelefone(modalTransacao.inscricao.telefone)}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-slate-600">
-                      <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
-                      <span>{modalTransacao.inscricao.cidade}/{modalTransacao.inscricao.estado}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Dados da Inscrição */}
-              <div>
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Inscrição</p>
-                <div className="bg-slate-50 rounded-xl p-4 space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">Categoria</span>
-                    <span className="font-medium text-slate-900">{modalTransacao.inscricao.categoria.nome}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">Distância</span>
-                    <span className="font-medium text-slate-900">{modalTransacao.inscricao.categoria.distancia}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Dados do Pagamento */}
-              <div>
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Pagamento</p>
-                <div className="bg-slate-50 rounded-xl p-4 space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">Status</span>
-                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${getTransacaoConfig(modalTransacao).className}`}>
-                      {getTransacaoConfig(modalTransacao).label}
+            {/* Dados do Atleta */}
+            <div>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Emitido para</p>
+              <div className="bg-slate-50 rounded-xl p-4 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center shrink-0">
+                    <span className="text-white font-bold text-sm">
+                      {modalTransacao.inscricao.nomeAtleta.charAt(0).toUpperCase()}
                     </span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">Método</span>
-                    <span className="font-medium text-slate-900">{formatMetodo(modalTransacao.metodoPagamento)}</span>
+                  <div>
+                    <p className="font-semibold text-slate-900">{modalTransacao.inscricao.nomeAtleta}</p>
+                    <p className="text-xs text-slate-500">{formatCpf(modalTransacao.inscricao.cpf)}</p>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">Valor Bruto</span>
-                    <span className="font-semibold text-slate-900">{formatCurrency(modalTransacao.valor)}</span>
+                </div>
+                <div className="grid grid-cols-1 gap-2 pt-1">
+                  <div className="flex items-center gap-2 text-sm text-slate-600">
+                    <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+                    <span className="truncate">{modalTransacao.inscricao.email}</span>
                   </div>
-                  {modalTransacao.taxaGateway > 0 && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-500">Taxa Gateway</span>
-                      <span className="font-medium text-red-500">- {formatCurrency(modalTransacao.taxaGateway)}</span>
-                    </div>
-                  )}
-                  {modalTransacao.taxaGateway > 0 && (
-                    <div className="flex justify-between text-sm border-t border-slate-200 pt-2 mt-1">
-                      <span className="text-slate-500">Valor Líquido</span>
-                      <span className="font-bold text-emerald-600">{formatCurrency(modalTransacao.valorLiquido)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between text-sm border-t border-slate-200 pt-2 mt-1">
-                    <span className="text-slate-500">Criado em</span>
-                    <span className="text-slate-700">{formatDateTime(modalTransacao.criadoEm)}</span>
+                  <div className="flex items-center gap-2 text-sm text-slate-600">
+                    <Phone className="w-4 h-4 text-slate-400 shrink-0" />
+                    <span>{formatTelefone(modalTransacao.inscricao.telefone)}</span>
                   </div>
-                  {modalTransacao.pagamentoEm && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-500">Pago em</span>
-                      <span className="text-slate-700">{formatDateTime(modalTransacao.pagamentoEm)}</span>
-                    </div>
-                  )}
                 </div>
               </div>
+            </div>
 
-              {/* Ações */}
-              <div className="flex gap-3 pt-1">
+            {/* Dados Financeiros */}
+            <div>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Discriminação</p>
+              <div className="space-y-3">
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-500">Inscrição</span>
+                  <span className="font-medium text-slate-900 border-b border-transparent">{modalTransacao.inscricao.categoria.nome}</span>
+                </div>
+
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-500">Subtotal (Bruto)</span>
+                  <span className="font-semibold text-slate-900">{formatCurrency(modalTransacao.valor)}</span>
+                </div>
+
+                {modalTransacao.taxaGateway > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">Custo Financeiro</span>
+                    <span className="font-medium text-red-500">- {formatCurrency(modalTransacao.taxaGateway)}</span>
+                  </div>
+                )}
+
+                <div className="flex justify-between text-sm pt-3 border-t border-slate-100 border-dashed">
+                  <span className="font-bold text-slate-700">Total Líquido</span>
+                  <span className="font-bold text-emerald-600 text-base">{formatCurrency(modalTransacao.valorLiquido || modalTransacao.valor)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Timeline */}
+            <div>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Timeline</p>
+              <div className="space-y-3 bg-slate-50 p-4 rounded-xl">
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-500">Emissão</span>
+                  <span className="text-slate-700 font-medium tracking-tight">{formatDateTime(modalTransacao.criadoEm)}</span>
+                </div>
+                {modalTransacao.pagamentoEm && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">Confirmação</span>
+                    <span className="text-emerald-700 font-medium tracking-tight">{formatDateTime(modalTransacao.pagamentoEm)}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Ações Extra & Reembolso */}
+            <div className="pt-4 border-t border-slate-100 space-y-4">
+              {/* Contato Direto */}
+              <div className="flex gap-3">
                 <a
                   href={`mailto:${modalTransacao.inscricao.email}`}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition-colors"
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition-colors"
                 >
-                  <Mail className="w-4 h-4" />
-                  Enviar Email
+                  <Mail className="w-4 h-4" /> E-mail
                 </a>
                 <a
-                  href={`tel:${modalTransacao.inscricao.telefone}`}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition-colors"
+                  href={`https://wa.me/55${modalTransacao.inscricao.telefone.replace(/\D/g, "")}`}
+                  target="_blank"
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl text-sm font-semibold transition-colors"
                 >
-                  <Phone className="w-4 h-4" />
-                  Ligar
+                  <Phone className="w-4 h-4" /> WhatsApp
                 </a>
               </div>
 
-              {/* Reembolso — só para pagamentos APROVADO */}
+              {/* Bloco de Risco / Reembolso */}
               {modalTransacao.status === "APROVADO" && (
-                <div className="border-t border-slate-100 pt-4 space-y-3">
-                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Reembolso</p>
+                <div className="bg-red-50 border border-red-100 rounded-xl p-5 mt-4">
+                  <p className="text-xs font-bold text-red-800 uppercase tracking-wider mb-1 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4" /> Solicitar Reembolso
+                  </p>
+                  <p className="text-xs text-red-600 mb-4 opacity-80">
+                    Ao processar, o valor líquido será estornado da conta e devolvido ao atleta. Esta ação não pode ser desfeita.
+                  </p>
+
                   {erroReembolso && (
-                    <div className="flex items-center gap-2 px-3 py-2.5 bg-red-50 text-red-700 rounded-xl text-sm border border-red-100">
-                      <AlertCircle className="w-4 h-4 shrink-0" />
+                    <div className="flex items-center gap-2 px-3 py-2.5 bg-red-100 text-red-700 rounded-lg text-sm mb-3">
                       {erroReembolso}
                     </div>
                   )}
+
                   <textarea
                     value={motivoReembolso}
                     onChange={(e) => setMotivoReembolso(e.target.value)}
-                    placeholder="Motivo do reembolso (obrigatório)"
+                    placeholder="Especifique o motivo do estorno..."
                     rows={2}
-                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-purple-500 resize-none text-sm"
+                    className="w-full px-4 py-2.5 border border-red-200 bg-white rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-red-400 resize-none text-sm mb-3 shadow-sm"
                   />
                   <button
                     onClick={handleReembolsar}
                     disabled={reembolsando || !motivoReembolso.trim()}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-purple-600 text-white rounded-xl text-sm font-medium hover:bg-purple-700 transition-colors disabled:opacity-60"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600 text-white rounded-lg text-sm font-bold hover:bg-red-700 transition-colors disabled:opacity-60 shadow-sm shadow-red-600/20"
                   >
                     {reembolsando ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
                       <ReceiptText className="w-4 h-4" />
                     )}
-                    Confirmar Reembolso
+                    Efetivar Devolução
                   </button>
                 </div>
               )}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Drawer>
     </div>
   );
 }

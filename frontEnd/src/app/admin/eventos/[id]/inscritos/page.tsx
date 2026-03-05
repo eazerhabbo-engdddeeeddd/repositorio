@@ -30,6 +30,8 @@ import {
   ShieldBan,
   ReceiptText,
 } from "lucide-react";
+import { KPIGrid, KPIItem } from "@/components/admin/KPIGrid";
+import { Drawer } from "@/components/admin/Drawer";
 
 interface Inscricao {
   id: string;
@@ -79,7 +81,7 @@ interface CategoriaEvento {
   distancia: string;
 }
 
-const UFS = ["AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MG","MS","MT","PA","PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP","TO"];
+const UFS = ["AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO"];
 
 interface Estatisticas {
   status: string;
@@ -368,8 +370,8 @@ export default function InscritosEventoPage() {
 
   async function handleCriarInscricao() {
     if (!formCriar.nomeAtleta || !formCriar.cpf || !formCriar.email || !formCriar.telefone ||
-        !formCriar.dataNascimento || !formCriar.sexo || !formCriar.cidade || !formCriar.estado ||
-        !formCriar.categoriaId) {
+      !formCriar.dataNascimento || !formCriar.sexo || !formCriar.cidade || !formCriar.estado ||
+      !formCriar.categoriaId) {
       setErroCriar("Preencha todos os campos obrigatórios.");
       return;
     }
@@ -408,8 +410,8 @@ export default function InscritosEventoPage() {
       if (!res.ok) {
         const msg =
           data.code === "CPF_DUPLICADO" ? "CPF já cadastrado com outro e-mail." :
-          data.code === "INSCRICAO_DUPLICADA" ? "Atleta já inscrito nesta categoria." :
-          data.error || "Erro ao criar inscrição.";
+            data.code === "INSCRICAO_DUPLICADA" ? "Atleta já inscrito nesta categoria." :
+              data.error || "Erro ao criar inscrição.";
         setErroCriar(msg);
         return;
       }
@@ -546,478 +548,544 @@ export default function InscritosEventoPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/admin/eventos"
-            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div className="flex-1">
-            <h1 className="text-2xl font-bold text-slate-900">Inscritos</h1>
-            {evento && (
-              <p className="text-slate-500 mt-1">
-                {evento.titulo} - {formatDate(evento.dataEvento)}
-              </p>
-            )}
-          </div>
-          <button
-            onClick={exportarCSV}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-50 text-emerald-600 font-semibold rounded-xl hover:bg-emerald-100 transition-colors"
-          >
-            <FileSpreadsheet className="w-5 h-5" />
-            Exportar CSV
-          </button>
-        </div>
-      </div>
+    <div className="relative min-h-screen bg-slate-50/50 pb-20">
+      {/* Background Grid Pattern */}
+      <div className="absolute inset-0 bg-[url('/admin-grid.svg')] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))] opacity-[0.02]" />
 
-      {/* Estatísticas */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center">
-              <Users className="w-5 h-5 text-blue-600" />
-            </div>
-            <span className="text-slate-500 text-sm">Total</span>
-          </div>
-          <p className="text-3xl font-bold text-slate-900">{inscricoes.length}</p>
-        </div>
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center">
-              <CheckCircle className="w-5 h-5 text-emerald-600" />
-            </div>
-            <span className="text-slate-500 text-sm">Confirmadas</span>
-          </div>
-          <p className="text-3xl font-bold text-emerald-600">{totalConfirmadas}</p>
-        </div>
-        <div className="bg-white rounded-2xl p-5 border border-slate-100">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center">
-              <XCircle className="w-5 h-5 text-red-600" />
-            </div>
-            <span className="text-slate-500 text-sm">Canceladas</span>
-          </div>
-          <p className="text-3xl font-bold text-red-600">{totalCanceladas}</p>
-        </div>
-      </div>
+      <div className="relative space-y-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
 
-      {/* Filtros */}
-      <div className="flex flex-col md:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
-          <input
-            type="text"
-            placeholder="Buscar por nome, CPF, email ou número..."
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-100 rounded-xl text-slate-900 placeholder-gray-400 focus:outline-none focus:border-[#ed7424]"
-          />
-        </div>
-        <div className="flex flex-wrap gap-3">
-          {/* Filtro Status */}
-          <div ref={statusRef} className="relative flex-1 min-w-[140px]">
-            <button
-              onClick={() => { setStatusAberto((v) => !v); setCategoriaAberta(false); }}
-              className={`w-full flex items-center gap-2 pl-3 pr-3 py-3 bg-white border rounded-xl text-sm font-medium transition-all ${
-                statusAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
-                : filtroStatus !== "TODOS" ? "border-[#ed7424]/50 text-slate-700"
-                : "border-slate-200 text-slate-700 hover:border-slate-300"
-              }`}
+        {/* Header e Ações */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <Link
+              href="/admin/eventos"
+              className="p-2 text-slate-500 hover:text-slate-900 hover:bg-white rounded-xl border border-transparent hover:border-slate-200 transition-all shadow-sm shadow-transparent hover:shadow-sm bg-slate-50"
             >
-              <Filter className={`w-4 h-4 flex-shrink-0 ${filtroStatus !== "TODOS" ? "text-[#ed7424]" : "text-slate-400"}`} />
-              <span className="flex-1 text-left truncate">{statusLabel}</span>
-              <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${statusAberto ? "rotate-180" : ""}`} />
-            </button>
-            {statusAberto && (
-              <div className="absolute left-0 top-full mt-2 w-52 bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-                <div className="p-1.5">
-                  {STATUS_OPTS.map((opt) => (
-                    <button
-                      key={opt.value}
-                      onClick={() => { setFiltroStatus(opt.value); setStatusAberto(false); }}
-                      className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
-                        filtroStatus === opt.value ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
-                      }`}
-                    >
-                      {filtroStatus === opt.value && <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />}
-                      <span className={filtroStatus === opt.value ? "" : "pl-3.5"}>{opt.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Filtro Categoria */}
-          <div ref={categoriaRef} className="relative flex-1 min-w-[140px]">
-            <button
-              onClick={() => { setCategoriaAberta((v) => !v); setStatusAberto(false); }}
-              className={`w-full flex items-center gap-2 pl-3 pr-3 py-3 bg-white border rounded-xl text-sm font-medium transition-all ${
-                categoriaAberta ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
-                : filtroCategoria !== "TODAS" ? "border-[#ed7424]/50 text-slate-700"
-                : "border-slate-200 text-slate-700 hover:border-slate-300"
-              }`}
-            >
-              <Filter className={`w-4 h-4 flex-shrink-0 ${filtroCategoria !== "TODAS" ? "text-[#ed7424]" : "text-slate-400"}`} />
-              <span className="flex-1 text-left truncate">{categoriaLabel}</span>
-              <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${categoriaAberta ? "rotate-180" : ""}`} />
-            </button>
-            {categoriaAberta && (
-              <div className="absolute left-0 top-full mt-2 w-56 bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-                <div className="p-1.5">
-                  {[{ id: "TODAS", nome: "Todas as categorias" }, ...categoriasVisiveis].map((cat) => (
-                    <button
-                      key={cat.id}
-                      onClick={() => { setFiltroCategoria(cat.id); setCategoriaAberta(false); }}
-                      className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
-                        filtroCategoria === cat.id ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
-                      }`}
-                    >
-                      {filtroCategoria === cat.id && <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />}
-                      <span className={`truncate ${filtroCategoria === cat.id ? "" : "pl-3.5"}`}>{cat.nome}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-          <button
-            onClick={() => { setModalCriar(true); setErroCriar(null); }}
-            className="flex items-center gap-2 px-4 py-3 bg-[#ed7424] text-white text-sm font-semibold rounded-xl hover:bg-[#de5a1a] transition-colors whitespace-nowrap"
-          >
-            <UserPlus className="w-4 h-4" />
-            Criar inscrição
-          </button>
-        </div>
-      </div>
-
-      {/* Tabela de Inscrições */}
-      {inscricoesFiltradas.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl">
-          <Users className="w-12 h-12 text-slate-400 mx-auto mb-3" />
-          <h3 className="text-lg font-medium text-slate-900 mb-1">Nenhuma inscrição encontrada</h3>
-          <p className="text-slate-500">
-            {busca || filtroStatus !== "TODOS" || filtroCategoria !== "TODAS"
-              ? "Tente ajustar os filtros"
-              : "Este evento ainda não possui inscritos"}
-          </p>
-        </div>
-      ) : (
-        <div className="bg-white rounded-2xl border border-slate-100">
-          <p className="md:hidden text-xs text-slate-400 text-center py-2 border-b border-slate-100">
-            ← Deslize para ver mais →
-          </p>
-          <div className="overflow-x-auto table-scroll">
-            <table className="w-full min-w-[660px]">
-              <thead className="bg-slate-50 border-b border-slate-200">
-                <tr>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-500">#</th>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-500">Atleta</th>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-500">Categoria</th>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-500">Status</th>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-500">Valor</th>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-500">Data</th>
-                  <th className="text-right py-4 px-4 text-sm font-medium text-slate-500">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {inscricoesFiltradas.map((inscricao) => {
-                  const config = getStatusConfig(inscricao);
-                  const StatusIcon = config.icon;
-
-                  return (
-                    <tr
-                      key={inscricao.id}
-                      onClick={() => setModalDetalhes(inscricao)}
-                      className="hover:bg-slate-50/50 transition-colors cursor-pointer"
-                    >
-                      <td className="py-4 px-4">
-                        <span className="text-slate-500 font-mono text-sm">{inscricao.numero || "-"}</span>
-                      </td>
-                      <td className="py-4 px-4">
-                        <div>
-                          <p className="font-medium text-slate-900">{inscricao.nomeAtleta}</p>
-                          <p className="text-sm text-slate-500">{inscricao.email}</p>
-                        </div>
-                      </td>
-                      <td className="py-4 px-4">
-                        <div>
-                          <p className="text-slate-900">{inscricao.categoria.nome}</p>
-                          <p className="text-sm text-slate-500">{inscricao.categoria.distancia}</p>
-                        </div>
-                      </td>
-                      <td className="py-4 px-4">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full ${config.bgColor} ${config.color}`}>
-                          <StatusIcon className="w-3.5 h-3.5" />
-                          {config.label}
-                        </span>
-                      </td>
-                      <td className="py-4 px-4">
-                        <span className="text-slate-900 font-medium">{formatCurrency(inscricao.valorFinal)}</span>
-                        {inscricao.valorDesconto > 0 && (
-                          <p className="text-xs text-emerald-600">-{formatCurrency(inscricao.valorDesconto)}</p>
-                        )}
-                      </td>
-                      <td className="py-4 px-4">
-                        <span className="text-slate-600 text-sm">{formatDate(inscricao.criadoEm)}</span>
-                      </td>
-                      <td className="py-4 px-4" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1 relative">
-                          <button
-                            onClick={() => setModalDetalhes(inscricao)}
-                            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-                            title="Ver detalhes"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => setMenuAberto(menuAberto === inscricao.id ? null : inscricao.id)}
-                            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-                          >
-                            <MoreVertical className="w-4 h-4" />
-                          </button>
-
-                          {/* Menu dropdown */}
-                          {menuAberto === inscricao.id && (
-                            <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-slate-200 rounded-xl shadow-lg z-50">
-                              {/* WhatsApp */}
-                              <a
-                                href={`https://wa.me/55${inscricao.telefone.replace(/\D/g, '')}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="w-full flex items-center gap-2 px-4 py-2.5 text-green-600 hover:bg-green-50 transition-colors rounded-t-xl border-b border-slate-100 whitespace-nowrap"
-                              >
-                                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-                                </svg>
-                                Enviar Mensagem
-                              </a>
-                              {inscricao.status === "CONFIRMADA" && (
-                                <button
-                                  onClick={() => {
-                                    setMenuAberto(null);
-                                    setErroReembolso(null);
-                                    setMotivoReembolso("");
-                                    setModalReembolso(inscricao);
-                                  }}
-                                  className="w-full flex items-center gap-2 px-4 py-2.5 text-purple-600 hover:bg-purple-50 transition-colors border-t border-slate-100"
-                                >
-                                  <ReceiptText className="w-4 h-4" />
-                                  Reembolsar
-                                </button>
-                              )}
-                              <button
-                                onClick={() => handleBanirCpf(inscricao)}
-                                disabled={banindoCpf === inscricao.cpf}
-                                className="w-full flex items-center gap-2 px-4 py-2.5 text-red-600 hover:bg-red-50 transition-colors rounded-b-xl disabled:opacity-50"
-                              >
-                                {banindoCpf === inscricao.cpf ? (
-                                  <Loader2 className="w-4 h-4 animate-spin" />
-                                ) : (
-                                  <ShieldBan className="w-4 h-4" />
-                                )}
-                                Banir CPF
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Footer com contagem */}
-          <div className="px-6 py-4 bg-slate-50 border-t border-slate-200">
-            <p className="text-sm text-slate-500">
-              Mostrando <span className="font-medium text-slate-900">{inscricoesFiltradas.length}</span> de{" "}
-              <span className="font-medium text-slate-900">{inscricoes.length}</span> inscrições
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Modal de Detalhes */}
-      {modalDetalhes && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-100 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-slate-900">Detalhes da Inscrição</h2>
-              <button
-                onClick={() => setModalDetalhes(null)}
-                className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-6">
-              {/* Status */}
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Status</span>
-                <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full ${getStatusConfig(modalDetalhes).bgColor} ${getStatusConfig(modalDetalhes).color}`}>
-                  {getStatusConfig(modalDetalhes).label}
+              <ArrowLeft className="w-5 h-5" />
+            </Link>
+            <div>
+              <div className="flex items-center gap-3">
+                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Inscritos</h1>
+                <span className="px-2.5 py-1 bg-emerald-100 text-emerald-700 text-xs font-semibold rounded-full items-center inline-flex gap-1 border border-emerald-200/50">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-sm animate-pulse" />
+                  Ativo
                 </span>
               </div>
+              {evento ? (
+                <p className="text-slate-500 mt-1 flex items-center gap-1.5 text-sm">
+                  <span className="font-medium text-slate-700">{evento.titulo}</span>
+                  <span className="w-1 h-1 rounded-full bg-slate-300" />
+                  <Calendar className="w-3.5 h-3.5" />
+                  {formatDate(evento.dataEvento)}
+                  <span className="w-1 h-1 rounded-full bg-slate-300" />
+                  <MapPin className="w-3.5 h-3.5" />
+                  {evento.cidade}/{evento.estado}
+                </p>
+              ) : (
+                <div className="h-5 w-64 bg-slate-200 rounded animate-pulse mt-1" />
+              )}
+            </div>
+          </div>
 
-              {/* Dados do Atleta */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-slate-900 border-b border-slate-200 pb-2">Dados do Atleta</h3>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <span className="text-slate-500 block mb-1">Nome</span>
-                    <span className="text-slate-900 font-medium">{modalDetalhes.nomeAtleta}</span>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={exportarCSV}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 font-semibold rounded-xl hover:bg-slate-50 hover:text-slate-900 transition-all shadow-sm text-sm"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+              Exportar CSV
+            </button>
+            <button
+              onClick={() => { setModalCriar(true); setErroCriar(null); }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#ed7424] text-white font-semibold rounded-xl hover:bg-[#de5a1a] transition-all shadow-sm shadow-[#ed7424]/20 text-sm"
+            >
+              <UserPlus className="w-4 h-4" />
+              Criar inscrição
+            </button>
+          </div>
+        </div>
+
+        {/* Estatísticas Inteligentes (KPI Grid) */}
+        <div>
+          <KPIGrid
+            kpis={[
+              {
+                label: "Canceladas",
+                value: totalCanceladas,
+                icon: <XCircle className="w-5 h-5" />,
+                iconBgColor: "bg-red-50",
+                iconTextColor: "text-red-600",
+                valueColor: "text-red-600",
+                subtext: "Pendências ou estornos",
+              },
+              {
+                label: "Total",
+                value: inscricoes.length,
+                icon: <Users className="w-5 h-5" />,
+                iconBgColor: "bg-blue-50",
+                iconTextColor: "text-blue-600",
+                subtext: "Todas as intenções",
+              },
+              {
+                label: "Confirmadas",
+                value: totalConfirmadas,
+                icon: <CheckCircle className="w-5 h-5" />,
+                iconBgColor: "bg-emerald-50",
+                iconTextColor: "text-emerald-600",
+                valueColor: "text-emerald-600",
+                subtext: "Pagamento aprovado",
+              },
+            ]}
+          />
+        </div>
+
+        {/* Sessão de Lista, Busca e Filtros */}
+        <div className="bg-white rounded-3xl border border-slate-200/60 shadow-sm overflow-hidden flex flex-col relative z-20">
+
+          {/* Barra de Filtros In-loco Responsiva */}
+          <div className="p-4 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex flex-col lg:flex-row gap-4 lg:items-center">
+
+            {/* Busca central */}
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Buscar (nome, CPF, email...)"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                className="w-full pl-10 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ed7424]/20 focus:border-[#ed7424] shadow-sm transition-all"
+              />
+              {busca && (
+                <button onClick={() => setBusca("")} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Agrupamento de Dropdowns */}
+            <div className="flex flex-wrap items-center gap-3">
+
+              {/* Dropdown Status */}
+              <div ref={statusRef} className="relative w-full sm:w-auto min-w-[160px]">
+                <button
+                  onClick={() => { setStatusAberto(!statusAberto); setCategoriaAberta(false); }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all shadow-sm ${statusAberto ? "border-[#ed7424] ring-1 ring-[#ed7424]" :
+                    filtroStatus !== "TODOS" ? "border-[#ed7424]/40 bg-orange-50/30 text-slate-800" :
+                      "border-slate-200 hover:border-slate-300 text-slate-700"
+                    }`}
+                >
+                  <div className="flex items-center gap-2 truncate pr-2">
+                    <Filter className={`w-3.5 h-3.5 shrink-0 ${filtroStatus !== "TODOS" ? "text-[#ed7424]" : "text-slate-400"}`} />
+                    <span className="truncate">{statusLabel}</span>
                   </div>
-                  <div>
-                    <span className="text-slate-500 block mb-1">CPF</span>
-                    <span className="text-slate-900 font-medium">{formatCPF(modalDetalhes.cpf)}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block mb-1">Email</span>
-                    <span className="text-slate-900 font-medium">{modalDetalhes.email}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block mb-1">Whatsapp</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-slate-900 font-medium">{formatPhone(modalDetalhes.telefone)}</span>
-                      <a
-                        href={`https://wa.me/55${modalDetalhes.telefone.replace(/\D/g, '')}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-green-600 hover:text-green-700 transition-colors"
+                  <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${statusAberto ? "rotate-180 text-[#ed7424]" : "text-slate-400"}`} />
+                </button>
+                {statusAberto && (
+                  <div className="absolute right-0 top-full mt-2 w-52 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150 p-1.5">
+                    {STATUS_OPTS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        onClick={() => { setFiltroStatus(opt.value); setStatusAberto(false); }}
+                        className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${filtroStatus === opt.value ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
+                          }`}
                       >
-                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-                        </svg>
-                      </a>
-                    </div>
+                        {filtroStatus === opt.value && <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] shrink-0" />}
+                        <span className={filtroStatus === opt.value ? "" : "pl-3.5"}>{opt.label}</span>
+                      </button>
+                    ))}
                   </div>
-                  <div>
-                    <span className="text-slate-500 block mb-1">Sexo</span>
-                    <span className="text-slate-900 font-medium">{modalDetalhes.sexo === "M" ? "Masculino" : "Feminino"}</span>
+                )}
+              </div>
+
+              {/* Dropdown Categoria */}
+              <div ref={categoriaRef} className="relative w-full sm:w-auto min-w-[200px]">
+                <button
+                  onClick={() => { setCategoriaAberta(!categoriaAberta); setStatusAberto(false); }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all shadow-sm ${categoriaAberta ? "border-[#ed7424] ring-1 ring-[#ed7424]" :
+                    filtroCategoria !== "TODAS" ? "border-[#ed7424]/40 bg-orange-50/30 text-slate-800" :
+                      "border-slate-200 hover:border-slate-300 text-slate-700"
+                    }`}
+                >
+                  <div className="flex items-center gap-2 truncate pr-2">
+                    <MapPin className={`w-3.5 h-3.5 shrink-0 ${filtroCategoria !== "TODAS" ? "text-[#ed7424]" : "text-slate-400"}`} />
+                    <span className="truncate">{categoriaLabel}</span>
                   </div>
-                  <div>
-                    <span className="text-slate-500 block mb-1">Data de Nascimento</span>
-                    <span className="text-slate-900 font-medium">
-                      {new Date(modalDetalhes.dataNascimento).toLocaleDateString("pt-BR")}
-                    </span>
+                  <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${categoriaAberta ? "rotate-180 text-[#ed7424]" : "text-slate-400"}`} />
+                </button>
+                {categoriaAberta && (
+                  <div className="absolute right-0 top-full mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150 p-1.5">
+                    {[{ id: "TODAS", nome: "Todas as categorias" }, ...categoriasVisiveis].map((cat, idx) => (
+                      <div key={cat.id}>
+                        {idx === 1 && <div className="mx-2 my-1 border-t border-slate-100" />}
+                        <button
+                          onClick={() => { setFiltroCategoria(cat.id); setCategoriaAberta(false); }}
+                          className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${filtroCategoria === cat.id ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
+                            }`}
+                        >
+                          {filtroCategoria === cat.id && <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] shrink-0" />}
+                          <span className={`truncate ${filtroCategoria === cat.id ? "" : "pl-3.5"}`}>{cat.nome}</span>
+                        </button>
+                      </div>
+                    ))}
                   </div>
+                )}
+              </div>
+
+            </div>
+          </div>
+
+          {/* Tabela de Inscrições / Empty State */}
+          {inscricoesFiltradas.length === 0 ? (
+            <div className="text-center py-20 px-6">
+              <div className="w-16 h-16 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Users className="w-8 h-8 text-slate-300" />
+              </div>
+              <h3 className="text-base font-semibold text-slate-900 mb-1">Nenhum resultado</h3>
+              <p className="text-sm text-slate-500 max-w-sm mx-auto mb-6">
+                {(busca || filtroStatus !== "TODOS" || filtroCategoria !== "TODAS")
+                  ? "Não encontramos inscrições com os filtros atuais. Tente limpar a busca ou mudar os filtros."
+                  : "Ainda não existem inscritos registrados para esse evento."}
+              </p>
+              {(busca || filtroStatus !== "TODOS" || filtroCategoria !== "TODAS") && (
+                <button
+                  onClick={() => { setBusca(""); setFiltroStatus("TODOS"); setFiltroCategoria("TODAS"); }}
+                  className="text-sm font-medium text-[#ed7424] hover:text-[#de5a1a] px-4 py-2 bg-orange-50 rounded-lg transition-colors"
+                >
+                  Limpar todos os filtros
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="overflow-x-auto table-scroll min-h-[400px]">
+              <table className="w-full text-left text-sm whitespace-nowrap">
+                <thead className="bg-white sticky top-0 z-10 shadow-sm shadow-slate-200/50">
+                  <tr>
+                    <th className="py-3.5 px-5 font-semibold text-slate-500 w-16">Nº</th>
+                    <th className="py-3.5 px-5 font-semibold text-slate-500">Atleta</th>
+                    <th className="py-3.5 px-5 font-semibold text-slate-500">Categoria</th>
+                    <th className="py-3.5 px-5 font-semibold text-slate-500">Status</th>
+                    <th className="py-3.5 px-5 font-semibold text-slate-500">Valor Pago</th>
+                    <th className="py-3.5 px-5 font-semibold text-slate-500 text-right">Data</th>
+                    <th className="py-3.5 px-5 font-semibold text-slate-500 text-center w-20">Ações</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 bg-white">
+                  {inscricoesFiltradas.map((inscricao) => {
+                    const config = getStatusConfig(inscricao);
+                    const StatusIcon = config.icon;
+                    // Inicial do nome para o Avatar
+                    const initial = inscricao.nomeAtleta.charAt(0).toUpperCase();
+
+                    return (
+                      <tr
+                        key={inscricao.id}
+                        className="group hover:bg-slate-50/70 transition-colors"
+                      >
+                        <td className="py-3 px-5">
+                          <span className="font-mono text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-100 px-2 py-1 rounded-md">
+                            #{inscricao.numero || "—"}
+                          </span>
+                        </td>
+                        <td className="py-3 px-5 cursor-pointer" onClick={() => setModalDetalhes(inscricao)}>
+                          <div className="flex items-center gap-3">
+                            <div className="hidden sm:flex w-9 h-9 rounded-full bg-indigo-50 border border-indigo-100 items-center justify-center text-indigo-700 font-bold text-sm shrink-0">
+                              {initial}
+                            </div>
+                            <div className="flex flex-col min-w-[200px]">
+                              <p className="font-semibold text-slate-900 truncate group-hover:text-[#ed7424] transition-colors">{inscricao.nomeAtleta}</p>
+                              <p className="text-[13px] text-slate-500 truncate">{inscricao.email}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3 px-5">
+                          <div className="flex flex-col">
+                            <span className="text-slate-800 font-medium text-sm">{inscricao.categoria.nome}</span>
+                            <span className="text-slate-500 text-xs mt-0.5">{inscricao.categoria.distancia}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-5">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md border ${config.bgColor.replace("bg-", "border-").replace("50", "200")} ${config.bgColor} ${config.color.replace("text-", "text-").replace("700", "700")}`}>
+                            <StatusIcon className="w-3.5 h-3.5" />
+                            {config.label}
+                          </span>
+                        </td>
+                        <td className="py-3 px-5">
+                          <div className="flex flex-col">
+                            <span className="text-slate-900 font-medium">{formatCurrency(inscricao.valorFinal)}</span>
+                            {inscricao.valorDesconto > 0 && (
+                              <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-1.5 rounded-sm inline-flex mt-0.5 w-max">
+                                -{formatCurrency(inscricao.valorDesconto)}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 px-5 text-right">
+                          <span className="text-slate-500 text-sm whitespace-nowrap">{formatDate(inscricao.criadoEm)}</span>
+                        </td>
+                        <td className="py-3 px-5 text-center relative" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-center gap-1">
+                            <button
+                              onClick={() => setModalDetalhes(inscricao)}
+                              className="p-1.5 text-slate-400 hover:text-[#ed7424] hover:bg-orange-50 rounded-lg transition-colors border border-transparent hover:border-orange-100"
+                              title="Ver detalhes"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </button>
+                            <div className="relative">
+                              <button
+                                onClick={() => setMenuAberto(menuAberto === inscricao.id ? null : inscricao.id)}
+                                className={`p-1.5 rounded-lg transition-colors border ${menuAberto === inscricao.id ? "bg-slate-100 border-slate-200 text-slate-900" : "text-slate-400 border-transparent hover:bg-slate-100 hover:border-slate-200 hover:text-slate-700"}`}
+                              >
+                                <MoreVertical className="w-4 h-4" />
+                              </button>
+
+                              {/* Menu Pró - Popover Acionável */}
+                              {menuAberto === inscricao.id && (
+                                <div className="absolute right-0 top-full mt-1.5 w-52 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 overflow-hidden text-left origin-top-right animate-in fade-in zoom-in-95 duration-150">
+                                  <div className="p-1">
+                                    <a
+                                      href={`https://wa.me/55${inscricao.telefone.replace(/\D/g, '')}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="flex items-center gap-2.5 px-3 py-2 text-sm text-green-700 hover:bg-green-50 rounded-lg transition-colors font-medium"
+                                      onClick={() => setMenuAberto(null)}
+                                    >
+                                      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                                      </svg>
+                                      Enviar Mensagem
+                                    </a>
+
+                                    <div className="h-px bg-slate-100 my-1 mx-2" />
+
+                                    {inscricao.status === "CONFIRMADA" && (
+                                      <button
+                                        onClick={() => {
+                                          setMenuAberto(null);
+                                          setErroReembolso(null);
+                                          setMotivoReembolso("");
+                                          setModalReembolso(inscricao);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-purple-700 hover:bg-purple-50 rounded-lg transition-colors font-medium text-left"
+                                      >
+                                        <ReceiptText className="w-4 h-4 shrink-0" />
+                                        Efetuar Estorno
+                                      </button>
+                                    )}
+
+                                    <button
+                                      onClick={() => handleBanirCpf(inscricao)}
+                                      disabled={banindoCpf === inscricao.cpf}
+                                      className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors font-medium disabled:opacity-50 text-left"
+                                    >
+                                      {banindoCpf === inscricao.cpf ? (
+                                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                                      ) : (
+                                        <ShieldBan className="w-4 h-4 shrink-0 text-red-500" />
+                                      )}
+                                      Banir Atleta
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Footer Table Paginator / Resumo */}
+          {inscricoesFiltradas.length > 0 && (
+            <div className="px-5 py-4 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between text-sm">
+              <span className="text-slate-500">
+                Mostrando <strong className="font-semibold text-slate-800">{inscricoesFiltradas.length}</strong> de <strong className="font-semibold text-slate-800">{inscricoes.length}</strong> inscritos
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Drawer de Detalhes da Inscrição */}
+      <Drawer
+        isOpen={!!modalDetalhes}
+        onClose={() => setModalDetalhes(null)}
+        title="Detalhes da Inscrição"
+      >
+        {modalDetalhes && (
+          <div className="space-y-8 pb-8">
+            {/* Status */}
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium text-slate-500">Status Atual</span>
+              <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider rounded-md border ${getStatusConfig(modalDetalhes).bgColor.replace("bg-", "border-").replace("50", "200")} ${getStatusConfig(modalDetalhes).bgColor} ${getStatusConfig(modalDetalhes).color.replace("text-", "text-").replace("700", "700")}`}>
+                {getStatusConfig(modalDetalhes).label}
+              </span>
+            </div>
+
+            {/* Dados do Atleta */}
+            <div className="space-y-4 relative">
+              <div className="absolute -left-6 w-1 h-full bg-blue-500 rounded-r-md opacity-20" />
+              <h3 className="text-sm font-bold tracking-tight text-slate-900 uppercase">Atleta</h3>
+              <div className="grid grid-cols-2 gap-y-4 gap-x-2 text-sm">
+                <div className="col-span-2 sm:col-span-1">
+                  <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Nome</span>
+                  <span className="text-slate-900 font-semibold">{modalDetalhes.nomeAtleta}</span>
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">CPF</span>
+                  <span className="text-slate-900 font-medium font-mono">{formatCPF(modalDetalhes.cpf)}</span>
+                </div>
+                <div className="col-span-2">
+                  <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Email</span>
+                  <span className="text-slate-900 font-medium">{modalDetalhes.email}</span>
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Whatsapp</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-slate-900 font-medium font-mono">{formatPhone(modalDetalhes.telefone)}</span>
+                    <a
+                      href={`https://wa.me/55${modalDetalhes.telefone.replace(/\D/g, '')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-green-500 hover:text-green-600 transition-colors bg-green-50 p-1.5 rounded-md"
+                    >
+                      <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                      </svg>
+                    </a>
+                  </div>
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Sexo</span>
+                  <span className="text-slate-900 font-medium">{modalDetalhes.sexo === "M" ? "Masculino" : "Feminino"}</span>
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Nascimento</span>
+                  <span className="text-slate-900 font-medium font-mono">
+                    {new Date(modalDetalhes.dataNascimento).toLocaleDateString("pt-BR")}
+                  </span>
                   {calcularIdade(modalDetalhes.dataNascimento) >= 60 && (
-                    <div>
-                      <span className="text-slate-500 block mb-1">Idoso</span>
-                      <span className="text-blue-600 font-medium">Sim</span>
-                    </div>
-                  )}
-                  <div>
-                    <span className="text-slate-500 block mb-1">Cidade/Estado</span>
-                    <span className="text-slate-900 font-medium">{modalDetalhes.cidade}/{modalDetalhes.estado}</span>
-                  </div>
-                  {modalDetalhes.equipe && (
-                    <div>
-                      <span className="text-slate-500 block mb-1">Equipe</span>
-                      <span className="text-slate-900 font-medium">{modalDetalhes.equipe}</span>
-                    </div>
-                  )}
-                  {modalDetalhes.pcd && (
-                    <div>
-                      <span className="text-slate-500 block mb-1">PCD</span>
-                      <span className="text-emerald-600 font-medium">Sim</span>
-                    </div>
+                    <span className="ml-2 text-xs font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">Idoso</span>
                   )}
                 </div>
-              </div>
-
-              {/* Dados da Inscrição */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-slate-900 border-b border-slate-200 pb-2">Dados da Inscrição</h3>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <span className="text-slate-500 block mb-1">Número</span>
-                    <span className="text-slate-900 font-medium">#{modalDetalhes.numero || "-"}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block mb-1">Categoria</span>
-                    <span className="text-slate-900 font-medium">{modalDetalhes.categoria.nome} - {modalDetalhes.categoria.distancia}</span>
-                  </div>
-                  {modalDetalhes.pagamentos?.[0] && (
-                    <div>
-                      <span className="text-slate-500 block mb-1">Forma de Pagamento</span>
-                      <span className="text-slate-900 font-medium">
-                        {formatMetodoPagamento(modalDetalhes.pagamentos[0].metodoPagamento)}
-                      </span>
-                    </div>
-                  )}
-                  {modalDetalhes.tamanhoKit && (
-                    <div>
-                      <span className="text-slate-500 block mb-1">Tamanho Kit</span>
-                      <span className="text-slate-900 font-medium">{modalDetalhes.tamanhoKit}</span>
-                    </div>
-                  )}
-                  <div>
-                    <span className="text-slate-500 block mb-1">Data da Inscrição</span>
-                    <span className="text-slate-900 font-medium">{formatDateTime(modalDetalhes.criadoEm)}</span>
-                  </div>
-                  {modalDetalhes.confirmadaEm && (
-                    <div>
-                      <span className="text-slate-500 block mb-1">Confirmada em</span>
-                      <span className="text-slate-900 font-medium">{formatDateTime(modalDetalhes.confirmadaEm)}</span>
-                    </div>
-                  )}
+                <div className="col-span-2 sm:col-span-1">
+                  <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Localização</span>
+                  <span className="text-slate-900 font-medium">{modalDetalhes.cidade} / {modalDetalhes.estado}</span>
                 </div>
-              </div>
 
-              {/* Valores */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-slate-900 border-b border-slate-200 pb-2">Valores</h3>
-                <div className="bg-slate-50 rounded-xl p-4 space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">Valor original</span>
-                    <span className="text-slate-900">{formatCurrency(modalDetalhes.valorInscricao)}</span>
+                {modalDetalhes.equipe && (
+                  <div className="col-span-2">
+                    <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Equipe</span>
+                    <span className="text-slate-900 font-medium">{modalDetalhes.equipe}</span>
                   </div>
-                  {modalDetalhes.valorDesconto > 0 && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-500">Desconto</span>
-                      <span className="text-emerald-600">-{formatCurrency(modalDetalhes.valorDesconto)}</span>
-                    </div>
-                  )}
-                  {modalDetalhes.valorTaxaServico > 0 && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-500">Taxa de serviço (10%)</span>
-                      <span className="text-slate-700">{formatCurrency(modalDetalhes.valorTaxaServico)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between pt-2 border-t border-slate-200">
-                    <span className="text-slate-900 font-medium">Total</span>
-                    <span className="text-xl font-bold text-[#ed7424]">{formatCurrency(modalDetalhes.valorFinal)}</span>
+                )}
+                {modalDetalhes.pcd && (
+                  <div className="col-span-2">
+                    <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">PCD</span>
+                    <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded">Sim</span>
                   </div>
-                </div>
-              </div>
-
-              {/* Ações */}
-              <div className="flex gap-3 pt-4 border-t border-slate-200">
-                {modalDetalhes.status !== "CONFIRMADA" && modalDetalhes.status !== "CANCELADA" && (
-                  <button
-                    onClick={() => {
-                      handleConfirmar(modalDetalhes.id);
-                      setModalDetalhes(null);
-                    }}
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-emerald-50 text-emerald-600 font-semibold rounded-xl hover:bg-emerald-100 transition-colors"
-                  >
-                    <UserCheck className="w-5 h-5" />
-                    Confirmar Manual
-                  </button>
                 )}
               </div>
             </div>
+
+            <div className="h-px w-full bg-slate-200/60" />
+
+            {/* Dados da Inscrição */}
+            <div className="space-y-4 relative">
+              <div className="absolute -left-6 w-1 h-full bg-[#ed7424] rounded-r-md opacity-30" />
+              <h3 className="text-sm font-bold tracking-tight text-slate-900 uppercase">Evento & Ticket</h3>
+              <div className="grid grid-cols-2 gap-y-4 gap-x-2 text-sm">
+                <div className="col-span-2 sm:col-span-1">
+                  <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Nº Inscrição</span>
+                  <span className="text-slate-900 font-bold font-mono">#{modalDetalhes.numero || "-"}</span>
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Categoria</span>
+                  <span className="text-slate-900 font-medium">{modalDetalhes.categoria.nome} - {modalDetalhes.categoria.distancia}</span>
+                </div>
+
+                {modalDetalhes.tamanhoKit && (
+                  <div className="col-span-2 sm:col-span-1">
+                    <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Tamanho Camisa</span>
+                    <span className="text-slate-800 font-bold uppercase">{modalDetalhes.tamanhoKit}</span>
+                  </div>
+                )}
+
+                <div className="col-span-2 sm:col-span-1">
+                  <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Criação</span>
+                  <span className="text-slate-900 font-medium font-mono">{formatDateTime(modalDetalhes.criadoEm)}</span>
+                </div>
+
+                {modalDetalhes.confirmadaEm && (
+                  <div className="col-span-2 sm:col-span-1">
+                    <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Confirmação</span>
+                    <span className="text-slate-900 font-medium font-mono">{formatDateTime(modalDetalhes.confirmadaEm)}</span>
+                  </div>
+                )}
+
+                {modalDetalhes.pagamentos?.[0] && (
+                  <div className="col-span-2 sm:col-span-1">
+                    <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Pagamento via</span>
+                    <span className="text-slate-900 font-medium">
+                      {formatMetodoPagamento(modalDetalhes.pagamentos[0].metodoPagamento)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="h-px w-full bg-slate-200/60" />
+
+            {/* Valores Detalhados (Recibo Style) */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-bold tracking-tight text-slate-900 uppercase">Resumo Financeiro</h3>
+              <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm p-4 space-y-3 font-mono text-sm">
+                <div className="flex justify-between items-center text-slate-500">
+                  <span>Inscrição base</span>
+                  <span className="text-slate-900">{formatCurrency(modalDetalhes.valorInscricao)}</span>
+                </div>
+                {modalDetalhes.valorDesconto > 0 && (
+                  <div className="flex justify-between items-center text-emerald-600">
+                    <span>Desconto aplicado</span>
+                    <span>-{formatCurrency(modalDetalhes.valorDesconto)}</span>
+                  </div>
+                )}
+                {modalDetalhes.valorTaxaServico > 0 && (
+                  <div className="flex justify-between items-center text-slate-500">
+                    <span>Taxa de serviço (10%)</span>
+                    <span className="text-slate-700">{formatCurrency(modalDetalhes.valorTaxaServico)}</span>
+                  </div>
+                )}
+
+                <div className="border-t border-dashed border-slate-300 my-2 pt-3 flex justify-between items-center bg-slate-50 -mx-4 px-4 pb-2 rounded-b-lg">
+                  <span className="text-slate-900 font-bold uppercase tracking-tight">Valor Final</span>
+                  <span className="text-lg font-black text-[#ed7424]">{formatCurrency(modalDetalhes.valorFinal)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Ações (Bottom) */}
+            {modalDetalhes.status !== "CONFIRMADA" && modalDetalhes.status !== "CANCELADA" && (
+              <div className="pt-2">
+                <button
+                  onClick={() => {
+                    handleConfirmar(modalDetalhes.id);
+                    setModalDetalhes(null);
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 bg-emerald-500 text-white shadow-sm shadow-emerald-500/20 font-bold rounded-xl hover:bg-emerald-600 transition-all font-sans"
+                >
+                  <UserCheck className="w-5 h-5" />
+                  Confirmar Manualmente
+                </button>
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </Drawer>
 
       {/* Modal Criar Inscrição Manual */}
       {modalCriar && (
@@ -1057,13 +1125,12 @@ export default function InscritosEventoPage() {
                   <button
                     type="button"
                     onClick={() => setCategoriaCriarAberta((v) => !v)}
-                    className={`w-full flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all ${
-                      categoriaCriarAberta
-                        ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
-                        : formCriar.categoriaId
+                    className={`w-full flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all ${categoriaCriarAberta
+                      ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
+                      : formCriar.categoriaId
                         ? "border-[#ed7424]/50 text-slate-700"
                         : "border-slate-200 text-slate-700 hover:border-slate-300"
-                    }`}
+                      }`}
                   >
                     <span className="flex-1 text-left truncate">
                       {formCriar.categoriaId
@@ -1081,11 +1148,10 @@ export default function InscritosEventoPage() {
                             <button
                               type="button"
                               onClick={() => { setFormCriar(f => ({ ...f, categoriaId: cat.id })); setCategoriaCriarAberta(false); }}
-                              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
-                                formCriar.categoriaId === cat.id
-                                  ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold"
-                                  : "text-slate-700 hover:bg-slate-50"
-                              }`}
+                              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${formCriar.categoriaId === cat.id
+                                ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold"
+                                : "text-slate-700 hover:bg-slate-50"
+                                }`}
                             >
                               {formCriar.categoriaId === cat.id && (
                                 <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />
@@ -1110,13 +1176,12 @@ export default function InscritosEventoPage() {
                     <button
                       type="button"
                       onClick={() => setKitAberto((v) => !v)}
-                      className={`w-full flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all ${
-                        kitAberto
-                          ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
-                          : kitSelecionadoId
+                      className={`w-full flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all ${kitAberto
+                        ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
+                        : kitSelecionadoId
                           ? "border-[#ed7424]/50 text-slate-700"
                           : "border-slate-200 text-slate-700 hover:border-slate-300"
-                      }`}
+                        }`}
                     >
                       <span className="flex-1 text-left truncate">
                         {kitSelecionadoId
@@ -1131,9 +1196,8 @@ export default function InscritosEventoPage() {
                           <button
                             type="button"
                             onClick={() => { setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({}); setKitAberto(false); }}
-                            className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
-                              !kitSelecionadoId ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
-                            }`}
+                            className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${!kitSelecionadoId ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
+                              }`}
                           >
                             {!kitSelecionadoId
                               ? <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />
@@ -1146,9 +1210,8 @@ export default function InscritosEventoPage() {
                               <button
                                 type="button"
                                 onClick={() => { setKitSelecionadoId(kit.id); setKitSelecoes({}); setExtrasSelecao({}); setKitAberto(false); }}
-                                className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
-                                  kitSelecionadoId === kit.id ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
-                                }`}
+                                className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${kitSelecionadoId === kit.id ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
+                                  }`}
                               >
                                 {kitSelecionadoId === kit.id
                                   ? <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />
@@ -1174,26 +1237,22 @@ export default function InscritosEventoPage() {
                           return (
                             <div
                               key={item.id}
-                              className={`px-4 py-3 transition-colors ${
-                                checked ? "bg-white" : "bg-slate-50"
-                              } ${idx > 0 ? "border-t border-slate-100" : ""}`}
+                              className={`px-4 py-3 transition-colors ${checked ? "bg-white" : "bg-slate-50"
+                                } ${idx > 0 ? "border-t border-slate-100" : ""}`}
                             >
                               <div className="flex items-center justify-between gap-3">
                                 <div className="flex items-center gap-2.5 min-w-0">
                                   <button
                                     type="button"
                                     onClick={() => setExtrasSelecao((s) => ({ ...s, [item.id]: !checked }))}
-                                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                                      checked ? "bg-[#ed7424]" : "bg-slate-300"
-                                    }`}
+                                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${checked ? "bg-[#ed7424]" : "bg-slate-300"
+                                      }`}
                                   >
-                                    <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
-                                      checked ? "translate-x-4" : "translate-x-0.5"
-                                    }`} />
+                                    <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-4" : "translate-x-0.5"
+                                      }`} />
                                   </button>
-                                  <span className={`text-sm font-medium truncate transition-colors ${
-                                    checked ? "text-slate-800" : "text-slate-400"
-                                  }`}>{item.nome}</span>
+                                  <span className={`text-sm font-medium truncate transition-colors ${checked ? "text-slate-800" : "text-slate-400"
+                                    }`}>{item.nome}</span>
                                 </div>
                                 {item.preco === null
                                   ? <span className="text-xs px-2 py-0.5 bg-slate-100 text-slate-400 rounded-full shrink-0">incluído</span>
@@ -1207,11 +1266,10 @@ export default function InscritosEventoPage() {
                                       key={t.id}
                                       type="button"
                                       onClick={() => setKitSelecoes((s) => ({ ...s, [item.id]: t.nome }))}
-                                      className={`h-8 min-w-[2rem] px-2 rounded-lg text-xs font-semibold border transition-all ${
-                                        kitSelecoes[item.id] === t.nome
-                                          ? "border-[#ed7424] bg-[#ed7424]/10 text-[#ed7424]"
-                                          : "border-slate-200 text-slate-500 hover:border-slate-300 bg-white"
-                                      }`}
+                                      className={`h-8 min-w-[2rem] px-2 rounded-lg text-xs font-semibold border transition-all ${kitSelecoes[item.id] === t.nome
+                                        ? "border-[#ed7424] bg-[#ed7424]/10 text-[#ed7424]"
+                                        : "border-slate-200 text-slate-500 hover:border-slate-300 bg-white"
+                                        }`}
                                     >{t.nome}</button>
                                   ))}
                                 </div>

@@ -8,6 +8,7 @@ import {
   Plus, X, Loader2, Trash2, AlertTriangle, FileText,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import Loading from "@/app/loading";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -67,11 +68,11 @@ function formatarData(iso: string) {
 
 const STATUS_EVENTO: Record<string, { label: string; cls: string }> = {
   INSCRICOES_ABERTAS: { label: "Abertas", cls: "bg-emerald-100 text-emerald-700" },
-  ULTIMAS_UNIDADES:   { label: "Últimas Vagas", cls: "bg-orange-100 text-orange-700" },
-  PRE_VENDA:          { label: "Pré-Venda", cls: "bg-purple-100 text-purple-700" },
+  ULTIMAS_UNIDADES: { label: "Últimas Vagas", cls: "bg-orange-100 text-orange-700" },
+  PRE_VENDA: { label: "Pré-Venda", cls: "bg-purple-100 text-purple-700" },
   INSCRICOES_ESGOTADAS: { label: "Esgotado", cls: "bg-red-100 text-red-700" },
-  REALIZADO:          { label: "Realizado", cls: "bg-slate-100 text-slate-600" },
-  PUBLICADO:          { label: "Publicado", cls: "bg-blue-100 text-blue-700" },
+  REALIZADO: { label: "Realizado", cls: "bg-slate-100 text-slate-600" },
+  PUBLICADO: { label: "Publicado", cls: "bg-blue-100 text-blue-700" },
 };
 
 // ─── Componente Principal ─────────────────────────────────────────────────────
@@ -192,11 +193,7 @@ export default function ColaboradorDetalhe() {
   // ─── Render ────────────────────────────────────────────────────────────────
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-[#ed7424]" />
-      </div>
-    );
+    return <Loading />;
   }
 
   if (!colaborador) return null;

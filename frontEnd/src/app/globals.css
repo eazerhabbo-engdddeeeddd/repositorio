@@ -167,22 +167,104 @@
   }
 }
 
-@keyframes pulse-light {
+@keyframes pulse-glow {
 
   0%,
   100% {
     transform: scale(1);
-    opacity: 1;
+    opacity: 0.3;
   }
 
   50% {
-    transform: scale(1.02);
-    opacity: 0.95;
+    transform: scale(1.5);
+    opacity: 0.7;
   }
 }
 
-.animate-pulse-light {
-  animation: pulse-light 2s ease-in-out infinite;
+.animate-pulse-glow {
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
+@keyframes float {
+
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+
+  50% {
+    transform: translateY(-6px) scale(1.02);
+  }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes shimmer-fast {
+  0% {
+    transform: translateX(-150%) skewX(-20deg);
+  }
+
+  100% {
+    transform: translateX(200%) skewX(-20deg);
+  }
+}
+
+.animate-shimmer-fast {
+  animation: shimmer-fast 2s infinite;
+}
+
+@keyframes progress-bar {
+  0% {
+    left: -30%;
+    width: 30%;
+  }
+
+  50% {
+    left: 40%;
+    width: 40%;
+  }
+
+  100% {
+    left: 100%;
+    width: 30%;
+  }
+}
+
+.animate-progress-bar {
+  animation: progress-bar 1.5s infinite ease-in-out;
+  position: relative;
+}
+
+@keyframes wave-fill {
+
+  0%,
+  100% {
+    height: 10%;
+    opacity: 0.4;
+  }
+
+  50% {
+    height: 100%;
+    opacity: 1;
+  }
+}
+
+.animate-wave-fill {
+  animation: wave-fill 3s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+.mask-logo {
+  -webkit-mask-image: url('/logoading.png');
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-image: url('/logoading.png');
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
 }
 
 @keyframes header-shine {
@@ -210,9 +292,19 @@ input[type="time"] {
    Scrollbar customizado para tabelas mobile
    Uso: adicionar classe "table-scroll" no wrapper
    ============================================= */
-.table-scroll::-webkit-scrollbar { height: 5px; }
-.table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
-.table-scroll::-webkit-scrollbar-thumb { background: #ed7424; border-radius: 10px; }
+.table-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.table-scroll::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 10px;
+}
+
+.table-scroll::-webkit-scrollbar-thumb {
+  background: #ed7424;
+  border-radius: 10px;
+}
 
 .header-shine-overlay {
   position: absolute;

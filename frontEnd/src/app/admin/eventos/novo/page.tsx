@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import type { Kit } from "@/components/eventos/GerenciadorKits";
 import { apiFetch, API_BASE } from "@/lib/api";
+import Loading from "@/app/loading";
 
 // ─── Dynamic imports: carregados apenas quando a etapa correspondente é ativa ─
 // Reduz o bundle inicial da rota removendo componentes pesados do chunk crítico.
@@ -616,10 +617,10 @@ export default function NovoEventoPage() {
               <button
                 onClick={() => setEtapa(e.numero)}
                 className={`flex items-center gap-2 px-3 py-2 rounded-xl transition-colors whitespace-nowrap ${etapa === e.numero
-                    ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
-                    : etapa > e.numero
-                      ? "bg-green-500/20 text-green-400"
-                      : "text-slate-500 hover:text-slate-700"
+                  ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
+                  : etapa > e.numero
+                    ? "bg-green-500/20 text-green-400"
+                    : "text-slate-500 hover:text-slate-700"
                   }`}
               >
                 <e.icon className="w-5 h-5" />
@@ -1050,8 +1051,8 @@ export default function NovoEventoPage() {
                   type="button"
                   onClick={() => setSubEtapaInscricoes("quantidade")}
                   className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${subEtapaInscricoes === "quantidade"
-                      ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
-                      : "bg-slate-50 text-slate-500 hover:text-slate-700"
+                    ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
+                    : "bg-slate-50 text-slate-500 hover:text-slate-700"
                     }`}
                 >
                   <CalendarClock className="w-4 h-4" />
@@ -1061,8 +1062,8 @@ export default function NovoEventoPage() {
                   type="button"
                   onClick={() => setSubEtapaInscricoes("modalidades")}
                   className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${subEtapaInscricoes === "modalidades"
-                      ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
-                      : "bg-slate-50 text-slate-500 hover:text-slate-700"
+                    ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
+                    : "bg-slate-50 text-slate-500 hover:text-slate-700"
                     }`}
                 >
                   <Route className="w-4 h-4" />
@@ -1072,8 +1073,8 @@ export default function NovoEventoPage() {
                   type="button"
                   onClick={() => setSubEtapaInscricoes("kits")}
                   className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${subEtapaInscricoes === "kits"
-                      ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
-                      : "bg-slate-50 text-slate-500 hover:text-slate-700"
+                    ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
+                    : "bg-slate-50 text-slate-500 hover:text-slate-700"
                     }`}
                 >
                   <Package className="w-4 h-4" />
@@ -1205,16 +1206,16 @@ export default function NovoEventoPage() {
                       key={modalidade.id}
                       onClick={() => toggleModalidade(modalidade.id)}
                       className={`p-4 rounded-xl border transition-colors cursor-pointer select-none ${modalidade.ativo
-                          ? "bg-slate-50 border-[#ed7424]"
-                          : "bg-slate-50/50 border-slate-200 hover:border-slate-300"
+                        ? "bg-slate-50 border-[#ed7424]"
+                        : "bg-slate-50/50 border-slate-200 hover:border-slate-300"
                         }`}
                     >
                       <div className="flex flex-wrap items-start sm:items-center gap-3 sm:gap-4">
                         {/* Toggle (visual only) */}
                         <div
                           className={`w-6 h-6 flex-shrink-0 mt-0.5 sm:mt-0 rounded-lg border-2 flex items-center justify-center transition-colors ${modalidade.ativo
-                              ? "bg-[#ed7424] border-[#ed7424]"
-                              : "border-slate-200"
+                            ? "bg-[#ed7424] border-[#ed7424]"
+                            : "border-slate-200"
                             }`}
                         >
                           {modalidade.ativo && <Check className="w-4 h-4 text-slate-900" />}
@@ -1226,8 +1227,8 @@ export default function NovoEventoPage() {
                             {modalidade.nome}
                           </p>
                           <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${modalidade.tipo === "UNISSEX" ? "bg-orange-100 text-orange-600" :
-                              modalidade.tipo === "SENIOR" ? "bg-blue-100 text-blue-600" :
-                                "bg-green-100 text-green-600"
+                            modalidade.tipo === "SENIOR" ? "bg-blue-100 text-blue-600" :
+                              "bg-green-100 text-green-600"
                             }`}>
                             {modalidade.tipo === "UNISSEX" ? "Unissex" : modalidade.tipo === "SENIOR" ? "60+" : "PCD"}
                           </span>
@@ -1693,16 +1694,16 @@ export default function NovoEventoPage() {
                     <div
                       key={cupom.id}
                       className={`p-4 rounded-xl border ${cupom.ativo
-                          ? "bg-slate-50 border-slate-200"
-                          : "bg-slate-50/50 border-slate-200/50"
+                        ? "bg-slate-50 border-slate-200"
+                        : "bg-slate-50/50 border-slate-200/50"
                         }`}
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
                           <div
                             className={`w-12 h-12 rounded-xl flex items-center justify-center ${cupom.tipo === "PORCENTAGEM"
-                                ? "bg-purple-500/20 text-purple-400"
-                                : "bg-green-500/20 text-green-400"
+                              ? "bg-purple-500/20 text-purple-400"
+                              : "bg-green-500/20 text-green-400"
                               }`}
                           >
                             {cupom.tipo === "PORCENTAGEM" ? (

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { GerenciadorKits, Kit } from "@/components/eventos/GerenciadorKits";
 import { apiFetch, API_BASE } from "@/lib/api";
+import Loading from "@/app/loading";
 
 // ─── TYPES ──────────────────────────────────────────────────────────────────
 export interface Modalidade {
@@ -503,14 +504,7 @@ export default function EditarEventoPage() {
   const status = statusLabel(formData.status);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[70vh]">
-        <div className="text-center space-y-4">
-          <div className="w-12 h-12 rounded-full border-2 border-[#ed7424] border-t-transparent animate-spin mx-auto" />
-          <p className="text-sm text-slate-500 font-medium">Carregando evento…</p>
-        </div>
-      </div>
-    );
+    return <Loading />;
   }
 
   return (

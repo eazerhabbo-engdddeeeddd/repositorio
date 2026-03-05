@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
+import Loading from "@/app/loading";
 import {
   CheckCircle,
   XCircle,
@@ -196,11 +197,7 @@ export default function FaturamentoEventoPage() {
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-[#ed7424]" />
-      </div>
-    );
+    return <Loading />;
   }
 
   if (!data) return null;

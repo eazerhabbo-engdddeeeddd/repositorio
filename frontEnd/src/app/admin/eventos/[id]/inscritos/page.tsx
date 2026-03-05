@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import type { Kit } from "@/types/kit";
+import Loading from "@/app/loading";
 import {
   ArrowLeft,
   Search,
@@ -579,11 +580,7 @@ export default function InscritosEventoPage() {
   const totalCanceladas = getEstatistica("CANCELADA") + getEstatistica("EXPIRADA") + getEstatistica("REEMBOLSADA");
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-[#ed7424]" />
-      </div>
-    );
+    return <Loading />;
   }
 
   return (

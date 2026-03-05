@@ -7,6 +7,7 @@ import {
   ArrowLeft, Loader2, FileText, X, Mail, Phone, MapPin, User, CalendarDays, Hash,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import Loading from "@/app/loading";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -62,9 +63,9 @@ function formatarData(iso: string) {
 
 const STATUS_INSCRICAO: Record<string, { label: string; cls: string }> = {
   CONFIRMADA: { label: "Confirmada", cls: "bg-emerald-100 text-emerald-700" },
-  PENDENTE:   { label: "Pendente",   cls: "bg-yellow-100 text-yellow-700" },
-  CANCELADA:  { label: "Cancelada",  cls: "bg-red-100 text-red-600" },
-  EXPIRADA:   { label: "Expirada",   cls: "bg-slate-100 text-slate-500" },
+  PENDENTE: { label: "Pendente", cls: "bg-yellow-100 text-yellow-700" },
+  CANCELADA: { label: "Cancelada", cls: "bg-red-100 text-red-600" },
+  EXPIRADA: { label: "Expirada", cls: "bg-slate-100 text-slate-500" },
 };
 
 const GENERO_LABEL: Record<string, string> = {
@@ -188,11 +189,7 @@ export default function ColaboradorEventoInscricoes() {
   }, [id, eventoId]);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-[#ed7424]" />
-      </div>
-    );
+    return <Loading />;
   }
 
   if (!colaborador || !evento) return null;

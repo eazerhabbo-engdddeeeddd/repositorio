@@ -10,6 +10,7 @@ import {
   X,
   Ban,
 } from "lucide-react";
+import Loading from "@/app/loading";
 
 interface CpfBan {
   id: string;
@@ -190,9 +191,7 @@ export default function CpfBansPage() {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-6 h-6 animate-spin text-[#ed7424]" />
-          </div>
+          <Loading />
         ) : bansFiltrados.length === 0 ? (
           <div className="text-center py-12 text-slate-400">
             <ShieldCheck className="w-10 h-10 mx-auto mb-2" />

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
+import Loading from "@/app/loading";
 import {
   Users,
   CheckCircle,
@@ -90,12 +91,7 @@ export default function InscricoesAdminPage() {
   ];
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <Loader2 className="w-8 h-8 animate-spin text-[#ed7424]" />
-        <p className="text-slate-500 font-medium animate-pulse">Carregando métricas...</p>
-      </div>
-    );
+    return <Loading />;
   }
 
   return (

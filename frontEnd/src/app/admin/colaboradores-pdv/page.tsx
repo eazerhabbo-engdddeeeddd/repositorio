@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
+import Loading from "@/app/loading";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -156,9 +157,7 @@ export default function ColaboradoresPdvPage() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 animate-spin text-[#ed7424]" />
-        </div>
+        <Loading />
       ) : filtrados.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-slate-100 text-center">
           <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mb-4">

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ChevronDown, ExternalLink, LogOut, ShieldAlert } from "lucide-react";
+import Loading from "@/app/loading";
 
 // Centralizando a cor principal (Laranja ContaPassos)
 const BRAND_COLOR = "#ed7424";
@@ -68,17 +69,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const activeItem = menuItems.find((item) => isActive(item));
 
   if (loading || !user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <div className="relative w-12 h-12 mx-auto mb-4">
-            <div className="absolute inset-0 rounded-full border-[3px] border-slate-200" />
-            <div className="absolute inset-0 rounded-full border-[3px] border-[#ed7424] border-t-transparent animate-spin" />
-          </div>
-          <p className="text-slate-500 text-sm font-medium">Carregando workspace...</p>
-        </div>
-      </div>
-    );
+    return <Loading />;
   }
 
   const initials = user.nome.split(" ").map((n: string) => n[0]).slice(0, 2).join("").toUpperCase();

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
+import Loading from "@/app/loading";
 import {
   Plus,
   Search,
@@ -364,9 +365,7 @@ export default function EventosAdminPage() {
 
       {/* 4. Data Table Dinâmica */}
       {loading ? (
-        <div className="flex items-center justify-center py-24 bg-white rounded-2xl border border-slate-200 shadow-sm">
-          <Loader2 className="w-8 h-8 text-[#ed7424] animate-spin" />
-        </div>
+        <Loading />
       ) : eventosFiltrados.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 px-4 bg-white rounded-2xl border border-slate-200 border-dashed text-center">
           <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mb-4">

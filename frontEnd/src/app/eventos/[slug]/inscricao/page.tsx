@@ -1290,13 +1290,12 @@ export default function InscricaoPage() {
                                 <span className="px-2 py-0.5 bg-[#ed7424]/10 text-[#ed7424] text-sm font-semibold rounded-full">
                                   {categoria.distancia}
                                 </span>
-                                <span className={`px-2 py-0.5 text-sm font-semibold rounded-full ${
-                                  categoria.tipo === "SENIOR"
+                                <span className={`px-2 py-0.5 text-sm font-semibold rounded-full ${categoria.tipo === "SENIOR"
                                     ? "bg-blue-100 text-blue-600"
                                     : categoria.tipo === "PCD"
                                       ? "bg-green-100 text-green-600"
                                       : "bg-orange-100 text-orange-600"
-                                }`}>
+                                  }`}>
                                   {categoria.tipo === "SENIOR" ? "60+" : categoria.tipo === "PCD" ? "PCD" : "Unissex"}
                                 </span>
                                 {esgotada && (
@@ -1947,7 +1946,7 @@ export default function InscricaoPage() {
 
                   {calcularSubtotal() > 0 && (
                     <div className="flex justify-between text-sm text-slate-500">
-                      <span>Taxa de serviço (10%)</span>
+                      <span>Taxa de serviço</span>
                       <span>{formatCurrency(Math.ceil(calcularSubtotal() * 0.10))}</span>
                     </div>
                   )}

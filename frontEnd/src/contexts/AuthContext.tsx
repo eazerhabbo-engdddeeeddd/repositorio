@@ -14,10 +14,43 @@ interface AuthCtx {
   setUser: (user: User) => void;
 }
 
+const AUTH_CACHE_KEY = "cp_auth_user";
+const AUTH_CACHE_TTL = 5 * 60 * 1000; // 5 minutos
+
+function lerCacheUsuario(): User {
+  try {
+    const raw = sessionStorage.getItem(AUTH_CACHE_KEY);
+    if (!raw) return null;
+    const { user, expiresAt } = JSON.parse(raw);
+    if (Date.now() > expiresAt) {
+      sessionStorage.removeItem(AUTH_CACHE_KEY);
+      return null;
+    }
+    return user;
+  } catch {
+    return null;
+  }
+}
+
+function salvarCacheUsuario(user: User) {
+  try {
+    if (!user) {
+      sessionStorage.removeItem(AUTH_CACHE_KEY);
+      return;
+    }
+    sessionStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({
+      user,
+      expiresAt: Date.now() + AUTH_CACHE_TTL,
+    }));
+  } catch { }
+}
+
 const AuthContext = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User>(null);
+  // Estado inicial deve ser idêntico no servidor e no cliente para evitar hydration mismatch.
+  // sessionStorage só existe no browser — lemos ele no useEffect (client-only).
+  const [user, setUserState] = useState<User>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   // Versão incremental: quando setUser direto é chamado, invalida qualquer fetchMe em voo
@@ -28,11 +61,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await fetch(`${API_BASE}/auth/me`, { credentials: "include" });
 
-      if (version !== fetchVersion.current) return; // invalidado por setUser direto
+      if (version !== fetchVersion.current) return;
 
       if (res.ok) {
         const data = await res.json();
-        setUser(data.usuario);
+        setUserState(data.usuario);
+        salvarCacheUsuario(data.usuario);
         setLoading(false);
         return;
       }
@@ -53,40 +87,55 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
           if (retry.ok) {
             const data = await retry.json();
-            setUser(data.usuario);
+            setUserState(data.usuario);
+            salvarCacheUsuario(data.usuario);
             setLoading(false);
             return;
           }
         }
       }
 
-      setUser(null);
+      setUserState(null);
+      salvarCacheUsuario(null);
       setLoading(false);
     } catch {
       if (version !== fetchVersion.current) return;
-      setUser(null);
+      setUserState(null);
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    fetchMe();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Aplicar cache do sessionStorage no cliente (não existe no servidor).
+    // Isso elimina o flash de loading sem causar hydration mismatch.
+    const cached = lerCacheUsuario();
+    if (cached) {
+      setUserState(cached);
+      setLoading(false);
+      // Revalidar silenciosamente em background para garantir sessão ainda válida
+      fetchMe();
+    } else {
+      // Sem cache: fetch normal bloqueante
+      fetchMe();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function logout() {
     await fetch(`${API_BASE}/auth/logout`, {
       method: "POST",
       credentials: "include",
-    }).catch(() => {});
-    setUser(null);
+    }).catch(() => { });
+    salvarCacheUsuario(null);
+    setUserState(null);
     router.push("/");
   }
 
   // Chamado pelo login/cadastro: invalida fetchMe em voo e seta user diretamente
   function setUserDirect(u: User) {
     fetchVersion.current++;
-    setUser(u);
+    setUserState(u);
+    salvarCacheUsuario(u);
     setLoading(false);
   }
 

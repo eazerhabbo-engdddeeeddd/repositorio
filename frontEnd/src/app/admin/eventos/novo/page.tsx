@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -27,8 +28,23 @@ import {
   DollarSign,
   Upload,
 } from "lucide-react";
-import { GerenciadorKits, Kit } from "@/components/eventos/GerenciadorKits";
+import type { Kit } from "@/components/eventos/GerenciadorKits";
 import { apiFetch, API_BASE } from "@/lib/api";
+
+// ─── Dynamic imports: carregados apenas quando a etapa correspondente é ativa ─
+// Reduz o bundle inicial da rota removendo componentes pesados do chunk crítico.
+const GerenciadorKits = dynamic(
+  () => import("@/components/eventos/GerenciadorKits").then((m) => ({ default: m.GerenciadorKits })),
+  {
+    loading: () => (
+      <div className="animate-pulse space-y-3">
+        <div className="h-10 bg-slate-100 rounded-xl" />
+        <div className="h-10 bg-slate-100 rounded-xl" />
+      </div>
+    ),
+    ssr: false,
+  }
+);
 
 export default function NovoEventoPage() {
   const router = useRouter();
@@ -76,14 +92,14 @@ export default function NovoEventoPage() {
   // 9 modalidades fixas
   const [modalidades, setModalidades] = useState<Modalidade[]>([
     { id: "2_5_UNISSEX", nome: "2,5KM Unissex", distancia: "2.5KM", tipo: "UNISSEX", ativo: false, valor: 0, vagasTotal: null },
-    { id: "2_5_SENIOR",  nome: "2,5KM 60+",     distancia: "2.5KM", tipo: "SENIOR",  ativo: false, valor: 0, vagasTotal: null },
-    { id: "2_5_PCD",     nome: "2,5KM PCD",      distancia: "2.5KM", tipo: "PCD",     ativo: false, valor: 0, vagasTotal: null },
-    { id: "5_UNISSEX",   nome: "5KM Unissex",    distancia: "5KM",   tipo: "UNISSEX", ativo: false, valor: 0, vagasTotal: null },
-    { id: "5_SENIOR",    nome: "5KM 60+",        distancia: "5KM",   tipo: "SENIOR",  ativo: false, valor: 0, vagasTotal: null },
-    { id: "5_PCD",       nome: "5KM PCD",        distancia: "5KM",   tipo: "PCD",     ativo: false, valor: 0, vagasTotal: null },
-    { id: "10_UNISSEX",  nome: "10KM Unissex",   distancia: "10KM",  tipo: "UNISSEX", ativo: false, valor: 0, vagasTotal: null },
-    { id: "10_SENIOR",   nome: "10KM 60+",       distancia: "10KM",  tipo: "SENIOR",  ativo: false, valor: 0, vagasTotal: null },
-    { id: "10_PCD",      nome: "10KM PCD",       distancia: "10KM",  tipo: "PCD",     ativo: false, valor: 0, vagasTotal: null },
+    { id: "2_5_SENIOR", nome: "2,5KM 60+", distancia: "2.5KM", tipo: "SENIOR", ativo: false, valor: 0, vagasTotal: null },
+    { id: "2_5_PCD", nome: "2,5KM PCD", distancia: "2.5KM", tipo: "PCD", ativo: false, valor: 0, vagasTotal: null },
+    { id: "5_UNISSEX", nome: "5KM Unissex", distancia: "5KM", tipo: "UNISSEX", ativo: false, valor: 0, vagasTotal: null },
+    { id: "5_SENIOR", nome: "5KM 60+", distancia: "5KM", tipo: "SENIOR", ativo: false, valor: 0, vagasTotal: null },
+    { id: "5_PCD", nome: "5KM PCD", distancia: "5KM", tipo: "PCD", ativo: false, valor: 0, vagasTotal: null },
+    { id: "10_UNISSEX", nome: "10KM Unissex", distancia: "10KM", tipo: "UNISSEX", ativo: false, valor: 0, vagasTotal: null },
+    { id: "10_SENIOR", nome: "10KM 60+", distancia: "10KM", tipo: "SENIOR", ativo: false, valor: 0, vagasTotal: null },
+    { id: "10_PCD", nome: "10KM PCD", distancia: "10KM", tipo: "PCD", ativo: false, valor: 0, vagasTotal: null },
   ]);
 
   // Estado para cupons
@@ -254,7 +270,7 @@ export default function NovoEventoPage() {
       if (draft.etapa) setEtapa(draft.etapa);
       if (draft.subEtapaInscricoes) setSubEtapaInscricoes(draft.subEtapaInscricoes);
       setRascunhoRestaurado(true);
-    } catch {}
+    } catch { }
   }, []);
 
   // Salvar rascunho no localStorage sempre que o formulário mudar
@@ -599,13 +615,12 @@ export default function NovoEventoPage() {
             <div key={e.numero} className="flex items-center">
               <button
                 onClick={() => setEtapa(e.numero)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl transition-colors whitespace-nowrap ${
-                  etapa === e.numero
+                className={`flex items-center gap-2 px-3 py-2 rounded-xl transition-colors whitespace-nowrap ${etapa === e.numero
                     ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
                     : etapa > e.numero
-                    ? "bg-green-500/20 text-green-400"
-                    : "text-slate-500 hover:text-slate-700"
-                }`}
+                      ? "bg-green-500/20 text-green-400"
+                      : "text-slate-500 hover:text-slate-700"
+                  }`}
               >
                 <e.icon className="w-5 h-5" />
                 <span className="hidden sm:inline font-medium text-sm">{e.titulo}</span>
@@ -1034,11 +1049,10 @@ export default function NovoEventoPage() {
                 <button
                   type="button"
                   onClick={() => setSubEtapaInscricoes("quantidade")}
-                  className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
-                    subEtapaInscricoes === "quantidade"
+                  className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${subEtapaInscricoes === "quantidade"
                       ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
                       : "bg-slate-50 text-slate-500 hover:text-slate-700"
-                  }`}
+                    }`}
                 >
                   <CalendarClock className="w-4 h-4" />
                   Período de Inscrições
@@ -1046,11 +1060,10 @@ export default function NovoEventoPage() {
                 <button
                   type="button"
                   onClick={() => setSubEtapaInscricoes("modalidades")}
-                  className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
-                    subEtapaInscricoes === "modalidades"
+                  className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${subEtapaInscricoes === "modalidades"
                       ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
                       : "bg-slate-50 text-slate-500 hover:text-slate-700"
-                  }`}
+                    }`}
                 >
                   <Route className="w-4 h-4" />
                   Categorias
@@ -1058,11 +1071,10 @@ export default function NovoEventoPage() {
                 <button
                   type="button"
                   onClick={() => setSubEtapaInscricoes("kits")}
-                  className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
-                    subEtapaInscricoes === "kits"
+                  className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${subEtapaInscricoes === "kits"
                       ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
                       : "bg-slate-50 text-slate-500 hover:text-slate-700"
-                  }`}
+                    }`}
                 >
                   <Package className="w-4 h-4" />
                   Kits
@@ -1192,20 +1204,18 @@ export default function NovoEventoPage() {
                     <div
                       key={modalidade.id}
                       onClick={() => toggleModalidade(modalidade.id)}
-                      className={`p-4 rounded-xl border transition-colors cursor-pointer select-none ${
-                        modalidade.ativo
+                      className={`p-4 rounded-xl border transition-colors cursor-pointer select-none ${modalidade.ativo
                           ? "bg-slate-50 border-[#ed7424]"
                           : "bg-slate-50/50 border-slate-200 hover:border-slate-300"
-                      }`}
+                        }`}
                     >
                       <div className="flex flex-wrap items-start sm:items-center gap-3 sm:gap-4">
                         {/* Toggle (visual only) */}
                         <div
-                          className={`w-6 h-6 flex-shrink-0 mt-0.5 sm:mt-0 rounded-lg border-2 flex items-center justify-center transition-colors ${
-                            modalidade.ativo
+                          className={`w-6 h-6 flex-shrink-0 mt-0.5 sm:mt-0 rounded-lg border-2 flex items-center justify-center transition-colors ${modalidade.ativo
                               ? "bg-[#ed7424] border-[#ed7424]"
                               : "border-slate-200"
-                          }`}
+                            }`}
                         >
                           {modalidade.ativo && <Check className="w-4 h-4 text-slate-900" />}
                         </div>
@@ -1215,11 +1225,10 @@ export default function NovoEventoPage() {
                           <p className={`font-medium text-sm ${modalidade.ativo ? "text-slate-900" : "text-slate-500"}`}>
                             {modalidade.nome}
                           </p>
-                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${
-                            modalidade.tipo === "UNISSEX" ? "bg-orange-100 text-orange-600" :
-                            modalidade.tipo === "SENIOR" ? "bg-blue-100 text-blue-600" :
-                            "bg-green-100 text-green-600"
-                          }`}>
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${modalidade.tipo === "UNISSEX" ? "bg-orange-100 text-orange-600" :
+                              modalidade.tipo === "SENIOR" ? "bg-blue-100 text-blue-600" :
+                                "bg-green-100 text-green-600"
+                            }`}>
                             {modalidade.tipo === "UNISSEX" ? "Unissex" : modalidade.tipo === "SENIOR" ? "60+" : "PCD"}
                           </span>
                         </div>
@@ -1683,20 +1692,18 @@ export default function NovoEventoPage() {
                   {cupons.map((cupom) => (
                     <div
                       key={cupom.id}
-                      className={`p-4 rounded-xl border ${
-                        cupom.ativo
+                      className={`p-4 rounded-xl border ${cupom.ativo
                           ? "bg-slate-50 border-slate-200"
                           : "bg-slate-50/50 border-slate-200/50"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
                           <div
-                            className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                              cupom.tipo === "PORCENTAGEM"
+                            className={`w-12 h-12 rounded-xl flex items-center justify-center ${cupom.tipo === "PORCENTAGEM"
                                 ? "bg-purple-500/20 text-purple-400"
                                 : "bg-green-500/20 text-green-400"
-                            }`}
+                              }`}
                           >
                             {cupom.tipo === "PORCENTAGEM" ? (
                               <Percent className="w-6 h-6" />

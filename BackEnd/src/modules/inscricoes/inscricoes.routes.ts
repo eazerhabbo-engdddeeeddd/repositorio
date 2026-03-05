@@ -626,17 +626,23 @@ export async function inscricoesRoutes(app: FastifyInstance) {
   });
 
   // GET /api/inscricoes/evento/:eventoId - Listar inscrições de um evento (admin)
-  app.get<{ Params: { eventoId: string }; Querystring: { status?: string; categoriaId?: string; busca?: string } }>(
+  app.get<{ Params: { eventoId: string }; Querystring: { status?: string; categoriaId?: string; busca?: string; page?: string; limit?: string } }>(
     '/evento/:eventoId',
     { preHandler: [adminMiddleware] },
     async (request, reply) => {
       try {
         const { eventoId } = request.params;
-        const { status, categoriaId, busca } = request.query;
+        const { status, categoriaId, busca, page: pageStr, limit: limitStr } = request.query;
 
-        // Verificar se evento existe
+        // Paginação — padrão 100 registros por página (sem paginação = retrocompatível)
+        const page = Math.max(1, parseInt(pageStr ?? '1', 10));
+        const limit = Math.min(200, Math.max(1, parseInt(limitStr ?? '100', 10)));
+        const skip = (page - 1) * limit;
+
+        // Verificar se evento existe — apenas campos necessários (evitar overfetch)
         const evento = await prisma.evento.findUnique({
           where: { id: eventoId },
+          select: { id: true, titulo: true, status: true },
         });
 
         if (!evento) {
@@ -665,42 +671,50 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           ];
         }
 
-        const inscricoes = await prisma.inscricao.findMany({
-          where,
-          include: {
-            categoria: {
-              select: {
-                id: true,
-                nome: true,
-                distancia: true,
+        // Buscar inscrições + count + estatísticas em paralelo
+        const [inscricoes, totalCount, estatisticas] = await Promise.all([
+          prisma.inscricao.findMany({
+            where,
+            include: {
+              categoria: {
+                select: {
+                  id: true,
+                  nome: true,
+                  distancia: true,
+                },
+              },
+              pagamentos: {
+                select: {
+                  id: true,
+                  status: true,
+                  metodoPagamento: true,
+                },
+                orderBy: { criadoEm: 'desc' },
+                take: 1,
               },
             },
-            pagamentos: {
-              select: {
-                id: true,
-                status: true,
-                metodoPagamento: true,
-              },
-              orderBy: { criadoEm: 'desc' },
-              take: 1,
+            orderBy: {
+              criadoEm: 'desc',
             },
-          },
-          orderBy: {
-            criadoEm: 'desc',
-          },
-        });
-
-        // Estatisticas
-        const estatisticas = await prisma.inscricao.groupBy({
-          by: ['status'],
-          where: { eventoId },
-          _count: true,
-        });
+            skip,
+            take: limit,
+          }),
+          prisma.inscricao.count({ where }),
+          prisma.inscricao.groupBy({
+            by: ['status'],
+            where: { eventoId },
+            _count: true,
+          }),
+        ]);
 
         return {
           inscricoes,
           estatisticas,
-          total: inscricoes.length,
+          total: totalCount,
+          page,
+          limit,
+          totalPages: Math.ceil(totalCount / limit),
+          hasNextPage: skip + limit < totalCount,
         };
       } catch (error) {
         console.error('Erro ao listar inscricoes do evento:', error);
@@ -829,22 +843,22 @@ export async function inscricoesRoutes(app: FastifyInstance) {
 
   // POST /api/inscricoes/admin-create - Criar inscrição manual pelo admin (sem pagamento)
   const adminCriarInscricaoSchema = z.object({
-    eventoId:       z.string().min(1),
-    categoriaId:    z.string().min(1),
-    nomeAtleta:     z.string().min(3),
-    cpf:            z.string().length(11),
-    email:          z.string().email(),
-    telefone:       z.string().min(10),
+    eventoId: z.string().min(1),
+    categoriaId: z.string().min(1),
+    nomeAtleta: z.string().min(3),
+    cpf: z.string().length(11),
+    email: z.string().email(),
+    telefone: z.string().min(10),
     dataNascimento: z.string().transform((s) => new Date(s)),
-    sexo:           z.enum(['M', 'F']),
-    cidade:         z.string().min(2),
-    estado:         z.string().length(2),
-    equipe:         z.string().optional(),
-    pcd:            z.boolean().optional(),
-    tamanhoKit:     z.string().optional(),
-    kitId:          z.string().optional(),
-    extras:         z.array(z.object({
-      itemId:  z.string(),
+    sexo: z.enum(['M', 'F']),
+    cidade: z.string().min(2),
+    estado: z.string().length(2),
+    equipe: z.string().optional(),
+    pcd: z.boolean().optional(),
+    tamanhoKit: z.string().optional(),
+    kitId: z.string().optional(),
+    extras: z.array(z.object({
+      itemId: z.string(),
       tamanho: z.string().optional(),
     })).optional().default([]),
   });
@@ -1122,9 +1136,9 @@ export async function inscricoesRoutes(app: FastifyInstance) {
 
     return reply.send({
       resumo: {
-        total:       totalGeral,
+        total: totalGeral,
         confirmadas: totalConfirmadas,
-        canceladas:  totalCanceladas,
+        canceladas: totalCanceladas,
       },
       inscricoes,
     });
@@ -1132,22 +1146,22 @@ export async function inscricoesRoutes(app: FastifyInstance) {
 
   // POST /api/inscricoes/colaborador-create - Criar inscrição manual pelo colaborador PDV
   const colaboradorCriarInscricaoSchema = z.object({
-    eventoId:       z.string().min(1),
-    categoriaId:    z.string().min(1),
-    nomeAtleta:     z.string().min(3),
-    cpf:            z.string().length(11),
-    email:          z.string().email(),
-    telefone:       z.string().min(10),
+    eventoId: z.string().min(1),
+    categoriaId: z.string().min(1),
+    nomeAtleta: z.string().min(3),
+    cpf: z.string().length(11),
+    email: z.string().email(),
+    telefone: z.string().min(10),
     dataNascimento: z.string().transform((s) => new Date(s)),
-    sexo:           z.enum(['M', 'F']),
-    cidade:         z.string().min(2),
-    estado:         z.string().length(2),
-    equipe:         z.string().optional(),
-    pcd:            z.boolean().optional(),
-    tamanhoKit:     z.string().optional(),
-    kitId:          z.string().optional(),
-    extras:         z.array(z.object({
-      itemId:  z.string(),
+    sexo: z.enum(['M', 'F']),
+    cidade: z.string().min(2),
+    estado: z.string().length(2),
+    equipe: z.string().optional(),
+    pcd: z.boolean().optional(),
+    tamanhoKit: z.string().optional(),
+    kitId: z.string().optional(),
+    extras: z.array(z.object({
+      itemId: z.string(),
       tamanho: z.string().optional(),
     })).optional().default([]),
   });

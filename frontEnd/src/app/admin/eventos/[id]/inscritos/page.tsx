@@ -180,7 +180,11 @@ export default function InscritosEventoPage() {
   const [inscricoes, setInscricoes] = useState<Inscricao[]>([]);
   const [estatisticas, setEstatisticas] = useState<Estatisticas[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMais, setLoadingMais] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [paginaAtual, setPaginaAtual] = useState(1);
+  const [hasNextPage, setHasNextPage] = useState(false);
+  const LIMIT = 100;
 
   // Filtros
   const [filtroStatus, setFiltroStatus] = useState<string>("TODOS");
@@ -248,6 +252,15 @@ export default function InscritosEventoPage() {
     }
   }, [params.id]);
 
+  // Re-fetch inscrições quando filtros mudam (reseta para página 1)
+  useEffect(() => {
+    if (!params.id) return;
+    setPaginaAtual(1);
+    setInscricoes([]);
+    fetchInscricoes(1, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtroStatus, filtroCategoria]);
+
   useEffect(() => {
     function handler(e: MouseEvent) {
       if (statusRef.current && !statusRef.current.contains(e.target as Node)) setStatusAberto(false);
@@ -261,32 +274,32 @@ export default function InscritosEventoPage() {
 
   async function fetchDados() {
     try {
-      // Buscar evento
-      const eventoRes = await apiFetch(`/eventos/admin/${params.id}`);
+      // Todos os 4 requests em paralelo — de 4×RTT para 1×RTT
+      const [eventoRes, inscricoesRes, catsRes, kitsRes] = await Promise.all([
+        apiFetch(`/eventos/admin/${params.id}`),
+        apiFetch(`/inscricoes/evento/${params.id}?page=1&limit=${LIMIT}${filtroStatus !== 'TODOS' ? `&status=${filtroStatus}` : ''}${filtroCategoria !== 'TODAS' ? `&categoriaId=${filtroCategoria}` : ''}`),
+        apiFetch(`/eventos/${params.id}/categorias`),
+        apiFetch(`/kits/evento/${params.id}`),
+      ]);
 
       if (eventoRes.ok) {
         const eventoData = await eventoRes.json();
         setEvento(eventoData.evento);
       }
 
-      // Buscar inscrições
-      const inscricoesRes = await apiFetch(`/inscricoes/evento/${params.id}`);
-
       if (inscricoesRes.ok) {
         const data = await inscricoesRes.json();
         setInscricoes(data.inscricoes);
         setEstatisticas(data.estatisticas);
+        setHasNextPage(data.hasNextPage ?? false);
+        setPaginaAtual(1);
       }
 
-      // Buscar categorias do evento para o modal de criação
-      const catsRes = await apiFetch(`/eventos/${params.id}/categorias`);
       if (catsRes.ok) {
         const catsData = await catsRes.json();
         setCategoriasEvento(catsData.categorias ?? []);
       }
 
-      // Buscar kits do evento para o modal de criação
-      const kitsRes = await apiFetch(`/kits/evento/${params.id}`);
       if (kitsRes.ok) {
         const kitsData = await kitsRes.json();
         setKitsEvento(kitsData.kits ?? []);
@@ -295,6 +308,32 @@ export default function InscritosEventoPage() {
       console.error("Erro ao buscar dados:", error);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function fetchInscricoes(page: number, resetar: boolean = false) {
+    if (page === 1) {
+      resetar ? setLoading(true) : setLoadingMais(true);
+    } else {
+      setLoadingMais(true);
+    }
+    try {
+      const qs = new URLSearchParams({ page: String(page), limit: String(LIMIT) });
+      if (filtroStatus !== 'TODOS') qs.set('status', filtroStatus);
+      if (filtroCategoria !== 'TODAS') qs.set('categoriaId', filtroCategoria);
+      const res = await apiFetch(`/inscricoes/evento/${params.id}?${qs.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        setInscricoes(prev => page === 1 ? data.inscricoes : [...prev, ...data.inscricoes]);
+        setEstatisticas(data.estatisticas);
+        setHasNextPage(data.hasNextPage ?? false);
+        setPaginaAtual(page);
+      }
+    } catch (error) {
+      console.error("Erro ao buscar inscrições:", error);
+    } finally {
+      setLoading(false);
+      setLoadingMais(false);
     }
   }
 
@@ -899,12 +938,27 @@ export default function InscritosEventoPage() {
             </div>
           )}
 
-          {/* Footer Table Paginator / Resumo */}
+          {/* Footer Table — contagem + Carregar mais */}
           {inscricoesFiltradas.length > 0 && (
-            <div className="px-5 py-4 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between text-sm">
+            <div className="px-5 py-4 bg-slate-50/50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
               <span className="text-slate-500">
-                Mostrando <strong className="font-semibold text-slate-800">{inscricoesFiltradas.length}</strong> de <strong className="font-semibold text-slate-800">{inscricoes.length}</strong> inscritos
+                Mostrando <strong className="font-semibold text-slate-800">{inscricoes.length}</strong> inscritos
+                {hasNextPage && <span className="ml-1 text-slate-400">(há mais resultados)</span>}
               </span>
+              {hasNextPage && (
+                <button
+                  onClick={() => fetchInscricoes(paginaAtual + 1)}
+                  disabled={loadingMais}
+                  className="inline-flex items-center gap-2 px-5 py-2 bg-white border border-slate-200 hover:border-[#ed7424] hover:text-[#ed7424] text-slate-700 font-semibold rounded-xl transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {loadingMais ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4" />
+                  )}
+                  {loadingMais ? "Carregando..." : "Carregar mais"}
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -1056,7 +1110,7 @@ export default function InscritosEventoPage() {
                 )}
                 {modalDetalhes.valorTaxaServico > 0 && (
                   <div className="flex justify-between items-center text-slate-500">
-                    <span>Taxa de serviço (10%)</span>
+                    <span>Taxa de serviço</span>
                     <span className="text-slate-700">{formatCurrency(modalDetalhes.valorTaxaServico)}</span>
                   </div>
                 )}

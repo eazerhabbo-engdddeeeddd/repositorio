@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { reservationService } from '../../services/reservation.service.js';
 import { paymentService } from '../../services/payment.service.js';
-import { gerarMagicLink } from '../auth/magic-link.service.js';
 import { hashPassword, comparePassword } from '../../utils/hash.js';
 import { env } from '../../config/env.js';
 import { addMinutes } from 'date-fns';
@@ -423,14 +422,8 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
           data: { status: 'PENDENTE_PAGAMENTO' },
         });
 
-        // ── 13. Enviar magic link de acompanhamento ───────────────────────────
-        await gerarMagicLink(
-          usuarioId,
-          body.email,
-          '/atleta/inscricoes',
-          request.ip,
-          request.headers['user-agent'] || 'unknown'
-        );
+        // Magic link NÃO é enviado aqui.
+        // Será enviado apenas após confirmação do pagamento (webhook MP → INSCRICAO_CONFIRMADA).
 
         console.log(`[GuestInscricao] Criada: ${inscricao.id} → usuário ${usuarioId}`);
 

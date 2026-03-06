@@ -8,6 +8,7 @@ import { paymentService } from '../../services/payment.service.js';
 import { reservationService } from '../../services/reservation.service.js';
 import { numeroPeitoService } from '../../services/numero-peito.service.js';
 import { addMinutes } from 'date-fns';
+import { criarTokenMagicLink } from '../auth/magic-link.service.js';
 
 // ============================================
 // SCHEMAS DE VALIDACAO
@@ -287,6 +288,29 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         );
 
         console.log(`[Pagamento Cartao] Inscricao confirmada! Numero: #${proximoNumero}`);
+
+        // Enfileirar email de confirmação com magic link (mesmo padrão do webhook PIX)
+        const dedupeKey = `INSCRICAO_CONFIRMADA:${inscricao.id}`;
+        const jobExiste = await prisma.emailJob.findUnique({ where: { dedupeKey } });
+        if (!jobExiste) {
+          const linkAcesso = await criarTokenMagicLink(
+            inscricao.usuarioId,
+            `/atleta/inscricoes/${inscricao.id}`
+          );
+          await prisma.emailJob.create({
+            data: {
+              type: 'INSCRICAO_CONFIRMADA',
+              to: inscricao.email,
+              dedupeKey,
+              payloadJson: {
+                nome: inscricao.nomeAtleta,
+                nomeEvento: inscricao.evento.titulo,
+                numeroPeito: proximoNumero,
+                linkAcesso,
+              },
+            },
+          });
+        }
 
         return reply.send({
           sucesso: true,

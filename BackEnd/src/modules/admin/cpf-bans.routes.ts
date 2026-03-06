@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { adminMiddleware } from '../../middlewares/auth.middleware.js';
-import { banCpf, unbanCpf, unbanCpfById, listBans } from '../../services/cpf-ban.service.js';
+import { banCpf, unbanCpf, unbanCpfById, listBans, checkCpfsBatch } from '../../services/cpf-ban.service.js';
 
 const cpfSchema = z.string().min(11).transform((v) => v.replace(/\D/g, ''));
 
@@ -22,7 +22,7 @@ export async function cpfBansRoutes(app: FastifyInstance) {
       motivo: z.string().optional(),
     }).parse(request.body);
 
-    await banCpf({
+    const { id: banId } = await banCpf({
       cpf: body.cpf,
       motivo: body.motivo,
       adminId: request.usuario?.id,
@@ -30,7 +30,14 @@ export async function cpfBansRoutes(app: FastifyInstance) {
       userAgent: request.headers['user-agent'],
     });
 
-    return reply.status(201).send({ ok: true });
+    return reply.status(201).send({ ok: true, banId });
+  });
+
+  // POST /api/admin/cpf-bans/check-batch — verificar status de ban de múltiplos CPFs
+  app.post('/check-batch', { preHandler: [adminMiddleware] }, async (request, reply) => {
+    const { cpfs } = z.object({ cpfs: z.array(z.string()).max(500) }).parse(request.body);
+    const result = await checkCpfsBatch(cpfs);
+    return reply.send({ result });
   });
 
   // POST /api/admin/cpf-bans/unban — desbanir por CPF completo

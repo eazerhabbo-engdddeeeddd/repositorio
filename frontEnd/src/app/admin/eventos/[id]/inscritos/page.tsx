@@ -29,6 +29,7 @@ import {
   Eye,
   UserPlus,
   ShieldBan,
+  ShieldCheck,
   ReceiptText,
   Ban
 } from "lucide-react";
@@ -206,6 +207,10 @@ export default function InscritosEventoPage() {
   const [modalBanirCpf, setModalBanirCpf] = useState<Inscricao | null>(null);
   const [motivoBanimento, setMotivoBanimento] = useState("");
   const [erroBanimento, setErroBanimento] = useState<string | null>(null);
+  const [banStatusMap, setBanStatusMap] = useState<Record<string, string | null>>({});
+  const [modalDesbanirCpf, setModalDesbanirCpf] = useState<Inscricao | null>(null);
+  const [desbanindo, setDesbanindo] = useState(false);
+  const [erroDesbanir, setErroDesbanir] = useState<string | null>(null);
 
   // Reembolso
   const [modalReembolso, setModalReembolso] = useState<Inscricao | null>(null);
@@ -330,10 +335,12 @@ export default function InscritosEventoPage() {
       const res = await apiFetch(`/inscricoes/evento/${params.id}?${qs.toString()}`);
       if (res.ok) {
         const data = await res.json();
-        setInscricoes(prev => page === 1 ? data.inscricoes : [...prev, ...data.inscricoes]);
+        const lista = page === 1 ? data.inscricoes : [...inscricoes, ...data.inscricoes];
+        setInscricoes(lista);
         setEstatisticas(data.estatisticas);
         setHasNextPage(data.hasNextPage ?? false);
         setPaginaAtual(page);
+        carregarStatusBan(lista);
       }
     } catch (error) {
       console.error("Erro ao buscar inscrições:", error);
@@ -392,6 +399,21 @@ export default function InscritosEventoPage() {
     }
   }
 
+  async function carregarStatusBan(lista: Inscricao[]) {
+    const cpfs = [...new Set(lista.map(i => i.cpf).filter(Boolean))];
+    if (cpfs.length === 0) return;
+    try {
+      const res = await apiFetch("/admin/cpf-bans/check-batch", {
+        method: "POST",
+        body: JSON.stringify({ cpfs }),
+      });
+      if (res.ok) {
+        const { result } = await res.json();
+        setBanStatusMap(result);
+      }
+    } catch { /* silencioso — não bloqueia o carregamento da página */ }
+  }
+
   function abrirModalBanimento(inscricao: Inscricao) {
     setModalBanirCpf(inscricao);
     setMotivoBanimento("");
@@ -409,8 +431,10 @@ export default function InscritosEventoPage() {
         body: JSON.stringify({ cpf: modalBanirCpf.cpf, motivo: motivoBanimento || undefined }),
       });
       if (res.ok) {
+        const { banId } = await res.json();
+        const cpfNorm = modalBanirCpf.cpf.replace(/\D/g, '');
+        setBanStatusMap(prev => ({ ...prev, [cpfNorm]: banId }));
         setModalBanirCpf(null);
-        // Opcional: mostrar um toast de sucesso
       } else {
         const data = await res.json();
         setErroBanimento(data.error || "Erro ao banir CPF.");
@@ -419,6 +443,29 @@ export default function InscritosEventoPage() {
       setErroBanimento("Erro de conexão ao tentar banir CPF.");
     } finally {
       setBanindoCpf(null);
+    }
+  }
+
+  async function confirmarDesbanir() {
+    if (!modalDesbanirCpf) return;
+    const cpfNorm = modalDesbanirCpf.cpf.replace(/\D/g, '');
+    const banId = banStatusMap[cpfNorm];
+    if (!banId) return;
+    setDesbanindo(true);
+    setErroDesbanir(null);
+    try {
+      const res = await apiFetch(`/admin/cpf-bans/${banId}/unban`, { method: "POST" });
+      if (res.ok) {
+        setBanStatusMap(prev => ({ ...prev, [cpfNorm]: null }));
+        setModalDesbanirCpf(null);
+      } else {
+        const data = await res.json();
+        setErroDesbanir(data.error || "Erro ao desbanir.");
+      }
+    } catch {
+      setErroDesbanir("Erro de conexão ao tentar desbanir.");
+    } finally {
+      setDesbanindo(false);
     }
   }
 
@@ -931,18 +978,32 @@ export default function InscritosEventoPage() {
                                       </button>
                                     )}
 
-                                    <button
-                                      onClick={() => abrirModalBanimento(inscricao)}
-                                      disabled={banindoCpf === inscricao.cpf}
-                                      className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors font-medium disabled:opacity-50 text-left"
-                                    >
-                                      {banindoCpf === inscricao.cpf ? (
-                                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                                    {(() => {
+                                      const cpfNorm = inscricao.cpf?.replace(/\D/g, '') ?? '';
+                                      const isBanned = banStatusMap[cpfNorm] != null;
+                                      return isBanned ? (
+                                        <button
+                                          onClick={() => { setModalDesbanirCpf(inscricao); setErroDesbanir(null); setMenuAberto(null); }}
+                                          className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors font-medium text-left"
+                                        >
+                                          <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-500" />
+                                          Desbanir Atleta
+                                        </button>
                                       ) : (
-                                        <ShieldBan className="w-4 h-4 shrink-0 text-red-500" />
-                                      )}
-                                      Banir Atleta
-                                    </button>
+                                        <button
+                                          onClick={() => abrirModalBanimento(inscricao)}
+                                          disabled={banindoCpf === inscricao.cpf}
+                                          className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors font-medium disabled:opacity-50 text-left"
+                                        >
+                                          {banindoCpf === inscricao.cpf ? (
+                                            <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                                          ) : (
+                                            <ShieldBan className="w-4 h-4 shrink-0 text-red-500" />
+                                          )}
+                                          Banir Atleta
+                                        </button>
+                                      );
+                                    })()}
                                   </div>
                                 </div>
                               )}
@@ -1580,6 +1641,62 @@ export default function InscritosEventoPage() {
                     <>
                       <Ban className="w-4 h-4" />
                       Confirmar Banimento
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Desbanir Atleta */}
+      {modalDesbanirCpf && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => !desbanindo && setModalDesbanirCpf(null)} />
+          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="bg-emerald-600 px-6 py-5 flex items-start gap-4">
+              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5 text-white" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-bold text-white">Desbanir CPF da Plataforma</h3>
+                <p className="text-emerald-100 text-sm mt-0.5">O atleta poderá realizar novas inscrições.</p>
+              </div>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                <p className="text-sm font-semibold text-slate-900">{modalDesbanirCpf.nomeAtleta}</p>
+                <p className="font-mono text-sm text-slate-600 mt-0.5">{formatCPF(modalDesbanirCpf.cpf)}</p>
+              </div>
+              {erroDesbanir && (
+                <div className="flex items-center gap-2 px-4 py-3 bg-red-50 text-red-700 rounded-xl text-sm border border-red-100">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  {erroDesbanir}
+                </div>
+              )}
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => setModalDesbanirCpf(null)}
+                  disabled={desbanindo}
+                  className="flex-1 px-4 py-3 bg-slate-100 text-slate-700 font-semibold rounded-xl hover:bg-slate-200 transition-colors disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={confirmarDesbanir}
+                  disabled={desbanindo}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 text-white font-semibold rounded-xl hover:bg-emerald-700 transition-colors disabled:opacity-60"
+                >
+                  {desbanindo ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Desbanindo...
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="w-4 h-4" />
+                      Confirmar Desbanir
                     </>
                   )}
                 </button>

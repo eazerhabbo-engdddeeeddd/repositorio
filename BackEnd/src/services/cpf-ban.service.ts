@@ -16,12 +16,12 @@ export async function banCpf(params: {
   adminId?: string;
   ip?: string;
   userAgent?: string;
-}): Promise<void> {
+}): Promise<{ id: string }> {
   const norm = normalizeCpf(params.cpf);
   const cpfHash = hashCpf(norm);
   const cpfLast4 = norm.slice(-4);
 
-  await prisma.cpfBan.upsert({
+  const ban = await prisma.cpfBan.upsert({
     where: { cpfHash },
     create: {
       cpfHash,
@@ -41,6 +41,7 @@ export async function banCpf(params: {
       ip: params.ip,
       userAgent: params.userAgent,
     },
+    select: { id: true },
   });
 
   await prisma.logAuditoria.create({
@@ -54,6 +55,30 @@ export async function banCpf(params: {
       userAgent: params.userAgent,
     },
   });
+
+  return { id: ban.id };
+}
+
+export async function checkCpfsBatch(
+  cpfs: string[]
+): Promise<Record<string, string | null>> {
+  const entries = cpfs.map(cpf => {
+    const norm = normalizeCpf(cpf);
+    return { cpf: norm, hash: hashCpf(norm) };
+  });
+
+  const bans = await prisma.cpfBan.findMany({
+    where: { cpfHash: { in: entries.map(e => e.hash) }, status: 'ATIVO' },
+    select: { id: true, cpfHash: true },
+  });
+
+  const hashToBanId = new Map(bans.map(b => [b.cpfHash, b.id]));
+
+  const result: Record<string, string | null> = {};
+  for (const { cpf, hash } of entries) {
+    result[cpf] = hashToBanId.get(hash) ?? null;
+  }
+  return result;
 }
 
 export async function unbanCpf(params: {

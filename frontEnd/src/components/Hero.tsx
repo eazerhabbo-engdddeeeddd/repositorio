@@ -48,12 +48,19 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
           {/* Data Início */}
           <div className="relative flex flex-col justify-center w-full md:w-36 px-3 md:px-5 py-1.5 md:py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer group">
             <label className="text-[10px] font-bold text-slate-800 uppercase tracking-wider mb-0.5">A partir de</label>
-            <input
-              type="date"
-              value={dataInicio}
-              onChange={(e) => setDataInicio(e.target.value)}
-              className="w-full bg-transparent text-sm text-slate-600 focus:outline-none cursor-pointer [color-scheme:light] font-medium"
-            />
+            <div className="relative">
+              {!dataInicio && (
+                <span className="absolute inset-0 text-sm text-slate-400 font-medium pointer-events-none flex items-center">
+                  dd/mm/aaaa
+                </span>
+              )}
+              <input
+                type="date"
+                value={dataInicio}
+                onChange={(e) => setDataInicio(e.target.value)}
+                className={`w-full bg-transparent text-sm focus:outline-none cursor-pointer [color-scheme:light] font-medium ${dataInicio ? 'text-slate-600' : 'text-transparent'}`}
+              />
+            </div>
           </div>
 
           <div className="hidden md:block w-px bg-slate-200 self-stretch my-2" />
@@ -61,12 +68,19 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
           {/* Data Fim */}
           <div className="relative flex flex-col justify-center w-full md:w-36 px-3 md:px-5 py-1.5 md:py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer group">
             <label className="text-[10px] font-bold text-slate-800 uppercase tracking-wider mb-0.5">Até</label>
-            <input
-              type="date"
-              value={dataFim}
-              onChange={(e) => setDataFim(e.target.value)}
-              className="w-full bg-transparent text-sm text-slate-600 focus:outline-none cursor-pointer [color-scheme:light] font-medium"
-            />
+            <div className="relative">
+              {!dataFim && (
+                <span className="absolute inset-0 text-sm text-slate-400 font-medium pointer-events-none flex items-center">
+                  dd/mm/aaaa
+                </span>
+              )}
+              <input
+                type="date"
+                value={dataFim}
+                onChange={(e) => setDataFim(e.target.value)}
+                className={`w-full bg-transparent text-sm focus:outline-none cursor-pointer [color-scheme:light] font-medium ${dataFim ? 'text-slate-600' : 'text-transparent'}`}
+              />
+            </div>
           </div>
 
           {/* Actions */}

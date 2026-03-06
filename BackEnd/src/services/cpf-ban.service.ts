@@ -21,11 +21,19 @@ export async function banCpf(params: {
   const cpfHash = hashCpf(norm);
   const cpfLast4 = norm.slice(-4);
 
+  // Buscar nome do usuário pelo CPF para exibir na listagem de banimentos
+  const usuario = await prisma.usuario.findUnique({
+    where: { cpf: norm },
+    select: { nome: true },
+  });
+  const nomeBanido = usuario?.nome ?? null;
+
   const ban = await prisma.cpfBan.upsert({
     where: { cpfHash },
     create: {
       cpfHash,
       cpfLast4,
+      nomeBanido,
       motivo: params.motivo,
       status: 'ATIVO',
       banidoPorId: params.adminId,
@@ -34,6 +42,7 @@ export async function banCpf(params: {
     },
     update: {
       status: 'ATIVO',
+      nomeBanido,
       motivo: params.motivo,
       banidoPorId: params.adminId,
       banidoEm: new Date(),
@@ -116,6 +125,7 @@ export async function listBans(statusFiltro?: 'ATIVO' | 'REVOGADO') {
     select: {
       id: true,
       cpfLast4: true,
+      nomeBanido: true,
       motivo: true,
       status: true,
       banidoEm: true,

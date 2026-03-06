@@ -491,6 +491,7 @@ model CpfBan {
   id          String    @id @default(cuid())
   cpfHash     String    @unique @map("cpf_hash")
   cpfLast4    String?   @map("cpf_last4")
+  nomeBanido  String?   @map("nome_banido")
   motivo      String?   @db.Text
   status      BanStatus @default(ATIVO)
   banidoPorId String?   @map("banido_por_id")

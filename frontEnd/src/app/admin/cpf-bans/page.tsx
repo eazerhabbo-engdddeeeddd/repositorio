@@ -16,6 +16,7 @@ import Loading from "@/app/loading";
 interface CpfBan {
   id: string;
   cpfLast4: string | null;
+  nomeBanido: string | null;
   motivo: string | null;
   status: "ATIVO" | "REVOGADO";
   banidoEm: string;
@@ -218,6 +219,7 @@ export default function CpfBansPage() {
           <table className="w-full">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
+                <th className="text-left py-3 px-6 text-sm font-medium text-slate-500">Nome</th>
                 <th className="text-left py-3 px-6 text-sm font-medium text-slate-500">CPF</th>
                 <th className="text-left py-3 px-6 text-sm font-medium text-slate-500">Motivo</th>
                 <th className="text-left py-3 px-6 text-sm font-medium text-slate-500">Banido por</th>
@@ -229,6 +231,9 @@ export default function CpfBansPage() {
             <tbody className="divide-y divide-slate-100">
               {bansFiltrados.map((ban) => (
                 <tr key={ban.id} className="hover:bg-slate-50/50">
+                  <td className="py-3 px-6 text-sm text-slate-900 font-medium">
+                    {ban.nomeBanido || <span className="text-slate-400">—</span>}
+                  </td>
                   <td className="py-3 px-6 font-mono text-sm text-slate-900">
                     {maskCpf(ban.cpfLast4)}
                   </td>

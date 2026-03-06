@@ -113,11 +113,21 @@ function ModalCupom({ cupom, onSave, onClose }: {
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
                             <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Data Início <span className="text-[#ed7424]">*</span></label>
-                            <input type="date" name="dataInicio" value={form.dataInicio} onChange={handle} className={inputCls} />
+                            <div className="relative">
+                                {!form.dataInicio && (
+                                    <span className="absolute inset-0 flex items-center px-3.5 text-sm text-slate-400 pointer-events-none">dd/mm/aaaa</span>
+                                )}
+                                <input type="date" name="dataInicio" value={form.dataInicio} onChange={handle} className={inputCls} style={!form.dataInicio ? { color: 'transparent' } : undefined} />
+                            </div>
                         </div>
                         <div className="space-y-1.5">
                             <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Data Fim <span className="text-[#ed7424]">*</span></label>
-                            <input type="date" name="dataFim" value={form.dataFim} onChange={handle} className={inputCls} />
+                            <div className="relative">
+                                {!form.dataFim && (
+                                    <span className="absolute inset-0 flex items-center px-3.5 text-sm text-slate-400 pointer-events-none">dd/mm/aaaa</span>
+                                )}
+                                <input type="date" name="dataFim" value={form.dataFim} onChange={handle} className={inputCls} style={!form.dataFim ? { color: 'transparent' } : undefined} />
+                            </div>
                         </div>
                     </div>
 

@@ -60,10 +60,20 @@ export function KitsStep({ formData, handleChange, kits, setKits, totalVagas }: 
                     </Field>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <Field label="Data Início">
-                            <input type="date" name="dataRetiradaInicio" value={formData.dataRetiradaInicio} onChange={handleChange} className={inputCls} />
+                            <div className="relative">
+                                {!formData.dataRetiradaInicio && (
+                                    <span className="absolute inset-0 flex items-center px-3.5 text-sm text-slate-400 pointer-events-none">dd/mm/aaaa</span>
+                                )}
+                                <input type="date" name="dataRetiradaInicio" value={formData.dataRetiradaInicio} onChange={handleChange} className={inputCls} style={!formData.dataRetiradaInicio ? { color: 'transparent' } : undefined} />
+                            </div>
                         </Field>
                         <Field label="Data Fim">
-                            <input type="date" name="dataRetiradaFim" value={formData.dataRetiradaFim} onChange={handleChange} className={inputCls} />
+                            <div className="relative">
+                                {!formData.dataRetiradaFim && (
+                                    <span className="absolute inset-0 flex items-center px-3.5 text-sm text-slate-400 pointer-events-none">dd/mm/aaaa</span>
+                                )}
+                                <input type="date" name="dataRetiradaFim" value={formData.dataRetiradaFim} onChange={handleChange} className={inputCls} style={!formData.dataRetiradaFim ? { color: 'transparent' } : undefined} />
+                            </div>
                         </Field>
                         <Field label="Horário" hint="Ex: 09h às 18h">
                             <input type="text" name="horarioRetirada" value={formData.horarioRetirada} onChange={handleChange} placeholder="09:00 às 18:00" className={inputCls} />

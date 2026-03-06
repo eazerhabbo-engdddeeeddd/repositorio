@@ -56,10 +56,20 @@ export function DatesStep({ formData, handleChange }: Props) {
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <Field label="Data de Abertura" required>
-                                <input type="date" name="dataAberturaInscricoes" value={formData.dataAberturaInscricoes} onChange={handleChange} required className={inputCls} />
+                                <div className="relative">
+                                    {!formData.dataAberturaInscricoes && (
+                                        <span className="absolute inset-0 flex items-center px-3.5 text-sm text-slate-400 pointer-events-none">dd/mm/aaaa</span>
+                                    )}
+                                    <input type="date" name="dataAberturaInscricoes" value={formData.dataAberturaInscricoes} onChange={handleChange} required className={inputCls} style={!formData.dataAberturaInscricoes ? { color: 'transparent' } : undefined} />
+                                </div>
                             </Field>
                             <Field label="Horário" required>
-                                <input type="time" name="horaAberturaInscricoes" value={formData.horaAberturaInscricoes} onChange={handleChange} required className={inputCls} />
+                                <div className="relative">
+                                    {!formData.horaAberturaInscricoes && (
+                                        <span className="absolute inset-0 flex items-center px-3.5 text-sm text-slate-400 pointer-events-none">--:--</span>
+                                    )}
+                                    <input type="time" name="horaAberturaInscricoes" value={formData.horaAberturaInscricoes} onChange={handleChange} required className={inputCls} style={!formData.horaAberturaInscricoes ? { color: 'transparent' } : undefined} />
+                                </div>
                             </Field>
                         </div>
                     </div>
@@ -72,10 +82,20 @@ export function DatesStep({ formData, handleChange }: Props) {
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <Field label="Data de Encerramento" required>
-                                <input type="date" name="dataEncerramentoInscricoes" value={formData.dataEncerramentoInscricoes} onChange={handleChange} required className={inputCls} />
+                                <div className="relative">
+                                    {!formData.dataEncerramentoInscricoes && (
+                                        <span className="absolute inset-0 flex items-center px-3.5 text-sm text-slate-400 pointer-events-none">dd/mm/aaaa</span>
+                                    )}
+                                    <input type="date" name="dataEncerramentoInscricoes" value={formData.dataEncerramentoInscricoes} onChange={handleChange} required className={inputCls} style={!formData.dataEncerramentoInscricoes ? { color: 'transparent' } : undefined} />
+                                </div>
                             </Field>
                             <Field label="Horário" required>
-                                <input type="time" name="horaEncerramentoInscricoes" value={formData.horaEncerramentoInscricoes} onChange={handleChange} required className={inputCls} />
+                                <div className="relative">
+                                    {!formData.horaEncerramentoInscricoes && (
+                                        <span className="absolute inset-0 flex items-center px-3.5 text-sm text-slate-400 pointer-events-none">--:--</span>
+                                    )}
+                                    <input type="time" name="horaEncerramentoInscricoes" value={formData.horaEncerramentoInscricoes} onChange={handleChange} required className={inputCls} style={!formData.horaEncerramentoInscricoes ? { color: 'transparent' } : undefined} />
+                                </div>
                             </Field>
                         </div>
                     </div>

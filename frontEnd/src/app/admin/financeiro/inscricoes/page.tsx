@@ -287,23 +287,36 @@ export default function InscricoesRelatorioPage() {
           {/* Data início */}
           <div className="flex flex-col gap-1">
             <label className="text-xs text-slate-500 font-medium">Data início</label>
-            <input
-              type="date"
-              value={dataInicio}
-              onChange={e => setDataInicio(e.target.value)}
-              className="px-3 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:border-[#ed7424] bg-white"
-            />
+            <div className="relative">
+              {!dataInicio && (
+                <span className="absolute inset-0 flex items-center px-3 text-sm text-slate-400 pointer-events-none">dd/mm/aaaa</span>
+              )}
+              <input
+                type="date"
+                value={dataInicio}
+                onChange={e => setDataInicio(e.target.value)}
+                className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-[#ed7424] bg-white"
+                style={!dataInicio ? { color: 'transparent' } : undefined}
+              />
+            </div>
           </div>
 
           {/* Data fim */}
           <div className="flex flex-col gap-1">
             <label className="text-xs text-slate-500 font-medium">Data fim</label>
-            <input
-              type="date"
-              value={dataFim}
-              onChange={e => setDataFim(e.target.value)}
-              className="px-3 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:border-[#ed7424] bg-white"
-            />
+            <div className="relative">
+              {!dataFim && (
+                <span className="absolute inset-0 flex items-center px-3 text-sm text-slate-400 pointer-events-none">dd/mm/aaaa</span>
+              )}
+              <input
+                type="date"
+                value={dataFim}
+                onChange={e => setDataFim(e.target.value)}
+                className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-[#ed7424] bg-white"
+                style={!dataFim ? { color: 'transparent' } : undefined}
+              />
+            </div>
+          </div>
           </div>
 
           {/* Evento */}

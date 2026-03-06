@@ -99,10 +99,20 @@ export function BasicInfoStep({ formData, handleChange }: Props) {
             <SectionCard title="Data e Hora" description="Quando o evento acontece">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Field label="Data do Evento" required>
-                        <input type="date" name="dataEvento" value={formData.dataEvento} onChange={handleChange} required className={inputCls} />
+                        <div className="relative">
+                            {!formData.dataEvento && (
+                                <span className="absolute inset-0 flex items-center px-3.5 text-sm text-slate-400 pointer-events-none">dd/mm/aaaa</span>
+                            )}
+                            <input type="date" name="dataEvento" value={formData.dataEvento} onChange={handleChange} required className={inputCls} style={!formData.dataEvento ? { color: 'transparent' } : undefined} />
+                        </div>
                     </Field>
                     <Field label="Horário de Largada" required>
-                        <input type="time" name="horarioLargada" value={formData.horarioLargada} onChange={handleChange} required className={inputCls} />
+                        <div className="relative">
+                            {!formData.horarioLargada && (
+                                <span className="absolute inset-0 flex items-center px-3.5 text-sm text-slate-400 pointer-events-none">--:--</span>
+                            )}
+                            <input type="time" name="horarioLargada" value={formData.horarioLargada} onChange={handleChange} required className={inputCls} style={!formData.horarioLargada ? { color: 'transparent' } : undefined} />
+                        </div>
                     </Field>
                 </div>
             </SectionCard>

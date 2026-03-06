@@ -317,7 +317,6 @@ export default function InscricoesRelatorioPage() {
               />
             </div>
           </div>
-          </div>
 
           {/* Evento */}
           <div className="flex flex-col gap-1">

@@ -323,7 +323,6 @@ export default function FaturamentoRelatorioPage() {
               />
             </div>
           </div>
-          </div>
 
           {/* Evento */}
           <div className="flex flex-col gap-1">

@@ -44,7 +44,11 @@ const loginSchema = z.object({
 export async function authRoutes(app: FastifyInstance) {
 
   // ── POST /api/auth/cadastro ────────────────────────────────────────────────
-  app.post('/cadastro', async (request, reply) => {
+  app.post('/cadastro', {
+    config: {
+      rateLimit: { max: 10, timeWindow: '15 minutes' },
+    },
+  }, async (request, reply) => {
     try {
       const body = cadastroSchema.parse(request.body);
 
@@ -394,7 +398,11 @@ export async function authRoutes(app: FastifyInstance) {
   // ── POST /api/auth/verificar-senha ─────────────────────────────────────────
   // Verifica antecipadamente se email+senha são válidos para contas existentes.
   // Usado pelo formulário de inscrição para detectar senha errada antes do step 2.
-  app.post('/verificar-senha', async (request, reply) => {
+  app.post('/verificar-senha', {
+    config: {
+      rateLimit: { max: 20, timeWindow: '15 minutes' },
+    },
+  }, async (request, reply) => {
     const schema = z.object({
       email: z.string().email(),
       senha: z.string().min(1),

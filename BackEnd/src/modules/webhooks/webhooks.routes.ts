@@ -1,10 +1,42 @@
+import crypto from 'crypto';
 import { FastifyInstance } from 'fastify';
 import { prisma } from '../../config/database.js';
+import { env } from '../../config/env.js';
 import { paymentService } from '../../services/payment.service.js';
 import { reservationService } from '../../services/reservation.service.js';
 import { numeroPeitoService } from '../../services/numero-peito.service.js';
 import { StatusPagamento } from '@prisma/client';
 import { criarTokenMagicLink } from '../auth/magic-link.service.js';
+
+/**
+ * Verifica a assinatura HMAC-SHA256 do Mercado Pago.
+ * Formato do header x-signature: ts=<timestamp>,v1=<hmac>
+ * Mensagem assinada: id:<paymentId>;request-id:<xRequestId>;ts:<ts>
+ */
+function verificarAssinaturaMP(
+  xSignature: string,
+  xRequestId: string,
+  paymentId: string,
+  secret: string
+): boolean {
+  const parts: Record<string, string> = {};
+  for (const part of xSignature.split(',')) {
+    const idx = part.indexOf('=');
+    if (idx > 0) parts[part.slice(0, idx).trim()] = part.slice(idx + 1).trim();
+  }
+
+  const { ts, v1 } = parts;
+  if (!ts || !v1) return false;
+
+  const message = `id:${paymentId};request-id:${xRequestId};ts:${ts}`;
+  const expected = crypto.createHmac('sha256', secret).update(message).digest('hex');
+
+  try {
+    return crypto.timingSafeEqual(Buffer.from(v1, 'hex'), Buffer.from(expected, 'hex'));
+  } catch {
+    return false;
+  }
+}
 
 // ─── Processamento pesado isolado — executa APÓS o reply HTTP ────────────────
 async function processarWebhookEmBackground({
@@ -126,6 +158,24 @@ export async function webhooksRoutes(app: FastifyInstance) {
       const body = request.body as any;
 
       console.log('[Webhook MP] Recebido:', JSON.stringify(body, null, 2));
+
+      // Verificar assinatura HMAC se o secret estiver configurado
+      if (env.MERCADOPAGO_WEBHOOK_SECRET) {
+        const xSignature = request.headers['x-signature'] as string | undefined;
+        const xRequestId = request.headers['x-request-id'] as string | undefined;
+        const paymentId = String(body.data?.id ?? '');
+
+        if (!xSignature || !xRequestId) {
+          console.warn('[Webhook MP] Assinatura ausente — rejeitado');
+          return reply.status(401).send({ error: 'Assinatura ausente' });
+        }
+
+        const valida = verificarAssinaturaMP(xSignature, xRequestId, paymentId, env.MERCADOPAGO_WEBHOOK_SECRET);
+        if (!valida) {
+          console.warn('[Webhook MP] Assinatura inválida — rejeitado');
+          return reply.status(401).send({ error: 'Assinatura inválida' });
+        }
+      }
 
       if (body.type !== 'payment' || !body.data?.id) {
         console.log('[Webhook MP] Ignorando notificacao tipo:', body.type);

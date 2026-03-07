@@ -42,7 +42,14 @@ app.register(cors, {
 // CSRF: Origin check em rotas mutáveis (exceto webhooks)
 app.addHook('onRequest', originMiddleware);
 
-app.register(helmet);
+app.register(helmet, {
+  // API-only server: CSP desativado (sem HTML)
+  contentSecurityPolicy: false,
+  // Permite imagens servidas do R2 (cross-origin)
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  // Garante X-Frame-Options: DENY
+  frameguard: { action: 'deny' },
+});
 
 app.register(rateLimit, {
   max: 100,

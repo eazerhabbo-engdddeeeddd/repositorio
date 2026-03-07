@@ -30,6 +30,9 @@ const envSchema = z.object({
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
   BACKEND_URL: z.string().url().default('http://localhost:4000'),
 
+  // Mercado Pago - Webhook Secret (HMAC signature verification)
+  MERCADOPAGO_WEBHOOK_SECRET: z.string().optional(),
+
   // Mercado Pago - Modo
   MERCADOPAGO_USE_TEST: z.string()
     .transform(val => val === 'true')

@@ -79,7 +79,9 @@ const criarInscricaoSchema = z.object({
 
 export async function inscricoesRoutes(app: FastifyInstance) {
   // GET /api/inscricoes/check-duplicata?eventoId=xxx&email=xxx
-  app.get('/check-duplicata', async (request, reply) => {
+  app.get('/check-duplicata', {
+    config: { rateLimit: { max: 30, timeWindow: '15 minutes' } },
+  }, async (request, reply) => {
     const { eventoId, email } = request.query as { eventoId?: string; email?: string };
 
     if (!eventoId || !email) {
@@ -1068,7 +1070,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
 
   // ─── Relatório de Inscrições ──────────────────────────────────────────────
   app.get('/admin/relatorio', {
-    preHandler: [authMiddleware, adminMiddleware],
+    preHandler: [adminMiddleware],
   }, async (request, reply) => {
     const query = request.query as {
       dataInicio?: string;

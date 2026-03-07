@@ -24,16 +24,18 @@ async function start() {
       port: env.PORT,
     });
 
-    // Iniciar worker de expiracao (roda a cada 60 segundos)
-    iniciarWorker(60000);
-
-    // Iniciar worker de email (roda a cada 2 segundos)
-    iniciarEmailWorker(2_000);
+    // Workers opcionais — desativar com DISABLE_WORKERS=true (ex: serviço web com múltiplas réplicas)
+    const disableWorkers = process.env.DISABLE_WORKERS === 'true';
+    if (disableWorkers) {
+      console.log('⏸️  Workers desativados (DISABLE_WORKERS=true)');
+    } else {
+      iniciarWorker(60000);
+      iniciarEmailWorker(2_000);
+    }
 
     console.log(`🚀 Servidor rodando em http://localhost:${env.PORT}`);
     console.log(`📊 Ambiente: ${env.NODE_ENV}`);
     console.log(`❤️  Health check: http://localhost:${env.PORT}/health`);
-    console.log(`⏰ Worker de expiracao: ativo (60s)`);
   } catch (err) {
     app.log.error(err);
     process.exit(1);

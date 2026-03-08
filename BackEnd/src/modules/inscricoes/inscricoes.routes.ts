@@ -10,6 +10,7 @@ import { isCpfBanned } from '../../services/cpf-ban.service.js';
 import { calcularTotais } from '../../services/preco.service.js';
 import { cacheService } from '../../services/cache.service.js';
 import { uploadsService } from '../uploads/uploads.service.js';
+import { notificarInscricaoConfirmada } from '../notificacoes/notificacoes.service.js';
 
 const minhasKey = (userId: string) => `inscricoes:usuario:${userId}`;
 
@@ -1062,6 +1063,12 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       });
 
       console.log(`[AdminCreate] Inscrição criada: ${inscricao.id} - Número #${inscricaoFinal?.numero}`);
+
+      // Notificação in-app (fire-and-forget) — só se o atleta tiver conta
+      if (inscricao.usuarioId) {
+        notificarInscricaoConfirmada(inscricao.id)
+          .catch(err => console.error('[Notificacoes] Falha ao notificar admin-create:', err));
+      }
 
       return reply.status(201).send({
         message: 'Inscrição criada com sucesso',

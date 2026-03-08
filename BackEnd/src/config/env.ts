@@ -78,6 +78,9 @@ const envSchema = z.object({
 
   // Upload
   UPLOAD_MAX_BYTES: z.coerce.number().default(3145728),
+
+  // Anthropic (Claude AI)
+  ANTHROPIC_API_KEY: z.string().optional(),
 });
 
 const _env = envSchema.safeParse(process.env);

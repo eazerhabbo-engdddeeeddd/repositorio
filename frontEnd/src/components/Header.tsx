@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Menu, X, ArrowRight } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { NotificacoesSino } from "@/components/NotificacoesSino";
+import { NotificacoesToast } from "@/components/NotificacoesToast";
 
 const navLinks = [
   { href: "#events", label: "Eventos" },
@@ -53,6 +55,7 @@ export default function Header() {
 
   return (
     <>
+      {user?.tipo === "ATLETA" && <NotificacoesToast />}
       <header
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? "bg-white/90 backdrop-blur-md shadow-sm border-b border-slate-200 py-0" : "bg-transparent py-2"
           }`}
@@ -100,6 +103,8 @@ export default function Header() {
             <div className="hidden lg:flex items-center gap-4">
               {!loading && (
                 user ? (
+                  <div className="flex items-center gap-2">
+                  {user.tipo === "ATLETA" && <NotificacoesSino />}
                   <div className="relative" ref={userMenuRef}>
                     <button
                       onClick={() => setUserMenuOpen((v) => !v)}
@@ -149,6 +154,7 @@ export default function Header() {
                         </button>
                       </div>
                     )}
+                  </div>
                   </div>
                 ) : (
                   <>

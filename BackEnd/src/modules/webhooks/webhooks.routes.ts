@@ -7,6 +7,7 @@ import { reservationService } from '../../services/reservation.service.js';
 import { numeroPeitoService } from '../../services/numero-peito.service.js';
 import { StatusPagamento } from '@prisma/client';
 import { criarTokenMagicLink } from '../auth/magic-link.service.js';
+import { notificarInscricaoConfirmada } from '../notificacoes/notificacoes.service.js';
 
 /**
  * Verifica a assinatura HMAC-SHA256 do Mercado Pago.
@@ -87,6 +88,10 @@ async function processarWebhookEmBackground({
       pagamento.inscricao.eventoId
     );
     console.log(`[Webhook BG] Número de peito: #${proximoNumero}`);
+
+    // Notificação in-app para o atleta
+    notificarInscricaoConfirmada(pagamento.inscricao.id)
+      .catch(err => console.error('[Notificacoes] Falha ao notificar confirmação:', err));
 
     const dedupeKey = `INSCRICAO_CONFIRMADA:${pagamento.inscricao.id}`;
     const jobExiste = await prisma.emailJob.findUnique({ where: { dedupeKey } });

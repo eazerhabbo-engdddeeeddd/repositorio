@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { NotificacoesSino } from "@/components/NotificacoesSino";
+import { NotificacoesToast } from "@/components/NotificacoesToast";
 
 const BASE_MENU_ITEMS = [
   {
@@ -81,6 +83,7 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
+      <NotificacoesToast />
       {/* Sidebar */}
       <aside
         className={`
@@ -246,7 +249,8 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
+              <NotificacoesSino />
               {/* User dropdown on desktop */}
               <div className="hidden lg:flex items-center gap-3">
                 <div className="text-right">

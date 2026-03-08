@@ -4,6 +4,7 @@ import { prisma, connectDatabase, disconnectDatabase } from './config/database.j
 import { iniciarWorker, pararWorker } from './workers/expiration.worker.js';
 import { iniciarEmailWorker, pararEmailWorker } from './workers/email.worker.js';
 import { iniciarAlertEngine, pararAlertEngine } from './services/alert.service.js';
+import { iniciarNotificacoesWorker, pararNotificacoesWorker } from './workers/notificacoes.worker.js';
 
 async function start() {
   try {
@@ -33,6 +34,7 @@ async function start() {
       iniciarWorker(60000);
       iniciarEmailWorker(2_000);
       iniciarAlertEngine();
+      iniciarNotificacoesWorker(60 * 60 * 1000); // verifica a cada 1h
     }
 
     console.log(`🚀 Servidor rodando em http://localhost:${env.PORT}`);
@@ -50,6 +52,7 @@ process.on('SIGINT', async () => {
   pararWorker();
   pararEmailWorker();
   pararAlertEngine();
+  pararNotificacoesWorker();
   await disconnectDatabase();
   process.exit(0);
 });
@@ -59,6 +62,7 @@ process.on('SIGTERM', async () => {
   pararWorker();
   pararEmailWorker();
   pararAlertEngine();
+  pararNotificacoesWorker();
   await disconnectDatabase();
   process.exit(0);
 });

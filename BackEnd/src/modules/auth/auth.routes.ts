@@ -13,6 +13,7 @@ import { rateLimitCritico } from '../../middlewares/rate-limit.middleware.js';
 import { passwordResetService } from './password-reset.service.js';
 import { emitirSessao } from './session.service.js';
 import { isCpfBanned } from '../../services/cpf-ban.service.js';
+import { criarNotificacao } from '../notificacoes/notificacoes.service.js';
 import { cacheService } from '../../services/cache.service.js';
 import { logSecurityEvent } from '../../services/security.service.js';
 
@@ -102,6 +103,12 @@ export async function authRoutes(app: FastifyInstance) {
         request.ip,
         request.headers['user-agent'] || 'unknown'
       );
+
+      // Notificação de boas-vindas (fire-and-forget)
+      criarNotificacao(usuario.id, 'BOAS_VINDAS', {
+        nomeUsuario: usuario.nome.split(' ')[0],
+        sexo: body.sexo,
+      }).catch(err => console.error('[Notificacoes] Falha ao criar boas-vindas:', err));
 
       return reply.status(201).send({ success: true, usuario });
     } catch (error) {

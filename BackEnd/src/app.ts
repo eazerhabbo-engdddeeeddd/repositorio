@@ -30,6 +30,7 @@ import { cpfBansRoutes } from './modules/admin/cpf-bans.routes.js';
 import { reembolsosRoutes } from './modules/admin/reembolsos.routes.js';
 import { devRoutes } from './modules/dev/dev.routes.js';
 import { favoritosRoutes } from './modules/favoritos/favoritos.routes.js';
+import { notificacoesRoutes } from './modules/notificacoes/notificacoes.routes.js';
 
 export const app = fastify({
   logger: env.NODE_ENV === 'development',
@@ -124,6 +125,7 @@ app.register(cpfBansRoutes, { prefix: '/api/admin/cpf-bans' });
 app.register(reembolsosRoutes, { prefix: '/api/admin/inscricoes' });
 app.register(devRoutes, { prefix: '/api/dev' });
 app.register(favoritosRoutes, { prefix: '/api/favoritos' });
+app.register(notificacoesRoutes, { prefix: '/api/notificacoes' });
 
 // Métricas RED + SlowRequestLog
 app.addHook('onResponse', async (request, reply) => {

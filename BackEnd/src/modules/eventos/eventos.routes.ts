@@ -4,6 +4,7 @@ import { prisma } from '../../config/database.js';
 import { adminMiddleware } from '../../middlewares/auth.middleware.js';
 import { uploadsService } from '../uploads/uploads.service.js';
 import { cacheService } from '../../services/cache.service.js';
+import { notificarTodosAtletas } from '../notificacoes/notificacoes.service.js';
 
 const CACHE = {
   PUBLICOS: 'eventos:publicos',
@@ -311,6 +312,23 @@ export async function eventosRoutes(app: FastifyInstance) {
         CACHE.slug(eventoExistente.slug),
         ...(body.slug && body.slug !== eventoExistente.slug ? [CACHE.slug(body.slug)] : []),
       );
+
+      // Notificar todos os atletas quando evento abre inscrições pela primeira vez
+      if (
+        body.status === 'INSCRICOES_ABERTAS' &&
+        eventoExistente.status !== 'INSCRICOES_ABERTAS'
+      ) {
+        const dataFormatada = new Date(evento.dataEvento).toLocaleDateString('pt-BR', {
+          day: '2-digit', month: 'long', year: 'numeric',
+        });
+        notificarTodosAtletas('EVENTO_ABERTO', (u) => ({
+          nomeUsuario: u.nome.split(' ')[0],
+          sexo: u.sexo,
+          nomeEvento: evento.titulo,
+          dataEvento: dataFormatada,
+          cidadeEvento: `${evento.cidade}/${evento.estado}`,
+        }), `/eventos/${evento.slug}`).catch(err => console.error('[Notificacoes] Falha ao notificar evento aberto:', err));
+      }
 
       return reply.send({
         message: 'Evento atualizado com sucesso',

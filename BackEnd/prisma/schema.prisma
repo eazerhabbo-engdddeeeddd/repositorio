@@ -44,6 +44,7 @@ model Usuario {
   cpfBans             CpfBan[]
   colaboradorPdv      ColaboradorPdv?
   eventosFavoritos    EventoFavorito[]
+  notificacoes        Notificacao[]
 
   @@map("usuarios")
 }
@@ -764,6 +765,31 @@ model TrustedIp {
   addedAt  DateTime @default(now()) @map("added_at")
 
   @@map("trusted_ips")
+}
+
+model Notificacao {
+  id         String          @id @default(cuid())
+  usuarioId  String          @map("usuario_id")
+  tipo       TipoNotificacao
+  titulo     String
+  mensagem   String
+  linkUrl    String?         @map("link_url")
+  lida       Boolean         @default(false)
+  criadoEm   DateTime        @default(now()) @map("criado_em")
+
+  usuario    Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@index([usuarioId, lida])
+  @@map("notificacoes")
+}
+
+enum TipoNotificacao {
+  BOAS_VINDAS
+  EVENTO_ABERTO
+  INSCRICAO_CONFIRMADA
+  EVENTO_7_DIAS
+  EVENTO_1_DIA
 }
 
 model EventoFavorito {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { apiFetch } from "@/lib/api";
+import Loading from "@/app/loading";
 import {
   Calendar,
   MapPin,
@@ -291,13 +292,7 @@ export default function DetalhesInscricaoPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-[#ed7424]" />
-      </div>
-    );
-  }
+  if (loading) return <Loading />;
 
   if (!inscricao) {
     return (

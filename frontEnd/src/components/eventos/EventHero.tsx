@@ -1,8 +1,16 @@
-import { Calendar, MapPin, Clock, ArrowLeft, Share2, Heart } from "lucide-react";
+"use client";
+
+import { useState, useEffect } from "react";
+import { Calendar, MapPin, Clock, ArrowLeft, Share2, Heart, Check } from "lucide-react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useAuth } from "@/contexts/AuthContext";
+import { apiFetch } from "@/lib/api";
 
 interface EventHeroProps {
     titulo: string;
+    slug: string;
+    eventoId: string;
     bannerImagemUrl: string | null;
     dataEvento: {
         dia: string;
@@ -20,6 +28,8 @@ interface EventHeroProps {
 
 export function EventHero({
     titulo,
+    slug,
+    eventoId,
     bannerImagemUrl,
     dataEvento,
     horarioLargada,
@@ -27,17 +37,108 @@ export function EventHero({
     estado,
     localNome,
 }: EventHeroProps) {
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const { user } = useAuth();
+
+    const [copiado, setCopiado] = useState(false);
+    const [favoritado, setFavoritado] = useState(false);
+    const [loadingFav, setLoadingFav] = useState(false);
+    const [toast, setToast] = useState<string | null>(null);
+
+    function showToast(msg: string) {
+        setToast(msg);
+        setTimeout(() => setToast(null), 3000);
+    }
+
+    // Carrega status inicial do favorito
+    useEffect(() => {
+        if (!user || !eventoId) return;
+        apiFetch(`/favoritos/${eventoId}/check`)
+            .then((r: any) => r.json())
+            .then((d: any) => setFavoritado(!!d.favoritado))
+            .catch(() => {});
+    }, [user, eventoId]);
+
+    // Auto-favorita se vier de redirect pós-login com ?favoritar=1
+    useEffect(() => {
+        if (!user || !eventoId) return;
+        if (searchParams.get("favoritar") !== "1") return;
+
+        // Remove o param da URL sem recarregar
+        const url = new URL(window.location.href);
+        url.searchParams.delete("favoritar");
+        window.history.replaceState({}, "", url.toString());
+
+        // PUT sempre adiciona — nunca remove, mesmo que outra conta já tenha favoritado antes
+        setLoadingFav(true);
+        apiFetch(`/favoritos/${eventoId}`, { method: "PUT" })
+            .then((r: any) => r.json())
+            .then(() => {
+                setFavoritado(true);
+                showToast("Evento salvo nos seus favoritos!");
+            })
+            .catch(() => {})
+            .finally(() => setLoadingFav(false));
+    }, [user, eventoId, searchParams]);
+
+    async function handleFavoritar() {
+        if (!user) {
+            // Não logado: redireciona para login com params de retorno
+            const redirectUrl = `/eventos/${slug}?favoritar=1`;
+            router.push(`/login?redirect=${encodeURIComponent(redirectUrl)}`);
+            return;
+        }
+
+        setLoadingFav(true);
+        try {
+            const res = await apiFetch(`/favoritos/${eventoId}`, { method: "POST" });
+            const data = await res.json();
+            setFavoritado(data.favoritado);
+            showToast(data.favoritado ? "Evento salvo nos seus favoritos!" : "Evento removido dos favoritos.");
+        } catch {
+            showToast("Erro ao salvar. Tente novamente.");
+        } finally {
+            setLoadingFav(false);
+        }
+    }
+
+    async function handleCompartilhar() {
+        const url = `https://contapassos.com.br/eventos/${slug}`;
+        const texto = `Olá, veja só esse evento de corrida que vou participar. ${url}`;
+
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: titulo, text: texto, url });
+            } catch {
+                // usuário cancelou
+            }
+            return;
+        }
+
+        try {
+            await navigator.clipboard.writeText(texto);
+            setCopiado(true);
+            setTimeout(() => setCopiado(false), 2500);
+        } catch {}
+    }
+
     return (
         <div className="w-full">
+            {/* Toast */}
+            {toast && (
+                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 bg-slate-900 text-white text-sm font-medium rounded-xl shadow-xl animate-in fade-in slide-in-from-bottom-4">
+                    {toast}
+                </div>
+            )}
+
             {/* ── Dark section: banner only ───────────────────────── */}
             <div className="relative w-full bg-slate-900 pt-4 pb-8">
-                {/* Background Decor */}
                 <div className="absolute inset-0 overflow-hidden pointer-events-none">
                     <div className="absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl opacity-50" />
                     <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl opacity-50" />
                 </div>
 
-                {/* Navigation */}
                 <div className="container-custom relative z-10">
                     <div className="flex items-center mb-4">
                         <Link
@@ -52,7 +153,6 @@ export function EventHero({
                     </div>
                 </div>
 
-                {/* Banner — alinhado com container-custom (1280px) */}
                 <div className="w-full max-w-[1280px] mx-auto px-0 sm:px-6 relative z-10">
                     <div className="overflow-hidden shadow-2xl ring-1 ring-white/10 sm:rounded-2xl">
                         {bannerImagemUrl ? (
@@ -73,17 +173,13 @@ export function EventHero({
             {/* ── Light section: title + event info + action buttons ── */}
             <div className="bg-gray-50 w-full border-b border-slate-200">
                 <div className="container-custom py-8">
-                    {/* Title */}
                     <h1 className="text-2xl md:text-3xl lg:text-4xl font-extrabold text-slate-900 mb-5 leading-tight tracking-tight">
                         {titulo}
                     </h1>
 
-                    {/* Info row + action buttons aligned with sidebar */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
 
-                        {/* Left: event info — mirrors the 8-col content area */}
                         <div className="lg:col-span-8 flex flex-wrap items-center gap-6 text-sm md:text-base text-slate-700">
-                            {/* Data */}
                             <div className="flex items-center gap-2.5">
                                 <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-500">
                                     <Calendar className="w-4 h-4" />
@@ -96,7 +192,6 @@ export function EventHero({
 
                             {horarioLargada && <div className="hidden md:block w-px h-8 bg-slate-200" />}
 
-                            {/* Horário */}
                             {horarioLargada && (
                                 <div className="flex items-center gap-2.5">
                                     <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-500">
@@ -111,7 +206,6 @@ export function EventHero({
 
                             <div className="hidden md:block w-px h-8 bg-slate-200" />
 
-                            {/* Local */}
                             <div className="flex items-center gap-2.5">
                                 <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-500">
                                     <MapPin className="w-4 h-4" />
@@ -123,15 +217,31 @@ export function EventHero({
                             </div>
                         </div>
 
-                        {/* Right: Share + Favorite — mirrors the 4-col sidebar area */}
+                        {/* Botões */}
                         <div className="lg:col-span-4 flex items-center justify-center gap-3">
-                            <button className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-[#ed7424] hover:border-[#ed7424] transition-all text-sm font-medium shadow-sm">
-                                <Share2 className="w-4 h-4" />
-                                Compartilhar
+                            <button
+                                onClick={handleCompartilhar}
+                                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all text-sm font-medium shadow-sm ${
+                                    copiado
+                                        ? "border-emerald-400 bg-emerald-50 text-emerald-600"
+                                        : "border-slate-200 bg-white text-slate-600 hover:text-[#ed7424] hover:border-[#ed7424]"
+                                }`}
+                            >
+                                {copiado ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+                                {copiado ? "Link copiado!" : "Compartilhar"}
                             </button>
-                            <button className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-rose-500 hover:border-rose-300 transition-all text-sm font-medium shadow-sm">
-                                <Heart className="w-4 h-4" />
-                                Favoritar
+
+                            <button
+                                onClick={handleFavoritar}
+                                disabled={loadingFav}
+                                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all text-sm font-medium shadow-sm disabled:opacity-60 ${
+                                    favoritado
+                                        ? "border-rose-300 bg-rose-50 text-rose-500"
+                                        : "border-slate-200 bg-white text-slate-600 hover:text-rose-500 hover:border-rose-300"
+                                }`}
+                            >
+                                <Heart className={`w-4 h-4 transition-all ${favoritado ? "fill-rose-500" : ""}`} />
+                                {favoritado ? "Salvo" : "Favoritar"}
                             </button>
                         </div>
 

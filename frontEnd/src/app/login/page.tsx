@@ -2,18 +2,32 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import LoginForm from "@/components/auth/LoginForm";
 import { API_BASE } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { AlertCircle, ArrowLeft, ShieldCheck, Zap, Trophy } from "lucide-react";
+import { AlertCircle, ArrowLeft, ShieldCheck, Zap, Trophy, CheckCircle } from "lucide-react";
 
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { setUser } = useAuth();
+  const { setUser, user, loading } = useAuth();
   const [loginError, setLoginError] = useState<string | null>(null);
+
+  const redirect = searchParams.get("redirect");
+
+  // Se já está logado e chegou aqui com redirect, avisa e redireciona
+  useEffect(() => {
+    if (loading || !user) return;
+    if (redirect && redirect.startsWith("/")) {
+      // Pequeno delay para mostrar a mensagem "Você já está logado"
+      const t = setTimeout(() => router.push(redirect), 2000);
+      return () => clearTimeout(t);
+    } else {
+      router.push(user.tipo === "DEV" ? "/dev/overview" : user.tipo === "ADMIN" ? "/admin" : "/atleta");
+    }
+  }, [user, loading, redirect, router]);
 
   const handleLogin = async (data: { email: string; senha: string }) => {
     setLoginError(null);
@@ -121,6 +135,16 @@ function LoginContent() {
                 Bem-vindo de volta! Insira seus dados para continuar sua jornada.
               </p>
             </div>
+
+            {/* Já logado */}
+            {user && (
+              <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
+                <CheckCircle className="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5" />
+                <span className="text-sm text-emerald-700 leading-snug">
+                  Você já está logado como <strong>{user.nome}</strong>. Redirecionando...
+                </span>
+              </div>
+            )}
 
             {/* Error State */}
             {loginError && (

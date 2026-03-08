@@ -43,6 +43,7 @@ model Usuario {
   magicLinkTokens     MagicLinkToken[]
   cpfBans             CpfBan[]
   colaboradorPdv      ColaboradorPdv?
+  eventosFavoritos    EventoFavorito[]
 
   @@map("usuarios")
 }
@@ -126,6 +127,7 @@ model Evento {
   kits                Kit[]
   filas               Fila[]
   colaboradoresPdv    ColaboradorPdvEvento[]
+  favoritos           EventoFavorito[]
 
   @@index([slug])
   @@index([status])
@@ -762,4 +764,18 @@ model TrustedIp {
   addedAt  DateTime @default(now()) @map("added_at")
 
   @@map("trusted_ips")
+}
+
+model EventoFavorito {
+  id        String   @id @default(cuid())
+  usuarioId String   @map("usuario_id")
+  eventoId  String   @map("evento_id")
+  criadoEm DateTime  @default(now()) @map("criado_em")
+
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  evento    Evento   @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, eventoId])
+  @@index([usuarioId])
+  @@map("evento_favoritos")
 }

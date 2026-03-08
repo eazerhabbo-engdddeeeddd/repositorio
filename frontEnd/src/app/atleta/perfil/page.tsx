@@ -6,6 +6,7 @@ import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
+import Loading from "@/app/loading";
 import {
   User,
   Mail,
@@ -322,19 +323,7 @@ export default function PerfilPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <div className="relative w-16 h-16 mx-auto mb-4">
-            <div className="absolute inset-0 rounded-full border-4 border-slate-200"></div>
-            <div className="absolute inset-0 rounded-full border-4 border-[#ed7424] border-t-transparent animate-spin"></div>
-          </div>
-          <p className="text-slate-600 font-medium">Carregando perfil...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <Loading />;
 
   if (!user) {
     return (

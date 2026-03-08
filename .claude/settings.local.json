@@ -50,7 +50,8 @@
       "Bash(xargs sed -i 's/ backdrop-blur-sm//g')",
       "Bash(node:*)",
       "Bash(claude install:*)",
-      "Bash(claude native:*)"
+      "Bash(claude native:*)",
+      "Bash(git:*)"
     ]
   }
 }

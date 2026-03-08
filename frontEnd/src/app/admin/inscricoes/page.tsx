@@ -11,7 +11,6 @@ import {
   Calendar,
   Loader2,
   ChevronRight,
-  DownloadCloud,
   Eye,
   FileSpreadsheet,
   BarChart,
@@ -113,9 +112,6 @@ export default function InscricoesAdminPage() {
           <LayoutGrid className="w-4 h-4" /> ContaPassos <ChevronRight className="w-3.5 h-3.5" /> Inscrições
         </div>
         <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 px-4 py-2 bg-white text-sm font-semibold text-slate-700 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors shadow-sm">
-            <DownloadCloud className="w-4 h-4" /> Download Resumo
-          </button>
         </div>
       </div>
       <div>

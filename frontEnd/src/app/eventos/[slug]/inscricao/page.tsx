@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { apiFetch, API_BASE } from "@/lib/api";
+import Loading from "@/app/loading";
 import {
   ArrowLeft,
   ArrowRight,
@@ -901,13 +902,7 @@ export default function InscricaoPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="w-8 h-8 animate-spin text-[#ed7424]" />
-      </div>
-    );
-  }
+  if (loading) return <Loading />;
 
   if (!evento) {
     return (

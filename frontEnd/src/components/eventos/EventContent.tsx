@@ -427,13 +427,17 @@ export function EventContent({
                                                     <h3 className="text-lg font-bold text-slate-900">{cat.nome}</h3>
                                                 </div>
 
-                                                <p className="text-slate-500 text-sm mb-4 line-clamp-2">{cat.descricao || "Sem descrição adicional"}</p>
+                                                {cat.descricao && (
+                                                    <p className="text-slate-500 text-sm mb-4 line-clamp-2">{cat.descricao}</p>
+                                                )}
 
                                                 <div className="flex items-center gap-4 text-sm text-slate-500 font-medium">
-                                                    <span className="flex items-center gap-1.5 bg-slate-50 px-2 py-1 rounded-lg">
-                                                        <Users className="w-4 h-4 text-slate-400" />
-                                                        {cat.genero}
-                                                    </span>
+                                                    {cat.genero && cat.genero !== "MISTO" && (
+                                                        <span className="flex items-center gap-1.5 bg-slate-50 px-2 py-1 rounded-lg">
+                                                            <Users className="w-4 h-4 text-slate-400" />
+                                                            {cat.genero}
+                                                        </span>
+                                                    )}
                                                     {(cat.idadeMinima || cat.idadeMaxima) && (
                                                         <span className="flex items-center gap-1.5 bg-slate-50 px-2 py-1 rounded-lg">
                                                             <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
@@ -445,18 +449,11 @@ export function EventContent({
                                                 </div>
                                             </div>
 
-                                            {vagasRestantes !== null && (
+                                            {esgotada && (
                                                 <div className="md:text-right pt-4 md:pt-0 border-t md:border-t-0 border-slate-100 mt-4 md:mt-0">
-                                                    {esgotada ? (
-                                                        <span className="inline-flex items-center px-4 py-2 bg-red-100 text-red-700 font-bold rounded-xl text-sm">
-                                                            Esgotado
-                                                        </span>
-                                                    ) : (
-                                                        <div className="bg-emerald-50 px-4 py-2 rounded-xl text-emerald-700 border border-emerald-100">
-                                                            <p className="text-xl font-bold">{vagasRestantes}</p>
-                                                            <p className="text-xs font-medium uppercase tracking-wider opacity-80">Vagas Rest.</p>
-                                                        </div>
-                                                    )}
+                                                    <span className="inline-flex items-center px-4 py-2 bg-red-100 text-red-700 font-bold rounded-xl text-sm">
+                                                        Esgotado
+                                                    </span>
                                                 </div>
                                             )}
                                         </div>

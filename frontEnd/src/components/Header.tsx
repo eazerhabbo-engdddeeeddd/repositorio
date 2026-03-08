@@ -129,7 +129,7 @@ export default function Header() {
                           <p className="text-xs text-slate-500 truncate">{user.email}</p>
                         </div>
                         <Link
-                          href={user.tipo === "ADMIN" ? "/admin" : "/atleta"}
+                          href={user.tipo === "ADMIN" ? "/admin" : user.tipo === "DEV" ? "/dev/overview" : "/atleta"}
                           onClick={() => setUserMenuOpen(false)}
                           className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
                         >
@@ -266,7 +266,7 @@ export default function Header() {
                       </div>
                     </div>
                     <Link
-                      href={user.tipo === "ADMIN" ? "/admin" : "/atleta"}
+                      href={user.tipo === "ADMIN" ? "/admin" : user.tipo === "DEV" ? "/dev/overview" : "/atleta"}
                       onClick={() => setMobileMenuOpen(false)}
                       className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-orange-500 text-white font-semibold rounded-lg hover:bg-orange-600 transition-colors"
                     >

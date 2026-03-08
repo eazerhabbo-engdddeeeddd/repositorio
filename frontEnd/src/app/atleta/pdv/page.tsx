@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, MapPin, Loader2, ShoppingCart, ChevronRight } from "lucide-react";
+import { CalendarDays, MapPin, ShoppingCart, ChevronRight } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import Loading from "@/app/loading";
 
 interface EventoPdv {
   id: string;
@@ -42,13 +43,7 @@ export default function AtletaPdvPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-[#ed7424]" />
-      </div>
-    );
-  }
+  if (loading) return <Loading />;
 
   return (
     <div className="space-y-6">

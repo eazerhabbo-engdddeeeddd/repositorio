@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Loader2, Ticket, ArrowLeft } from "lucide-react";
+import { Ticket, ArrowLeft } from "lucide-react";
+import Loading from "@/app/loading";
 import { EventHero } from "@/components/eventos/EventHero";
 import { EventContent } from "@/components/eventos/EventContent";
 import { EventSidebar } from "@/components/eventos/EventSidebar";
@@ -150,13 +151,7 @@ function getStatusEvento() {
     return { total, ocupadas };
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="w-8 h-8 animate-spin text-[#ed7424]" />
-      </div>
-    );
-  }
+  if (loading) return <Loading />;
 
   if (!evento) {
     return (
@@ -185,6 +180,8 @@ function getStatusEvento() {
       {/* 1. HERO SECTION */}
       <EventHero
         titulo={evento.titulo}
+        slug={evento.slug}
+        eventoId={evento.id}
         bannerImagemUrl={evento.bannerImagemUrl}
         dataEvento={dateInfo}
         horarioLargada={evento.horarioLargada}

@@ -12,7 +12,6 @@ import {
   Loader2,
   ChevronRight,
   TrendingDown,
-  DownloadCloud,
   Eye,
   FileSpreadsheet,
   Activity,
@@ -137,9 +136,6 @@ export default function FaturamentoAdminPage() {
             className="flex items-center gap-2 px-4 py-2 bg-white text-sm font-semibold text-slate-700 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
           >
             <RefreshCw className="w-4 h-4" /> Atualizar Dashboard
-          </button>
-          <button className="flex items-center gap-2 px-4 py-2 bg-[#ed7424] text-sm font-semibold text-white rounded-xl hover:bg-[#d8661e] transition-colors shadow-sm shadow-[#ed7424]/20 hidden md:flex">
-            <DownloadCloud className="w-4 h-4" /> Relatório DRE
           </button>
         </div>
       </div>

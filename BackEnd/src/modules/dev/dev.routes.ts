@@ -7,6 +7,20 @@ import { getAlertStates, getDiagnosis } from '../../services/alert.service.js';
 import { getRedisStats } from '../../services/cache-stats.service.js';
 import { getPaymentTimingStats } from '../../services/payment-timing.service.js';
 
+// Retorna lista de IPs confiáveis para excluí-los dos logs/eventos
+async function getTrustedIps(): Promise<string[]> {
+  const rows = await prisma.trustedIp.findMany({ select: { ip: true } });
+  return rows.map(r => r.ip);
+}
+
+// Cláusula Prisma que exclui registros cujo `ip` está na lista de confiáveis ou é nulo.
+function excludeTrustedIps(trustedIps: string[]) {
+  if (trustedIps.length === 0) return { ip: { not: null } };
+  return {
+    ip: { notIn: trustedIps, not: null },
+  };
+}
+
 export async function devRoutes(app: FastifyInstance) {
 
   // GET /api/dev/health - Probes de todos os serviços
@@ -45,13 +59,15 @@ export async function devRoutes(app: FastifyInstance) {
   // GET /api/dev/dashboard - KPIs + semáforo
   app.get('/dashboard', { preHandler: devMiddleware }, async (request, reply) => {
     const summary = metricsCollector.getSummary(5);
+    const trustedIps = await getTrustedIps();
+    const since24h = new Date(Date.now() - 86400000);
 
     const [totalInscricoes, totalEventos, totalPagamentos, errorCount, slowCount] = await Promise.all([
       prisma.inscricao.count(),
       prisma.evento.count({ where: { status: 'INSCRICOES_ABERTAS' } }),
       prisma.pagamento.count({ where: { status: 'APROVADO' } }),
-      prisma.errorLog.count({ where: { timestamp: { gte: new Date(Date.now() - 86400000) } } }),
-      prisma.slowRequestLog.count({ where: { timestamp: { gte: new Date(Date.now() - 86400000) } } }),
+      prisma.errorLog.count({ where: { timestamp: { gte: since24h } } }),
+      prisma.slowRequestLog.count({ where: { timestamp: { gte: since24h }, ...excludeTrustedIps(trustedIps) } }),
     ]);
 
     // Semáforo simples
@@ -72,10 +88,11 @@ export async function devRoutes(app: FastifyInstance) {
     const summary5m = metricsCollector.getSummary(5);
     const summary60m = metricsCollector.getSummary(60);
     const history = metricsCollector.getHistory();
+    const trustedIps = await getTrustedIps();
 
     const topSlow = await prisma.slowRequestLog.groupBy({
       by: ['route'],
-      where: { timestamp: { gte: new Date(Date.now() - 86400000) } },
+      where: { timestamp: { gte: new Date(Date.now() - 86400000) }, ...excludeTrustedIps(trustedIps) },
       _avg: { durationMs: true },
       _max: { durationMs: true },
       _count: { id: true },
@@ -84,7 +101,7 @@ export async function devRoutes(app: FastifyInstance) {
     });
 
     const recentSlow = await prisma.slowRequestLog.findMany({
-      where: { timestamp: { gte: new Date(Date.now() - 3600000) } },
+      where: { timestamp: { gte: new Date(Date.now() - 3600000) }, ...excludeTrustedIps(trustedIps) },
       orderBy: { timestamp: 'desc' },
       take: 20,
     });
@@ -221,15 +238,17 @@ export async function devRoutes(app: FastifyInstance) {
     const page = parseInt(query.page ?? '1');
     const limit = parseInt(query.limit ?? '20');
     const since24h = new Date(Date.now() - 86400000);
+    const trustedIps = await getTrustedIps();
+    const excludeFilter = excludeTrustedIps(trustedIps);
 
     const [events, total, kpis] = await Promise.all([
-      prisma.securityEvent.findMany({ orderBy: { timestamp: 'desc' }, skip: (page - 1) * limit, take: limit }),
-      prisma.securityEvent.count(),
+      prisma.securityEvent.findMany({ where: { ...excludeFilter }, orderBy: { timestamp: 'desc' }, skip: (page - 1) * limit, take: limit }),
+      prisma.securityEvent.count({ where: { ...excludeFilter } }),
       Promise.all([
-        prisma.securityEvent.count({ where: { event: 'RATE_LIMIT_HIT', timestamp: { gte: since24h } } }),
-        prisma.securityEvent.count({ where: { event: 'LOGIN_FAILED', timestamp: { gte: since24h } } }),
-        prisma.securityEvent.count({ where: { event: 'ORIGIN_BLOCKED', timestamp: { gte: since24h } } }),
-        prisma.securityEvent.count({ where: { event: 'FORBIDDEN_ACCESS', timestamp: { gte: since24h } } }),
+        prisma.securityEvent.count({ where: { event: 'RATE_LIMIT_HIT', timestamp: { gte: since24h }, ...excludeFilter } }),
+        prisma.securityEvent.count({ where: { event: 'LOGIN_FAILED', timestamp: { gte: since24h }, ...excludeFilter } }),
+        prisma.securityEvent.count({ where: { event: 'ORIGIN_BLOCKED', timestamp: { gte: since24h }, ...excludeFilter } }),
+        prisma.securityEvent.count({ where: { event: 'FORBIDDEN_ACCESS', timestamp: { gte: since24h }, ...excludeFilter } }),
       ]),
     ]);
 

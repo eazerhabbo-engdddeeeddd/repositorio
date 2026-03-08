@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { User, Mail, CreditCard, Phone, Calendar, Lock, Eye, EyeOff, ChevronDown, Shield, MapPin, Home, Building, Loader2, ArrowLeft, ArrowRight, ShieldCheck, Zap, Trophy, CheckCircle2, AlertCircle } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,6 +22,7 @@ const estadosBrasileiros = [
 
 export default function CadastroPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { setUser } = useAuth();
   const [loading, setLoading] = useState(false);
   const [buscandoCep, setBuscandoCep] = useState(false);
@@ -183,7 +184,8 @@ export default function CadastroPage() {
       }
 
       setUser(data.usuario);
-      router.push("/atleta");
+      const redirect = searchParams.get("redirect");
+      router.push(redirect && redirect.startsWith("/") ? redirect : "/atleta");
     } catch {
       setError("Erro de rede. Tente novamente mais tarde.");
       setLoading(false);

@@ -41,6 +41,8 @@ function LoginContent() {
       const redirect = searchParams.get("redirect");
       if (redirect && redirect.startsWith("/")) {
         router.push(redirect);
+      } else if (result.usuario.tipo === "DEV") {
+        router.push("/dev/overview");
       } else if (result.usuario.tipo === "ADMIN") {
         router.push("/admin");
       } else {

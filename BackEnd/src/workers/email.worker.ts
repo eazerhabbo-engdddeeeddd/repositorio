@@ -40,6 +40,9 @@ function comTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 async function processarLote() {
+  const startedAt = new Date();
+  const startMs = Date.now();
+
   // 1. Buscar jobs PENDING prontos para envio
   const candidatos = await prisma.emailJob.findMany({
     where: {
@@ -65,6 +68,8 @@ async function processarLote() {
   const jobs = await prisma.emailJob.findMany({
     where: { id: { in: ids }, status: 'PROCESSING' },
   });
+
+  if (jobs.length === 0) return;
 
   for (const job of jobs) {
     try {
@@ -118,6 +123,18 @@ async function processarLote() {
       );
     }
   }
+
+  prisma.workerLog.create({
+    data: {
+      jobName: 'email_worker',
+      startedAt,
+      finishedAt: new Date(),
+      durationMs: Date.now() - startMs,
+      result: 'success',
+      itemsProcessed: jobs.length,
+      service: 'worker',
+    },
+  }).catch(() => {});
 }
 
 export function iniciarEmailWorker(intervalMs = 2_000) {

@@ -2,6 +2,7 @@ import { FastifyRequest, FastifyReply } from 'fastify';
 import { verifyAccessToken } from '../utils/jwt.js';
 import { prisma } from '../config/database.js';
 import { env } from '../config/env.js';
+import { logSecurityEvent } from '../services/security.service.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -65,6 +66,7 @@ export async function adminMiddleware(
   if (reply.sent) return;
 
   if (request.usuario?.tipo !== 'ADMIN') {
+    logSecurityEvent({ event: 'FORBIDDEN_ACCESS', ip: request.ip, userId: request.usuario?.id, userTipo: request.usuario?.tipo, route: request.url });
     return reply.status(403).send({
       error: 'Acesso negado. Apenas administradores.',
       statusCode: 403,
@@ -114,4 +116,14 @@ export async function optionalAuthMiddleware(
     });
     if (usuario?.status === 'ATIVO') request.usuario = usuario;
   } catch { /* token inválido ou expirado → ignora, continua como guest */ }
+}
+
+export async function devMiddleware(request: FastifyRequest, reply: FastifyReply) {
+  await authMiddleware(request, reply);
+  if (reply.sent) return;
+  if (request.usuario?.tipo !== 'DEV') {
+    logSecurityEvent({ event: 'FORBIDDEN_ACCESS', ip: request.ip, userId: request.usuario?.id, userTipo: request.usuario?.tipo, route: request.url });
+    return reply.status(403).send({ error: 'Acesso restrito à área DEV.', statusCode: 403 });
+  }
+  // DEV_ACCESS não é registrado — ação interna
 }

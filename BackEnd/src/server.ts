@@ -3,6 +3,7 @@ import { env } from './config/env.js';
 import { prisma, connectDatabase, disconnectDatabase } from './config/database.js';
 import { iniciarWorker, pararWorker } from './workers/expiration.worker.js';
 import { iniciarEmailWorker, pararEmailWorker } from './workers/email.worker.js';
+import { iniciarAlertEngine, pararAlertEngine } from './services/alert.service.js';
 
 async function start() {
   try {
@@ -31,6 +32,7 @@ async function start() {
     } else {
       iniciarWorker(60000);
       iniciarEmailWorker(2_000);
+      iniciarAlertEngine();
     }
 
     console.log(`🚀 Servidor rodando em http://localhost:${env.PORT}`);
@@ -47,6 +49,7 @@ process.on('SIGINT', async () => {
   console.log('\n🛑 Encerrando servidor...');
   pararWorker();
   pararEmailWorker();
+  pararAlertEngine();
   await disconnectDatabase();
   process.exit(0);
 });
@@ -55,6 +58,7 @@ process.on('SIGTERM', async () => {
   console.log('\n🛑 Encerrando servidor...');
   pararWorker();
   pararEmailWorker();
+  pararAlertEngine();
   await disconnectDatabase();
   process.exit(0);
 });

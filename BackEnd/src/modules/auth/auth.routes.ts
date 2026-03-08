@@ -14,6 +14,7 @@ import { passwordResetService } from './password-reset.service.js';
 import { emitirSessao } from './session.service.js';
 import { isCpfBanned } from '../../services/cpf-ban.service.js';
 import { cacheService } from '../../services/cache.service.js';
+import { logSecurityEvent } from '../../services/security.service.js';
 
 const TTL_ME = 60; // 60s — curto para refletir mudanças de perfil rapidamente
 export const meKey = (userId: string) => `auth:me:${userId}`;
@@ -123,6 +124,7 @@ export async function authRoutes(app: FastifyInstance) {
       });
 
       if (!usuario) {
+        logSecurityEvent({ event: 'LOGIN_FAILED', ip: request.ip, userAgent: request.headers['user-agent'], route: '/api/auth/login', details: { email: body.email } });
         return reply.status(401).send({ error: 'Email ou senha incorretos', statusCode: 401 });
       }
 
@@ -141,6 +143,7 @@ export async function authRoutes(app: FastifyInstance) {
 
       const senhaValida = await comparePassword(body.senha, usuario.senha);
       if (!senhaValida) {
+        logSecurityEvent({ event: 'LOGIN_FAILED', ip: request.ip, userAgent: request.headers['user-agent'], route: '/api/auth/login', details: { email: body.email } });
         return reply.status(401).send({ error: 'Email ou senha incorretos', statusCode: 401 });
       }
 
@@ -151,6 +154,8 @@ export async function authRoutes(app: FastifyInstance) {
         request.ip,
         request.headers['user-agent'] || 'unknown'
       );
+
+      logSecurityEvent({ event: 'LOGIN_OK', ip: request.ip, userAgent: request.headers['user-agent'], userId: usuario.id, userTipo: usuario.tipo, route: '/api/auth/login' });
 
       await prisma.usuario.update({
         where: { id: usuario.id },
@@ -225,6 +230,7 @@ export async function authRoutes(app: FastifyInstance) {
       try {
         payload = verifyRefreshToken(refreshToken) as typeof payload;
       } catch {
+        logSecurityEvent({ event: 'REFRESH_FAILED', ip: request.ip, route: '/api/auth/refresh' });
         return reply.status(401).send({ error: 'Refresh token inválido', statusCode: 401, code: 'INVALID_REFRESH_TOKEN' });
       }
 

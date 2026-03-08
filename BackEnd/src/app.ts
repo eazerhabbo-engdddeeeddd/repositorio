@@ -4,10 +4,13 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import multipart from '@fastify/multipart';
 import cookie from '@fastify/cookie';
+import { randomUUID } from 'node:crypto';
 import { env } from './config/env.js';
 import { prisma } from './config/database.js';
 import { redisClient } from './config/redis.js';
 import { originMiddleware } from './middlewares/origin.middleware.js';
+import { ipBanMiddleware } from './middlewares/ip-ban.middleware.js';
+import { metricsCollector } from './services/metrics.service.js';
 
 // Modulos
 import { authRoutes } from './modules/auth/auth.routes.js';
@@ -25,9 +28,11 @@ import { uploadsRoutes } from './modules/uploads/uploads.routes.js';
 import { colaboradoresPdvRoutes } from './modules/colaboradores-pdv/colaboradores-pdv.routes.js';
 import { cpfBansRoutes } from './modules/admin/cpf-bans.routes.js';
 import { reembolsosRoutes } from './modules/admin/reembolsos.routes.js';
+import { devRoutes } from './modules/dev/dev.routes.js';
 
 export const app = fastify({
   logger: env.NODE_ENV === 'development',
+  trustProxy: true, // lê x-forwarded-for para obter IP real atrás de proxy (Railway, Vercel)
 });
 
 // Middlewares globais
@@ -42,6 +47,14 @@ app.register(cors, {
 
 // CSRF: Origin check em rotas mutáveis (exceto webhooks)
 app.addHook('onRequest', originMiddleware);
+
+// IP Ban: bloquear IPs banidos globalmente
+app.addHook('onRequest', ipBanMiddleware);
+
+// Request ID para rastreabilidade
+app.addHook('onRequest', async (request) => {
+  (request as any).requestId = randomUUID();
+});
 
 app.register(helmet, {
   // API-only server: CSP desativado (sem HTML)
@@ -108,10 +121,70 @@ app.register(uploadsRoutes, { prefix: '/api/uploads' });
 app.register(colaboradoresPdvRoutes, { prefix: '/api/colaboradores-pdv' });
 app.register(cpfBansRoutes, { prefix: '/api/admin/cpf-bans' });
 app.register(reembolsosRoutes, { prefix: '/api/admin/inscricoes' });
+app.register(devRoutes, { prefix: '/api/dev' });
+
+// Métricas RED + SlowRequestLog
+app.addHook('onResponse', async (request, reply) => {
+  const route = request.routerPath ?? request.url;
+  const userTipo = (request as any).usuario?.tipo;
+
+  // Ignorar rotas internas e usuários não-atleta
+  const isInternal = route.startsWith('/api/dev') || route.startsWith('/api/admin');
+  const isStaff = userTipo === 'ADMIN' || userTipo === 'DEV';
+  if (isInternal || isStaff) return;
+
+  const durationMs = Math.round(reply.elapsedTime);
+  const isError = reply.statusCode >= 500;
+
+  metricsCollector.record(durationMs, isError);
+
+  // Gravar slow requests no banco (>500ms)
+  if (durationMs > 500) {
+    const slowLevel = durationMs > 1000 ? 'CRITICAL' : 'WARNING';
+    prisma.slowRequestLog.create({
+      data: {
+        requestId: (request as any).requestId ?? 'unknown',
+        route,
+        method: request.method,
+        statusCode: reply.statusCode,
+        durationMs,
+        slowLevel,
+        userId: (request as any).usuario?.id ?? null,
+        userRole: userTipo ?? null,
+        ip: request.ip,
+        service: 'web',
+      },
+    }).catch(() => {});
+  }
+});
 
 // Error handler global
 app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {
   app.log.error(error);
+
+  // Gravar no ErrorLog (400+ exceto Zod/Prisma e rotas internas/staff)
+  const statusCode = error.statusCode || 500;
+  const isExpectedValidation = error.name === 'ZodError' || error.name === 'PrismaClientKnownRequestError';
+  const errorRoute = request.routerPath ?? request.url;
+  const errorUserTipo = (request as any).usuario?.tipo;
+  const isInternal = errorRoute.startsWith('/api/dev') || errorRoute.startsWith('/api/admin');
+  const isStaff = errorUserTipo === 'ADMIN' || errorUserTipo === 'DEV';
+  if (statusCode >= 400 && !isExpectedValidation && !isInternal && !isStaff) {
+    prisma.errorLog.create({
+      data: {
+        errorType: error.name || 'UnknownError',
+        message: error.message || 'Erro interno',
+        stack: error.stack ?? null,
+        requestId: (request as any).requestId ?? null,
+        route: errorRoute,
+        method: request.method,
+        statusCode,
+        userId: (request as any).usuario?.id ?? null,
+        severity: statusCode >= 500 ? 'ERROR' : 'WARN',
+        service: 'web',
+      },
+    }).catch(() => {});
+  }
 
   // Erros de validacao Zod
   if (error.name === 'ZodError') {
@@ -130,9 +203,9 @@ app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => 
     });
   }
 
-  reply.status(error.statusCode || 500).send({
+  reply.status(statusCode).send({
     error: error.message || 'Erro interno do servidor',
-    statusCode: error.statusCode || 500,
+    statusCode,
   });
 });
 

@@ -13,6 +13,7 @@ import { processarFilaJob } from '../jobs/processar-fila.job.js';
 
 let isRunning = false;
 let intervalId: NodeJS.Timeout | null = null;
+let lastCleanupDate: string | null = null; // "YYYY-MM-DD" do último cleanup
 
 /**
  * Expirar reservas que passaram do tempo limite
@@ -282,6 +283,38 @@ async function sincronizarPagamentosConfirmados(): Promise<number> {
 }
 
 /**
+ * Limpeza diária de logs antigos (retenção conforme plano)
+ */
+async function limparLogsAntigos(): Promise<number> {
+  const hoje = new Date().toISOString().slice(0, 10); // "YYYY-MM-DD"
+  if (lastCleanupDate === hoje) return 0; // já rodou hoje
+
+  try {
+    const agora = Date.now();
+    const dias = (d: number) => new Date(agora - d * 86400_000);
+
+    const [slowDel, errorDel, webhookDel, workerDel, securityDel] = await Promise.all([
+      prisma.slowRequestLog.deleteMany({ where: { timestamp: { lt: dias(14) } } }),
+      prisma.errorLog.deleteMany({ where: { timestamp: { lt: dias(30) } } }),
+      prisma.webhookLog.deleteMany({ where: { timestamp: { lt: dias(30) } } }),
+      prisma.workerLog.deleteMany({ where: { timestamp: { lt: dias(7) } } }),
+      prisma.securityEvent.deleteMany({ where: { timestamp: { lt: dias(14) } } }),
+    ]);
+
+    const total = slowDel.count + errorDel.count + webhookDel.count + workerDel.count + securityDel.count;
+    if (total > 0) {
+      console.log(`[Worker] Cleanup diário: ${slowDel.count} slow, ${errorDel.count} errors, ${webhookDel.count} webhooks, ${workerDel.count} workers, ${securityDel.count} security — total ${total} registros removidos`);
+    }
+
+    lastCleanupDate = hoje;
+    return total;
+  } catch (error) {
+    console.error('[Worker] Erro no cleanup diário:', error);
+    return 0;
+  }
+}
+
+/**
  * Executar ciclo do worker
  */
 async function executarCiclo(): Promise<void> {
@@ -291,19 +324,47 @@ async function executarCiclo(): Promise<void> {
   }
 
   isRunning = true;
+  const startedAt = new Date();
+  const startMs = Date.now();
 
   try {
     const reservasExpiradas = await expirarReservas();
     const pixExpirados = await expirarPagamentosPix();
     const pagamentosSincronizados = await sincronizarPagamentosConfirmados();
     const ofertasExpiradas = await expirarOfertasFila();
+    const logsRemovidos = await limparLogsAntigos();
 
     if (reservasExpiradas > 0 || pixExpirados > 0 || pagamentosSincronizados > 0 || ofertasExpiradas > 0) {
       console.log(`[Worker] Ciclo concluido: ${reservasExpiradas} reservas, ${pixExpirados} PIX expirados, ${pagamentosSincronizados} pagamentos sincronizados, ${ofertasExpiradas} ofertas expiradas`);
     }
 
-  } catch (error) {
+    const totalItems = reservasExpiradas + pixExpirados + pagamentosSincronizados + ofertasExpiradas + logsRemovidos;
+    prisma.workerLog.create({
+      data: {
+        jobName: 'expiration_worker',
+        startedAt,
+        finishedAt: new Date(),
+        durationMs: Date.now() - startMs,
+        result: 'success',
+        itemsProcessed: totalItems,
+        service: 'worker',
+      },
+    }).catch(() => {});
+
+  } catch (error: any) {
     console.error('[Worker] Erro no ciclo:', error);
+    prisma.workerLog.create({
+      data: {
+        jobName: 'expiration_worker',
+        startedAt,
+        finishedAt: new Date(),
+        durationMs: Date.now() - startMs,
+        result: 'failure',
+        itemsProcessed: 0,
+        error: error.message,
+        service: 'worker',
+      },
+    }).catch(() => {});
   } finally {
     isRunning = false;
   }

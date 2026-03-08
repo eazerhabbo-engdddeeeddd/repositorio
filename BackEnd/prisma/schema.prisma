@@ -421,6 +421,7 @@ model TamanhoItem {
 enum TipoUsuario {
   ATLETA
   ADMIN
+  DEV
 }
 
 enum StatusUsuario {
@@ -622,4 +623,134 @@ model ColaboradorPdvEvento {
   @@index([colaboradorId])
   @@index([eventoId])
   @@map("colaborador_pdv_eventos")
+}
+
+// ─── Observabilidade DEV ──────────────────────────────────────────────────────
+
+model SlowRequestLog {
+  id          String   @id @default(cuid())
+  requestId   String   @map("request_id")
+  timestamp   DateTime @default(now())
+  route       String
+  method      String
+  statusCode  Int      @map("status_code")
+  durationMs  Int      @map("duration_ms")
+  slowLevel   String   @map("slow_level")
+  userId      String?  @map("user_id")
+  userRole    String?  @map("user_role")
+  ip          String?
+  service     String   @default("web")
+  traceId     String?  @map("trace_id")
+  eventId     String?  @map("event_id")
+  inscricaoId String?  @map("inscricao_id")
+  pagamentoId String?  @map("pagamento_id")
+
+  @@index([timestamp])
+  @@index([route, timestamp])
+  @@map("slow_request_logs")
+}
+
+model ErrorLog {
+  id          String   @id @default(cuid())
+  timestamp   DateTime @default(now())
+  errorType   String   @map("error_type")
+  message     String
+  stack       String?  @db.Text
+  requestId   String?  @map("request_id")
+  traceId     String?  @map("trace_id")
+  route       String?
+  method      String?
+  statusCode  Int      @map("status_code")
+  userId      String?  @map("user_id")
+  severity    String   @default("ERROR")
+  service     String   @default("web")
+  context     Json?
+  eventId     String?  @map("event_id")
+  inscricaoId String?  @map("inscricao_id")
+  pagamentoId String?  @map("pagamento_id")
+
+  @@index([timestamp])
+  @@index([errorType, timestamp])
+  @@index([severity, timestamp])
+  @@map("error_logs")
+}
+
+model Incident {
+  id         String    @id @default(cuid())
+  startedAt  DateTime  @default(now()) @map("started_at")
+  resolvedAt DateTime? @map("resolved_at")
+  severity   String
+  alert      String
+  message    String
+  service    String?
+
+  @@index([startedAt])
+  @@index([severity, resolvedAt])
+  @@map("incidents")
+}
+
+model WebhookLog {
+  id           String   @id @default(cuid())
+  timestamp    DateTime @default(now())
+  gateway      String   @default("mercadopago")
+  externalId   String   @map("external_id")
+  eventType    String   @map("event_type")
+  mpStatus     String?  @map("mp_status")
+  statusBefore String?  @map("status_before")
+  statusAfter  String?  @map("status_after")
+  durationMs   Int?     @map("duration_ms")
+  isDuplicate  Boolean  @default(false) @map("is_duplicate")
+  result       String
+  errorMessage String?  @map("error_message")
+  pagamentoId  String?  @map("pagamento_id")
+  inscricaoId  String?  @map("inscricao_id")
+
+  @@index([timestamp])
+  @@index([result, timestamp])
+  @@map("webhook_logs")
+}
+
+model WorkerLog {
+  id             String   @id @default(cuid())
+  timestamp      DateTime @default(now())
+  jobName        String   @map("job_name")
+  startedAt      DateTime @map("started_at")
+  finishedAt     DateTime @map("finished_at")
+  durationMs     Int      @map("duration_ms")
+  result         String
+  itemsProcessed Int      @default(0) @map("items_processed")
+  error          String?
+  service        String   @default("worker")
+
+  @@index([timestamp])
+  @@index([jobName, timestamp])
+  @@map("worker_logs")
+}
+
+model SecurityEvent {
+  id        String   @id @default(cuid())
+  timestamp DateTime @default(now())
+  event     String
+  ip        String?
+  userAgent String?  @map("user_agent")
+  userId    String?  @map("user_id")
+  route     String?
+  details   Json?
+
+  @@index([timestamp])
+  @@index([event, timestamp])
+  @@map("security_events")
+}
+
+model IpBan {
+  id        String    @id @default(cuid())
+  ip        String    @unique
+  motivo    String?   @db.Text
+  banidoEm  DateTime  @default(now()) @map("banido_em")
+  expiresAt DateTime? @map("expires_at")
+  banidoPorId String? @map("banido_por_id")
+  ativo     Boolean   @default(true)
+
+  @@index([ip, ativo])
+  @@map("ip_bans")
 }

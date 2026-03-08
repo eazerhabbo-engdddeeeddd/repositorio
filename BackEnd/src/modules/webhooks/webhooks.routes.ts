@@ -54,6 +54,9 @@ async function processarWebhookEmBackground({
   mpDateApproved?: string | null;
   webhookBody: any;
 }): Promise<void> {
+  const startedAt = Date.now();
+  const statusBefore = pagamento.status;
+
   // 4. Atualizar status do pagamento
   await prisma.pagamento.update({
     where: { id: pagamentoId },
@@ -136,6 +139,21 @@ async function processarWebhookEmBackground({
     });
   }
 
+  prisma.webhookLog.create({
+    data: {
+      externalId: pagamento.mercadopagoId ?? pagamentoId,
+      eventType: 'payment',
+      mpStatus,
+      statusBefore,
+      statusAfter: statusInterno,
+      durationMs: Date.now() - startedAt,
+      isDuplicate: false,
+      result: 'processed',
+      pagamentoId,
+      inscricaoId: pagamento.inscricao.id,
+    },
+  }).catch(() => {});
+
   console.log(`[Webhook BG] Concluído para pagamento ${pagamentoId}`);
 }
 
@@ -179,6 +197,14 @@ export async function webhooksRoutes(app: FastifyInstance) {
 
       if (body.type !== 'payment' || !body.data?.id) {
         console.log('[Webhook MP] Ignorando notificacao tipo:', body.type);
+        prisma.webhookLog.create({
+          data: {
+            externalId: String(body?.data?.id ?? 'unknown'),
+            eventType: body?.type ?? 'unknown',
+            result: 'ignored',
+            isDuplicate: false,
+          },
+        }).catch(() => {});
         return reply.status(200).send({ received: true });
       }
 
@@ -234,6 +260,16 @@ export async function webhooksRoutes(app: FastifyInstance) {
 
       if (pagamento.status === statusInterno || pagamento.status === 'APROVADO') {
         console.log(`[Webhook MP] Já processado (${pagamento.status}), ignorando`);
+        prisma.webhookLog.create({
+          data: {
+            externalId: mercadopagoId,
+            eventType: 'payment',
+            mpStatus: mpPayment.status,
+            result: 'ignored',
+            isDuplicate: true,
+            pagamentoId: pagamento.id,
+          },
+        }).catch(() => {});
         return reply.status(200).send({ received: true, message: 'Ja processado' });
       }
 
@@ -249,11 +285,46 @@ export async function webhooksRoutes(app: FastifyInstance) {
         mpDateApproved: mpPayment.dateApproved,
         webhookBody: body,
       }).catch((err: unknown) => {
-        console.error('[Webhook BG] Erro no processamento background:', err);
+        const e = err as Error;
+        console.error('[Webhook BG] Erro no processamento background:', e);
+        prisma.errorLog.create({
+          data: {
+            errorType: e.name ?? 'WebhookError',
+            message: e.message ?? 'Erro no processamento background do webhook',
+            stack: e.stack ?? null,
+            route: '/api/webhooks/mercadopago',
+            method: 'POST',
+            statusCode: 500,
+            severity: 'ERROR',
+            service: 'worker',
+            context: { pagamentoId: pagamento.id, mpStatus: mpPayment.status },
+          },
+        }).catch(() => {});
+        prisma.webhookLog.create({
+          data: {
+            externalId: mercadopagoId,
+            eventType: 'payment',
+            mpStatus: mpPayment.status,
+            statusBefore: pagamento.status,
+            result: 'error',
+            errorMessage: e.message ?? 'Erro desconhecido',
+            pagamentoId: pagamento.id,
+          },
+        }).catch(() => {});
       });
 
     } catch (error: any) {
       console.error('[Webhook MP] Erro:', error);
+      const body = request.body as any;
+      prisma.webhookLog.create({
+        data: {
+          externalId: String(body?.data?.id ?? 'unknown'),
+          eventType: body?.type ?? 'unknown',
+          result: 'error',
+          errorMessage: error.message,
+          isDuplicate: false,
+        },
+      }).catch(() => {});
       return reply.status(200).send({ received: true, error: error.message });
     }
   });

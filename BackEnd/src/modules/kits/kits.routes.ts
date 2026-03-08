@@ -169,6 +169,83 @@ export async function kitsRoutes(app: FastifyInstance) {
     }
   );
 
+  // GET /api/kits/relatorio - Relatório de kits por evento (admin)
+  app.get<{ Querystring: { eventoId?: string; kitId?: string } }>(
+    '/relatorio',
+    { preHandler: [adminMiddleware] },
+    async (request, reply) => {
+      const { eventoId, kitId } = request.query;
+
+      if (!eventoId) {
+        return reply.status(400).send({ error: 'eventoId é obrigatório' });
+      }
+
+      const evento = await prisma.evento.findUnique({
+        where: { id: eventoId },
+        select: { id: true, titulo: true },
+      });
+
+      if (!evento) {
+        return reply.status(404).send({ error: 'Evento não encontrado' });
+      }
+
+      const kitsWhere: any = { eventoId, ativo: true };
+      if (kitId) kitsWhere.id = kitId;
+
+      const kits = await prisma.kit.findMany({
+        where: kitsWhere,
+        include: { itens: { orderBy: { ordem: 'asc' } } },
+        orderBy: { ordem: 'asc' },
+      });
+
+      const result = await Promise.all(
+        kits.map(async (kit) => {
+          const [vendidas, pendentes] = await Promise.all([
+            prisma.inscricao.count({ where: { kitId: kit.id, status: 'CONFIRMADA' } }),
+            prisma.inscricao.count({ where: { kitId: kit.id, status: { in: ['PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO'] } } }),
+          ]);
+
+          const quantidadeTotal = kit.quantidade ?? null;
+          const restantes =
+            quantidadeTotal !== null
+              ? Math.max(0, quantidadeTotal - vendidas - pendentes)
+              : null;
+
+          const itensPagos = kit.itens
+            .filter((item) => item.preco && item.preco > 0)
+            .map((item) => ({
+              id: item.id,
+              nome: item.nome,
+              preco: item.preco!,
+              quantidadeUsada: item.quantidadeUsada,
+              subtotal: item.preco! * item.quantidadeUsada,
+            }));
+
+          const valorArrecadado = itensPagos.reduce((acc, item) => acc + item.subtotal, 0);
+
+          return {
+            id: kit.id,
+            nome: kit.nome,
+            quantidadeTotal,
+            vendidas,
+            pendentes,
+            restantes,
+            itensPagos,
+            valorArrecadado,
+          };
+        })
+      );
+
+      const totalGeral = {
+        vendidas: result.reduce((acc, k) => acc + k.vendidas, 0),
+        pendentes: result.reduce((acc, k) => acc + k.pendentes, 0),
+        valorTotal: result.reduce((acc, k) => acc + k.valorArrecadado, 0),
+      };
+
+      return reply.send({ evento, kits: result, totalGeral });
+    }
+  );
+
   // GET /api/kits/:id - Buscar kit por ID
   app.get<{ Params: { id: string } }>('/:id', async (request, reply) => {
     try {

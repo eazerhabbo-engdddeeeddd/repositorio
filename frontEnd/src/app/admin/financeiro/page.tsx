@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, BarChart3, FileText, Users } from "lucide-react";
+import { ChevronRight, BarChart3, FileText, Users, Package } from "lucide-react";
 
 const RELATORIOS = [
   {
@@ -10,6 +10,7 @@ const RELATORIOS = [
     titulo: "Faturamento",
     descricao: "Relatório total de vendas realizadas no sistema com filtros de data, evento e status.",
     badge: "Vendas",
+    exportLabel: "Exportar PDF e CSV",
   },
   {
     href: "/admin/financeiro/inscricoes",
@@ -17,22 +18,31 @@ const RELATORIOS = [
     titulo: "Inscrições",
     descricao: "Relatório de inscrições totais, confirmadas e reembolsadas com filtros de data e evento.",
     badge: "Inscrições",
+    exportLabel: "Exportar PDF e CSV",
+  },
+  {
+    href: "/admin/financeiro/kits",
+    icon: Package,
+    titulo: "Kits",
+    descricao: "Controle de kits por evento: total definido, vendidos, pendentes e disponíveis. Inclui valor de itens pagos opcionais.",
+    badge: "Kits",
+    exportLabel: "Exportar PDF",
   },
 ];
 
 export default function RelatoriosPage() {
   return (
-    <div className="space-y-8 max-w-5xl">
+    <div className="space-y-8 w-full">
       {/* Header */}
       <div>
-        <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Relatórios Financeiros</h2>
+        <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Relatórios</h2>
         <p className="text-slate-500 mt-1.5">
           Selecione uma categoria para gerar extratos detalhados consolidados.
         </p>
       </div>
 
       {/* Grid de relatórios */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {RELATORIOS.map((r) => {
           const Icon = r.icon;
           return (
@@ -68,7 +78,7 @@ export default function RelatoriosPage() {
               <div className="relative z-10 flex items-center justify-between mt-auto pt-4 border-t border-slate-100 group-hover:border-[#ed7424]/10 transition-colors">
                 <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5 uppercase tracking-wider">
                   <FileText className="w-4 h-4 text-slate-400 group-hover:text-[#ed7424] transition-colors" />
-                  Exportar PDF e CSV
+                  {r.exportLabel}
                 </span>
                 <span className="text-[11px] px-2.5 py-1 bg-slate-100 text-slate-600 group-hover:bg-[#ed7424]/10 group-hover:text-[#ed7424] rounded-md font-bold uppercase tracking-wider transition-colors border border-slate-200 group-hover:border-transparent">
                   {r.badge}

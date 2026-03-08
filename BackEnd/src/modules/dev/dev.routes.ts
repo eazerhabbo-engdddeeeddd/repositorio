@@ -245,6 +245,32 @@ export async function devRoutes(app: FastifyInstance) {
     return reply.send(stats);
   });
 
+  // GET /api/dev/trusted-ips - Listar IPs conhecidos
+  app.get('/trusted-ips', { preHandler: devMiddleware }, async (_request, reply) => {
+    const trusted = await prisma.trustedIp.findMany({ orderBy: { addedAt: 'desc' } });
+    return reply.send({ trusted });
+  });
+
+  // POST /api/dev/trusted-ips - Marcar IP como conhecido
+  app.post('/trusted-ips', { preHandler: devMiddleware }, async (request, reply) => {
+    const { ip, label } = request.body as { ip: string; label?: string };
+    if (!ip) return reply.status(400).send({ error: 'IP obrigatório' });
+
+    const trusted = await prisma.trustedIp.upsert({
+      where: { ip },
+      create: { ip, label: label ?? null },
+      update: { label: label ?? undefined },
+    });
+    return reply.status(201).send({ trusted });
+  });
+
+  // DELETE /api/dev/trusted-ips/:ip - Remover IP da lista de conhecidos
+  app.delete('/trusted-ips/:ip', { preHandler: devMiddleware }, async (request, reply) => {
+    const { ip } = request.params as { ip: string };
+    await prisma.trustedIp.delete({ where: { ip } }).catch(() => {});
+    return reply.send({ ok: true });
+  });
+
   // GET /api/dev/ip-bans - Listar IPs banidos
   app.get('/ip-bans', { preHandler: devMiddleware }, async (_request, reply) => {
     const bans = await prisma.ipBan.findMany({

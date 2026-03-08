@@ -754,3 +754,12 @@ model IpBan {
   @@index([ip, ativo])
   @@map("ip_bans")
 }
+
+model TrustedIp {
+  id       String   @id @default(cuid())
+  ip       String   @unique
+  label    String?
+  addedAt  DateTime @default(now()) @map("added_at")
+
+  @@map("trusted_ips")
+}

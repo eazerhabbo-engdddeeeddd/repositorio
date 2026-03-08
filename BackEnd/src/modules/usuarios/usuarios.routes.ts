@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { authMiddleware } from '../../middlewares/auth.middleware.js';
 import { uploadsService } from '../uploads/uploads.service.js';
+import { meKey } from '../auth/auth.routes.js';
+import { cacheService } from '../../services/cache.service.js';
 
 // Schema para atualização de perfil
 const atualizarPerfilSchema = z.object({
@@ -123,6 +125,8 @@ export async function usuariosRoutes(app: FastifyInstance) {
         },
       });
 
+      await cacheService.del(meKey(usuarioId));
+
       return reply.send({
         message: 'Perfil atualizado com sucesso',
         usuario,
@@ -180,6 +184,8 @@ export async function usuariosRoutes(app: FastifyInstance) {
         where: { id: usuarioId },
         data: { avatar: avatarUrl },
       });
+
+      await cacheService.del(meKey(usuarioId));
 
       return reply.send({ avatarUrl });
     } catch (error: any) {

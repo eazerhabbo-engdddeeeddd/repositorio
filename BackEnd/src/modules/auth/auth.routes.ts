@@ -13,6 +13,10 @@ import { rateLimitCritico } from '../../middlewares/rate-limit.middleware.js';
 import { passwordResetService } from './password-reset.service.js';
 import { emitirSessao } from './session.service.js';
 import { isCpfBanned } from '../../services/cpf-ban.service.js';
+import { cacheService } from '../../services/cache.service.js';
+
+const TTL_ME = 60; // 60s — curto para refletir mudanças de perfil rapidamente
+export const meKey = (userId: string) => `auth:me:${userId}`;
 
 // ─── Schemas ─────────────────────────────────────────────────────────────────
 
@@ -179,6 +183,9 @@ export async function authRoutes(app: FastifyInstance) {
 
       const payload = verifyAccessToken(accessToken);
 
+      const cached = await cacheService.get<object>(meKey(payload.sub));
+      if (cached) return reply.send(cached);
+
       const usuario = await prisma.usuario.findUnique({
         where: { id: payload.sub },
         select: {
@@ -196,7 +203,9 @@ export async function authRoutes(app: FastifyInstance) {
       }
 
       const { colaboradorPdv, ...usuarioSemRelacao } = usuario;
-      return reply.send({ usuario: { ...usuarioSemRelacao, isColaboradorPdv: !!colaboradorPdv } });
+      const result = { usuario: { ...usuarioSemRelacao, isColaboradorPdv: !!colaboradorPdv } };
+      await cacheService.set(meKey(payload.sub), result, TTL_ME);
+      return reply.send(result);
     } catch {
       return reply.status(401).send({ error: 'Token inválido ou expirado', statusCode: 401 });
     }

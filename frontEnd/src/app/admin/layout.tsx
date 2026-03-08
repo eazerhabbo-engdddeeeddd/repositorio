@@ -134,7 +134,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 href={item.href}
                 onClick={() => setSidebarOpen(false)}
                 className={`
-                  group flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 outline-none
+                  group flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-sm transition-colors duration-200 outline-none
                   ${active
                     ? "bg-[#ed7424]/10 text-[#ed7424]"
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
@@ -191,7 +191,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Mobile Sidebar Overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 lg:hidden transition-opacity"
+          className="fixed inset-0 bg-slate-900/40 z-40 lg:hidden transition-opacity"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -200,7 +200,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <div className="lg:pl-[260px] flex-1 flex flex-col min-w-0">
 
         {/* App Header (Clean & Seamless) */}
-        <header className="sticky top-0 z-30 bg-slate-50/80 backdrop-blur-md border-b border-transparent">
+        <header className="sticky top-0 z-30 bg-slate-50 border-b border-slate-200/80">
           <div className="flex items-center justify-between h-[60px] px-4 lg:px-8">
 
             {/* Left: Mobile trigger & Modern Breadcrumb */}

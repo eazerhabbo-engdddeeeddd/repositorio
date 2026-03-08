@@ -453,7 +453,7 @@ export default function FaturamentoEventoPage() {
                         </div>
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <span className={`inline-flex items-center justify-center px-3 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border border-current ${status.className} bg-white bg-opacity-10 backdrop-blur-sm`}>
+                        <span className={`inline-flex items-center justify-center px-3 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border border-current ${status.className} bg-white bg-opacity-10`}>
                           {status.label}
                         </span>
                       </td>

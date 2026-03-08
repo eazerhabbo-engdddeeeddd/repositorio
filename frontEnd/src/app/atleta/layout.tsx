@@ -79,7 +79,7 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
       <aside
         className={`
           fixed inset-y-0 left-0 z-50 bg-white border-r border-slate-200
-          transform transition-all duration-300 ease-out flex flex-col
+          transform transition-transform duration-300 ease-out flex flex-col
           ${sidebarCollapsed ? "lg:w-20" : "lg:w-72"} w-72
           ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0
         `}
@@ -109,7 +109,7 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
         <div className={`p-4 ${sidebarCollapsed ? "px-2" : "px-5"}`}>
           <div className={`flex items-center bg-white border border-slate-200 rounded-xl shadow-sm ${sidebarCollapsed ? "justify-center p-2" : "gap-3 p-3"}`}>
             {user.avatar ? (
-              <img src={user.avatar} alt="Foto de perfil" className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
+              <Image src={user.avatar} alt="Foto de perfil" width={40} height={40} className="rounded-lg object-cover flex-shrink-0" />
             ) : (
               <div className="w-10 h-10 bg-[#ed7424] rounded-lg flex items-center justify-center text-white font-bold flex-shrink-0">
                 {user.nome.charAt(0).toUpperCase()}
@@ -140,7 +140,7 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
                 onClick={() => setSidebarOpen(false)}
                 title={sidebarCollapsed ? item.label : undefined}
                 className={`
-                    group flex items-center rounded-lg font-semibold text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed7424]
+                    group flex items-center rounded-lg font-semibold text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed7424]
                     ${sidebarCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"}
                     ${active
                     ? "bg-slate-900 text-white shadow-md shadow-slate-900/10"
@@ -169,7 +169,7 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
           <Link
             href="/"
             title={sidebarCollapsed ? "Ver eventos" : undefined}
-            className={`flex items-center text-slate-500 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-semibold text-sm transition-all duration-200 mb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed7424] ${sidebarCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"}`}
+            className={`flex items-center text-slate-500 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-semibold text-sm transition-colors duration-200 mb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed7424] ${sidebarCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"}`}
           >
             <svg className="w-5 h-5 flex-shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -179,7 +179,7 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
           <button
             onClick={handleLogout}
             title={sidebarCollapsed ? "Sair da conta" : undefined}
-            className={`w-full flex items-center text-slate-500 hover:bg-red-50 hover:text-red-600 rounded-lg font-semibold text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${sidebarCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"}`}
+            className={`w-full flex items-center text-slate-500 hover:bg-red-50 hover:text-red-600 rounded-lg font-semibold text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${sidebarCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"}`}
           >
             <svg className="w-5 h-5 flex-shrink-0 text-slate-400 group-hover:text-red-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -192,15 +192,15 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 lg:hidden"
+          className="fixed inset-0 bg-slate-900/40 z-40 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Main content */}
-      <div className={`flex-1 flex flex-col transition-all duration-300 min-w-0 ${sidebarCollapsed ? "lg:pl-20" : "lg:pl-72"}`}>
+      <div className={`flex-1 flex flex-col min-w-0 ${sidebarCollapsed ? "lg:pl-20" : "lg:pl-72"}`}>
         {/* Top bar */}
-        <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-slate-200">
+        <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
           <div className="flex items-center justify-between h-16 px-4 lg:px-8 relative">
 
             {/* Center: Mobile Logo */}
@@ -248,7 +248,7 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
                   <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Atleta</p>
                 </div>
                 {user.avatar ? (
-                  <img src={user.avatar} alt="Foto de perfil" className="w-9 h-9 rounded-lg object-cover ring-2 ring-white shadow-sm" />
+                  <Image src={user.avatar} alt="Foto de perfil" width={36} height={36} className="rounded-lg object-cover ring-2 ring-white shadow-sm" />
                 ) : (
                   <div className="w-9 h-9 bg-slate-100 text-[#ed7424] rounded-lg flex items-center justify-center font-bold text-sm ring-1 ring-slate-200">
                     {user.nome.charAt(0).toUpperCase()}

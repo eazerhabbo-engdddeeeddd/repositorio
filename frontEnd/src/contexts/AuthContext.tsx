@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { API_BASE } from "@/lib/api";
 
@@ -139,8 +139,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(false);
   }
 
+  const value = useMemo(() => ({
+    user,
+    loading,
+    logout,
+    refetch: fetchMe,
+    setUser: setUserDirect,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [user, loading]);
+
   return (
-    <AuthContext.Provider value={{ user, loading, logout, refetch: fetchMe, setUser: setUserDirect }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

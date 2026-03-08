@@ -2,11 +2,8 @@ import Image from "next/image";
 
 export default function Loading() {
     return (
-        <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-slate-50/20 backdrop-blur-sm animate-in fade-in duration-300">
-            {/* Glow de fundo */}
-            <div className="absolute w-48 h-48 bg-[#ed7424]/10 blur-3xl rounded-full animate-pulse-glow" />
-
-            <div className="relative w-40 h-16 sm:w-48 sm:h-20 flex items-center justify-center mb-8 transform transition-transform animate-float">
+        <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-slate-50 animate-in fade-in duration-200">
+            <div className="relative w-40 h-16 sm:w-48 sm:h-20 flex items-center justify-center mb-8">
                 {/* Camada 1: Logo base (acinzentada, com opacidade baixa) */}
                 <div className="absolute inset-0 flex items-center justify-center opacity-10 grayscale">
                     <Image

@@ -213,7 +213,7 @@ export default function ColaboradoresPdvPage() {
       {/* ─── Modal ─────────────────────────────────────────────────────────── */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !salvando && !buscando && setShowModal(false)} />
+          <div className="absolute inset-0 bg-black/50" onClick={() => !salvando && !buscando && setShowModal(false)} />
           <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-bold text-slate-900">Adicionar Colaborador PDV</h3>

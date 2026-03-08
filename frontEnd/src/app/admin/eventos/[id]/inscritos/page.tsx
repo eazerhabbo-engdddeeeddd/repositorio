@@ -1224,7 +1224,7 @@ export default function InscritosEventoPage() {
       {/* Modal Criar Inscrição Manual */}
       {modalCriar && (
         <div
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4"
           onClick={() => { setModalCriar(false); setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({}); }}
         >
           <div
@@ -1575,7 +1575,7 @@ export default function InscritosEventoPage() {
       {/* Modal Banir CPF */}
       {modalBanirCpf && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => !banindoCpf && setModalBanirCpf(null)} />
+          <div className="absolute inset-0 bg-slate-900/60" onClick={() => !banindoCpf && setModalBanirCpf(null)} />
           <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Header Red */}
             <div className="bg-red-600 px-6 py-5 flex items-start gap-4">
@@ -1653,7 +1653,7 @@ export default function InscritosEventoPage() {
       {/* Modal Desbanir Atleta */}
       {modalDesbanirCpf && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => !desbanindo && setModalDesbanirCpf(null)} />
+          <div className="absolute inset-0 bg-slate-900/60" onClick={() => !desbanindo && setModalDesbanirCpf(null)} />
           <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="bg-emerald-600 px-6 py-5 flex items-start gap-4">
               <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0">
@@ -1708,7 +1708,7 @@ export default function InscritosEventoPage() {
 
       {/* Modal Reembolso */}
       {modalReembolso && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
             <div className="flex items-center justify-between p-6 border-b border-slate-100">
               <div>

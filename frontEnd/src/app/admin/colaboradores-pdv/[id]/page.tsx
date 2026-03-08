@@ -350,7 +350,7 @@ export default function ColaboradorDetalhe() {
       {/* ─── Modal Vincular Evento ─────────────────────────────────────────────── */}
       {showAddEvento && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !vinculando && setShowAddEvento(false)} />
+          <div className="absolute inset-0 bg-black/50" onClick={() => !vinculando && setShowAddEvento(false)} />
           <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between mb-5">
               <h3 className="text-lg font-bold text-slate-900">Vincular Evento</h3>
@@ -412,7 +412,7 @@ export default function ColaboradorDetalhe() {
       {/* ─── Modal Remover Colaborador ─────────────────────────────────────────── */}
       {showRemover && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !removendo && setShowRemover(false)} />
+          <div className="absolute inset-0 bg-black/50" onClick={() => !removendo && setShowRemover(false)} />
           <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center flex-shrink-0">

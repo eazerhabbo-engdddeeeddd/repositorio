@@ -17,7 +17,7 @@ export function Drawer({
         <div className="fixed inset-0 z-[100] flex justify-end">
             {/* Overlay Escuro */}
             <div
-                className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200"
+                className="absolute inset-0 bg-slate-900/40 animate-in fade-in duration-200"
                 onClick={onClose}
             />
 

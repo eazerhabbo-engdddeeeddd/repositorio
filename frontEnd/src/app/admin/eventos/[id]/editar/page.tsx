@@ -575,7 +575,7 @@ export default function EditarEventoPage() {
 
           {/* ── Modal de escolha de status ── */}
           {modalStatusAberto && (
-            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
               <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
                 <h2 className="text-base font-bold text-slate-900 mb-4">Escolha o status do evento</h2>
                 <div className="space-y-1.5">
@@ -752,7 +752,7 @@ export default function EditarEventoPage() {
       </div>
 
       {/* ── STICKY FOOTER ACTIONS ─────────────────────────────── */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/90 backdrop-blur-sm border-t border-slate-200">
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/90 border-t border-slate-200">
         <div className="max-w-screen-xl mx-auto px-6 py-3 flex items-center justify-between gap-4">
           {/* Left: back */}
           <button type="button" disabled={step === 1} onClick={() => setStep(s => Math.max(1, s - 1))}

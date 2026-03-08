@@ -46,7 +46,8 @@
       "Bash(find:*)",
       "Bash(git restore BackEnd/src/modules/inscricoes/inscricoes.routes.ts BackEnd/src/services/cpf-ban.service.ts \"frontEnd/src/app/admin/eventos/[id]/inscritos/page.tsx\" frontEnd/src/app/admin/faturamento/page.tsx)",
       "Bash(npm audit)",
-      "Bash(npm audit fix)"
+      "Bash(npm audit fix)",
+      "Bash(xargs sed -i 's/ backdrop-blur-sm//g')"
     ]
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import {
   MapPin,
@@ -123,11 +123,14 @@ export default function MinhasInscricoesPage() {
     }
   }
 
-  const inscricoesFiltradas = inscricoes.filter((inscricao) => {
-    const matchStatus = filtroStatus === "TODAS" || inscricao.status === filtroStatus;
-    const matchBusca = inscricao.evento.titulo.toLowerCase().includes(busca.toLowerCase());
-    return matchStatus && matchBusca;
-  });
+  const inscricoesFiltradas = useMemo(() => {
+    const buscaLower = busca.toLowerCase();
+    return inscricoes.filter((inscricao) => {
+      const matchStatus = filtroStatus === "TODAS" || inscricao.status === filtroStatus;
+      const matchBusca = inscricao.evento.titulo.toLowerCase().includes(buscaLower);
+      return matchStatus && matchBusca;
+    });
+  }, [inscricoes, filtroStatus, busca]);
 
   function formatDate(dateString: string) {
     const date = new Date(dateString);
@@ -188,7 +191,7 @@ export default function MinhasInscricoesPage() {
         </div>
         <Link
           href="/"
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-slate-900 text-white font-semibold rounded-xl shadow-sm hover:bg-slate-800 transition-all focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 self-start sm:self-auto"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-slate-900 text-white font-semibold rounded-xl shadow-sm hover:bg-slate-800 transition-colors focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 self-start sm:self-auto"
         >
           <Ticket className="w-5 h-5 text-slate-300" />
           Nova Inscrição
@@ -204,7 +207,7 @@ export default function MinhasInscricoesPage() {
             { label: "Aguardando Pgto", value: totalPendentes, textCls: "text-amber-700", bgCls: "bg-amber-50 border-amber-100" },
             { label: "Canceladas", value: totalCanceladas, textCls: "text-red-700", bgCls: "bg-red-50 border-red-100" },
           ].map((stat) => (
-            <div key={stat.label} className={`${stat.bgCls} border rounded-2xl p-5 shadow-sm flex flex-col justify-between transition-all hover:shadow-md`}>
+            <div key={stat.label} className={`${stat.bgCls} border rounded-2xl p-5 shadow-sm flex flex-col justify-between transition-shadow hover:shadow-md`}>
               <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 opacity-80">{stat.label}</p>
               <h3 className={`text-4xl font-black tabular-nums tracking-tight ${stat.textCls}`}>{stat.value}</h3>
             </div>
@@ -267,7 +270,7 @@ export default function MinhasInscricoesPage() {
           {!busca && filtroStatus === "TODAS" && (
             <Link
               href="/"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[#ed7424] text-white font-bold rounded-xl hover:bg-[#de5a1a] transition-all shadow-md shadow-[#ed7424]/20"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[#ed7424] text-white font-bold rounded-xl hover:bg-[#de5a1a] transition-colors shadow-md shadow-[#ed7424]/20"
             >
               <Search className="w-5 h-5 text-white/80" />
               Explorar Eventos
@@ -286,7 +289,7 @@ export default function MinhasInscricoesPage() {
               <Link
                 key={inscricao.id}
                 href={`/atleta/inscricoes/${inscricao.id}`}
-                className={`group flex flex-col sm:flex-row items-start sm:items-center gap-6 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm hover:border-slate-300 hover:shadow-md transition-all duration-300 ${isPast ? "opacity-75" : ""}`}
+                className={`group flex flex-col sm:flex-row items-start sm:items-center gap-6 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm hover:border-slate-300 hover:shadow-md transition-[border-color,box-shadow] duration-200 ${isPast ? "opacity-75" : ""}`}
               >
                 {/* Badge de Data Tipo Calendário Premium */}
                 <div className="flex-shrink-0 flex flex-col overflow-hidden w-[72px] rounded-xl border border-slate-200 bg-white group-hover:border-[#ed7424]/30 transition-colors shadow-sm">

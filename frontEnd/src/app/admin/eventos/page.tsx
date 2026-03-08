@@ -528,7 +528,7 @@ export default function EventosAdminPage() {
       {/* --- Modais --- */}
       {modalConfirmar && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={() => !deletando && setModalConfirmar(null)} />
+          <div className="absolute inset-0 bg-slate-900/40" onClick={() => !deletando && setModalConfirmar(null)} />
           <div className="relative bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-6 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="absolute top-0 left-0 w-full h-1 bg-red-500"></div>
             <div className="flex flex-col items-center text-center gap-3 pt-2">
@@ -565,7 +565,7 @@ export default function EventosAdminPage() {
 
       {modalErro && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={() => setModalErro(null)} />
+          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setModalErro(null)} />
           <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 bg-orange-50 rounded-full flex items-center justify-center">

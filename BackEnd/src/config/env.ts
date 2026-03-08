@@ -65,6 +65,9 @@ const envSchema = z.object({
   RESET_RATE_LIMIT_MAX: z.coerce.number().default(10),
   RESET_RATE_LIMIT_WINDOW_MIN: z.coerce.number().default(15),
 
+  // Redis (rate limiting compartilhado entre réplicas)
+  REDIS_URL: z.string().optional(),
+
   // Cloudflare R2
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),

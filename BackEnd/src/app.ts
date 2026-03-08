@@ -6,6 +6,7 @@ import multipart from '@fastify/multipart';
 import cookie from '@fastify/cookie';
 import { env } from './config/env.js';
 import { prisma } from './config/database.js';
+import { redisClient } from './config/redis.js';
 import { originMiddleware } from './middlewares/origin.middleware.js';
 
 // Modulos
@@ -54,6 +55,7 @@ app.register(helmet, {
 app.register(rateLimit, {
   max: 100,
   timeWindow: '15 minutes',
+  ...(redisClient ? { redis: redisClient } : {}),
 });
 
 app.register(multipart, {

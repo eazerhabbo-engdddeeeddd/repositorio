@@ -3,6 +3,14 @@ import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { adminMiddleware } from '../../middlewares/auth.middleware.js';
 import { uploadsService } from '../uploads/uploads.service.js';
+import { cacheService } from '../../services/cache.service.js';
+
+const CACHE = {
+  PUBLICOS: 'eventos:publicos',
+  ADMIN_TODOS: 'eventos:admin:todos',
+  slug: (slug: string) => `evento:slug:${slug}`,
+  admin: (id: string) => `evento:admin:${id}`,
+};
 
 // Schema de validação para criar evento
 const criarEventoSchema = z.object({
@@ -75,6 +83,9 @@ function gerarSlug(titulo: string): string {
 export async function eventosRoutes(app: FastifyInstance) {
   // GET /api/eventos - Listar eventos publicos
   app.get('/', async (request, reply) => {
+    const cached = await cacheService.get<object>(CACHE.PUBLICOS);
+    if (cached) return cached;
+
     const eventos = await prisma.evento.findMany({
       where: {
         status: {
@@ -121,15 +132,18 @@ export async function eventosRoutes(app: FastifyInstance) {
       ],
     });
 
-    // Adicionar URLs das imagens
     const eventosComUrls = eventos.map(e => uploadsService.formatarEventoComUrls(e));
-
-    return { eventos: eventosComUrls };
+    const result = { eventos: eventosComUrls };
+    await cacheService.set(CACHE.PUBLICOS, result);
+    return result;
   });
 
   // GET /api/eventos/:slug - Detalhes do evento
   app.get<{ Params: { slug: string } }>('/:slug', async (request, reply) => {
     const { slug } = request.params;
+
+    const cached = await cacheService.get<object>(CACHE.slug(slug));
+    if (cached) return cached;
 
     const evento = await prisma.evento.findUnique({
       where: { slug },
@@ -142,13 +156,12 @@ export async function eventosRoutes(app: FastifyInstance) {
     });
 
     if (!evento) {
-      return reply.status(404).send({
-        error: 'Evento nao encontrado',
-      });
+      return reply.status(404).send({ error: 'Evento nao encontrado' });
     }
 
-    // Adicionar URLs das imagens
-    return { evento: uploadsService.formatarEventoComUrls(evento) };
+    const result = { evento: uploadsService.formatarEventoComUrls(evento) };
+    await cacheService.set(CACHE.slug(slug), result);
+    return result;
   });
 
   // POST /api/eventos - Criar evento (admin)
@@ -215,6 +228,8 @@ export async function eventosRoutes(app: FastifyInstance) {
           categorias: true,
         },
       });
+
+      await cacheService.del(CACHE.PUBLICOS, CACHE.ADMIN_TODOS);
 
       return reply.status(201).send({
         message: 'Evento criado com sucesso',
@@ -289,6 +304,14 @@ export async function eventosRoutes(app: FastifyInstance) {
         },
       });
 
+      await cacheService.del(
+        CACHE.PUBLICOS,
+        CACHE.ADMIN_TODOS,
+        CACHE.admin(id),
+        CACHE.slug(eventoExistente.slug),
+        ...(body.slug && body.slug !== eventoExistente.slug ? [CACHE.slug(body.slug)] : []),
+      );
+
       return reply.send({
         message: 'Evento atualizado com sucesso',
         evento: uploadsService.formatarEventoComUrls(evento),
@@ -343,14 +366,16 @@ export async function eventosRoutes(app: FastifyInstance) {
         });
       }
 
-      // Deletar evento (cascade deleta categorias, lotes, cupons, etc.)
-      await prisma.evento.delete({
-        where: { id },
-      });
+      await prisma.evento.delete({ where: { id } });
 
-      return reply.send({
-        message: 'Evento deletado com sucesso',
-      });
+      await cacheService.del(
+        CACHE.PUBLICOS,
+        CACHE.ADMIN_TODOS,
+        CACHE.admin(id),
+        CACHE.slug(evento.slug),
+      );
+
+      return reply.send({ message: 'Evento deletado com sucesso' });
     } catch (error) {
       console.error('Erro ao deletar evento:', error);
       return reply.status(500).send({
@@ -363,6 +388,9 @@ export async function eventosRoutes(app: FastifyInstance) {
   // GET /api/eventos/admin/todos - Listar TODOS eventos (admin) - incluindo rascunhos
   app.get('/admin/todos', { preHandler: [adminMiddleware] }, async (request, reply) => {
     try {
+      const cached = await cacheService.get<object>(CACHE.ADMIN_TODOS);
+      if (cached) return cached;
+
       const eventos = await prisma.evento.findMany({
         select: {
           id: true,
@@ -396,10 +424,10 @@ export async function eventosRoutes(app: FastifyInstance) {
         ],
       });
 
-      // Adicionar URLs das imagens
       const eventosComUrls = eventos.map(e => uploadsService.formatarEventoComUrls(e));
-
-      return { eventos: eventosComUrls };
+      const result = { eventos: eventosComUrls };
+      await cacheService.set(CACHE.ADMIN_TODOS, result);
+      return result;
     } catch (error) {
       console.error('Erro ao listar eventos:', error);
       return reply.status(500).send({
@@ -413,6 +441,9 @@ export async function eventosRoutes(app: FastifyInstance) {
   app.get<{ Params: { id: string } }>('/admin/:id', { preHandler: [adminMiddleware] }, async (request, reply) => {
     try {
       const { id } = request.params;
+
+      const cached = await cacheService.get<object>(CACHE.admin(id));
+      if (cached) return cached;
 
       const evento = await prisma.evento.findUnique({
         where: { id },
@@ -440,7 +471,9 @@ export async function eventosRoutes(app: FastifyInstance) {
         });
       }
 
-      return { evento: uploadsService.formatarEventoComUrls(evento) };
+      const result = { evento: uploadsService.formatarEventoComUrls(evento) };
+      await cacheService.set(CACHE.admin(id), result);
+      return result;
     } catch (error) {
       console.error('Erro ao buscar evento:', error);
       return reply.status(500).send({

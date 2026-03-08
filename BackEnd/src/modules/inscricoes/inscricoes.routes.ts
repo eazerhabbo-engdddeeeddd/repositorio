@@ -8,6 +8,9 @@ import { env } from '../../config/env.js';
 import { addMinutes } from 'date-fns';
 import { isCpfBanned } from '../../services/cpf-ban.service.js';
 import { calcularTotais } from '../../services/preco.service.js';
+import { cacheService } from '../../services/cache.service.js';
+
+const minhasKey = (userId: string) => `inscricoes:usuario:${userId}`;
 
 // Validação matemática do CPF
 function validarCPF(cpf: string): boolean {
@@ -480,6 +483,8 @@ export async function inscricoesRoutes(app: FastifyInstance) {
 
       console.log(`[Inscricao] Reservada: ${inscricao.id} - Expira em: ${reservaExpiraEm.toISOString()}`);
 
+      await cacheService.del(minhasKey(usuarioResolvido!.id));
+
       return reply.status(201).send({
         message: `Vaga reservada por ${env.TEMPO_RESERVA_MINUTOS} minutos. Complete o pagamento para confirmar.`,
         inscricao,
@@ -580,6 +585,9 @@ export async function inscricoesRoutes(app: FastifyInstance) {
     try {
       const usuarioId = request.usuario!.id;
 
+      const cached = await cacheService.get<object>(minhasKey(usuarioId));
+      if (cached) return cached;
+
       const inscricoes = await prisma.inscricao.findMany({
         where: { usuarioId },
         include: {
@@ -617,7 +625,9 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         },
       });
 
-      return { inscricoes };
+      const result = { inscricoes };
+      await cacheService.set(minhasKey(usuarioId), result);
+      return result;
     } catch (error) {
       console.error('Erro ao listar inscricoes:', error);
       return reply.status(500).send({

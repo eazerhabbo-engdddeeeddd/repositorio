@@ -9,6 +9,7 @@ import { addMinutes } from 'date-fns';
 import { isCpfBanned } from '../../services/cpf-ban.service.js';
 import { calcularTotais } from '../../services/preco.service.js';
 import { cacheService } from '../../services/cache.service.js';
+import { uploadsService } from '../uploads/uploads.service.js';
 
 const minhasKey = (userId: string) => `inscricoes:usuario:${userId}`;
 
@@ -600,7 +601,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               localNome: true,
               cidade: true,
               estado: true,
-              imagemCapa: true,
+              cardImagemKey: true,
             },
           },
           categoria: {
@@ -625,7 +626,12 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         },
       });
 
-      const result = { inscricoes };
+      const inscricoesComUrls = inscricoes.map(i => ({
+        ...i,
+        evento: uploadsService.formatarEventoComUrls(i.evento),
+      }));
+
+      const result = { inscricoes: inscricoesComUrls };
       await cacheService.set(minhasKey(usuarioId), result);
       return result;
     } catch (error) {

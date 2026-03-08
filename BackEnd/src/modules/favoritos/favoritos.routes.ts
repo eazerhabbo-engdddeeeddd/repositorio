@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { authMiddleware } from '../../middlewares/auth.middleware.js';
 import { prisma } from '../../config/database.js';
+import { uploadsService } from '../uploads/uploads.service.js';
 
 export async function favoritosRoutes(app: FastifyInstance) {
 
@@ -21,7 +22,7 @@ export async function favoritosRoutes(app: FastifyInstance) {
             cidade: true,
             estado: true,
             localNome: true,
-            imagemBanner: true,
+            cardImagemKey: true,
             status: true,
             categorias: {
               select: { distancia: true },
@@ -31,7 +32,12 @@ export async function favoritosRoutes(app: FastifyInstance) {
       },
     });
 
-    return reply.send({ favoritos });
+    const favoritosComUrls = favoritos.map(f => ({
+      ...f,
+      evento: uploadsService.formatarEventoComUrls(f.evento),
+    }));
+
+    return reply.send({ favoritos: favoritosComUrls });
   });
 
   // GET /api/favoritos/:eventoId/check — verifica se o evento está favoritado

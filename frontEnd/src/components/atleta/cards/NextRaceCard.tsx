@@ -15,10 +15,16 @@ export function NextRaceCard({ inscricao }: NextRaceCardProps) {
 
     return (
         <div className="group flex flex-col sm:flex-row items-center gap-5 p-5 bg-white border border-slate-200 shadow-sm rounded-xl hover:border-slate-300 hover:shadow-md transition-all">
-            {/* Date Badge */}
-            <div className="w-16 h-16 flex-shrink-0 bg-slate-50 border border-slate-100 rounded-lg flex flex-col items-center justify-center text-center">
-                <span className="text-xl font-black text-slate-800 leading-none">{dia}</span>
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wide mt-0.5">{mes}</span>
+            {/* Thumbnail do evento */}
+            <div className="w-16 h-16 flex-shrink-0 rounded-lg overflow-hidden border border-slate-100 bg-slate-50">
+                {evento.cardImagemUrl ? (
+                    <img src={evento.cardImagemUrl} alt={evento.titulo} className="w-full h-full object-cover" />
+                ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center text-center bg-slate-50">
+                        <span className="text-xl font-black text-slate-800 leading-none">{dia}</span>
+                        <span className="text-xs font-bold text-slate-500 uppercase tracking-wide mt-0.5">{mes}</span>
+                    </div>
+                )}
             </div>
 
             <div className="flex-1 w-full text-center sm:text-left">
@@ -26,6 +32,10 @@ export function NextRaceCard({ inscricao }: NextRaceCardProps) {
                 <h3 className="text-base font-bold text-slate-900 leading-tight mb-2 group-hover:text-[#ed7424] transition-colors line-clamp-1">{evento.titulo}</h3>
 
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 sm:gap-4 text-xs text-slate-500 font-medium">
+                    <div className="flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5" />
+                        <span>{dia} {mes}</span>
+                    </div>
                     <div className="flex items-center gap-1.5">
                         <MapPin className="w-3.5 h-3.5" />
                         <span className="truncate max-w-[120px]">{evento.cidade} - {evento.estado}</span>

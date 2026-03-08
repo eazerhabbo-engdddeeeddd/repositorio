@@ -35,7 +35,7 @@ interface Inscricao {
     localNome: string;
     cidade: string;
     estado: string;
-    imagemCapa: string | null;
+    cardImagemUrl: string | null;
   };
   categoria: {
     id: string;
@@ -291,14 +291,16 @@ export default function MinhasInscricoesPage() {
                 href={`/atleta/inscricoes/${inscricao.id}`}
                 className={`group flex flex-col sm:flex-row items-start sm:items-center gap-6 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm hover:border-slate-300 hover:shadow-md transition-[border-color,box-shadow] duration-200 ${isPast ? "opacity-75" : ""}`}
               >
-                {/* Badge de Data Tipo Calendário Premium */}
-                <div className="flex-shrink-0 flex flex-col overflow-hidden w-[72px] rounded-xl border border-slate-200 bg-white group-hover:border-[#ed7424]/30 transition-colors shadow-sm">
-                  <div className={`py-1 text-center text-[10px] font-black uppercase tracking-widest ${isPast ? 'bg-slate-100 text-slate-500' : 'bg-red-500 text-white group-hover:bg-red-600 transition-colors'}`}>
-                    {dateInfo.mes}
-                  </div>
-                  <div className="flex-1 flex items-center justify-center py-2">
-                    <span className={`text-2xl font-black tabular-nums tracking-tighter ${isPast ? 'text-slate-600' : 'text-slate-900'}`}>{dateInfo.dia}</span>
-                  </div>
+                {/* Thumbnail do evento */}
+                <div className="flex-shrink-0 w-[72px] h-[72px] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shadow-sm">
+                  {inscricao.evento.cardImagemUrl ? (
+                    <img src={inscricao.evento.cardImagemUrl} alt={inscricao.evento.titulo} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
+                      <span className={`text-[10px] font-black uppercase tracking-widest ${isPast ? 'text-slate-400' : 'text-red-500'}`}>{dateInfo.mes}</span>
+                      <span className={`text-2xl font-black tabular-nums ${isPast ? 'text-slate-500' : 'text-slate-900'}`}>{dateInfo.dia}</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Conteúdo Central */}
@@ -315,12 +317,12 @@ export default function MinhasInscricoesPage() {
 
                   <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-500 font-medium">
                     <div className="flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4 text-slate-400" />
-                      <span className="truncate max-w-[200px] sm:max-w-none">{inscricao.evento.cidade} - {inscricao.evento.estado}</span>
+                      <Calendar className="w-4 h-4 text-slate-400" />
+                      <span>{dateInfo.completa}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Clock className="w-4 h-4 text-slate-400" />
-                      <span className="capitalize">{dateInfo.diaSemana}, {dateInfo.hora}</span>
+                      <MapPin className="w-4 h-4 text-slate-400" />
+                      <span className="truncate max-w-[200px] sm:max-w-none">{inscricao.evento.cidade} - {inscricao.evento.estado}</span>
                     </div>
                     <div className="flex items-center gap-1.5 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-100">
                       <Ticket className="w-3.5 h-3.5 text-slate-400" />

@@ -51,7 +51,8 @@
       "Bash(node:*)",
       "Bash(claude install:*)",
       "Bash(claude native:*)",
-      "Bash(git:*)"
+      "Bash(git:*)",
+      "Bash(npx tsx:*)"
     ]
   }
 }

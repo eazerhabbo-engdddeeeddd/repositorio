@@ -13,7 +13,7 @@ export interface EventoResumoDTO {
     localNome: string;
     cidade: string;
     estado: string;
-    imagemCapa: string | null;
+    cardImagemUrl: string | null;
 }
 
 export interface CategoriaResumoDTO {

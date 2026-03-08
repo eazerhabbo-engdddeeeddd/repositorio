@@ -41,6 +41,7 @@ interface Evento {
   status: string;
   destaque: boolean;
   criadoEm: string;
+  cardImagemUrl?: string | null;
   _count: {
     inscricoes: number;
     categorias: number;
@@ -414,8 +415,14 @@ export default function EventosAdminPage() {
                   >
                     <td className="px-6 py-4 cursor-pointer" onClick={() => router.push(`/admin/eventos/${evento.id}/editar`)}>
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center flex-shrink-0">
-                          <Ticket className="w-5 h-5 text-slate-500" />
+                        <div className="w-10 h-10 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 flex-shrink-0">
+                          {evento.cardImagemUrl ? (
+                            <img src={evento.cardImagemUrl} alt={evento.titulo} className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <Ticket className="w-5 h-5 text-slate-400" />
+                            </div>
+                          )}
                         </div>
                         <div>
                           <p className="font-bold text-slate-900 text-sm group-hover:text-[#ed7424] transition-colors flex items-center">

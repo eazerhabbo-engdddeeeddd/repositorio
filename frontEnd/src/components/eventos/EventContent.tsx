@@ -412,46 +412,68 @@ export function EventContent({
                                 const vagasRestantes = cat.vagasTotal ? cat.vagasTotal - cat.vagasOcupadas : null;
                                 const esgotada = cat.vagasTotal ? cat.vagasOcupadas >= cat.vagasTotal : false;
 
+                                const formatText = (text: string | null) => {
+                                    if (!text) return "";
+                                    return text.replace(/KM/g, 'Km').replace(/PCD/g, 'Pcd').replace(/PDC/g, 'Pcd');
+                                };
+
                                 return (
                                     <div
                                         key={cat.id}
-                                        className={`group bg-white rounded-2xl p-6 border transition-all duration-300 hover:shadow-lg ${esgotada ? 'border-red-100 bg-red-50/10 opacity-75' : 'border-slate-100 hover:border-orange-100'
+                                        className={`group relative bg-white rounded-3xl p-5 sm:p-7 border transition-all duration-300 hover:shadow-lg hover:shadow-slate-200/50 ${esgotada
+                                            ? 'border-slate-200 bg-slate-50 opacity-80 cursor-not-allowed'
+                                            : 'border-slate-100 hover:border-[#ed7424]/30 hover:-translate-y-1 cursor-pointer'
                                             }`}
                                     >
                                         <div className="flex flex-col md:flex-row md:items-center gap-4 justify-between">
-                                            <div className="flex-1">
-                                                <div className="flex items-center gap-3 mb-2">
-                                                    <span className={`px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider ${esgotada ? 'bg-red-100 text-red-600' : 'bg-slate-100 text-slate-600'}`}>
-                                                        {cat.distancia}
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex flex-wrap items-center gap-3 mb-3">
+                                                    <span className={`px-3 py-1.5 rounded-[12px] text-[11px] font-black tracking-widest shadow-sm border ${esgotada
+                                                        ? 'bg-slate-200 text-slate-500 border-slate-300 shadow-none'
+                                                        : 'bg-gradient-to-br from-[#ed7424]/10 to-[#ed7424]/5 text-[#ed7424] border-[#ed7424]/10 uppercase'
+                                                        }`}>
+                                                        {formatText(cat.distancia)}
                                                     </span>
-                                                    <h3 className="text-lg font-bold text-slate-900">{cat.nome}</h3>
+                                                    <h3 className={`text-xl font-extrabold truncate ${esgotada
+                                                        ? 'text-slate-500'
+                                                        : 'text-slate-900 group-hover:text-[#ed7424] transition-colors duration-300'
+                                                        }`}>
+                                                        {formatText(cat.nome)}
+                                                    </h3>
                                                 </div>
 
                                                 {cat.descricao && (
-                                                    <p className="text-slate-500 text-sm mb-4 line-clamp-2">{cat.descricao}</p>
+                                                    <p className="text-slate-500 text-sm mb-4 line-clamp-2 leading-relaxed max-w-2xl">
+                                                        {formatText(cat.descricao)}
+                                                    </p>
                                                 )}
 
-                                                <div className="flex items-center gap-4 text-sm text-slate-500 font-medium">
+                                                <div className="flex flex-wrap items-center gap-2.5 mt-2 text-xs font-bold text-slate-500">
                                                     {cat.genero && cat.genero !== "MISTO" && (
-                                                        <span className="flex items-center gap-1.5 bg-slate-50 px-2 py-1 rounded-lg">
-                                                            <Users className="w-4 h-4 text-slate-400" />
+                                                        <span className="flex items-center gap-1.5 bg-slate-100/80 px-3 py-2 rounded-xl border border-slate-200/50 tracking-wide text-slate-600">
+                                                            <Users className="w-3.5 h-3.5 text-slate-400" />
                                                             {cat.genero}
                                                         </span>
                                                     )}
                                                     {(cat.idadeMinima || cat.idadeMaxima) && (
-                                                        <span className="flex items-center gap-1.5 bg-slate-50 px-2 py-1 rounded-lg">
-                                                            <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
-                                                            {cat.idadeMinima ? `${cat.idadeMinima} anos min` : ''}
-                                                            {cat.idadeMinima && cat.idadeMaxima ? ' - ' : ''}
-                                                            {cat.idadeMaxima ? `${cat.idadeMaxima} anos máx` : ''}
+                                                        <span className="flex items-center gap-1.5 bg-slate-100/80 px-3 py-2 rounded-xl border border-slate-200/50 tracking-wide text-slate-600">
+                                                            <Trophy className="w-3.5 h-3.5 text-slate-400" />
+                                                            {cat.idadeMinima ? `Min: ${cat.idadeMinima}a` : ''}
+                                                            {cat.idadeMinima && cat.idadeMaxima ? ' • ' : ''}
+                                                            {cat.idadeMaxima ? `Máx: ${cat.idadeMaxima}a` : ''}
+                                                        </span>
+                                                    )}
+                                                    {!esgotada && vagasRestantes !== null && vagasRestantes <= 10 && (
+                                                        <span className="flex items-center gap-1.5 bg-orange-50 text-orange-600 px-3 py-2 rounded-xl border border-orange-100/50 tracking-wide">
+                                                            Restam apenas {vagasRestantes} vagas!
                                                         </span>
                                                     )}
                                                 </div>
                                             </div>
 
                                             {esgotada && (
-                                                <div className="md:text-right pt-4 md:pt-0 border-t md:border-t-0 border-slate-100 mt-4 md:mt-0">
-                                                    <span className="inline-flex items-center px-4 py-2 bg-red-100 text-red-700 font-bold rounded-xl text-sm">
+                                                <div className="md:text-right pt-5 md:pt-0 border-t md:border-t-0 border-slate-100 mt-5 md:mt-0 flex-shrink-0">
+                                                    <span className="inline-flex items-center px-5 py-2.5 bg-slate-100 text-slate-500 font-bold rounded-xl text-sm border border-slate-200/50 uppercase tracking-wider">
                                                         Esgotado
                                                     </span>
                                                 </div>

@@ -28,7 +28,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
   hideExplore?: boolean;
 }) {
   return (
-    <div className="w-full flex justify-center -mt-8 relative z-30 px-4">
+    <div className="w-full flex justify-center mt-6 relative z-30 px-4">
       <div className="w-full max-w-5xl">
         <form onSubmit={onSubmit} className="flex flex-col md:flex-row bg-white rounded-2xl md:rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-slate-200 p-1.5 md:p-3 overflow-hidden gap-1 md:gap-0">
 

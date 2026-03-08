@@ -48,7 +48,9 @@
       "Bash(npm audit)",
       "Bash(npm audit fix)",
       "Bash(xargs sed -i 's/ backdrop-blur-sm//g')",
-      "Bash(node:*)"
+      "Bash(node:*)",
+      "Bash(claude install:*)",
+      "Bash(claude native:*)"
     ]
   }
 }

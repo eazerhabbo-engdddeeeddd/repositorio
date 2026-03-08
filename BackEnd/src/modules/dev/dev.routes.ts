@@ -245,6 +245,75 @@ export async function devRoutes(app: FastifyInstance) {
     return reply.send(stats);
   });
 
+  // GET /api/dev/financeiro - Relatório financeiro com % do DEV
+  app.get('/financeiro', { preHandler: devMiddleware }, async (request, reply) => {
+    const query = request.query as any;
+    const inicio = query.inicio ? new Date(query.inicio) : new Date(Date.now() - 30 * 86400_000);
+    const fim = query.fim ? new Date(query.fim + 'T23:59:59') : new Date();
+    const eventoId = query.eventoId as string | undefined;
+
+    const DEV_PERCENTUAL = 0.04;
+
+    const where: any = {
+      status: 'APROVADO',
+      pagamentoEm: { gte: inicio, lte: fim },
+      ...(eventoId ? { inscricao: { eventoId } } : {}),
+    };
+
+    // Total geral
+    const totalAgg = await prisma.pagamento.aggregate({
+      where,
+      _sum: { valor: true },
+      _count: { id: true },
+    });
+
+    const totalFaturado = Number(totalAgg._sum.valor ?? 0);
+    const totalInscricoes = totalAgg._count.id;
+    const valorDev = totalFaturado * DEV_PERCENTUAL;
+    const valorLiquido = totalFaturado - valorDev;
+
+    // Breakdown por evento
+    const pagamentosPorEvento = await prisma.pagamento.findMany({
+      where,
+      select: {
+        valor: true,
+        inscricao: { select: { evento: { select: { id: true, titulo: true } } } },
+      },
+    });
+
+    const eventoMap = new Map<string, { id: string; titulo: string; faturado: number; inscricoes: number }>();
+    for (const p of pagamentosPorEvento) {
+      const ev = p.inscricao.evento;
+      if (!eventoMap.has(ev.id)) eventoMap.set(ev.id, { id: ev.id, titulo: ev.titulo, faturado: 0, inscricoes: 0 });
+      const entry = eventoMap.get(ev.id)!;
+      entry.faturado += Number(p.valor);
+      entry.inscricoes += 1;
+    }
+
+    const eventos = Array.from(eventoMap.values())
+      .sort((a, b) => b.faturado - a.faturado)
+      .map((e) => ({
+        ...e,
+        valorDev: e.faturado * DEV_PERCENTUAL,
+        valorLiquido: e.faturado * (1 - DEV_PERCENTUAL),
+      }));
+
+    // Lista de todos os eventos com pagamentos aprovados (para o filtro)
+    const todosEventos = await prisma.evento.findMany({
+      where: { inscricoes: { some: { pagamentos: { some: { status: 'APROVADO' } } } } },
+      select: { id: true, titulo: true },
+      orderBy: { titulo: 'asc' },
+    });
+
+    return reply.send({
+      periodo: { inicio: inicio.toISOString(), fim: fim.toISOString() },
+      percentualDev: DEV_PERCENTUAL,
+      resumo: { totalFaturado, totalInscricoes, valorDev, valorLiquido },
+      eventos,
+      todosEventos,
+    });
+  });
+
   // GET /api/dev/trusted-ips - Listar IPs conhecidos
   app.get('/trusted-ips', { preHandler: devMiddleware }, async (_request, reply) => {
     const trusted = await prisma.trustedIp.findMany({ orderBy: { addedAt: 'desc' } });

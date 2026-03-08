@@ -19,8 +19,8 @@ const footerLinks = {
 };
 
 const socialLinks = [
-  { name: "Instagram", href: "#", icon: Instagram },
-  { name: "Facebook", href: "#", icon: Facebook },
+  { name: "Instagram", href: "https://www.instagram.com/contapassos", icon: Instagram },
+  { name: "Facebook", href: "https://www.facebook.com/contapassos", icon: Facebook },
   { name: "Youtube", href: "#", icon: Youtube },
 ];
 

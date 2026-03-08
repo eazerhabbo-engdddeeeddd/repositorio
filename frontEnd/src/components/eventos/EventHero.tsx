@@ -104,7 +104,7 @@ export function EventHero({
     }
 
     async function handleCompartilhar() {
-        const url = `https://contapassos.com.br/eventos/${slug}`;
+        const url = window.location.href;
         const texto = `Olá, veja só esse evento de corrida que vou participar. ${url}`;
 
         if (navigator.share) {

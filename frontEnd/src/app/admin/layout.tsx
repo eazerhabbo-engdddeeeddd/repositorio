@@ -111,7 +111,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <ShieldAlert className="w-4 h-4 text-[#ed7424]" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-slate-900 leading-tight">Plataforma</p>
+              <p className="text-sm font-bold text-slate-900 leading-tight">Thays Aragão</p>
               <p className="text-xs font-medium text-slate-500 leading-tight">Admin System</p>
             </div>
           </div>
@@ -211,7 +211,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </button>
 
               <nav className="sm:flex items-center text-sm font-semibold text-slate-500 hidden gap-1.5">
-                <span className="text-slate-400">Plataforma</span>
+                <span className="text-slate-400">Thays Aragão</span>
                 <span className="text-slate-300">/</span>
                 <span className="text-slate-900">{activeItem?.label || "Página"}</span>
               </nav>

@@ -61,7 +61,7 @@ export function BasicInfoStep({ formData, handleChange }: Props) {
                     />
                 </Field>
 
-                <Field label="URL Personalizada" hint="contapassos.com.br/eventos/[slug]">
+                <Field label="URL Personalizada" hint={`${typeof window !== "undefined" ? window.location.origin : ""}/eventos/[slug]`}>
                     <div className="flex items-center">
                         <span className="px-3.5 py-2.5 bg-slate-100 border border-r-0 border-slate-200 rounded-l-xl text-xs text-slate-500 whitespace-nowrap">
                             /eventos/

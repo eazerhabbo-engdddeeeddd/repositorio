@@ -694,7 +694,7 @@ export default function NovoEventoPage() {
                 </label>
                 <div className="flex items-center">
                   <span className="px-4 py-3 bg-slate-50 border border-r-0 border-slate-200 rounded-l-xl text-slate-400 text-sm">
-                    contapassos.com.br/eventos/
+                    {typeof window !== "undefined" ? window.location.origin : ""}/eventos/
                   </span>
                   <input
                     type="text"

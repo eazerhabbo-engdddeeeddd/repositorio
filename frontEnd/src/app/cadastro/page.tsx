@@ -27,6 +27,7 @@ export default function CadastroPage() {
   const [loading, setLoading] = useState(false);
   const [buscandoCep, setBuscandoCep] = useState(false);
   const [error, setError] = useState("");
+  const [contaSemSenha, setContaSemSenha] = useState<string | null>(null);
   const [step, setStep] = useState(1);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -178,6 +179,11 @@ export default function CadastroPage() {
       const data = await response.json();
 
       if (!response.ok) {
+        if (data.code === "CONTA_SEM_SENHA") {
+          setContaSemSenha(data.email);
+          setLoading(false);
+          return;
+        }
         setError(data.error || "Erro ao criar conta");
         setLoading(false);
         return;
@@ -293,6 +299,28 @@ export default function CadastroPage() {
               </div>
               <div className="h-6" /> {/* Espaçador estrutural pro stepper n quebrar o flex */}
             </div>
+
+            {/* Conta sem senha (criada pelo admin) */}
+            {contaSemSenha && (
+              <div className="mb-8 p-5 bg-amber-50 border border-amber-200 rounded-2xl animate-in fade-in slide-in-from-top-2">
+                <div className="flex items-start gap-3 mb-4">
+                  <ShieldCheck className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-bold text-amber-900">Já encontramos uma conta com esse e-mail!</p>
+                    <p className="text-sm text-amber-700 mt-1 leading-snug">
+                      Você já possui inscrições vinculadas a esse e-mail. Basta definir uma senha para acessar tudo.
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href={`/forgot-password?email=${encodeURIComponent(contaSemSenha)}&ativacao=1`}
+                  className="flex items-center justify-center gap-2 w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm rounded-xl transition-colors"
+                >
+                  Definir minha senha e acessar
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+              </div>
+            )}
 
             {/* Error State */}
             {error && (

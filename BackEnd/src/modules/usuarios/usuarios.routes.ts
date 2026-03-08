@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { authMiddleware, adminMiddleware } from '../../middlewares/auth.middleware.js';
 import { uploadsService } from '../uploads/uploads.service.js';
 import { meKey } from '../auth/auth.routes.js';
 import { cacheService } from '../../services/cache.service.js';
@@ -47,6 +47,41 @@ export async function usuariosRoutes(app: FastifyInstance) {
     });
 
     return { usuarios };
+  });
+
+  // GET /api/usuarios/buscar?q= - Busca rápida de atletas (admin) por nome, CPF ou email
+  app.get<{ Querystring: { q?: string } }>('/buscar', { preHandler: [adminMiddleware] }, async (request, reply) => {
+    const q = (request.query.q ?? '').trim();
+    if (q.length < 2) return reply.send({ usuarios: [] });
+
+    const cpfLimpo = q.replace(/\D/g, '');
+
+    const usuarios = await prisma.usuario.findMany({
+      where: {
+        tipo: 'ATLETA',
+        status: 'ATIVO',
+        OR: [
+          { nome: { contains: q, mode: 'insensitive' } },
+          { email: { contains: q, mode: 'insensitive' } },
+          ...(cpfLimpo.length >= 3 ? [{ cpf: { contains: cpfLimpo } }] : []),
+        ],
+      },
+      select: {
+        id: true,
+        nome: true,
+        email: true,
+        cpf: true,
+        telefone: true,
+        dataNascimento: true,
+        sexo: true,
+        cidade: true,
+        estado: true,
+      },
+      take: 8,
+      orderBy: { nome: 'asc' },
+    });
+
+    return reply.send({ usuarios });
   });
 
   // GET /api/usuarios/me - Dados do usuario logado

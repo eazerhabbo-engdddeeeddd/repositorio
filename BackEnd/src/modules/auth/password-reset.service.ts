@@ -60,12 +60,12 @@ export const passwordResetService = {
    * - Marca token como usado.
    * - Revoga todas as sessões ativas do usuário.
    */
-  async resetPassword(token: string, novaSenha: string): Promise<void> {
+  async resetPassword(token: string, novaSenha: string): Promise<{ usuarioId: string; tipo: string }> {
     const tokenHash = hashToken(token);
 
     const resetToken = await prisma.passwordResetToken.findFirst({
       where: { tokenHash },
-      include: { usuario: { select: { id: true, status: true } } },
+      include: { usuario: { select: { id: true, status: true, tipo: true } } },
     });
 
     if (!resetToken) throw new Error('TOKEN_INVALIDO');
@@ -90,5 +90,7 @@ export const passwordResetService = {
         data: { revokedAt: new Date() },
       }),
     ]);
+
+    return { usuarioId: resetToken.usuarioId, tipo: resetToken.usuario.tipo };
   },
 };

@@ -13,6 +13,7 @@ function ForgotPasswordForm() {
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [estado, setEstado] = useState<Estado>("idle");
   const [erro, setErro] = useState<string | null>(null);
+  const isAtivacao = searchParams.get("ativacao") === "1";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,13 +78,23 @@ function ForgotPasswordForm() {
           className="text-3xl font-extrabold text-slate-900 mb-3"
           style={{ fontFamily: "var(--font-plus-jakarta), 'Plus Jakarta Sans', sans-serif" }}
         >
-          Recuperar senha
+          {isAtivacao ? "Ativar minha conta" : "Recuperar senha"}
         </h1>
         <p className="text-slate-500">
-          Informe o e-mail cadastrado e enviaremos o link para criar uma
-          nova senha.
+          {isAtivacao
+            ? "Enviaremos um link para você definir sua senha e acessar suas inscrições."
+            : "Informe o e-mail cadastrado e enviaremos o link para criar uma nova senha."}
         </p>
       </div>
+
+      {isAtivacao && (
+        <div className="mb-6 p-4 bg-blue-50 border border-blue-100 rounded-2xl flex items-start gap-3">
+          <svg className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span className="text-sm text-blue-700">Você já tem inscrições vinculadas a esse e-mail. Defina sua senha para acessar tudo de uma vez.</span>
+        </div>
+      )}
 
       {erro && (
         <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl flex items-start gap-3">

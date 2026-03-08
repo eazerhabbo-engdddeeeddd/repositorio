@@ -74,8 +74,10 @@ function ResetPasswordForm() {
       });
 
       if (response.ok) {
+        const data = await response.json().catch(() => ({}));
         setEstado("success");
-        setTimeout(() => router.push("/login"), 3000);
+        // Auto-login: backend já emitiu cookies, redireciona para o perfil
+        setTimeout(() => router.push(data.autoLogin ? "/atleta/perfil" : "/login"), 2500);
       } else {
         const data = await response.json().catch(() => ({}));
         setErroServidor(data.error ?? "Token inválido ou expirado");
@@ -102,14 +104,13 @@ function ResetPasswordForm() {
           Senha atualizada!
         </h1>
         <p className="text-slate-500 mb-6">
-          Sua senha foi redefinida com sucesso. Você será redirecionado para o
-          login em instantes...
+          Sua senha foi definida com sucesso. Você será redirecionado para seu perfil em instantes...
         </p>
         <Link
-          href="/login"
+          href="/atleta/perfil"
           className="inline-block py-3 px-6 bg-[#ed7424] text-white font-bold rounded-xl hover:bg-[#de5a1a] transition-colors"
         >
-          Ir para o login agora
+          Ir para meu perfil agora
         </Link>
       </div>
     );

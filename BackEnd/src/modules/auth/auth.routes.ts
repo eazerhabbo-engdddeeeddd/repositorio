@@ -58,8 +58,15 @@ export async function authRoutes(app: FastifyInstance) {
     try {
       const body = cadastroSchema.parse(request.body);
 
-      const emailExiste = await prisma.usuario.findUnique({ where: { email: body.email } });
+      const emailExiste = await prisma.usuario.findUnique({
+        where: { email: body.email },
+        select: { id: true, senha: true },
+      });
       if (emailExiste) {
+        // Conta criada pelo admin sem senha — orientar a definir senha
+        if (!emailExiste.senha) {
+          return reply.status(409).send({ code: 'CONTA_SEM_SENHA', email: body.email });
+        }
         return reply.status(400).send({ error: 'Email já cadastrado', statusCode: 400 });
       }
 
@@ -404,13 +411,18 @@ export async function authRoutes(app: FastifyInstance) {
     }
 
     try {
-      await passwordResetService.resetPassword(data.token, data.novaSenha);
+      const { usuarioId, tipo } = await passwordResetService.resetPassword(data.token, data.novaSenha);
 
-      // Limpar cookies do browser (sessões já revogadas no banco)
-      reply.clearCookie(env.COOKIE_NAME_ACCESS, getClearCookieOptions());
-      reply.clearCookie(env.COOKIE_NAME_REFRESH, getClearCookieOptions());
+      // Auto-login: emite sessão com os cookies
+      await emitirSessao(
+        reply,
+        { id: usuarioId, tipo },
+        false,
+        request.ip,
+        request.headers['user-agent'] || 'unknown',
+      );
 
-      return reply.send({ success: true, message: 'Senha atualizada com sucesso' });
+      return reply.send({ success: true, autoLogin: true, tipo });
     } catch {
       // Erro genérico — não revelar motivo (token inválido, expirado, já usado)
       return reply.status(400).send({ success: false, error: 'Token inválido ou expirado' });

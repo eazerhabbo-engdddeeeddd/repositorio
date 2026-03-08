@@ -218,6 +218,10 @@ export default function InscritosEventoPage() {
   const [reembolsando, setReembolsando] = useState(false);
   const [erroReembolso, setErroReembolso] = useState<string | null>(null);
 
+  // Confirmação Manual
+  const [modalConfirmar, setModalConfirmar] = useState<Inscricao | null>(null);
+  const [confirmandoManual, setConfirmandoManual] = useState(false);
+
   // Modal criar inscrição manual
   const [modalCriar, setModalCriar] = useState(false);
   const [abrindoModal, setAbrindoModal] = useState(false);
@@ -241,6 +245,62 @@ export default function InscritosEventoPage() {
     cidade: "",
     estado: "",
   });
+
+  // Vincular conta existente
+  const [buscarContaAberto, setBuscarContaAberto] = useState(false);
+  const [buscaQuery, setBuscaQuery] = useState("");
+  const [buscaResultados, setBuscaResultados] = useState<any[]>([]);
+  const [buscando, setBuscando] = useState(false);
+  const [contaVinculada, setContaVinculada] = useState<any | null>(null);
+  const buscaTimeout = useRef<NodeJS.Timeout | null>(null);
+
+  function handleBuscaChange(q: string) {
+    setBuscaQuery(q);
+    if (buscaTimeout.current) clearTimeout(buscaTimeout.current);
+    if (q.length < 2) { setBuscaResultados([]); return; }
+    buscaTimeout.current = setTimeout(async () => {
+      setBuscando(true);
+      try {
+        const res = await apiFetch(`/usuarios/buscar?q=${encodeURIComponent(q)}`);
+        const data = await (res as any).json();
+        setBuscaResultados(data.usuarios ?? []);
+      } finally {
+        setBuscando(false);
+      }
+    }, 300);
+  }
+
+  function vincularConta(usuario: any) {
+    setContaVinculada(usuario);
+    setBuscarContaAberto(false);
+    setBuscaQuery("");
+    setBuscaResultados([]);
+    const cpfFormatado = usuario.cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+    const telFormatado = (usuario.telefone ?? "").replace(/(\d{2})(\d{4,5})(\d{4})/, "($1) $2-$3");
+    const nascFormatado = usuario.dataNascimento
+      ? new Date(usuario.dataNascimento).toISOString().split("T")[0]
+      : "";
+    setFormCriar(prev => ({
+      ...prev,
+      nomeAtleta: usuario.nome,
+      cpf: cpfFormatado,
+      email: usuario.email,
+      telefone: telFormatado,
+      dataNascimento: nascFormatado,
+      sexo: usuario.sexo ?? "",
+      cidade: usuario.cidade ?? "",
+      estado: usuario.estado ?? "",
+    }));
+  }
+
+  function desvincularConta() {
+    setContaVinculada(null);
+    setFormCriar(prev => ({
+      ...prev,
+      nomeAtleta: "", cpf: "", email: "", telefone: "",
+      dataNascimento: "", sexo: "", cidade: "", estado: "",
+    }));
+  }
 
   // Categorias únicas para o filtro
   const categorias = [...new Set(inscricoes.map((i) => JSON.stringify({ id: i.categoria.id, nome: i.categoria.nome })))].map((c) => JSON.parse(c));
@@ -350,16 +410,17 @@ export default function InscritosEventoPage() {
     }
   }
 
-  async function handleConfirmar(inscricaoId: string) {
-    if (!confirm("Confirmar esta inscrição manualmente?")) return;
-
-    setActionLoading(inscricaoId);
+  async function confirmarInscricaoManual() {
+    if (!modalConfirmar) return;
+    setConfirmandoManual(true);
+    setActionLoading(modalConfirmar.id);
     try {
-      const response = await apiFetch(`/inscricoes/${inscricaoId}/confirmar`, {
+      const response = await apiFetch(`/inscricoes/${modalConfirmar.id}/confirmar`, {
         method: "PUT",
       });
 
       if (response.ok) {
+        setModalConfirmar(null);
         fetchDados();
       } else {
         const data = await response.json();
@@ -369,7 +430,7 @@ export default function InscritosEventoPage() {
       alert("Erro ao confirmar inscrição");
     } finally {
       setActionLoading(null);
-      setMenuAberto(null);
+      setConfirmandoManual(false);
     }
   }
 
@@ -519,6 +580,7 @@ export default function InscritosEventoPage() {
       setModalCriar(false);
       setFormCriar({ categoriaId: "", nomeAtleta: "", cpf: "", email: "", telefone: "", dataNascimento: "", sexo: "", cidade: "", estado: "" });
       setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({});
+      setContaVinculada(null); setBuscarContaAberto(false); setBuscaQuery(""); setBuscaResultados([]);
       alert(`Inscrição criada! Número de peito: #${data.inscricao.numero}`);
       await fetchDados();
     } finally {
@@ -1207,7 +1269,7 @@ export default function InscritosEventoPage() {
               <div className="pt-2">
                 <button
                   onClick={() => {
-                    handleConfirmar(modalDetalhes.id);
+                    setModalConfirmar(modalDetalhes);
                     setModalDetalhes(null);
                   }}
                   className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 bg-emerald-500 text-white shadow-sm shadow-emerald-500/20 font-bold rounded-xl hover:bg-emerald-600 transition-all font-sans"
@@ -1225,7 +1287,7 @@ export default function InscritosEventoPage() {
       {modalCriar && (
         <div
           className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4"
-          onClick={() => { setModalCriar(false); setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({}); }}
+          onClick={() => { setModalCriar(false); setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({}); setContaVinculada(null); setBuscarContaAberto(false); setBuscaQuery(""); setBuscaResultados([]); }}
         >
           <div
             className="bg-white rounded-2xl border border-slate-100 w-full max-w-2xl max-h-[90vh] overflow-y-auto"
@@ -1237,7 +1299,7 @@ export default function InscritosEventoPage() {
                 <h2 className="text-xl font-bold text-slate-900">Criar Inscrição Manual</h2>
               </div>
               <button
-                onClick={() => { setModalCriar(false); setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({}); }}
+                onClick={() => { setModalCriar(false); setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({}); setContaVinculada(null); setBuscarContaAberto(false); setBuscaQuery(""); setBuscaResultados([]); }}
                 className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 <X className="w-5 h-5" />
@@ -1249,6 +1311,83 @@ export default function InscritosEventoPage() {
                 <div className="flex items-center gap-3 px-4 py-3 bg-red-50 text-red-700 rounded-xl border border-red-100 text-sm">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   {erroCriar}
+                </div>
+              )}
+
+              {/* Vincular conta existente */}
+              {contaVinculada ? (
+                <div className="flex items-center gap-3 px-4 py-3 bg-emerald-50 border border-emerald-200 rounded-xl">
+                  <div className="w-9 h-9 rounded-full bg-emerald-500 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                    {contaVinculada.nome.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-bold text-emerald-900 truncate">{contaVinculada.nome}</p>
+                    <p className="text-xs text-emerald-700 truncate">{contaVinculada.email}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={desvincularConta}
+                    className="text-xs font-semibold text-emerald-700 hover:text-red-600 transition-colors flex-shrink-0"
+                  >
+                    Desvincular
+                  </button>
+                </div>
+              ) : (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setBuscarContaAberto((v) => !v)}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition-colors"
+                  >
+                    <svg className="w-4 h-4 text-[#ed7424]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                    </svg>
+                    Vincular a uma conta existente
+                  </button>
+
+                  {buscarContaAberto && (
+                    <div className="mt-2 relative">
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                        <input
+                          autoFocus
+                          type="text"
+                          placeholder="Buscar por nome, CPF ou e-mail..."
+                          value={buscaQuery}
+                          onChange={(e) => handleBuscaChange(e.target.value)}
+                          className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424] bg-white"
+                        />
+                        {buscando && (
+                          <div className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 border-2 border-slate-200 border-t-[#ed7424] rounded-full animate-spin" />
+                        )}
+                      </div>
+
+                      {buscaResultados.length > 0 && (
+                        <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
+                          {buscaResultados.map((u) => (
+                            <button
+                              key={u.id}
+                              type="button"
+                              onClick={() => vincularConta(u)}
+                              className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 transition-colors text-left border-b border-slate-50 last:border-0"
+                            >
+                              <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+                                {u.nome.charAt(0).toUpperCase()}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-semibold text-slate-900 truncate">{u.nome}</p>
+                                <p className="text-xs text-slate-500 truncate">{u.email} · {u.cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")}</p>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {buscaQuery.length >= 2 && !buscando && buscaResultados.length === 0 && (
+                        <p className="mt-2 text-xs text-slate-400 text-center">Nenhuma conta encontrada</p>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1539,7 +1678,7 @@ export default function InscritosEventoPage() {
               {/* Botões */}
               <div className="flex gap-3 pt-2 border-t border-slate-100">
                 <button
-                  onClick={() => { setModalCriar(false); setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({}); }}
+                  onClick={() => { setModalCriar(false); setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({}); setContaVinculada(null); setBuscarContaAberto(false); setBuscaQuery(""); setBuscaResultados([]); }}
                   className="flex-1 px-4 py-3 bg-slate-100 text-slate-700 font-semibold rounded-xl hover:bg-slate-200 transition-colors"
                 >
                   Cancelar
@@ -1761,6 +1900,75 @@ export default function InscritosEventoPage() {
                 >
                   {reembolsando ? <Loader2 className="w-4 h-4 animate-spin" /> : <ReceiptText className="w-4 h-4" />}
                   Confirmar Reembolso
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Modal Confirmar Inscrição Manual */}
+      {modalConfirmar && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-100">
+            {/* Header com ícone de sucesso em verde sutil */}
+            <div className="bg-emerald-50/50 p-6 flex flex-col items-center justify-center border-b border-emerald-100/50 text-center relative">
+              <button
+                onClick={() => setModalConfirmar(null)}
+                className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 hover:bg-white rounded-full transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <div className="w-16 h-16 bg-white rounded-2xl shadow-sm border border-emerald-100 flex items-center justify-center mb-4 text-emerald-500">
+                <UserCheck className="w-8 h-8" />
+              </div>
+              <h2 className="text-xl font-extrabold text-slate-900 mb-1">Confirmar Manualmente?</h2>
+              <p className="text-sm text-slate-500 font-medium px-4">
+                Você esta prestes a confirmar a inscrição de <br />
+                <strong className="text-slate-700">{modalConfirmar.nomeAtleta}</strong>.
+              </p>
+            </div>
+
+            <div className="p-6">
+              <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 mb-6">
+                <div className="flex justify-between items-center text-sm font-medium mb-2">
+                  <span className="text-slate-500">Valor Base:</span>
+                  <span className="text-slate-900">{new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(modalConfirmar.valorInscricao / 100)}</span>
+                </div>
+                <div className="flex justify-between items-center text-sm font-medium mb-3">
+                  <span className="text-slate-500">Categoria:</span>
+                  <span className="text-slate-900 text-right">{modalConfirmar.categoria.nome}</span>
+                </div>
+                <div className="border-t border-slate-200/60 pt-3 flex justify-between items-center text-sm font-bold">
+                  <span className="text-slate-900">Total a repassar</span>
+                  <span className="text-[#ed7424] text-lg">{new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(modalConfirmar.valorFinal / 100)}</span>
+                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setModalConfirmar(null)}
+                  disabled={confirmandoManual}
+                  className="flex-1 px-4 py-3 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 transition-colors disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={confirmarInscricaoManual}
+                  disabled={confirmandoManual}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500 text-white font-bold rounded-xl hover:bg-emerald-600 transition-colors disabled:opacity-60 shadow-sm shadow-emerald-500/20"
+                >
+                  {confirmandoManual ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Confirmando...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle className="w-4 h-4" />
+                      Confirmar
+                    </>
+                  )}
                 </button>
               </div>
             </div>

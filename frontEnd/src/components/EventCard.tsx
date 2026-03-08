@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { memo } from "react";
 import { useRouter } from "next/navigation";
 import { Calendar, MapPin, ArrowRight, Tag } from "lucide-react";
 
@@ -45,7 +46,7 @@ function formatarData(dataISO: string) {
   }
 }
 
-export default function EventCard({ evento }: EventCardProps) {
+function EventCard({ evento }: EventCardProps) {
   const router = useRouter();
   const { curto, completo } = formatarData(evento.dataEvento);
 
@@ -77,27 +78,18 @@ export default function EventCard({ evento }: EventCardProps) {
   return (
     <div
       onClick={() => router.push(`/eventos/${evento.slug}`)}
-      className="group flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden cursor-pointer hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:border-slate-300 transition-all duration-300 hover:-translate-y-1 h-full"
+      className="group flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden cursor-pointer hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:border-slate-300 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1 h-full"
     >
       {/* Imagem Cover (16:9 ratio aproximado) */}
       <div className="relative h-48 sm:h-52 w-full overflow-hidden bg-slate-100">
 
-        {evento.cardImagemUrl ? (
-          <img
-            src={evento.cardImagemUrl}
-            alt={evento.titulo}
-            className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-            loading="lazy"
-          />
-        ) : (
-          <Image
-            src={evento.imagemCapa || "https://images.unsplash.com/photo-1571008887538-b36bb32f4571?q=80&w=600&auto=format&fit=crop"}
-            alt={evento.titulo}
-            fill
-            sizes="(max-width: 768px) 100vw, 33vw"
-            className="object-cover transition-transform duration-700 group-hover:scale-105"
-          />
-        )}
+        <Image
+          src={evento.cardImagemUrl || evento.imagemCapa || "https://images.unsplash.com/photo-1571008887538-b36bb32f4571?q=80&w=600&auto=format&fit=crop"}
+          alt={evento.titulo}
+          fill
+          sizes="(max-width: 768px) 100vw, 33vw"
+          className="object-cover transition-transform duration-700 group-hover:scale-105"
+        />
 
         {/* Status Badge flutuando sobre a foto */}
         <div className="absolute top-3 left-3 flex items-center gap-2">
@@ -158,7 +150,7 @@ export default function EventCard({ evento }: EventCardProps) {
               </div>
             )}
 
-            <div className="flex items-center gap-1.5 bg-slate-900 group-hover:bg-[#ed7424] text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm group-hover:shadow-[0_4px_14px_rgba(237,116,36,0.25)] transition-all duration-300 group-hover:-translate-y-0.5">
+            <div className="flex items-center gap-1.5 bg-slate-900 group-hover:bg-[#ed7424] text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-[transform,background-color] duration-300 group-hover:-translate-y-0.5">
               <span>Inscreva-se</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-rotate-45 transition-transform duration-300" />
             </div>
@@ -170,3 +162,5 @@ export default function EventCard({ evento }: EventCardProps) {
 }
 
 const eventsLengthPlural = (len: number) => len > 1 ? "s" : "";
+
+export default memo(EventCard);

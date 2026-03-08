@@ -57,23 +57,23 @@ function CountUp({ end, decimals = 0 }: { end: number; decimals?: number }) {
     if (!inView) return;
 
     const duration = 2000;
-    const frameRate = 1000 / 60;
-    const totalFrames = Math.round(duration / frameRate);
-    let frame = 0;
+    const startTime = performance.now();
+    let rafId: number;
 
-    const counter = setInterval(() => {
-      frame++;
-      const progress = 1 - Math.pow(1 - frame / totalFrames, 3); // ease-out cubic
-      const currentCount = progress * end;
-      setCount(currentCount);
-
-      if (frame === totalFrames) {
+    const tick = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+      setCount(eased * end);
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
         setCount(end);
-        clearInterval(counter);
       }
-    }, frameRate);
+    };
 
-    return () => clearInterval(counter);
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
   }, [inView, end]);
 
   return (

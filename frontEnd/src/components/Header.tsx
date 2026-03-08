@@ -25,8 +25,17 @@ export default function Header() {
   const { user, loading, logout } = useAuth();
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 10);
-    window.addEventListener("scroll", handleScroll);
+    let ticking = false;
+    const handleScroll = () => {
+      if (!ticking) {
+        requestAnimationFrame(() => {
+          setScrolled(window.scrollY > 10);
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -97,7 +106,7 @@ export default function Header() {
                       className="flex items-center gap-2.5 pl-2 pr-4 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 hover:shadow-sm transition-all shadow-sm"
                     >
                       {user.avatar ? (
-                        <img src={user.avatar} alt="Foto de perfil" className="w-8 h-8 rounded-full object-cover" />
+                        <Image src={user.avatar} alt="Foto de perfil" width={32} height={32} className="rounded-full object-cover" />
                       ) : (
                         <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center">
                           <span className="text-white font-bold text-xs">
@@ -245,7 +254,7 @@ export default function Header() {
                   <>
                     <div className="flex items-center gap-3 px-4 py-3 bg-slate-50 rounded-xl mb-2">
                       {user.avatar ? (
-                        <img src={user.avatar} alt="Foto de perfil" className="w-10 h-10 rounded-full object-cover flex-shrink-0" />
+                        <Image src={user.avatar} alt="Foto de perfil" width={40} height={40} className="rounded-full object-cover flex-shrink-0" />
                       ) : (
                         <div className="w-10 h-10 rounded-full bg-orange-500 flex items-center justify-center flex-shrink-0">
                           <span className="text-white font-bold">{user.nome.charAt(0).toUpperCase()}</span>

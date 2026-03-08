@@ -159,6 +159,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   animation: text-flow 6s linear infinite;
+  will-change: background-position;
 }
 
 @keyframes shimmer {
@@ -216,44 +217,29 @@
 }
 
 @keyframes progress-bar {
-  0% {
-    left: -30%;
-    width: 30%;
-  }
-
-  50% {
-    left: 40%;
-    width: 40%;
-  }
-
-  100% {
-    left: 100%;
-    width: 30%;
-  }
+  0%   { transform: translateX(-100%); }
+  50%  { transform: translateX(150%); }
+  100% { transform: translateX(400%); }
 }
 
 .animate-progress-bar {
   animation: progress-bar 1.5s infinite ease-in-out;
-  position: relative;
+  position: absolute;
+  width: 30%;
+  height: 100%;
+  will-change: transform;
 }
 
 @keyframes wave-fill {
-
-  0%,
-  100% {
-    height: 10%;
-    opacity: 0.4;
-  }
-
-  50% {
-    height: 100%;
-    opacity: 1;
-  }
+  0%, 100% { transform: scaleY(0.1); opacity: 0.4; }
+  50%       { transform: scaleY(1);   opacity: 1;   }
 }
 
 .animate-wave-fill {
   animation: wave-fill 3s ease-in-out infinite;
   transform-origin: bottom;
+  height: 100%;
+  will-change: transform, opacity;
 }
 
 .mask-logo {

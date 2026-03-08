@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import EventCard, { type Evento } from "./EventCard";
 import { AlertTriangle, CalendarX, ChevronDown } from "lucide-react";
@@ -59,12 +59,17 @@ export default function EventList() {
   const dataInicio = searchParams.get("dataInicio") || "";
   const dataFim = searchParams.get("dataFim") || "";
 
-  const eventosFiltrados = eventos.filter((evento) => {
-    const matchBusca = !busca || evento.titulo.toLowerCase().includes(busca.toLowerCase());
-    const matchInicio = !dataInicio || new Date(evento.dataEvento) >= new Date(dataInicio);
-    const matchFim = !dataFim || new Date(evento.dataEvento) <= new Date(`${dataFim}T23:59:59`);
-    return matchBusca && matchInicio && matchFim;
-  });
+  const eventosFiltrados = useMemo(() => {
+    const buscaLower = busca.toLowerCase();
+    const dateInicio = dataInicio ? new Date(dataInicio) : null;
+    const dateFim = dataFim ? new Date(`${dataFim}T23:59:59`) : null;
+    return eventos.filter((evento) => {
+      const matchBusca = !busca || evento.titulo.toLowerCase().includes(buscaLower);
+      const matchInicio = !dateInicio || new Date(evento.dataEvento) >= dateInicio;
+      const matchFim = !dateFim || new Date(evento.dataEvento) <= dateFim;
+      return matchBusca && matchInicio && matchFim;
+    });
+  }, [eventos, busca, dataInicio, dataFim]);
 
   const filtroAtivo = busca || dataInicio || dataFim;
   const hasMore = eventosFiltrados.length > INITIAL_VISIBLE;

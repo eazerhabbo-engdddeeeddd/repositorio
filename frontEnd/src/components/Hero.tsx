@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Search, Calendar, X, Trophy, Users, MapPin, Target } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -201,24 +202,34 @@ export default function Hero() {
               <div key={evento.id} className={`absolute inset-0 transition-opacity duration-1000 ${i === currentIndex ? "opacity-100 z-10" : "opacity-0 z-0"}`}>
 
                 {/* Imagem de Fundo (Blur) para preencher buracos se a imagem principal for menor */}
-                <img
+                <Image
                   src={evento.bannerImagemUrl}
-                  alt="Background"
-                  className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-110"
+                  alt=""
+                  fill
+                  sizes="100vw"
+                  className="object-cover blur-md opacity-40 scale-110"
+                  aria-hidden="true"
+                  priority={i === 0}
                 />
 
                 {/* Mobile: card image (1080x1080, object-cover) */}
-                <img
+                <Image
                   src={evento.cardImagemUrl || evento.bannerImagemUrl}
                   alt={evento.titulo}
-                  className="block md:hidden relative w-full h-full object-cover"
+                  fill
+                  sizes="100vw"
+                  className="object-cover block md:hidden"
+                  priority={i === 0}
                 />
 
-                {/* Desktop: banner image (object-contain or cover based on original design, keeping original intent) */}
-                <img
+                {/* Desktop: banner image */}
+                <Image
                   src={evento.bannerImagemUrl}
                   alt={evento.titulo}
-                  className="hidden md:block relative w-full h-full object-contain"
+                  fill
+                  sizes="100vw"
+                  className="object-contain hidden md:block"
+                  priority={i === 0}
                 />
 
                 {/* Overlay sutil na base para dar peso e legibilidade se houver navegação */}

@@ -123,48 +123,110 @@ export default function KitsRelatorioPage() {
       const pageW = doc.internal.pageSize.getWidth();
       const now = new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
-      // ── Cabeçalho ────────────────────────────────────────────────────────────
-      doc.setFillColor(237, 116, 36);
-      doc.rect(0, 0, pageW, 18, "F");
+      // ─── DEFINIÇÕES E CORES (UI Premium) ────────────────────────────────────
+      const BRAND_COLOR: [number, number, number] = [237, 116, 36];      // #ed7424
+      const TEXT_DARK: [number, number, number] = [15, 23, 42];          // slate-900
+      const TEXT_MUTED: [number, number, number] = [100, 116, 139];      // slate-500
+      const BORDER_COLOR: [number, number, number] = [226, 232, 240];    // slate-200
+      const BG_LIGHT: [number, number, number] = [248, 250, 252];        // slate-50
+
+      const marginLeft = 14;
+      const contentWidth = pageW - (marginLeft * 2);
+
+      // ─── CABEÇALHO CLEAN & MINIMALISTA ───────────────────────────────────────
+      // Marca "CONTA PASSOS" (Pequeno, Laranja, Bold, Uppercase)
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(13);
-      doc.setTextColor(255, 255, 255);
-      doc.text("ContaPassos — Relatório de Kits", 14, 11);
-      doc.setFontSize(8);
+      doc.setFontSize(9);
+      doc.setTextColor(...BRAND_COLOR);
+      doc.text("CONTA PASSOS", marginLeft, 18);
+
+      // Subtítulo da marca (Direita, Data/Hora)
       doc.setFont("helvetica", "normal");
-      doc.text(`Gerado em ${now}`, pageW - 14, 11, { align: "right" });
-
-      // ── Linha de filtros ─────────────────────────────────────────────────────
-      doc.setTextColor(100, 100, 100);
       doc.setFontSize(8);
-      const nomeKit = kitId ? (kitsOpcoes.find(k => k.id === kitId)?.nome ?? "—") : "Todos os kits";
-      doc.text(`Evento: ${dados.evento.titulo}   |   Kit: ${nomeKit}`, 14, 24);
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(`Gerado em: ${now}`, pageW - marginLeft, 18, { align: "right" });
 
-      // ── Cards de resumo ──────────────────────────────────────────────────────
+      // Título do Relatório (Grande, Escuro)
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(18);
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Relatório de Controle de Kits", marginLeft, 26);
+
+      // Linha separadora delicada
+      doc.setDrawColor(...BORDER_COLOR);
+      doc.setLineWidth(0.3);
+      doc.line(marginLeft, 32, pageW - marginLeft, 32);
+
+      // ─── META-DADOS DO EVENTO ──────────────────────────────────────────────
+      const nomeKit = kitId ? (kitsOpcoes.find(k => k.id === kitId)?.nome ?? "—") : "Todos os Kits";
+
+      doc.setFontSize(9);
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Evento:", marginLeft, 40);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(dados.evento.titulo, marginLeft + 14, 40);
+
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Filtro:", marginLeft + 100, 40);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(`Kit - ${nomeKit}`, marginLeft + 110, 40);
+
+      // ─── CARDS DE KPI (Estilo Dashboard SaaS) ──────────────────────────────
       const totalDefinido = dados.kits.reduce((acc, k) => acc + (k.quantidadeTotal ?? 0), 0);
-      const cards: { label: string; valor: string; cor: [number, number, number] }[] = [
-        { label: "Total Definido", valor: String(totalDefinido), cor: [148, 163, 184] },
-        { label: "Vendidos", valor: String(dados.totalGeral.vendidas), cor: [16, 185, 129] },
-        { label: "Pendentes", valor: String(dados.totalGeral.pendentes), cor: [245, 158, 11] },
-        { label: "Valor Arrecadado", valor: formatBRL(dados.totalGeral.valorTotal), cor: [237, 116, 36] },
+
+      const kpis = [
+        { label: "TOTAL DEFINIDO NA PLATAFORMA", valor: totalDefinido > 0 ? String(totalDefinido) : "Ilimitado" },
+        { label: "KITS VENDIDOS / CONFIRMADOS", valor: String(dados.totalGeral.vendidas) },
+        { label: "KITS PENDENTES (AGUARDANDO)", valor: String(dados.totalGeral.pendentes) },
+        { label: "RECEITA DE ITENS ADICIONAIS", valor: formatBRL(dados.totalGeral.valorTotal) },
       ];
-      const cardW = (pageW - 28 - 9) / 4;
-      cards.forEach((card, i) => {
-        const x = 14 + i * (cardW + 3);
-        const y = 28;
-        doc.setFillColor(248, 250, 252);
-        doc.roundedRect(x, y, cardW, 18, 2, 2, "F");
-        doc.setFillColor(...card.cor);
-        doc.roundedRect(x, y, 3, 18, 1, 1, "F");
+
+      const kpiWidth = (contentWidth - (4 * 3)) / 4; // 4 colunas com margem de 4mm entre elas
+      let currentX = marginLeft;
+      const kpiY = 48;
+      const kpiHeight = 20;
+
+      kpis.forEach((kpi) => {
+        // Fundo do card
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(...BORDER_COLOR);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(currentX, kpiY, kpiWidth, kpiHeight, 1.5, 1.5, "FD");
+
+        // Tarja sutil laranja no topo do card
+        doc.setFillColor(...BRAND_COLOR);
+        // Desenhando o topo do card (não dá pra fazer bordas individuais facil no jsPdf, então usamos um rect minusculo)
+        doc.roundedRect(currentX, kpiY, kpiWidth, 1.5, 1.5, 1.5, "F");
+        // Cobrir a curva de baixo da tarja pra ficar reta embaixo
+        doc.rect(currentX, kpiY + 0.8, kpiWidth, 0.7, "F");
+
+        // Label do KPI
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(8);
-        doc.setTextColor(30, 30, 30);
-        doc.text(card.label, x + 6, y + 6);
-        doc.setFontSize(11);
-        doc.text(card.valor, x + 6, y + 13);
+        doc.setFontSize(6.5);
+        doc.setTextColor(...TEXT_MUTED);
+        doc.text(kpi.label, currentX + 4, kpiY + 6.5);
+
+        // Valor do KPI
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(14);
+        doc.setTextColor(...TEXT_DARK);
+        doc.text(kpi.valor, currentX + 4, kpiY + 15);
+
+        currentX += kpiWidth + 4;
       });
 
-      // ── Tabela principal de kits ─────────────────────────────────────────────
+      let nextY = kpiY + kpiHeight + 12;
+
+      // ─── TABELA 1: DISTRIBUIÇÃO DOS KITS ───────────────────────────────────
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Distribuição e Status dos Kits", marginLeft, nextY);
+
       const rows = dados.kits.map(k => [
         k.nome,
         k.quantidadeTotal != null ? String(k.quantidadeTotal) : "Ilimitado",
@@ -174,53 +236,108 @@ export default function KitsRelatorioPage() {
       ]);
 
       autoTable(doc, {
-        startY: 50,
-        head: [["Kit", "Total", "Vendidos", "Pendentes", "Restantes"]],
+        startY: nextY + 4,
+        head: [["Nome Curto do Kit", "Total Disponível", "Qtd. Vendida", "Qtd. Pendente", "Saldo Restante"]],
         body: rows,
-        theme: "striped",
-        headStyles: { fillColor: [237, 116, 36], textColor: 255, fontStyle: "bold", fontSize: 9 },
-        bodyStyles: { fontSize: 8.5, textColor: [30, 30, 30] },
-        alternateRowStyles: { fillColor: [249, 250, 251] },
-        columnStyles: { 1: { halign: "center" }, 2: { halign: "center" }, 3: { halign: "center" }, 4: { halign: "center" } },
-        margin: { left: 14, right: 14 },
+        theme: "plain", // Remove o estilo de caixote antigo
+        headStyles: {
+          fillColor: 255,
+          textColor: [100, 116, 139],
+          fontStyle: "bold",
+          fontSize: 7.5,
+          halign: "left",
+          lineWidth: { bottom: 0.5 },
+          lineColor: [226, 232, 240]
+        },
+        bodyStyles: {
+          fontSize: 8.5,
+          textColor: [51, 65, 85],
+          cellPadding: { top: 3.5, bottom: 3.5, left: 3, right: 3 }
+        },
+        columnStyles: {
+          1: { halign: "center" },
+          2: { halign: "center", textColor: [16, 185, 129], fontStyle: "bold" }, // Verde para vendidos
+          3: { halign: "center", textColor: [245, 158, 11] }, // Amber para pendentes
+          4: { halign: "center", textColor: [15, 23, 42], fontStyle: "bold" } // Forte para restantes
+        },
+        alternateRowStyles: { fillColor: [248, 250, 252] }, // Linhas zebradas muito sutis
+        margin: { left: marginLeft, right: marginLeft },
+        didDrawPage: function (data) {
+          // Header só acontece 1 vez ou em quebras de pag, deixaremos o didDrawPage pro footer generalizado abaixo
+        }
       });
 
-      // ── Tabela de itens pagos ────────────────────────────────────────────────
+      // ─── TABELA 2: ITENS PAGOS OPCIONAIS ───────────────────────────────────
       const todosPagos = dados.kits.flatMap(k => k.itensPagos.map(item => ({ ...item, kitNome: k.nome })));
+
       if (todosPagos.length > 0) {
-        const lastY = (doc as any).lastAutoTable?.finalY ?? 50;
+        const lastY = (doc as any).lastAutoTable?.finalY ?? (nextY + 30);
+
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(9);
-        doc.setTextColor(30, 30, 30);
-        doc.text("Itens Pagos Opcionais", 14, lastY + 10);
+        doc.setFontSize(11);
+        doc.setTextColor(...TEXT_DARK);
+        doc.text("Receita Detalhada — Itens Pagos Opcionais", marginLeft, lastY + 12);
 
         autoTable(doc, {
-          startY: lastY + 14,
-          head: [["Kit", "Item", "Preço Unit.", "Qtd Vendida", "Subtotal"]],
+          startY: lastY + 16,
+          head: [["Kit Pertencente", "Item Opcional", "Valor Unitário", "Qtd. Confirmada", "Subtotal Arrecadado"]],
           body: [
-            ...todosPagos.map(item => [item.kitNome, item.nome, formatBRL(item.preco), String(item.quantidadeUsada), formatBRL(item.subtotal)]),
-            ["", "Total Arrecadado", "", "", formatBRL(dados.totalGeral.valorTotal)],
+            ...todosPagos.map(item => [
+              item.kitNome,
+              item.nome,
+              formatBRL(item.preco),
+              String(item.quantidadeUsada),
+              formatBRL(item.subtotal)
+            ]),
           ],
-          theme: "striped",
-          headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: "bold", fontSize: 8 },
-          bodyStyles: { fontSize: 8, textColor: [30, 30, 30] },
-          alternateRowStyles: { fillColor: [249, 250, 251] },
-          columnStyles: { 2: { halign: "right" }, 3: { halign: "center" }, 4: { halign: "right", fontStyle: "bold" } },
-          margin: { left: 14, right: 14 },
+          theme: "plain",
+          headStyles: {
+            fillColor: 255,
+            textColor: [100, 116, 139],
+            fontStyle: "bold",
+            fontSize: 7.5,
+            lineWidth: { bottom: 0.5 },
+            lineColor: [226, 232, 240]
+          },
+          bodyStyles: { fontSize: 8.5, textColor: [51, 65, 85], cellPadding: 3.5 },
+          alternateRowStyles: { fillColor: [248, 250, 252] },
+          columnStyles: {
+            2: { halign: "right" },
+            3: { halign: "center" },
+            4: { halign: "right", fontStyle: "bold", textColor: [15, 23, 42] }
+          },
+          margin: { left: marginLeft, right: marginLeft },
+          foot: [["", "", "", "Total Bruto Estimado:", formatBRL(dados.totalGeral.valorTotal)]],
+          footStyles: {
+            fillColor: 255,
+            textColor: BRAND_COLOR,
+            fontStyle: "bold",
+            fontSize: 9,
+            halign: "right",
+            lineWidth: { top: 0.5 },
+            lineColor: BRAND_COLOR
+          }
         });
       }
 
-      // ── Rodapé ───────────────────────────────────────────────────────────────
+      // ─── RODAPÉ GLOBAL ───────────────────────────────────────────────────────
       const pages = doc.getNumberOfPages();
       for (let p = 1; p <= pages; p++) {
         doc.setPage(p);
+        const yPos = doc.internal.pageSize.getHeight() - 10;
+
+        doc.setDrawColor(...BORDER_COLOR);
+        doc.setLineWidth(0.3);
+        doc.line(marginLeft, yPos - 3, pageW - marginLeft, yPos - 3);
+
         doc.setFontSize(7);
+        doc.setFont("helvetica", "normal");
         doc.setTextColor(160, 160, 160);
-        doc.text(`Página ${p} de ${pages}`, pageW - 14, doc.internal.pageSize.getHeight() - 5, { align: "right" });
-        doc.text("ContaPassos — Relatório confidencial", 14, doc.internal.pageSize.getHeight() - 5);
+        doc.text("ContaPassos — Documento gerado eletronicamente e de uso confidencial.", marginLeft, yPos + 1);
+        doc.text(`Página ${p} de ${pages}`, pageW - marginLeft, yPos + 1, { align: "right" });
       }
 
-      doc.save(`relatorio-kits-${new Date().toISOString().slice(0, 10)}.pdf`);
+      doc.save(`Relatorio_Kits_${dados.evento.titulo.replace(/[^a-zA-Z0-9]/g, '_').toUpperCase()}.pdf`);
     } finally {
       setGerandoPdf(false);
     }

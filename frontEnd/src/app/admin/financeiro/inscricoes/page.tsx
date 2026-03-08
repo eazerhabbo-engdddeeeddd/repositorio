@@ -27,9 +27,9 @@ interface Inscricao {
 }
 
 interface Resumo {
-  total:       number;
+  total: number;
   confirmadas: number;
-  canceladas:  number;
+  canceladas: number;
 }
 
 interface RelatorioData { resumo: Resumo; inscricoes: Inscricao[]; }
@@ -120,8 +120,8 @@ export default function InscricoesRelatorioPage() {
     try {
       const params = new URLSearchParams();
       if (dataInicio) params.set("dataInicio", dataInicio);
-      if (dataFim)    params.set("dataFim", dataFim);
-      if (eventoId)   params.set("eventoId", eventoId);
+      if (dataFim) params.set("dataFim", dataFim);
+      if (eventoId) params.set("eventoId", eventoId);
       if (statusFiltro !== "todas") params.set("status", statusFiltro);
 
       const res = await apiFetch(`/inscricoes/admin/relatorio?${params}`);
@@ -149,57 +149,113 @@ export default function InscricoesRelatorioPage() {
       const pageW = doc.internal.pageSize.getWidth();
       const now = new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
-      // ── Cabeçalho ────────────────────────────────────────────────────────────
-      doc.setFillColor(237, 116, 36);
-      doc.rect(0, 0, pageW, 18, "F");
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(13);
-      doc.setTextColor(255, 255, 255);
-      doc.text("ContaPassos — Relatório de Inscrições", 14, 11);
-      doc.setFontSize(8);
-      doc.setFont("helvetica", "normal");
-      doc.text(`Gerado em ${now}`, pageW - 14, 11, { align: "right" });
+      // ─── DEFINIÇÕES E CORES (UI Premium) ────────────────────────────────────
+      const BRAND_COLOR: [number, number, number] = [237, 116, 36];      // #ed7424
+      const TEXT_DARK: [number, number, number] = [15, 23, 42];          // slate-900
+      const TEXT_MUTED: [number, number, number] = [100, 116, 139];      // slate-500
+      const BORDER_COLOR: [number, number, number] = [226, 232, 240];    // slate-200
 
-      // ── Linha de filtros ─────────────────────────────────────────────────────
-      doc.setTextColor(100, 100, 100);
+      const marginLeft = 14;
+      const contentWidth = pageW - (marginLeft * 2);
+
+      // ─── CABEÇALHO CLEAN & MINIMALISTA ───────────────────────────────────────
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      doc.setTextColor(...BRAND_COLOR);
+      doc.text("CONTA PASSOS", marginLeft, 18);
+
+      doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
-      const nomeEvento = eventoId ? (eventos.find(e => e.id === eventoId)?.titulo ?? "—") : "Todos";
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(`Gerado em: ${now}`, pageW - marginLeft, 18, { align: "right" });
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(18);
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Relatório de Inscrições de Atletas", marginLeft, 26);
+
+      doc.setDrawColor(...BORDER_COLOR);
+      doc.setLineWidth(0.3);
+      doc.line(marginLeft, 32, pageW - marginLeft, 32);
+
+      // ─── META-DADOS DO FILTRO ──────────────────────────────────────────────
+      const nomeEvento = eventoId ? (eventos.find(e => e.id === eventoId)?.titulo ?? "—") : "Todos os Eventos";
       const periodoStr = dataInicio || dataFim
         ? `${dataInicio ? formatDate(dataInicio) : "—"} a ${dataFim ? formatDate(dataFim) : "—"}`
         : "Todo período";
-      const statusStr = { todas: "Todos", confirmadas: "Confirmadas", canceladas: "Cancelados" }[statusFiltro];
-      doc.text(`Período: ${periodoStr}   |   Evento: ${nomeEvento}   |   Status: ${statusStr}`, 14, 24);
+      const statusStr = { todas: "Todos Registros", confirmadas: "Confirmadas", canceladas: "Cancelados" }[statusFiltro];
 
-      // ── Cards de resumo ──────────────────────────────────────────────────────
-      const cards = [
-        { label: "Total",        qtd: dados.resumo.total,        cor: [237, 116, 36] as [number,number,number] },
-        { label: "Confirmadas",  qtd: dados.resumo.confirmadas,  cor: [16, 185, 129] as [number,number,number] },
-        { label: "Canceladas",   qtd: dados.resumo.canceladas,   cor: [239, 68, 68]  as [number,number,number] },
+      // Bloco 1: Período
+      doc.setFontSize(8.5);
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Período:", marginLeft, 40);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(periodoStr, marginLeft + 14, 40);
+
+      // Bloco 2: Evento
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Evento:", marginLeft + 75, 40);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(nomeEvento, marginLeft + 88, 40);
+
+      // Bloco 3: Status
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Status:", marginLeft + 160, 40);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(statusStr, marginLeft + 172, 40);
+
+      // ─── CARDS DE KPI (Estilo Dashboard SaaS) ──────────────────────────────
+      const kpis = [
+        { label: "TOTAL GERAL", valor: String(dados.resumo.total) },
+        { label: "INSCRIÇÕES CONFIRMADAS", valor: String(dados.resumo.confirmadas) },
+        { label: "INSCRIÇÕES CANCELADAS", valor: String(dados.resumo.canceladas) },
       ];
-      const cardW = (pageW - 28 - 6) / 3;
-      cards.forEach((card, i) => {
-        const x = 14 + i * (cardW + 3);
-        const y = 28;
-        doc.setFillColor(248, 250, 252);
-        doc.roundedRect(x, y, cardW, 18, 2, 2, "F");
-        doc.setFillColor(...card.cor);
-        doc.roundedRect(x, y, 3, 18, 1, 1, "F");
+
+      const kpiWidth = (contentWidth - (2 * 4)) / 3;
+      let currentX = marginLeft;
+      const kpiY = 48;
+      const kpiHeight = 18;
+
+      kpis.forEach((kpi) => {
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(...BORDER_COLOR);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(currentX, kpiY, kpiWidth, kpiHeight, 1.5, 1.5, "FD");
+
+        doc.setFillColor(...BRAND_COLOR);
+        doc.roundedRect(currentX, kpiY, kpiWidth, 1.5, 1.5, 1.5, "F");
+        doc.rect(currentX, kpiY + 0.8, kpiWidth, 0.7, "F");
+
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(9);
-        doc.setTextColor(30, 30, 30);
-        doc.text(card.label, x + 6, y + 7);
-        doc.setFontSize(13);
-        doc.text(String(card.qtd), x + 6, y + 14);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(7.5);
-        doc.setTextColor(100, 100, 100);
-        doc.text(`inscriç${card.qtd === 1 ? "ão" : "ões"}`, x + 6 + doc.getTextWidth(String(card.qtd)) + 1, y + 14);
+        doc.setFontSize(6.5);
+        doc.setTextColor(...TEXT_MUTED);
+        doc.text(kpi.label, currentX + 4, kpiY + 6.5);
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(14);
+        doc.setTextColor(...TEXT_DARK);
+        doc.text(kpi.valor, currentX + 4, kpiY + 14);
+
+        currentX += kpiWidth + 4;
       });
 
-      // ── Tabela de inscrições ─────────────────────────────────────────────────
+      let nextY = kpiY + kpiHeight + 12;
+
+      // ─── TABELA DE INSCRIÇÕES C/ BUSCA APLICADA ────────────────────────────
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Relação de Inscritos (Filtros Aplicados)", marginLeft, nextY);
+
       const rows = inscricoesFiltradas.map(i => [
         formatDate(i.criadoEm),
-        i.evento.titulo,
+        i.evento.titulo.substring(0, 30),
         i.nomeAtleta,
         formatCpf(i.cpf),
         i.categoria.nome,
@@ -208,27 +264,50 @@ export default function InscricoesRelatorioPage() {
       ]);
 
       autoTable(doc, {
-        startY: 50,
-        head: [["Data", "Evento", "Atleta", "CPF", "Categoria", "Status", "Nº Peito"]],
+        startY: nextY + 4,
+        head: [["Data Reg.", "Evento", "Nome do Atleta", "CPF Vinculado", "Categoria", "Status Atual", "Nº Peito"]],
         body: rows,
-        theme: "striped",
-        headStyles: { fillColor: [237, 116, 36], textColor: 255, fontStyle: "bold", fontSize: 8 },
-        bodyStyles: { fontSize: 7.5, textColor: [30, 30, 30] },
-        alternateRowStyles: { fillColor: [249, 250, 251] },
-        margin: { left: 14, right: 14 },
+        theme: "plain",
+        headStyles: {
+          fillColor: 255,
+          textColor: [100, 116, 139],
+          fontStyle: "bold",
+          fontSize: 7.5,
+          lineWidth: { bottom: 0.5 },
+          lineColor: [226, 232, 240]
+        },
+        bodyStyles: {
+          fontSize: 8,
+          textColor: [51, 65, 85],
+          cellPadding: { top: 3.5, bottom: 3.5, left: 3, right: 3 }
+        },
+        columnStyles: {
+          5: { halign: "center", fontStyle: "bold" }, // Status
+          6: { halign: "center", fontStyle: "bold", textColor: [15, 23, 42] } // N de peito
+        },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        margin: { left: marginLeft, right: marginLeft }
       });
 
-      // ── Rodapé ───────────────────────────────────────────────────────────────
+      // ─── RODAPÉ GLOBAL ───────────────────────────────────────────────────────
       const pages = doc.getNumberOfPages();
       for (let p = 1; p <= pages; p++) {
         doc.setPage(p);
+        const yPos = doc.internal.pageSize.getHeight() - 10;
+
+        doc.setDrawColor(...BORDER_COLOR);
+        doc.setLineWidth(0.3);
+        doc.line(marginLeft, yPos - 3, pageW - marginLeft, yPos - 3);
+
         doc.setFontSize(7);
+        doc.setFont("helvetica", "normal");
         doc.setTextColor(160, 160, 160);
-        doc.text(`Página ${p} de ${pages}`, pageW - 14, doc.internal.pageSize.getHeight() - 5, { align: "right" });
-        doc.text("ContaPassos — Relatório confidencial", 14, doc.internal.pageSize.getHeight() - 5);
+        doc.text("ContaPassos — Documento gerado eletronicamente e de uso confidencial.", marginLeft, yPos + 1);
+        doc.text(`Página ${p} de ${pages}`, pageW - marginLeft, yPos + 1, { align: "right" });
       }
 
-      doc.save(`relatorio-inscricoes-${new Date().toISOString().slice(0, 10)}.pdf`);
+      const nomeSafe = nomeEvento === "Todos" ? "GERAL" : nomeEvento.replace(/[^a-zA-Z0-9]/g, '_').toUpperCase();
+      doc.save(`Relatorio_Inscricoes_${nomeSafe}.pdf`);
     } finally {
       setGerandoPdf(false);
     }
@@ -254,9 +333,9 @@ export default function InscricoesRelatorioPage() {
   const eventoSelecionado = eventos.find(e => e.id === eventoId);
 
   const STATUS_OPTS = [
-    { value: "todas",       label: "Todos os status" },
+    { value: "todas", label: "Todos os status" },
     { value: "confirmadas", label: "Confirmadas" },
-    { value: "canceladas",  label: "Cancelados" },
+    { value: "canceladas", label: "Cancelados" },
   ] as const;
 
   // ─── Render ─────────────────────────────────────────────────────────────────
@@ -325,9 +404,8 @@ export default function InscricoesRelatorioPage() {
               <button
                 type="button"
                 onClick={() => setEventoAberto(v => !v)}
-                className={`flex items-center gap-2 pl-3 pr-3 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all min-w-[200px] ${
-                  eventoAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]" : "border-slate-200 text-slate-700 hover:border-slate-300"
-                }`}
+                className={`flex items-center gap-2 pl-3 pr-3 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all min-w-[200px] ${eventoAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]" : "border-slate-200 text-slate-700 hover:border-slate-300"
+                  }`}
               >
                 <span className="flex-1 text-left truncate">{eventoSelecionado?.titulo ?? "Todos os eventos"}</span>
                 <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${eventoAberto ? "rotate-180" : ""}`} />
@@ -369,11 +447,10 @@ export default function InscricoesRelatorioPage() {
                   key={opt.value}
                   type="button"
                   onClick={() => { setStatusFiltro(opt.value); setSubFiltro("todos"); }}
-                  className={`px-3 py-2.5 rounded-xl text-sm font-medium border transition-all ${
-                    statusFiltro === opt.value
-                      ? "border-[#ed7424] bg-[#ed7424]/10 text-[#ed7424]"
-                      : "border-slate-200 text-slate-600 hover:border-slate-300 bg-white"
-                  }`}
+                  className={`px-3 py-2.5 rounded-xl text-sm font-medium border transition-all ${statusFiltro === opt.value
+                    ? "border-[#ed7424] bg-[#ed7424]/10 text-[#ed7424]"
+                    : "border-slate-200 text-slate-600 hover:border-slate-300 bg-white"
+                    }`}
                 >
                   {opt.label}
                 </button>
@@ -388,17 +465,17 @@ export default function InscricoesRelatorioPage() {
             <span className="text-xs text-slate-500 font-medium">Motivo:</span>
             {(
               [
-                { value: "todos",       label: "Todos"           },
-                { value: "expirado",    label: "PIX Expirado"    },
-                { value: "recusado",    label: "Cartão Recusado" },
-                { value: "reembolsada", label: "Reembolsada"     },
+                { value: "todos", label: "Todos" },
+                { value: "expirado", label: "PIX Expirado" },
+                { value: "recusado", label: "Cartão Recusado" },
+                { value: "reembolsada", label: "Reembolsada" },
               ] as const
             ).map((sub) => {
               const active = subFiltro === sub.value;
               const cls = {
-                todos:       { on: "bg-slate-700 text-white",  off: "bg-slate-100 text-slate-600 hover:bg-slate-200"   },
-                expirado:    { on: "bg-orange-500 text-white", off: "bg-orange-50 text-orange-700 hover:bg-orange-100" },
-                recusado:    { on: "bg-red-500 text-white",    off: "bg-red-50 text-red-600 hover:bg-red-100"          },
+                todos: { on: "bg-slate-700 text-white", off: "bg-slate-100 text-slate-600 hover:bg-slate-200" },
+                expirado: { on: "bg-orange-500 text-white", off: "bg-orange-50 text-orange-700 hover:bg-orange-100" },
+                recusado: { on: "bg-red-500 text-white", off: "bg-red-50 text-red-600 hover:bg-red-100" },
                 reembolsada: { on: "bg-purple-600 text-white", off: "bg-purple-50 text-purple-700 hover:bg-purple-100" },
               };
               return (
@@ -440,9 +517,9 @@ export default function InscricoesRelatorioPage() {
           {/* Cards de resumo */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {[
-              { label: "Total de Inscrições", qtd: dados.resumo.total,        icon: Users,        cor: "text-[#ed7424]",  bg: "bg-orange-50",  borda: "border-orange-100" },
-              { label: "Confirmadas",         qtd: dados.resumo.confirmadas,  icon: CheckCircle,  cor: "text-emerald-600", bg: "bg-emerald-50", borda: "border-emerald-100" },
-              { label: "Canceladas",           qtd: dados.resumo.canceladas,   icon: XCircle,      cor: "text-red-600",     bg: "bg-red-50",     borda: "border-red-100" },
+              { label: "Total de Inscrições", qtd: dados.resumo.total, icon: Users, cor: "text-[#ed7424]", bg: "bg-orange-50", borda: "border-orange-100" },
+              { label: "Confirmadas", qtd: dados.resumo.confirmadas, icon: CheckCircle, cor: "text-emerald-600", bg: "bg-emerald-50", borda: "border-emerald-100" },
+              { label: "Canceladas", qtd: dados.resumo.canceladas, icon: XCircle, cor: "text-red-600", bg: "bg-red-50", borda: "border-red-100" },
             ].map(({ label, qtd, icon: Icon, cor, bg, borda }) => (
               <div key={label} className={`bg-white rounded-2xl border ${borda} p-4 shadow-sm`}>
                 <div className={`w-9 h-9 ${bg} rounded-xl flex items-center justify-center mb-3`}>

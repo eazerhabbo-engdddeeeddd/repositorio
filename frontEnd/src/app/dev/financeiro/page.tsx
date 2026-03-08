@@ -83,169 +83,194 @@ export default function DevRelatorioPage() {
       const periodoStr = `${new Date(data.periodo.inicio).toLocaleDateString("pt-BR")} a ${new Date(data.periodo.fim).toLocaleDateString("pt-BR")}`;
       const nomeEvento = eventoId ? (data.todosEventos.find((e) => e.id === eventoId)?.titulo ?? "—") : "Todos os eventos";
 
-      // ── Faixa topo ────────────────────────────────────────────────────────────
-      doc.setFillColor(15, 23, 42); // slate-950
-      doc.rect(0, 0, pageW, 22, "F");
+      // ─── DEFINIÇÕES E CORES (UI Premium) ────────────────────────────────────
+      const BRAND_COLOR: [number, number, number] = [237, 116, 36];      // #ed7424
+      const TEXT_DARK: [number, number, number] = [15, 23, 42];          // slate-900
+      const TEXT_MUTED: [number, number, number] = [100, 116, 139];      // slate-500
+      const BORDER_COLOR: [number, number, number] = [226, 232, 240];    // slate-200
+      const SUCCESS_COLOR: [number, number, number] = [16, 185, 129];    // emerald-500
 
-      // Acento esquerdo verde
-      doc.setFillColor(16, 185, 129); // emerald-500
-      doc.rect(0, 0, 4, 22, "F");
+      const marginLeft = 14;
+      const contentWidth = pageW - (marginLeft * 2);
 
+      // ─── CABEÇALHO CLEAN & MINIMALISTA ───────────────────────────────────────
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(14);
-      doc.setTextColor(255, 255, 255);
-      doc.text("ContaPassos", 10, 10);
-
-      doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
-      doc.setTextColor(148, 163, 184); // slate-400
-      doc.text("Relatório de Receita do Desenvolvedor", 10, 17);
+      doc.setTextColor(...BRAND_COLOR);
+      doc.text("CONTA PASSOS", marginLeft, 18);
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
-      doc.setTextColor(100, 116, 139);
-      doc.text(`Gerado em ${now}`, pageW - 14, 10, { align: "right" });
-      doc.text(`Período: ${periodoStr}`, pageW - 14, 16, { align: "right" });
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(`Gerado em: ${now}`, pageW - marginLeft, 18, { align: "right" });
 
-      // ── Linha info filtro ─────────────────────────────────────────────────────
-      doc.setFillColor(241, 245, 249); // slate-100
-      doc.rect(0, 22, pageW, 9, "F");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(18);
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Relatório de Receita do Desenvolvedor", marginLeft, 26);
+
+      doc.setDrawColor(...BORDER_COLOR);
+      doc.setLineWidth(0.3);
+      doc.line(marginLeft, 32, pageW - marginLeft, 32);
+
+      // ─── META-DADOS DO FILTRO ──────────────────────────────────────────────
+      // Bloco 1: Período
+      doc.setFontSize(8.5);
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Período:", marginLeft, 40);
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(7.5);
-      doc.setTextColor(71, 85, 105); // slate-600
-      doc.text(`Evento: ${nomeEvento}   |   Taxa do desenvolvedor: ${taxa.toFixed(1)}%   |   Inscrições pagas: ${calc.totalInscricoes}`, 10, 27.5);
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(periodoStr, marginLeft + 14, 40);
 
-      // ── Cards de resumo ───────────────────────────────────────────────────────
-      const cards = [
-        {
-          label: "Total Faturado",
-          valor: fmt(calc.totalFaturado),
-          sub: `${calc.totalInscricoes} inscrições`,
-          cor: [30, 41, 59] as [number, number, number],    // slate-800
-          acento: [99, 102, 241] as [number, number, number], // indigo
-        },
-        {
-          label: `Sua Parte (${taxa.toFixed(1)}%)`,
-          valor: fmt(calc.valorDev),
-          sub: "receita do desenvolvedor",
-          cor: [6, 78, 59] as [number, number, number],     // emerald dark
-          acento: [16, 185, 129] as [number, number, number], // emerald-500
-        },
-        {
-          label: "Valor Líquido",
-          valor: fmt(calc.valorLiquido),
-          sub: "após taxa dev",
-          cor: [30, 41, 59] as [number, number, number],
-          acento: [148, 163, 184] as [number, number, number], // slate-400
-        },
-        {
-          label: "Eventos no Período",
-          valor: String(calc.eventos.length),
-          sub: "com pagamentos aprovados",
-          cor: [30, 41, 59] as [number, number, number],
-          acento: [251, 146, 60] as [number, number, number], // orange
-        },
+      // Bloco 2: Evento
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Evento:", marginLeft + 75, 40);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(nomeEvento, marginLeft + 88, 40);
+
+      // Bloco 3: Taxa Dev e Inscrições
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Taxa Dev:", marginLeft + 155, 40);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(`${taxa.toFixed(1)}%`, marginLeft + 172, 40);
+
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Inscrições Pagas:", marginLeft + 200, 40);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(String(calc.totalInscricoes), marginLeft + 228, 40);
+
+      // ─── CARDS DE KPI (Estilo Dashboard SaaS) ──────────────────────────────
+      const kpis = [
+        { label: "TOTAL FATURADO", valor: fmt(calc.totalFaturado), acento: [...BRAND_COLOR] as [number, number, number] },
+        { label: `SUA PARTE (${taxa.toFixed(1)}%)`, valor: fmt(calc.valorDev), acento: [...SUCCESS_COLOR] as [number, number, number] },
+        { label: "VALOR LÍQUIDO", valor: fmt(calc.valorLiquido), acento: [148, 163, 184] as [number, number, number] },
+        { label: "EVENTOS COM VENDAS", valor: String(calc.eventos.length), acento: [251, 146, 60] as [number, number, number] },
       ];
 
-      const cardW = (pageW - 20 - 9) / 4;
-      const cardY = 34;
-      cards.forEach((card, i) => {
-        const x = 10 + i * (cardW + 3);
-        doc.setFillColor(...card.cor);
-        doc.roundedRect(x, cardY, cardW, 22, 2, 2, "F");
-        // acento lateral
-        doc.setFillColor(...card.acento);
-        doc.roundedRect(x, cardY, 3, 22, 1, 1, "F");
-        // label
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(7.5);
-        doc.setTextColor(148, 163, 184);
-        doc.text(card.label, x + 7, cardY + 7);
-        // valor
+      const kpiWidth = (contentWidth - (3 * 4)) / 4;
+      let currentX = marginLeft;
+      const kpiY = 48;
+      const kpiHeight = 18;
+
+      kpis.forEach((kpi) => {
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(...BORDER_COLOR);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(currentX, kpiY, kpiWidth, kpiHeight, 1.5, 1.5, "FD");
+
+        doc.setFillColor(...kpi.acento);
+        doc.roundedRect(currentX, kpiY, kpiWidth, 1.5, 1.5, 1.5, "F");
+        doc.rect(currentX, kpiY + 0.8, kpiWidth, 0.7, "F");
+
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(i === 3 ? 16 : 11);
-        doc.setTextColor(255, 255, 255);
-        doc.text(card.valor, x + 7, cardY + 15);
-        // sub
-        doc.setFont("helvetica", "normal");
         doc.setFontSize(6.5);
-        doc.setTextColor(100, 116, 139);
-        doc.text(card.sub, x + 7, cardY + 20.5);
+        doc.setTextColor(...TEXT_MUTED);
+        doc.text(kpi.label, currentX + 4, kpiY + 6.5);
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(14);
+        doc.setTextColor(...TEXT_DARK);
+        doc.text(kpi.valor, currentX + 4, kpiY + 14);
+
+        currentX += kpiWidth + 4;
       });
 
-      // ── Título tabela ─────────────────────────────────────────────────────────
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(8);
-      doc.setTextColor(30, 41, 59);
-      doc.text("BREAKDOWN POR EVENTO", 10, 62);
+      let nextY = kpiY + kpiHeight + 12;
 
-      // ── Tabela ────────────────────────────────────────────────────────────────
+      // ─── TABELA DE BREAKDOWN ───────────────────────────────────────────────
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Detalhamento de Receita por Evento", marginLeft, nextY);
+
       const rows = calc.eventos.map((ev, idx) => [
         String(idx + 1),
-        ev.titulo,
+        ev.titulo.substring(0, 45),
         String(ev.inscricoes),
         fmt(ev.faturado),
         fmt(ev.valorDev),
         fmt(ev.valorLiquido),
       ]);
 
-      // Linha de totais
-      rows.push([
-        "",
-        "TOTAL",
-        String(calc.totalInscricoes),
-        fmt(calc.totalFaturado),
-        fmt(calc.valorDev),
-        fmt(calc.valorLiquido),
-      ]);
+      const footRow = [
+        "", "TOTAL GERAL", String(calc.totalInscricoes), fmt(calc.totalFaturado), fmt(calc.valorDev), fmt(calc.valorLiquido)
+      ];
 
       autoTable(doc, {
-        startY: 64,
-        head: [["#", "Evento", "Inscrições", "Faturado", `Sua Parte (${taxa.toFixed(1)}%)`, "Líquido"]],
+        startY: nextY + 4,
+        head: [["#", "Nome do Evento", "Inscrições", "Faturamento Bruto", `Sua Parte (${taxa.toFixed(1)}%)`, "Líquido Evento"]],
         body: rows,
-        theme: "striped",
+        theme: "plain",
         headStyles: {
-          fillColor: [15, 23, 42],
-          textColor: [16, 185, 129],
+          fillColor: 255,
+          textColor: [100, 116, 139],
           fontStyle: "bold",
-          fontSize: 8,
-          lineWidth: 0,
+          fontSize: 7.5,
+          lineWidth: { bottom: 0.5 },
+          lineColor: [226, 232, 240]
         },
-        bodyStyles: { fontSize: 8, textColor: [30, 41, 59] },
-        alternateRowStyles: { fillColor: [248, 250, 252] },
+        bodyStyles: {
+          fontSize: 8,
+          textColor: [51, 65, 85],
+          cellPadding: { top: 3.5, bottom: 3.5, left: 3, right: 3 }
+        },
         columnStyles: {
           0: { halign: "center", cellWidth: 8 },
-          2: { halign: "center" },
+          2: { halign: "center", fontStyle: "bold" },
           3: { halign: "right" },
-          4: { halign: "right", fontStyle: "bold", textColor: [5, 150, 105] },
-          5: { halign: "right" },
+          4: { halign: "right", fontStyle: "bold", textColor: SUCCESS_COLOR },
+          5: { halign: "right" }
         },
-        margin: { left: 10, right: 10 },
-        didParseCell: (hookData) => {
-          // Linha de totais — destaque
-          if (hookData.row.index === rows.length - 1) {
-            hookData.cell.styles.fillColor = [15, 23, 42];
-            hookData.cell.styles.textColor = [255, 255, 255];
-            hookData.cell.styles.fontStyle = "bold";
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        margin: { left: marginLeft, right: marginLeft },
+        foot: [footRow],
+        footStyles: {
+          fillColor: 255,
+          textColor: BRAND_COLOR,
+          fontStyle: "bold",
+          fontSize: 8.5,
+          lineWidth: { top: 0.5 },
+          lineColor: BRAND_COLOR
+        },
+        willDrawCell: (hookData: any) => {
+          if (hookData.section === 'foot') {
+            if (hookData.column.index === 0 || hookData.column.index === 1 || hookData.column.index === 2) {
+              hookData.cell.styles.halign = hookData.column.index === 2 ? 'center' : 'left';
+            } else {
+              hookData.cell.styles.halign = 'right';
+              if (hookData.column.index === 4) {
+                hookData.cell.styles.textColor = SUCCESS_COLOR;
+              }
+            }
           }
-        },
+        }
       });
 
-      // ── Rodapé ────────────────────────────────────────────────────────────────
+      // ─── RODAPÉ GLOBAL ───────────────────────────────────────────────────────
       const pages = doc.getNumberOfPages();
       for (let p = 1; p <= pages; p++) {
         doc.setPage(p);
-        doc.setFillColor(15, 23, 42);
-        doc.rect(0, pageH - 8, pageW, 8, "F");
-        doc.setFillColor(16, 185, 129);
-        doc.rect(0, pageH - 8, 4, 8, "F");
-        doc.setFontSize(6.5);
-        doc.setTextColor(100, 116, 139);
-        doc.text(`Página ${p} de ${pages}`, pageW - 10, pageH - 3, { align: "right" });
-        doc.text("ContaPassos — Relatório confidencial", 10, pageH - 3);
+        const yPos = doc.internal.pageSize.getHeight() - 10;
+
+        doc.setDrawColor(...BORDER_COLOR);
+        doc.setLineWidth(0.3);
+        doc.line(marginLeft, yPos - 3, pageW - marginLeft, yPos - 3);
+
+        doc.setFontSize(7);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(160, 160, 160);
+        doc.text("ContaPassos — Documento gerado eletronicamente e de uso exclusivo administrativo.", marginLeft, yPos + 1);
+        doc.text(`Página ${p} de ${pages}`, pageW - marginLeft, yPos + 1, { align: "right" });
       }
 
-      doc.save(`relatorio-dev-${new Date().toISOString().slice(0, 10)}.pdf`);
+      doc.save(`Relatorio_Receita_DEV_${new Date().toISOString().slice(0, 10)}.pdf`);
     } finally {
       setGerandoPdf(false);
     }

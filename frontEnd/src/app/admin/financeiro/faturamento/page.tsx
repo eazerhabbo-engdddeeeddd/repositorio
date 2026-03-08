@@ -155,86 +155,187 @@ export default function FaturamentoRelatorioPage() {
       const pageW = doc.internal.pageSize.getWidth();
       const now = new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
-      // ── Cabeçalho ────────────────────────────────────────────────────────────
-      doc.setFillColor(237, 116, 36);
-      doc.rect(0, 0, pageW, 18, "F");
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(13);
-      doc.setTextColor(255, 255, 255);
-      doc.text("ContaPassos — Relatório de Faturamento", 14, 11);
-      doc.setFontSize(8);
-      doc.setFont("helvetica", "normal");
-      doc.text(`Gerado em ${now}`, pageW - 14, 11, { align: "right" });
+      // ─── DEFINIÇÕES E CORES (UI Premium) ────────────────────────────────────
+      const BRAND_COLOR: [number, number, number] = [237, 116, 36];      // #ed7424
+      const TEXT_DARK: [number, number, number] = [15, 23, 42];          // slate-900
+      const TEXT_MUTED: [number, number, number] = [100, 116, 139];      // slate-500
+      const BORDER_COLOR: [number, number, number] = [226, 232, 240];    // slate-200
+      const BG_LIGHT: [number, number, number] = [248, 250, 252];        // slate-50
 
-      // ── Linha de filtros ─────────────────────────────────────────────────────
-      doc.setTextColor(100, 100, 100);
+      const marginLeft = 14;
+      const contentWidth = pageW - (marginLeft * 2);
+
+      // ─── CABEÇALHO CLEAN & MINIMALISTA ───────────────────────────────────────
+      // Marca "CONTA PASSOS"
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      doc.setTextColor(...BRAND_COLOR);
+      doc.text("CONTA PASSOS", marginLeft, 18);
+
+      // Subtítulo da marca (Data/Hora)
+      doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
-      const nomeEvento = eventoId ? (eventos.find(e => e.id === eventoId)?.titulo ?? "—") : "Todos";
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(`Gerado em: ${now}`, pageW - marginLeft, 18, { align: "right" });
+
+      // Título do Relatório
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(18);
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Relatório de Faturamento Consolidado", marginLeft, 26);
+
+      // Linha separadora delicada
+      doc.setDrawColor(...BORDER_COLOR);
+      doc.setLineWidth(0.3);
+      doc.line(marginLeft, 32, pageW - marginLeft, 32);
+
+      // ─── META-DADOS DO FILTRO ──────────────────────────────────────────────
+      const nomeEvento = eventoId ? (eventos.find(e => e.id === eventoId)?.titulo ?? "—") : "Todos os Eventos";
       const periodoStr = dataInicio || dataFim
         ? `${dataInicio ? formatDate(dataInicio) : "—"} a ${dataFim ? formatDate(dataFim) : "—"}`
         : "Todo período";
-      const statusStr = { todas: "Todos", confirmadas: "Confirmadas", naoFinalizadas: "Não Finalizadas", reembolsadas: "Reembolsadas" }[statusFiltro];
-      doc.text(`Período: ${periodoStr}   |   Evento: ${nomeEvento}   |   Status: ${statusStr}`, 14, 24);
+      const statusStr = { todas: "Todos Registros", confirmadas: "Confirmadas", naoFinalizadas: "Pendentes/Expiradas", reembolsadas: "Reembolsadas" }[statusFiltro];
 
-      // ── Cards de resumo ──────────────────────────────────────────────────────
-      const cards = [
-        { label: "Confirmadas", valor: dados.resumo.confirmadas.valor, qtd: dados.resumo.confirmadas.quantidade, cor: [16, 185, 129] as [number, number, number] },
-        { label: "Não Finalizadas", valor: dados.resumo.naoFinalizadas.valor, qtd: dados.resumo.naoFinalizadas.quantidade, cor: [148, 163, 184] as [number, number, number] },
-        { label: "Reembolsadas", valor: dados.resumo.reembolsadas.valor, qtd: dados.resumo.reembolsadas.quantidade, cor: [59, 130, 246] as [number, number, number] },
-        { label: "Total Geral", valor: dados.resumo.total.valor, qtd: dados.resumo.total.quantidade, cor: [237, 116, 36] as [number, number, number] },
+      // Bloco 1: Período
+      doc.setFontSize(8.5);
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Período:", marginLeft, 40);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(periodoStr, marginLeft + 14, 40);
+
+      // Bloco 2: Evento
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Evento:", marginLeft + 75, 40);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(nomeEvento, marginLeft + 88, 40);
+
+      // Bloco 3: Status
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Status:", marginLeft + 160, 40);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...TEXT_MUTED);
+      doc.text(statusStr, marginLeft + 172, 40);
+
+      // ─── CARDS DE KPI (Estilo Dashboard SaaS) ──────────────────────────────
+      const kpis = [
+        { label: "TRANSAÇÕES CONFIRMADAS", valor: formatBRL(dados.resumo.confirmadas.valor), qtd: dados.resumo.confirmadas.quantidade },
+        { label: "TRANSAÇÕES NÃO FINALIZADAS", valor: formatBRL(dados.resumo.naoFinalizadas.valor), qtd: dados.resumo.naoFinalizadas.quantidade },
+        { label: "VALORES REEMBOLSADOS", valor: formatBRL(dados.resumo.reembolsadas.valor), qtd: dados.resumo.reembolsadas.quantidade },
+        { label: "FATURAMENTO GERAL TOTAL", valor: formatBRL(dados.resumo.total.valor), qtd: dados.resumo.total.quantidade },
       ];
-      const cardW = (pageW - 28 - 9) / 4;
-      cards.forEach((card, i) => {
-        const x = 14 + i * (cardW + 3);
-        const y = 28;
-        doc.setFillColor(248, 250, 252);
-        doc.roundedRect(x, y, cardW, 20, 2, 2, "F");
-        doc.setFillColor(...card.cor);
-        doc.roundedRect(x, y, 3, 20, 1, 1, "F");
+
+      const kpiWidth = (contentWidth - (4 * 3)) / 4;
+      let currentX = marginLeft;
+      const kpiY = 48;
+      const kpiHeight = 22;
+
+      kpis.forEach((kpi) => {
+        // Fundo do card
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(...BORDER_COLOR);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(currentX, kpiY, kpiWidth, kpiHeight, 1.5, 1.5, "FD");
+
+        // Tarja sutil laranja
+        doc.setFillColor(...BRAND_COLOR);
+        doc.roundedRect(currentX, kpiY, kpiWidth, 1.5, 1.5, 1.5, "F");
+        doc.rect(currentX, kpiY + 0.8, kpiWidth, 0.7, "F");
+
+        // Label do KPI
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(9);
-        doc.setTextColor(30, 30, 30);
-        doc.text(card.label, x + 6, y + 7);
-        doc.setFontSize(11);
-        doc.text(formatBRL(card.valor), x + 6, y + 13);
+        doc.setFontSize(6.5);
+        doc.setTextColor(...TEXT_MUTED);
+        doc.text(kpi.label, currentX + 4, kpiY + 6.5);
+
+        // Valor principal do KPI
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(13);
+        doc.setTextColor(...TEXT_DARK);
+        doc.text(kpi.valor, currentX + 4, kpiY + 14);
+
+        // Subtítulo em quantidade
         doc.setFont("helvetica", "normal");
-        doc.setFontSize(7.5);
-        doc.setTextColor(100, 100, 100);
-        doc.text(`${card.qtd} transaç${card.qtd === 1 ? "ão" : "ões"}`, x + 6, y + 19);
+        doc.setFontSize(6.5);
+        doc.setTextColor(...TEXT_MUTED);
+        doc.text(`${kpi.qtd} ticket${kpi.qtd === 1 ? "" : "s"} associado${kpi.qtd === 1 ? "" : "s"}`, currentX + 4, kpiY + 19);
+
+        currentX += kpiWidth + 4;
       });
 
-      // ── Tabela de transações ─────────────────────────────────────────────────
+      let nextY = kpiY + kpiHeight + 12;
+
+      // ─── TABELA DE TRANSAÇÕES C/ BUSCA APLICADA ────────────────────────────
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.setTextColor(...TEXT_DARK);
+      doc.text("Extrato de Atividades (Filtros Aplicados)", marginLeft, nextY);
+
       const rows = transacoesFiltradas.map(t => [
         formatDate(t.criadoEm),
-        t.inscricao.evento.titulo,
+        t.inscricao.evento.titulo.substring(0, 30),
         t.inscricao.nomeAtleta,
         formatCpf(t.inscricao.cpf),
-        t.inscricao.categoria.nome,
         metodoLabel(t.metodoPagamento),
         statusLabel(t.status),
         formatBRL(t.valor),
       ]);
 
       autoTable(doc, {
-        startY: 53,
-        head: [["Data", "Evento", "Atleta", "CPF", "Categoria", "Método", "Status", "Valor"]],
+        startY: nextY + 4,
+        head: [["Data Reg.", "Evento", "Nome do Atleta", "CPF Associado", "Métd. Pagam.", "Status Atual", "Valor Movimentado"]],
         body: rows,
-        theme: "striped",
-        headStyles: { fillColor: [237, 116, 36], textColor: 255, fontStyle: "bold", fontSize: 8 },
-        bodyStyles: { fontSize: 7.5, textColor: [30, 30, 30] },
-        alternateRowStyles: { fillColor: [249, 250, 251] },
-        columnStyles: { 7: { halign: "right", fontStyle: "bold" } },
-        margin: { left: 14, right: 14 },
+        theme: "plain",
+        headStyles: {
+          fillColor: 255,
+          textColor: [100, 116, 139],
+          fontStyle: "bold",
+          fontSize: 7.5,
+          lineWidth: { bottom: 0.5 },
+          lineColor: [226, 232, 240]
+        },
+        bodyStyles: {
+          fontSize: 8,
+          textColor: [51, 65, 85],
+          cellPadding: { top: 3.5, bottom: 3.5, left: 3, right: 3 }
+        },
+        columnStyles: {
+          5: { halign: "center", fontStyle: "bold" }, // Status
+          6: { halign: "right", fontStyle: "bold", textColor: [15, 23, 42] } // Valor Movim.
+        },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        margin: { left: marginLeft, right: marginLeft },
+        foot: [["", "", "", "", "", "Soma deste extrato:", formatBRL(transacoesFiltradas.reduce((acc, t) => acc + t.valor, 0))]],
+        footStyles: {
+          fillColor: 255,
+          textColor: BRAND_COLOR,
+          fontStyle: "bold",
+          fontSize: 8.5,
+          halign: "right",
+          lineWidth: { top: 0.5 },
+          lineColor: BRAND_COLOR
+        }
       });
 
-      // ── Rodapé ───────────────────────────────────────────────────────────────
+      // ─── RODAPÉ GLOBAL ───────────────────────────────────────────────────────
       const pages = doc.getNumberOfPages();
       for (let p = 1; p <= pages; p++) {
         doc.setPage(p);
+        const yPos = doc.internal.pageSize.getHeight() - 10;
+
+        doc.setDrawColor(...BORDER_COLOR);
+        doc.setLineWidth(0.3);
+        doc.line(marginLeft, yPos - 3, pageW - marginLeft, yPos - 3);
+
         doc.setFontSize(7);
+        doc.setFont("helvetica", "normal");
         doc.setTextColor(160, 160, 160);
-        doc.text(`Página ${p} de ${pages}`, pageW - 14, doc.internal.pageSize.getHeight() - 5, { align: "right" });
-        doc.text("ContaPassos — Relatório confidencial", 14, doc.internal.pageSize.getHeight() - 5);
+        doc.text("ContaPassos — Documento gerado eletronicamente e de uso confidencial.", marginLeft, yPos + 1);
+        doc.text(`Página ${p} de ${pages}`, pageW - marginLeft, yPos + 1, { align: "right" });
       }
 
       doc.save(`relatorio-faturamento-${new Date().toISOString().slice(0, 10)}.pdf`);
@@ -375,8 +476,8 @@ export default function FaturamentoRelatorioPage() {
                   type="button"
                   onClick={() => setStatusFiltro(opt.value)}
                   className={`px-3 py-2.5 rounded-xl text-sm font-medium border transition-all ${statusFiltro === opt.value
-                      ? "border-[#ed7424] bg-[#ed7424]/10 text-[#ed7424]"
-                      : "border-slate-200 text-slate-600 hover:border-slate-300 bg-white"
+                    ? "border-[#ed7424] bg-[#ed7424]/10 text-[#ed7424]"
+                    : "border-slate-200 text-slate-600 hover:border-slate-300 bg-white"
                     }`}
                 >
                   {opt.label}

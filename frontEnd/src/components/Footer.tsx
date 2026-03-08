@@ -95,6 +95,16 @@ export default function Footer() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <a
+                  href="https://wa.me/5561982007257?text=Ol%C3%A1%2C%20tenho%20d%C3%BAvidas%20em%20rela%C3%A7%C3%A3o%20aos%20eventos%2C%20poderia%20me%20ajudar%3F"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#ed7424] hover:text-[#de5a1a] transition-colors"
+                >
+                  Fale com o Suporte
+                </a>
+              </li>
             </ul>
           </div>
 

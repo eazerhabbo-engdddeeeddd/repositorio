@@ -154,7 +154,9 @@ export default function FaqPage() {
             <p className="text-slate-700 text-sm font-medium">Não encontrou o que procurava?</p>
             <p className="text-slate-500 text-sm mt-1">Nossa equipe está pronta para ajudar.</p>
             <a
-              href="/contato"
+              href="https://wa.me/5561982007257?text=Ol%C3%A1%2C%20tenho%20d%C3%BAvidas%20em%20rela%C3%A7%C3%A3o%20aos%20eventos%2C%20poderia%20me%20ajudar%3F"
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-block mt-4 px-5 py-2 bg-[#ed7424] hover:bg-[#de5a1a] text-white text-sm font-semibold rounded-xl transition-colors"
             >
               Falar com o Suporte

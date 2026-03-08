@@ -125,7 +125,7 @@ app.register(devRoutes, { prefix: '/api/dev' });
 
 // Métricas RED + SlowRequestLog
 app.addHook('onResponse', async (request, reply) => {
-  const route = request.routerPath ?? request.url;
+  const route = request.routeOptions?.url ?? request.url;
   const userTipo = (request as any).usuario?.tipo;
 
   // Ignorar rotas internas e usuários não-atleta
@@ -165,7 +165,7 @@ app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => 
   // Gravar no ErrorLog (400+ exceto Zod/Prisma e rotas internas/staff)
   const statusCode = error.statusCode || 500;
   const isExpectedValidation = error.name === 'ZodError' || error.name === 'PrismaClientKnownRequestError';
-  const errorRoute = request.routerPath ?? request.url;
+  const errorRoute = request.routeOptions?.url ?? request.url;
   const errorUserTipo = (request as any).usuario?.tipo;
   const isInternal = errorRoute.startsWith('/api/dev') || errorRoute.startsWith('/api/admin');
   const isStaff = errorUserTipo === 'ADMIN' || errorUserTipo === 'DEV';

@@ -1462,7 +1462,14 @@ export async function inscricoesRoutes(app: FastifyInstance) {
 
       const inscricaoFinal = await prisma.inscricao.findUnique({
         where: { id: inscricao.id },
-        select: { id: true, numero: true, nomeAtleta: true, status: true, categoriaId: true },
+        select: {
+          id: true,
+          numero: true,
+          nomeAtleta: true,
+          status: true,
+          tamanhoKit: true,
+          categoria: { select: { nome: true, distancia: true } },
+        },
       });
 
       return reply.status(201).send({

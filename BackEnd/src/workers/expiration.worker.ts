@@ -1,5 +1,6 @@
 import { prisma } from '../config/database.js';
 import { reservationService } from '../services/reservation.service.js';
+import { cacheService } from '../services/cache.service.js';
 import { env } from '../config/env.js';
 import { expirarReservasJob } from '../jobs/expirar-reservas.job.js';
 import { processarFilaJob } from '../jobs/processar-fila.job.js';
@@ -32,6 +33,7 @@ async function expirarReservas(): Promise<number> {
       },
       select: {
         id: true,
+        usuarioId: true,
         categoriaId: true,
         eventoId: true,
         nomeAtleta: true,
@@ -78,6 +80,9 @@ async function expirarReservas(): Promise<number> {
           }
         });
 
+        // Invalidar cache do usuário para que o dashboard reflita imediatamente
+        await cacheService.del(`inscricoes:usuario:${inscricao.usuarioId}`).catch(() => {});
+
         console.log(`[Worker] Reserva expirada: ${inscricao.id} - ${inscricao.nomeAtleta}`);
 
         // Processar fila para esta categoria
@@ -115,14 +120,25 @@ async function expirarPagamentosPix(): Promise<number> {
     if (resultado.count > 0) {
       console.log(`[Worker] ${resultado.count} pagamento(s) PIX expirado(s) por pixExpiresEm`);
 
-      // Cancelar inscrições cujo PIX expirou e ainda estão pendentes
-      await prisma.inscricao.updateMany({
+      // Buscar inscrições a cancelar para invalidar cache depois
+      const inscricoesPixExp = await prisma.inscricao.findMany({
         where: {
           status: { in: ['PENDENTE_PAGAMENTO', 'RESERVADA'] },
           pagamentos: { some: { status: 'EXPIRADO', metodoPagamento: 'PIX' } },
         },
-        data: { status: 'CANCELADA', canceladaEm: new Date() },
+        select: { id: true, usuarioId: true },
       });
+
+      if (inscricoesPixExp.length > 0) {
+        await prisma.inscricao.updateMany({
+          where: { id: { in: inscricoesPixExp.map(i => i.id) } },
+          data: { status: 'CANCELADA', canceladaEm: new Date() },
+        });
+
+        // Invalidar cache de cada usuário afetado
+        const userIds = [...new Set(inscricoesPixExp.map(i => i.usuarioId))];
+        await Promise.all(userIds.map(uid => cacheService.del(`inscricoes:usuario:${uid}`).catch(() => {})));
+      }
     }
 
     return resultado.count;

@@ -70,6 +70,7 @@ interface InscricaoDetalhes {
     endereco: string;
     cidade: string;
     estado: string;
+    coordenadas: string | null;
     imagemCapa: string | null;
   };
   categoria: {
@@ -454,7 +455,20 @@ export default function DetalhesInscricaoPage() {
                 )}
                 <div className="flex items-start gap-3">
                   <MapPin className="w-5 h-5 text-slate-400 flex-shrink-0 mt-0.5" />
-                  <span className="leading-relaxed">{inscricao.evento.localNome} - {inscricao.evento.endereco}, {inscricao.evento.cidade}/{inscricao.evento.estado}</span>
+                  <div className="flex flex-col gap-1">
+                    <span className="leading-relaxed">{inscricao.evento.localNome} - {inscricao.evento.endereco}, {inscricao.evento.cidade}/{inscricao.evento.estado}</span>
+                    {inscricao.evento.coordenadas && (
+                      <a
+                        href={inscricao.evento.coordenadas}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm font-bold text-[#ed7424] hover:text-[#de5a1a] transition-colors w-fit"
+                      >
+                        <MapPin className="w-3.5 h-3.5" />
+                        Ver no Mapa
+                      </a>
+                    )}
+                  </div>
                 </div>
               </div>
               <Link

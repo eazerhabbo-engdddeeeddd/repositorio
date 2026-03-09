@@ -62,6 +62,7 @@ export interface FormData {
   localNome: string;
   cidade: string;
   estado: string;
+  coordenadas: string;
   informacoesEntregaKit: string;
   limiteInscricoes: string;
   dataAberturaInscricoes: string;
@@ -175,7 +176,7 @@ export default function EditarEventoPage() {
   const [formData, setFormData] = useState<FormData>({
     titulo: "", slug: "", descricao: "", regulamento: "",
     dataEvento: "", horarioLargada: "",
-    cep: "", endereco: "", numero: "", localNome: "", cidade: "", estado: "",
+    cep: "", endereco: "", numero: "", localNome: "", cidade: "", estado: "", coordenadas: "",
     informacoesEntregaKit: "",
     limiteInscricoes: "", dataAberturaInscricoes: "", horaAberturaInscricoes: "",
     dataEncerramentoInscricoes: "", horaEncerramentoInscricoes: "",
@@ -215,6 +216,7 @@ export default function EditarEventoPage() {
           cep: evento.cep ? formatarCep(evento.cep) : "",
           endereco, numero,
           localNome: evento.localNome || "", cidade: evento.cidade || "", estado: evento.estado || "",
+          coordenadas: evento.coordenadas || "",
           informacoesEntregaKit: "",
           limiteInscricoes: evento.limiteInscricoes?.toString() || "",
           dataAberturaInscricoes: evento.dataAberturaInscricoes ? evento.dataAberturaInscricoes.split("T")[0] : "",
@@ -434,6 +436,7 @@ export default function EditarEventoPage() {
           horarioLargada: formData.horarioLargada || undefined,
           localNome: formData.localNome || formData.cidade, endereco: enderecoCompleto,
           cidade: formData.cidade, estado: formData.estado,
+          coordenadas: formData.coordenadas || undefined,
           cep: formData.cep?.replace(/\D/g, "") || undefined,
           limiteInscricoes: formData.limiteInscricoes ? parseInt(formData.limiteInscricoes) : undefined,
           dataAberturaInscricoes: formData.dataAberturaInscricoes && formData.horaAberturaInscricoes

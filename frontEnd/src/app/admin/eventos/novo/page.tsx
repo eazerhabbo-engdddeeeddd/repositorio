@@ -139,6 +139,7 @@ export default function NovoEventoPage() {
     localNome: "",
     cidade: "",
     estado: "",
+    coordenadas: "",
     // Entrega de Kit
     informacoesEntregaKit: "",
     // Inscrições - Quantidade e Data
@@ -444,6 +445,7 @@ export default function NovoEventoPage() {
         cidade: formData.cidade,
         estado: formData.estado,
         cep: formData.cep || undefined,
+        coordenadas: formData.coordenadas || undefined,
         limiteInscricoes: formData.limiteInscricoes ? parseInt(formData.limiteInscricoes) : undefined,
         dataAberturaInscricoes: formData.dataAberturaInscricoes && formData.horaAberturaInscricoes
           ? new Date(`${formData.dataAberturaInscricoes}T${formData.horaAberturaInscricoes}`).toISOString()
@@ -881,6 +883,21 @@ export default function NovoEventoPage() {
                     ))}
                   </select>
                 </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-600 mb-2">
+                  Link de Localização
+                  <span className="text-slate-400 font-normal ml-1">(opcional)</span>
+                </label>
+                <input
+                  type="url"
+                  name="coordenadas"
+                  value={formData.coordenadas}
+                  onChange={handleChange}
+                  placeholder="https://maps.google.com/..."
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
+                />
+                <p className="text-xs text-slate-400 mt-1.5">Cole o link do Google Maps ou outro serviço. Aparecerá como "Ver no Mapa" na inscrição do atleta.</p>
               </div>
             </div>
 

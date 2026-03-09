@@ -83,6 +83,15 @@ export function LocationStep({ formData, handleChange, handleCepChange }: Props)
                             </select>
                         </Field>
                     </div>
+
+                    {/* Link do Mapa */}
+                    <Field label="Link de Localização" hint="Cole o link do Google Maps. Aparecerá como 'Ver no Mapa' na inscrição do atleta.">
+                        <input
+                            type="url" name="coordenadas" value={formData.coordenadas}
+                            onChange={handleChange} placeholder="https://maps.google.com/..."
+                            className={inputCls}
+                        />
+                    </Field>
                 </div>
             </div>
 

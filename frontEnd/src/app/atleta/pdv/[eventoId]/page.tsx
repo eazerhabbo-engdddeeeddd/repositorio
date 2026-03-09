@@ -490,7 +490,6 @@ export default function AtletaPdvEventoPage() {
         const kitSel = evento.kits.find((k) => k.id === kitSelecionadoId);
         if (kitSel) {
           for (const item of kitSel.itens) {
-            if (!item.isOpcional) continue; // obrigatórios são adicionados automaticamente pelo backend
             if (extrasSelecao[item.id] === true) {
               extras.push({ itemId: item.id, tamanho: kitSelecoes[item.id] || undefined });
             }
@@ -832,13 +831,10 @@ export default function AtletaPdvEventoPage() {
                   {/* Itens do kit selecionado */}
                   {kitSelecionadoId && (() => {
                     const kit = kitsEvento.find((k) => k.id === kitSelecionadoId)!;
-                    const isChecked = (item: ItemKit) =>
-                      !item.isOpcional ? true : extrasSelecao[item.id] ?? false;
                     return (
                       <div className="mt-2 rounded-xl border border-slate-200 overflow-hidden">
                         {kit.itens.map((item, idx) => {
-                          const checked = isChecked(item);
-                          const obrigatorio = !item.isOpcional;
+                          const checked = extrasSelecao[item.id] ?? false;
                           return (
                             <div
                               key={item.id}
@@ -850,11 +846,10 @@ export default function AtletaPdvEventoPage() {
                                 <div className="flex items-center gap-2.5 min-w-0">
                                   <button
                                     type="button"
-                                    disabled={obrigatorio}
-                                    onClick={() => !obrigatorio && setExtrasSelecao((s) => ({ ...s, [item.id]: !checked }))}
-                                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                                    onClick={() => setExtrasSelecao((s) => ({ ...s, [item.id]: !checked }))}
+                                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
                                       checked ? "bg-[#ed7424]" : "bg-slate-300"
-                                    } ${obrigatorio ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+                                    }`}
                                   >
                                     <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
                                       checked ? "translate-x-4" : "translate-x-0.5"
@@ -864,10 +859,7 @@ export default function AtletaPdvEventoPage() {
                                     checked ? "text-slate-800" : "text-slate-400"
                                   }`}>{item.nome}</span>
                                 </div>
-                                {obrigatorio
-                                  ? <span className="text-xs px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full shrink-0">obrigatório</span>
-                                  : <span className="text-xs px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-full font-medium shrink-0">opcional</span>
-                                }
+                                <span className="text-xs px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-full font-medium shrink-0">opcional</span>
                               </div>
                               {checked && item.temTamanhos && (
                                 <div className="flex flex-wrap gap-1.5 mt-2.5 ml-11">

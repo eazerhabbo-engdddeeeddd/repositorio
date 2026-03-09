@@ -1090,21 +1090,6 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           data: { quantidadeUsada: { increment: 1 } },
         });
 
-        const itensBase = await prisma.itemKit.findMany({
-          where: { kitId: body.kitId, isOpcional: false },
-          select: { id: true },
-        });
-
-        if (itensBase.length > 0) {
-          await prisma.inscricaoItemKit.createMany({
-            data: itensBase.map(item => ({ inscricaoId: inscricao.id, itemKitId: item.id })),
-            skipDuplicates: true,
-          });
-          await prisma.itemKit.updateMany({
-            where: { id: { in: itensBase.map(i => i.id) } },
-            data: { quantidadeUsada: { increment: 1 } },
-          });
-        }
       }
 
       for (const extra of extrasComDetalhes) {
@@ -1428,21 +1413,6 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           data: { quantidadeUsada: { increment: 1 } },
         });
 
-        const itensBase = await prisma.itemKit.findMany({
-          where: { kitId: body.kitId, isOpcional: false },
-          select: { id: true },
-        });
-
-        if (itensBase.length > 0) {
-          await prisma.inscricaoItemKit.createMany({
-            data: itensBase.map(item => ({ inscricaoId: inscricao.id, itemKitId: item.id })),
-            skipDuplicates: true,
-          });
-          await prisma.itemKit.updateMany({
-            where: { id: { in: itensBase.map(i => i.id) } },
-            data: { quantidadeUsada: { increment: 1 } },
-          });
-        }
       }
 
       for (const extra of extrasComDetalhes) {

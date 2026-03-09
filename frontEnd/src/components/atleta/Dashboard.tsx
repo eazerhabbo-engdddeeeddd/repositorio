@@ -186,7 +186,7 @@ export function Dashboard() {
                         icon={User}
                     />
                     <QuickActionCard
-                        href="https://wa.me/5561982007257?text=Ol%C3%A1%2C%20tenho%20d%C3%BAvidas%20em%20rela%C3%A7%C3%A3o%20aos%20eventos%2C%20poderia%20me%20ajudar%3F"
+                        href="https://wa.me/556182007257?text=Ol%C3%A1%2C%20tenho%20d%C3%BAvidas%20em%20rela%C3%A7%C3%A3o%20aos%20eventos%2C%20poderia%20me%20ajudar%3F"
                         title="Ajuda e Suporte"
                         description="Fale com a organização"
                         icon={HelpCircle}

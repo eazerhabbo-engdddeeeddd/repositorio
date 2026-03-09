@@ -17,7 +17,7 @@ export function EventSidebar({
     possuiKit,
 }: EventSidebarProps) {
 
-    const whatsappUrl = `https://wa.me/5561982007257?text=${encodeURIComponent(`Olá, Gostaria de entender melhor sobre a ${tituloEvento}`)}`;
+    const whatsappUrl = `https://wa.me/556182007257?text=${encodeURIComponent(`Olá, Gostaria de entender melhor sobre a ${tituloEvento}`)}`;
 
     return (
         <div className="relative space-y-6">

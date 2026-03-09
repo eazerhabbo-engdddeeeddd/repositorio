@@ -46,12 +46,12 @@ export default function ContatoPage() {
                 <p className="font-semibold text-slate-900">WhatsApp</p>
                 <p className="text-slate-500 text-sm mt-0.5">Atendimento de segunda a sexta, das 9h às 18h</p>
                 <a
-                  href="https://wa.me/5561984865985"
+                  href="https://wa.me/556182007257"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-green-600 font-semibold text-sm hover:underline mt-1 inline-block"
                 >
-                  (61) 9846-5985
+                  (61) 8200-7257
                 </a>
               </div>
             </div>

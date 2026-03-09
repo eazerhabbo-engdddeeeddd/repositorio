@@ -15,6 +15,7 @@ export interface ItemKit {
   nome: string;
   descricao: string;
   temTamanhos: boolean;
+  isOpcional: boolean; // false = sempre incluso no kit; true = atleta seleciona durante inscrição
   preco: number | null; // null = incluso no kit; valor em centavos = item opcional pago
   quantidade: number | null; // null = sem limite de estoque
   tamanhos: Tamanho[];
@@ -75,6 +76,7 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
       nome: '',
       descricao: '',
       temTamanhos: false,
+      isOpcional: false,
       preco: null,
       quantidade: null,
       tamanhos: [],
@@ -363,6 +365,25 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
                               }}
                               className="w-40 px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[#ed7424]"
                             />
+                          )}
+                        </div>
+
+                        {/* Toggle opcional */}
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => atualizarItem(kit.id, item.id, 'isOpcional', !item.isOpcional)}
+                            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                              item.isOpcional ? 'bg-[#ed7424]' : 'bg-slate-300'
+                            }`}
+                          >
+                            <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+                              item.isOpcional ? 'translate-x-4' : 'translate-x-0.5'
+                            }`} />
+                          </button>
+                          <span className="text-xs text-slate-600 font-medium">Item opcional (atleta seleciona na inscrição)</span>
+                          {item.isOpcional && (
+                            <span className="text-xs px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full font-medium">Opcional</span>
                           )}
                         </div>
 

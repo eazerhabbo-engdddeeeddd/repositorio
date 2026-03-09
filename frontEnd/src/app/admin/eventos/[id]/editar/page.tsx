@@ -511,34 +511,43 @@ export default function EditarEventoPage() {
     <div className="min-h-screen bg-slate-50">
       {/* ── PAGE HEADER ─────────────────────────────────────────── */}
       <div className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-screen-xl mx-auto px-6 h-[60px] flex items-center justify-between gap-4">
-          {/* Left */}
-          <div className="flex items-center gap-3 min-w-0">
-            <Link href="/admin/eventos" className="flex items-center gap-1.5 text-slate-500 hover:text-slate-800 text-sm font-medium transition-colors shrink-0">
-              <ArrowLeft className="w-4 h-4" />
-              Eventos
-            </Link>
-            <span className="text-slate-300">/</span>
-            <span className="text-slate-800 font-semibold text-sm truncate max-w-[240px]">{formData.titulo || "Editar Evento"}</span>
-            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${status.color}`}>{status.label}</span>
+        <div className="max-w-screen-xl mx-auto px-4 sm:px-6 py-3 sm:h-[60px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          {/* Left - Row 1 no Mobile */}
+          <div className="flex items-center justify-between sm:justify-start gap-3 min-w-0">
+            <div className="flex items-center gap-3">
+              <Link href="/admin/eventos" className="flex items-center gap-1.5 text-slate-500 hover:text-slate-800 text-sm font-medium transition-colors shrink-0">
+                <ArrowLeft className="w-4 h-4" />
+                <span className="hidden sm:inline">Eventos</span>
+              </Link>
+              <span className="text-slate-300 hidden sm:inline">/</span>
+              <span className="text-slate-800 font-semibold text-sm truncate max-w-[200px]">{formData.titulo || "Editar Evento"}</span>
+              <span className={`hidden sm:inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${status.color}`}>{status.label}</span>
+            </div>
+
+            <div className="flex sm:hidden items-center gap-2">
+              {saving && <Loader2 className="w-4 h-4 animate-spin text-slate-400" />}
+              {saved && !saving && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
+            </div>
           </div>
 
-          {/* Right */}
-          <div className="flex items-center gap-3 shrink-0">
-            {saving && (
-              <span className="flex items-center gap-1.5 text-xs text-slate-400">
-                <Loader2 className="w-3 h-3 animate-spin" /> Salvando…
-              </span>
-            )}
-            {saved && !saving && (
-              <span className="flex items-center gap-1.5 text-xs text-emerald-600">
-                <CheckCircle2 className="w-3 h-3" /> Salvo
-              </span>
-            )}
+          {/* Right - Row 2 no Mobile */}
+          <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+            <div className="hidden sm:flex items-center gap-3">
+              {saving && (
+                <span className="flex items-center gap-1.5 text-xs text-slate-400">
+                  <Loader2 className="w-3 h-3 animate-spin" /> Salvando…
+                </span>
+              )}
+              {saved && !saving && (
+                <span className="flex items-center gap-1.5 text-xs text-emerald-600">
+                  <CheckCircle2 className="w-3 h-3" /> Salvo
+                </span>
+              )}
+            </div>
 
             {/* ── Toggle Rascunho / Ativo ── */}
-            <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-              <span className={`text-xs font-medium ${isAtivo ? "text-slate-400" : "text-slate-700"}`}>Rascunho</span>
+            <div className="flex flex-1 sm:flex-none justify-center sm:justify-start items-center gap-2 py-1.5 px-3 sm:px-0 sm:py-0 bg-slate-50 sm:bg-transparent rounded-lg sm:rounded-none border sm:border-0 border-slate-200 sm:border-l sm:pl-3">
+              <span className={`text-xs font-semibold uppercase tracking-wider ${isAtivo ? "text-slate-400" : "text-slate-700"}`}>Rascunho</span>
               <button
                 type="button"
                 onClick={() => {
@@ -558,11 +567,11 @@ export default function EditarEventoPage() {
                     autoSave(next);
                   }
                 }}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${isAtivo ? "bg-emerald-500" : "bg-slate-300"}`}
+                className={`relative inline-flex h-6 w-12 items-center rounded-full transition-colors ${isAtivo ? "bg-emerald-500" : "bg-slate-300"}`}
               >
-                <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${isAtivo ? "translate-x-6" : "translate-x-1"}`} />
+                <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${isAtivo ? "translate-x-6" : "translate-x-0.5"}`} />
               </button>
-              <span className={`text-xs font-medium ${isAtivo ? "text-emerald-600" : "text-slate-400"}`}>Inscrições Abertas</span>
+              <span className={`text-xs font-semibold uppercase tracking-wider ${isAtivo ? "text-emerald-600" : "text-slate-400"}`}>Aberto</span>
             </div>
 
             {formData.slug && (
@@ -669,10 +678,12 @@ export default function EditarEventoPage() {
         {/* ── MAIN CONTENT ──────────────────────────────────────── */}
         <div className="flex-1 min-w-0 space-y-5 pb-32">
           {/* Mobile step pills */}
-          <div className="lg:hidden flex gap-1.5 overflow-x-auto pb-1">
+          <div
+            className="lg:hidden flex gap-2 overflow-x-auto pb-3 mb-2 snap-x table-scroll"
+          >
             {STEPS.map(s => (
               <button key={s.id} onClick={() => setStep(s.id)} type="button"
-                className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${step === s.id ? "bg-[#ed7424] text-white" : step > s.id ? "bg-emerald-100 text-emerald-700" : "bg-white text-slate-500 border border-slate-200"
+                className={`shrink-0 snap-center px-4 py-2 rounded-full text-xs font-bold tracking-wide transition-all border ${step === s.id ? "bg-[#ed7424] text-white border-[#ed7424] shadow-md shadow-orange-500/20" : step > s.id ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-white text-slate-500 border-slate-200"
                   }`}>
                 {s.short}
               </button>

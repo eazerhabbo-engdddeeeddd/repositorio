@@ -30,6 +30,7 @@ import {
   QrCode,
   Copy,
   Check,
+  Package,
 } from "lucide-react";
 
 interface InscricaoDetalhes {
@@ -90,6 +91,12 @@ interface InscricaoDetalhes {
     codigo: string;
     tipo: string;
     valor: number;
+  } | null;
+  kit?: {
+    id: string;
+    nome: string;
+    descricao: string | null;
+    itens: { id: string; nome: string; descricao: string | null; temTamanhos: boolean }[];
   } | null;
 }
 
@@ -519,6 +526,47 @@ export default function DetalhesInscricaoPage() {
         </div>
       </div>
 
+      {/* Kit */}
+      {inscricao.kit && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-6 py-5 border-b border-slate-100 flex items-center gap-4">
+            <div className="w-11 h-11 bg-slate-100 rounded-lg flex items-center justify-center">
+              <Package className="w-5 h-5 text-slate-600" />
+            </div>
+            <div>
+              <h2 className="font-bold text-slate-900 text-base">Kit</h2>
+              <p className="text-sm text-slate-500">Itens incluídos na sua inscrição</p>
+            </div>
+          </div>
+          <div className="p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500 text-base">Kit selecionado</span>
+              <span className="font-semibold text-slate-900 text-right">{inscricao.kit.nome}</span>
+            </div>
+            {inscricao.tamanhoKit && (
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 text-base">Tamanho</span>
+                <span className="font-semibold text-slate-900">{inscricao.tamanhoKit}</span>
+              </div>
+            )}
+            {inscricao.kit.itens.length > 0 && (
+              <div className="pt-3 border-t border-slate-100">
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Itens do kit</p>
+                <ul className="space-y-2">
+                  {inscricao.kit.itens.map((item) => (
+                    <li key={item.id} className="flex items-center gap-2 text-sm text-slate-700">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />
+                      <span className="font-medium">{item.nome}</span>
+                      {item.descricao && <span className="text-slate-400">— {item.descricao}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Dados do Atleta */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-6 py-5 border-b border-slate-100 flex items-center gap-4">
@@ -561,7 +609,7 @@ export default function DetalhesInscricaoPage() {
             </p>
             <p className="text-base font-semibold text-slate-900">{inscricao.cidade}/{inscricao.estado}</p>
           </div>
-          {inscricao.tamanhoKit && (
+          {!inscricao.kit && inscricao.tamanhoKit && (
             <div className="space-y-1">
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                 <Shirt className="w-3.5 h-3.5" /> Tamanho do Kit

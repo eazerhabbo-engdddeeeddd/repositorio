@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, BarChart3, FileText, Users, Package } from "lucide-react";
+import { ChevronRight, BarChart3, FileText, Users, Package, MonitorSmartphone } from "lucide-react";
 
 const RELATORIOS = [
   {
@@ -26,6 +26,14 @@ const RELATORIOS = [
     titulo: "Kits",
     descricao: "Controle de kits por evento: total definido, vendidos, pendentes e disponíveis. Inclui valor de itens pagos opcionais.",
     badge: "Kits",
+    exportLabel: "Exportar PDF",
+  },
+  {
+    href: "/admin/financeiro/pdv",
+    icon: MonitorSmartphone,
+    titulo: "Inscrições PDV",
+    descricao: "Relatório de inscrições realizadas por colaboradores PDV, filtrado por colaborador e evento.",
+    badge: "Inscrições",
     exportLabel: "Exportar PDF",
   },
 ];

@@ -78,7 +78,7 @@ export default function EventosSalvosPage() {
           <p className="text-slate-500 font-medium mb-8 max-w-sm">Explore os eventos do nosso catálogo e clique no coração para salvá-los aqui.</p>
           <Link
             href="/"
-            className="px-6 py-3.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] hover:opacity-90 text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-orange-500/25"
+            className="inline-flex justify-center px-6 py-3.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white text-sm font-bold rounded-xl shadow-lg shadow-orange-500/20 hover:shadow-orange-500/40 hover:-translate-y-0.5 transition-transform outline-none focus:outline-none"
           >
             Ver eventos disponíveis
           </Link>

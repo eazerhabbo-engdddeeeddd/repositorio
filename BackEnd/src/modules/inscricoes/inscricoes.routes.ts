@@ -473,9 +473,14 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           where: { id: kitParaUsarId },
           data: { quantidadeUsada: { increment: 1 } },
         });
+        // Incrementar itens base do kit (não-opcionais — sempre distribuídos)
+        await prisma.itemKit.updateMany({
+          where: { kitId: kitParaUsarId, isOpcional: false },
+          data: { quantidadeUsada: { increment: 1 } },
+        });
       }
 
-      // Decrementar quantidade usada dos itens de kit selecionados
+      // Incrementar itens opcionais selecionados pelo atleta
       for (const extra of body.extras ?? []) {
         await prisma.itemKit.updateMany({
           where: { id: extra.itemId },
@@ -543,6 +548,17 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               nome: true,
               distancia: true,
               genero: true,
+            },
+          },
+          kit: {
+            select: {
+              id: true,
+              nome: true,
+              descricao: true,
+              itens: {
+                select: { id: true, nome: true, descricao: true, temTamanhos: true },
+                orderBy: { ordem: 'asc' },
+              },
             },
           },
           pagamentos: true,
@@ -1043,9 +1059,14 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           where: { id: body.kitId },
           data: { quantidadeUsada: { increment: 1 } },
         });
+        // Incrementar itens base do kit (não-opcionais — sempre distribuídos)
+        await prisma.itemKit.updateMany({
+          where: { kitId: body.kitId, isOpcional: false },
+          data: { quantidadeUsada: { increment: 1 } },
+        });
       }
 
-      // Decrementar quantidade usada dos itens de kit selecionados
+      // Incrementar itens opcionais selecionados pelo atleta
       for (const extra of body.extras ?? []) {
         await prisma.itemKit.updateMany({
           where: { id: extra.itemId },
@@ -1361,9 +1382,14 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           where: { id: body.kitId },
           data: { quantidadeUsada: { increment: 1 } },
         });
+        // Incrementar itens base do kit (não-opcionais — sempre distribuídos)
+        await prisma.itemKit.updateMany({
+          where: { kitId: body.kitId, isOpcional: false },
+          data: { quantidadeUsada: { increment: 1 } },
+        });
       }
 
-      // Decrementar quantidade usada dos itens de kit selecionados
+      // Incrementar itens opcionais selecionados pelo atleta
       for (const extra of body.extras ?? []) {
         await prisma.itemKit.updateMany({
           where: { id: extra.itemId },

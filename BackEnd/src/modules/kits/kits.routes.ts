@@ -18,6 +18,7 @@ const itemKitSchema = z.object({
   nome: z.string().min(1, 'Nome do item é obrigatório'),
   descricao: z.string().optional().nullable(),
   temTamanhos: z.boolean().default(false),
+  isOpcional: z.boolean().default(false),
   preco: z.number().int().min(0).optional().nullable(),
   quantidade: z.number().int().min(0).optional().nullable(),
   tamanhos: z.array(tamanhoSchema).default([]),
@@ -77,6 +78,7 @@ export async function kitsRoutes(app: FastifyInstance) {
               nome: item.nome,
               descricao: item.descricao,
               temTamanhos: item.temTamanhos,
+              isOpcional: item.isOpcional,
               preco: item.preco ?? null,
               quantidade: item.quantidade ?? null,
               ordem: item.ordem,
@@ -122,15 +124,17 @@ export async function kitsRoutes(app: FastifyInstance) {
   });
 
   // GET /api/kits/evento/:eventoId - Listar kits de um evento
-  app.get<{ Params: { eventoId: string } }>(
+  app.get<{ Params: { eventoId: string }; Querystring: { minimal?: string } }>(
     '/evento/:eventoId',
     async (request, reply) => {
       try {
         const { eventoId } = request.params;
+        const minimal = request.query.minimal === 'true';
 
         // Verificar se evento existe
         const evento = await prisma.evento.findUnique({
           where: { id: eventoId },
+          select: { id: true },
         });
 
         if (!evento) {
@@ -138,6 +142,15 @@ export async function kitsRoutes(app: FastifyInstance) {
             error: 'Evento não encontrado',
             statusCode: 404,
           });
+        }
+
+        if (minimal) {
+          const kits = await prisma.kit.findMany({
+            where: { eventoId, ativo: true },
+            select: { id: true, nome: true, ordem: true },
+            orderBy: { ordem: 'asc' },
+          });
+          return { kits };
         }
 
         const kits = await prisma.kit.findMany({
@@ -211,17 +224,23 @@ export async function kitsRoutes(app: FastifyInstance) {
               ? Math.max(0, quantidadeTotal - vendidas - pendentes)
               : null;
 
-          const itensPagos = kit.itens
-            .filter((item) => item.preco && item.preco > 0)
-            .map((item) => ({
+          const itens = kit.itens.map((item) => {
+            const preco = item.preco ?? 0;
+            return {
               id: item.id,
               nome: item.nome,
-              preco: item.preco!,
+              isOpcional: item.isOpcional,
+              pago: preco > 0,
+              preco,
+              quantidadeTotal: item.quantidade ?? null,
               quantidadeUsada: item.quantidadeUsada,
-              subtotal: item.preco! * item.quantidadeUsada,
-            }));
+              subtotal: preco * item.quantidadeUsada,
+            };
+          });
 
-          const valorArrecadado = itensPagos.reduce((acc, item) => acc + item.subtotal, 0);
+          const valorArrecadado = itens
+            .filter((i) => i.pago)
+            .reduce((acc, item) => acc + item.subtotal, 0);
 
           return {
             id: kit.id,
@@ -230,7 +249,7 @@ export async function kitsRoutes(app: FastifyInstance) {
             vendidas,
             pendentes,
             restantes,
-            itensPagos,
+            itens,
             valorArrecadado,
           };
         })

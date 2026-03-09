@@ -292,13 +292,13 @@ export default function MinhasInscricoesPage() {
                 className={`group flex flex-col sm:flex-row items-start sm:items-center gap-6 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm hover:border-slate-300 hover:shadow-md transition-[border-color,box-shadow] duration-200 ${isPast ? "opacity-75" : ""}`}
               >
                 {/* Thumbnail do evento */}
-                <div className="flex-shrink-0 w-[72px] h-[72px] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shadow-sm">
+                <div className="flex-shrink-0 w-24 h-24 sm:w-32 sm:h-32 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shadow-sm">
                   {inscricao.evento.cardImagemUrl ? (
                     <img src={inscricao.evento.cardImagemUrl} alt={inscricao.evento.titulo} className="w-full h-full object-cover" />
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
-                      <span className={`text-[10px] font-black uppercase tracking-widest ${isPast ? 'text-slate-400' : 'text-red-500'}`}>{dateInfo.mes}</span>
-                      <span className={`text-2xl font-black tabular-nums ${isPast ? 'text-slate-500' : 'text-slate-900'}`}>{dateInfo.dia}</span>
+                      <span className={`text-xs sm:text-sm font-black uppercase tracking-widest ${isPast ? 'text-slate-400' : 'text-red-500'}`}>{dateInfo.mes}</span>
+                      <span className={`text-3xl sm:text-4xl font-black tabular-nums ${isPast ? 'text-slate-500' : 'text-slate-900'}`}>{dateInfo.dia}</span>
                     </div>
                   )}
                 </div>

@@ -395,6 +395,7 @@ model ItemKit {
   nome            String
   descricao       String?
   temTamanhos     Boolean       @default(false) @map("tem_tamanhos")
+  isOpcional      Boolean       @default(false) @map("is_opcional") // false = incluso no kit; true = atleta seleciona durante inscrição
   preco           Int?          // null = incluso no kit; valor em centavos = item opcional pago
   quantidade      Int?          @map("quantidade")        // null = sem limite de estoque
   quantidadeUsada Int           @default(0) @map("quantidade_usada")

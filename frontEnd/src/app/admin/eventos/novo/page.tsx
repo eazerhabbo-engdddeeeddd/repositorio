@@ -609,29 +609,50 @@ export default function NovoEventoPage() {
         <p className="text-slate-500 mt-1">Preencha as informações para criar um novo evento</p>
       </div>
 
-      {/* Indicador de etapas */}
-      <div className="mb-8 bg-white rounded-2xl p-4 overflow-x-auto">
+      {/* Indicador de etapas no Desktop */}
+      <div className="hidden lg:block mb-8 bg-white/50 backdrop-blur-sm rounded-2xl p-4 overflow-x-auto border border-slate-200/60 shadow-sm">
         <div className="flex items-center justify-between min-w-max">
           {etapas.map((e, index) => (
             <div key={e.numero} className="flex items-center">
               <button
                 onClick={() => setEtapa(e.numero)}
                 className={`flex items-center gap-2 px-3 py-2 rounded-xl transition-colors whitespace-nowrap ${etapa === e.numero
-                  ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900"
+                  ? "bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white shadow-md shadow-orange-500/20"
                   : etapa > e.numero
-                    ? "bg-green-500/20 text-green-400"
-                    : "text-slate-500 hover:text-slate-700"
+                    ? "bg-emerald-50 text-emerald-600 border border-emerald-100"
+                    : "text-slate-500 hover:bg-slate-50 border border-transparent"
                   }`}
               >
                 <e.icon className="w-5 h-5" />
-                <span className="hidden sm:inline font-medium text-sm">{e.titulo}</span>
+                <span className="font-medium text-sm">{e.titulo}</span>
               </button>
               {index < etapas.length - 1 && (
-                <div className={`w-6 sm:w-10 h-0.5 mx-1 ${etapa > e.numero ? "bg-green-500" : "bg-slate-200"}`} />
+                <div className={`w-10 h-0.5 mx-2 rounded-full ${etapa > e.numero ? "bg-emerald-400" : "bg-slate-200"}`} />
               )}
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Indicador de etapas no Mobile */}
+      <div
+        className="lg:hidden flex items-center gap-2 overflow-x-auto pb-4 mb-4 snap-x relative z-10 table-scroll"
+      >
+        {etapas.map(e => (
+          <button
+            key={e.numero}
+            onClick={() => setEtapa(e.numero)}
+            type="button"
+            className={`shrink-0 snap-center px-5 py-2.5 rounded-full text-xs font-bold tracking-wide transition-all border ${etapa === e.numero
+              ? "bg-[#ed7424] text-white border-[#ed7424] shadow-md shadow-orange-500/20"
+              : etapa > e.numero
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                : "bg-white text-slate-500 border-slate-200"
+              }`}
+          >
+            {e.titulo.split(' ')[0]} {/* Pega apenas a primeira palavra no mobile */}
+          </button>
+        ))}
       </div>
 
       {/* Banner de rascunho restaurado */}

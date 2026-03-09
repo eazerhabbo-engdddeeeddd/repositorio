@@ -3,17 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
-import { ArrowLeft, ChevronDown, Loader2, FileDown, Package, ShoppingBag } from "lucide-react";
+import { ArrowLeft, ChevronDown, Loader2, FileDown, Package, List } from "lucide-react";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
 interface Evento { id: string; titulo: string; }
 interface KitOpcao { id: string; nome: string; }
 
-interface ItemPago {
+interface ItemKit {
   id: string;
   nome: string;
+  isOpcional: boolean;
+  pago: boolean;
   preco: number;
+  quantidadeTotal: number | null;
   quantidadeUsada: number;
   subtotal: number;
 }
@@ -25,7 +28,7 @@ interface KitRelatorio {
   vendidas: number;
   pendentes: number;
   restantes: number | null;
-  itensPagos: ItemPago[];
+  itens: ItemKit[];
   valorArrecadado: number;
 }
 
@@ -41,7 +44,84 @@ function formatBRL(centavos: number) {
   return (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-// ─── Componente ──────────────────────────────────────────────────────────────
+// Tabela de itens detalhada (UI) — reutilizada por kit individual e combinado
+function TabelaItensDetalhada({ kitNome, itens, pendentesKit, mostrarColunaKit }: {
+  kitNome?: string;
+  itens: (ItemKit & { kitNome?: string })[];
+  pendentesKit?: number;
+  mostrarColunaKit?: boolean;
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="bg-slate-50 border-b border-slate-100">
+            {mostrarColunaKit && (
+              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Kit</th>
+            )}
+            <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Item</th>
+            <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Disp.</th>
+            <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Qtd. Vendida</th>
+            <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Qtd. Pendente</th>
+            <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Saldo Rest.</th>
+            <th className="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Preço</th>
+            <th className="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Subtotal</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {itens.map((item, idx) => {
+            const pendentes = pendentesKit ?? 0;
+            const saldo = item.quantidadeTotal != null
+              ? Math.max(0, item.quantidadeTotal - item.quantidadeUsada - pendentes)
+              : null;
+            return (
+              <tr key={item.id ?? idx} className="hover:bg-slate-50 transition-colors">
+                {mostrarColunaKit && (
+                  <td className="px-4 py-3 text-slate-400 text-xs whitespace-nowrap">{item.kitNome}</td>
+                )}
+                <td className="px-4 py-3 font-medium text-slate-800">
+                  {item.nome}
+                  {item.isOpcional && (
+                    <span className="ml-2 text-[10px] font-semibold px-1.5 py-0.5 bg-amber-50 text-amber-700 rounded-full">OPCIONAL</span>
+                  )}
+                  {item.pago && (
+                    <span className="ml-2 text-[10px] font-semibold px-1.5 py-0.5 bg-orange-50 text-[#ed7424] rounded-full">PAGO</span>
+                  )}
+                </td>
+                <td className="px-4 py-3 text-center text-slate-600">
+                  {item.quantidadeTotal ?? <span className="text-slate-400">∞</span>}
+                </td>
+                <td className="px-4 py-3 text-center">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
+                    {item.quantidadeUsada}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-center">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${pendentes > 0 ? "bg-amber-50 text-amber-700" : "bg-slate-50 text-slate-400"}`}>
+                    {pendentes}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-center">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${saldo === 0 ? "bg-red-50 text-red-600" : "bg-slate-50 text-slate-600"}`}>
+                    {saldo ?? "∞"}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-right text-slate-500">
+                  {item.pago ? formatBRL(item.preco) : <span className="text-slate-300">—</span>}
+                </td>
+                <td className="px-4 py-3 text-right font-semibold text-slate-900">
+                  {item.pago ? formatBRL(item.subtotal) : <span className="text-slate-300">—</span>}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ─── Componente principal ─────────────────────────────────────────────────────
 
 export default function KitsRelatorioPage() {
   const [eventos, setEventos] = useState<Evento[]>([]);
@@ -78,10 +158,9 @@ export default function KitsRelatorioPage() {
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  // Carrega kits do evento selecionado
   useEffect(() => {
     if (!eventoId) { setKitsOpcoes([]); setKitId(""); return; }
-    apiFetch(`/kits/evento/${eventoId}`).then(async (res) => {
+    apiFetch(`/kits/evento/${eventoId}?minimal=true`).then(async (res) => {
       if (res.ok) {
         const data = await res.json();
         setKitsOpcoes((data.kits ?? []).map((k: any) => ({ id: k.id, nome: k.nome })));
@@ -123,213 +202,213 @@ export default function KitsRelatorioPage() {
       const pageW = doc.internal.pageSize.getWidth();
       const now = new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
-      // ─── DEFINIÇÕES E CORES (UI Premium) ────────────────────────────────────
-      const BRAND_COLOR: [number, number, number] = [237, 116, 36];      // #ed7424
-      const TEXT_DARK: [number, number, number] = [15, 23, 42];          // slate-900
-      const TEXT_MUTED: [number, number, number] = [100, 116, 139];      // slate-500
-      const BORDER_COLOR: [number, number, number] = [226, 232, 240];    // slate-200
-      const BG_LIGHT: [number, number, number] = [248, 250, 252];        // slate-50
-
+      const BRAND: [number, number, number] = [237, 116, 36];
+      const DARK: [number, number, number] = [15, 23, 42];
+      const MUTED: [number, number, number] = [100, 116, 139];
+      const BORDER: [number, number, number] = [226, 232, 240];
       const marginLeft = 14;
-      const contentWidth = pageW - (marginLeft * 2);
+      const contentWidth = pageW - marginLeft * 2;
 
-      // ─── CABEÇALHO CLEAN & MINIMALISTA ───────────────────────────────────────
-      // Marca "CONTA PASSOS" (Pequeno, Laranja, Bold, Uppercase)
+      // ── Cabeçalho ─────────────────────────────────────────────────────────
       doc.setFont("helvetica", "bold");
       doc.setFontSize(9);
-      doc.setTextColor(...BRAND_COLOR);
+      doc.setTextColor(...BRAND);
       doc.text("CONTA PASSOS", marginLeft, 18);
-
-      // Subtítulo da marca (Direita, Data/Hora)
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
-      doc.setTextColor(...TEXT_MUTED);
+      doc.setTextColor(...MUTED);
       doc.text(`Gerado em: ${now}`, pageW - marginLeft, 18, { align: "right" });
-
-      // Título do Relatório (Grande, Escuro)
       doc.setFont("helvetica", "bold");
       doc.setFontSize(18);
-      doc.setTextColor(...TEXT_DARK);
+      doc.setTextColor(...DARK);
       doc.text("Relatório de Controle de Kits", marginLeft, 26);
-
-      // Linha separadora delicada
-      doc.setDrawColor(...BORDER_COLOR);
+      doc.setDrawColor(...BORDER);
       doc.setLineWidth(0.3);
       doc.line(marginLeft, 32, pageW - marginLeft, 32);
 
-      // ─── META-DADOS DO EVENTO ──────────────────────────────────────────────
+      // ── Meta-dados ────────────────────────────────────────────────────────
       const nomeKit = kitId ? (kitsOpcoes.find(k => k.id === kitId)?.nome ?? "—") : "Todos os Kits";
-
       doc.setFontSize(9);
       doc.setFont("helvetica", "bold");
-      doc.setTextColor(...TEXT_DARK);
+      doc.setTextColor(...DARK);
       doc.text("Evento:", marginLeft, 40);
       doc.setFont("helvetica", "normal");
-      doc.setTextColor(...TEXT_MUTED);
+      doc.setTextColor(...MUTED);
       doc.text(dados.evento.titulo, marginLeft + 14, 40);
-
       doc.setFont("helvetica", "bold");
-      doc.setTextColor(...TEXT_DARK);
+      doc.setTextColor(...DARK);
       doc.text("Filtro:", marginLeft + 100, 40);
       doc.setFont("helvetica", "normal");
-      doc.setTextColor(...TEXT_MUTED);
+      doc.setTextColor(...MUTED);
       doc.text(`Kit - ${nomeKit}`, marginLeft + 110, 40);
 
-      // ─── CARDS DE KPI (Estilo Dashboard SaaS) ──────────────────────────────
+      // ── KPIs ──────────────────────────────────────────────────────────────
       const totalDefinido = dados.kits.reduce((acc, k) => acc + (k.quantidadeTotal ?? 0), 0);
-
       const kpis = [
         { label: "TOTAL DEFINIDO NA PLATAFORMA", valor: totalDefinido > 0 ? String(totalDefinido) : "Ilimitado" },
         { label: "KITS VENDIDOS / CONFIRMADOS", valor: String(dados.totalGeral.vendidas) },
         { label: "KITS PENDENTES (AGUARDANDO)", valor: String(dados.totalGeral.pendentes) },
-        { label: "RECEITA DE ITENS ADICIONAIS", valor: formatBRL(dados.totalGeral.valorTotal) },
+        { label: "RECEITA DE ITENS PAGOS", valor: formatBRL(dados.totalGeral.valorTotal) },
       ];
-
-      const kpiWidth = (contentWidth - (4 * 3)) / 4; // 4 colunas com margem de 4mm entre elas
-      let currentX = marginLeft;
+      const kpiWidth = (contentWidth - 9) / 4;
+      let cx = marginLeft;
       const kpiY = 48;
-      const kpiHeight = 20;
-
       kpis.forEach((kpi) => {
-        // Fundo do card
         doc.setFillColor(255, 255, 255);
-        doc.setDrawColor(...BORDER_COLOR);
+        doc.setDrawColor(...BORDER);
         doc.setLineWidth(0.3);
-        doc.roundedRect(currentX, kpiY, kpiWidth, kpiHeight, 1.5, 1.5, "FD");
-
-        // Tarja sutil laranja no topo do card
-        doc.setFillColor(...BRAND_COLOR);
-        // Desenhando o topo do card (não dá pra fazer bordas individuais facil no jsPdf, então usamos um rect minusculo)
-        doc.roundedRect(currentX, kpiY, kpiWidth, 1.5, 1.5, 1.5, "F");
-        // Cobrir a curva de baixo da tarja pra ficar reta embaixo
-        doc.rect(currentX, kpiY + 0.8, kpiWidth, 0.7, "F");
-
-        // Label do KPI
+        doc.roundedRect(cx, kpiY, kpiWidth, 20, 1.5, 1.5, "FD");
+        doc.setFillColor(...BRAND);
+        doc.roundedRect(cx, kpiY, kpiWidth, 1.5, 1.5, 1.5, "F");
+        doc.rect(cx, kpiY + 0.8, kpiWidth, 0.7, "F");
         doc.setFont("helvetica", "bold");
         doc.setFontSize(6.5);
-        doc.setTextColor(...TEXT_MUTED);
-        doc.text(kpi.label, currentX + 4, kpiY + 6.5);
-
-        // Valor do KPI
-        doc.setFont("helvetica", "bold");
+        doc.setTextColor(...MUTED);
+        doc.text(kpi.label, cx + 4, kpiY + 6.5);
         doc.setFontSize(14);
-        doc.setTextColor(...TEXT_DARK);
-        doc.text(kpi.valor, currentX + 4, kpiY + 15);
-
-        currentX += kpiWidth + 4;
+        doc.setTextColor(...DARK);
+        doc.text(kpi.valor, cx + 4, kpiY + 15);
+        cx += kpiWidth + 3;
       });
 
-      let nextY = kpiY + kpiHeight + 12;
+      let nextY = kpiY + 20 + 12;
 
-      // ─── TABELA 1: DISTRIBUIÇÃO DOS KITS ───────────────────────────────────
+      // ── Tabela 1: Resumo dos kits ─────────────────────────────────────────
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
-      doc.setTextColor(...TEXT_DARK);
+      doc.setTextColor(...DARK);
       doc.text("Distribuição e Status dos Kits", marginLeft, nextY);
-
-      const rows = dados.kits.map(k => [
-        k.nome,
-        k.quantidadeTotal != null ? String(k.quantidadeTotal) : "Ilimitado",
-        String(k.vendidas),
-        String(k.pendentes),
-        k.restantes != null ? String(k.restantes) : "—",
-      ]);
 
       autoTable(doc, {
         startY: nextY + 4,
-        head: [["Nome Curto do Kit", "Total Disponível", "Qtd. Vendida", "Qtd. Pendente", "Saldo Restante"]],
-        body: rows,
-        theme: "plain", // Remove o estilo de caixote antigo
-        headStyles: {
-          fillColor: 255,
-          textColor: [100, 116, 139],
-          fontStyle: "bold",
-          fontSize: 7.5,
-          halign: "left",
-          lineWidth: { bottom: 0.5 },
-          lineColor: [226, 232, 240]
-        },
-        bodyStyles: {
-          fontSize: 8.5,
-          textColor: [51, 65, 85],
-          cellPadding: { top: 3.5, bottom: 3.5, left: 3, right: 3 }
-        },
+        head: [["Nome do Kit", "Total Disponível", "Qtd. Vendida", "Qtd. Pendente", "Saldo Restante"]],
+        body: dados.kits.map(k => [
+          k.nome,
+          k.quantidadeTotal != null ? String(k.quantidadeTotal) : "Ilimitado",
+          String(k.vendidas),
+          String(k.pendentes),
+          k.restantes != null ? String(k.restantes) : "—",
+        ]),
+        theme: "plain",
+        headStyles: { fillColor: 255, textColor: MUTED, fontStyle: "bold", fontSize: 7.5, lineWidth: { bottom: 0.5 }, lineColor: BORDER },
+        bodyStyles: { fontSize: 8.5, textColor: [51, 65, 85], cellPadding: { top: 3.5, bottom: 3.5, left: 3, right: 3 } },
         columnStyles: {
           1: { halign: "center" },
-          2: { halign: "center", textColor: [16, 185, 129], fontStyle: "bold" }, // Verde para vendidos
-          3: { halign: "center", textColor: [245, 158, 11] }, // Amber para pendentes
-          4: { halign: "center", textColor: [15, 23, 42], fontStyle: "bold" } // Forte para restantes
+          2: { halign: "center", textColor: [16, 185, 129], fontStyle: "bold" },
+          3: { halign: "center", textColor: [245, 158, 11] },
+          4: { halign: "center", fontStyle: "bold" },
         },
-        alternateRowStyles: { fillColor: [248, 250, 252] }, // Linhas zebradas muito sutis
+        alternateRowStyles: { fillColor: [248, 250, 252] },
         margin: { left: marginLeft, right: marginLeft },
-        didDrawPage: function (data) {
-          // Header só acontece 1 vez ou em quebras de pag, deixaremos o didDrawPage pro footer generalizado abaixo
-        }
       });
 
-      // ─── TABELA 2: ITENS PAGOS OPCIONAIS ───────────────────────────────────
-      const todosPagos = dados.kits.flatMap(k => k.itensPagos.map(item => ({ ...item, kitNome: k.nome })));
+      // ── Tabelas detalhadas por kit ────────────────────────────────────────
+      const cabecalhoDetalhe = ["Item", "Tipo", "Total Disp.", "Qtd. Vendida", "Qtd. Pendente", "Saldo Rest.", "Preço", "Subtotal"];
 
-      if (todosPagos.length > 0) {
-        const lastY = (doc as any).lastAutoTable?.finalY ?? (nextY + 30);
+      const gerarLinhasItens = (itens: ItemKit[], pendentesKit: number) =>
+        itens.map(item => {
+          const saldo = item.quantidadeTotal != null
+            ? String(Math.max(0, item.quantidadeTotal - item.quantidadeUsada - pendentesKit))
+            : "∞";
+          return [
+            item.nome,
+            item.isOpcional ? "Opcional" : "Incluso",
+            item.quantidadeTotal != null ? String(item.quantidadeTotal) : "∞",
+            String(item.quantidadeUsada),
+            String(pendentesKit),
+            saldo,
+            item.pago ? formatBRL(item.preco) : "—",
+            item.pago ? formatBRL(item.subtotal) : "—",
+          ];
+        });
 
+      // Seção por kit individualmente
+      for (const kit of dados.kits) {
+        const lastY = (doc as any).lastAutoTable?.finalY ?? nextY + 30;
         doc.setFont("helvetica", "bold");
         doc.setFontSize(11);
-        doc.setTextColor(...TEXT_DARK);
-        doc.text("Receita Detalhada — Itens Pagos Opcionais", marginLeft, lastY + 12);
+        doc.setTextColor(...DARK);
+        doc.text(`Relatório de Kit Detalhado — ${kit.nome}`, marginLeft, lastY + 12);
 
         autoTable(doc, {
           startY: lastY + 16,
-          head: [["Kit Pertencente", "Item Opcional", "Valor Unitário", "Qtd. Confirmada", "Subtotal Arrecadado"]],
-          body: [
-            ...todosPagos.map(item => [
-              item.kitNome,
-              item.nome,
-              formatBRL(item.preco),
-              String(item.quantidadeUsada),
-              formatBRL(item.subtotal)
-            ]),
-          ],
+          head: [cabecalhoDetalhe],
+          body: gerarLinhasItens(kit.itens, kit.pendentes),
           theme: "plain",
-          headStyles: {
-            fillColor: 255,
-            textColor: [100, 116, 139],
-            fontStyle: "bold",
-            fontSize: 7.5,
-            lineWidth: { bottom: 0.5 },
-            lineColor: [226, 232, 240]
-          },
-          bodyStyles: { fontSize: 8.5, textColor: [51, 65, 85], cellPadding: 3.5 },
+          headStyles: { fillColor: 255, textColor: MUTED, fontStyle: "bold", fontSize: 7.5, lineWidth: { bottom: 0.5 }, lineColor: BORDER },
+          bodyStyles: { fontSize: 8, textColor: [51, 65, 85], cellPadding: 3 },
           alternateRowStyles: { fillColor: [248, 250, 252] },
           columnStyles: {
-            2: { halign: "right" },
-            3: { halign: "center" },
-            4: { halign: "right", fontStyle: "bold", textColor: [15, 23, 42] }
+            1: { halign: "center" },
+            2: { halign: "center" },
+            3: { halign: "center", textColor: [16, 185, 129], fontStyle: "bold" },
+            4: { halign: "center", textColor: [245, 158, 11] },
+            5: { halign: "center", fontStyle: "bold" },
+            6: { halign: "right" },
+            7: { halign: "right", fontStyle: "bold" },
           },
           margin: { left: marginLeft, right: marginLeft },
-          foot: [["", "", "", "Total Bruto Estimado:", formatBRL(dados.totalGeral.valorTotal)]],
-          footStyles: {
-            fillColor: 255,
-            textColor: BRAND_COLOR,
-            fontStyle: "bold",
-            fontSize: 9,
-            halign: "right",
-            lineWidth: { top: 0.5 },
-            lineColor: BRAND_COLOR
-          }
         });
       }
 
-      // ─── RODAPÉ GLOBAL ───────────────────────────────────────────────────────
+      // Combinado (só quando há mais de 1 kit)
+      if (dados.kits.length > 1) {
+        const lastY = (doc as any).lastAutoTable?.finalY ?? nextY + 30;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.setTextColor(...DARK);
+        doc.text("Relatório de Kit Detalhado — Todos os Kits (Combinado)", marginLeft, lastY + 12);
+
+        const todosItens = dados.kits.flatMap(k =>
+          k.itens.map(item => {
+            const saldo = item.quantidadeTotal != null
+              ? String(Math.max(0, item.quantidadeTotal - item.quantidadeUsada - k.pendentes))
+              : "∞";
+            return [
+              k.nome,
+              item.nome,
+              item.isOpcional ? "Opcional" : "Incluso",
+              item.quantidadeTotal != null ? String(item.quantidadeTotal) : "∞",
+              String(item.quantidadeUsada),
+              String(k.pendentes),
+              saldo,
+              item.pago ? formatBRL(item.preco) : "—",
+              item.pago ? formatBRL(item.subtotal) : "—",
+            ];
+          })
+        );
+
+        autoTable(doc, {
+          startY: lastY + 16,
+          head: [["Kit", "Item", "Tipo", "Total Disp.", "Qtd. Vendida", "Qtd. Pendente", "Saldo Rest.", "Preço", "Subtotal"]],
+          body: todosItens,
+          theme: "plain",
+          headStyles: { fillColor: 255, textColor: MUTED, fontStyle: "bold", fontSize: 7.5, lineWidth: { bottom: 0.5 }, lineColor: BORDER },
+          bodyStyles: { fontSize: 8, textColor: [51, 65, 85], cellPadding: 3 },
+          alternateRowStyles: { fillColor: [248, 250, 252] },
+          columnStyles: {
+            2: { halign: "center" },
+            3: { halign: "center" },
+            4: { halign: "center", textColor: [16, 185, 129], fontStyle: "bold" },
+            5: { halign: "center", textColor: [245, 158, 11] },
+            6: { halign: "center", fontStyle: "bold" },
+            7: { halign: "right" },
+            8: { halign: "right", fontStyle: "bold" },
+          },
+          foot: [["", "", "", "", "", "", "Total Receita:", "", formatBRL(dados.totalGeral.valorTotal)]],
+          footStyles: { fillColor: 255, textColor: BRAND, fontStyle: "bold", fontSize: 9, lineWidth: { top: 0.5 }, lineColor: BRAND },
+          margin: { left: marginLeft, right: marginLeft },
+        });
+      }
+
+      // ── Rodapé ────────────────────────────────────────────────────────────
       const pages = doc.getNumberOfPages();
       for (let p = 1; p <= pages; p++) {
         doc.setPage(p);
         const yPos = doc.internal.pageSize.getHeight() - 10;
-
-        doc.setDrawColor(...BORDER_COLOR);
+        doc.setDrawColor(...BORDER);
         doc.setLineWidth(0.3);
         doc.line(marginLeft, yPos - 3, pageW - marginLeft, yPos - 3);
-
         doc.setFontSize(7);
         doc.setFont("helvetica", "normal");
         doc.setTextColor(160, 160, 160);
@@ -337,7 +416,7 @@ export default function KitsRelatorioPage() {
         doc.text(`Página ${p} de ${pages}`, pageW - marginLeft, yPos + 1, { align: "right" });
       }
 
-      doc.save(`Relatorio_Kits_${dados.evento.titulo.replace(/[^a-zA-Z0-9]/g, '_').toUpperCase()}.pdf`);
+      doc.save(`Relatorio_Kits_${dados.evento.titulo.replace(/[^a-zA-Z0-9]/g, "_").toUpperCase()}.pdf`);
     } finally {
       setGerandoPdf(false);
     }
@@ -347,8 +426,13 @@ export default function KitsRelatorioPage() {
 
   const eventoSelecionado = eventos.find(e => e.id === eventoId);
   const kitSelecionado = kitsOpcoes.find(k => k.id === kitId);
-  const temItensPagos = dados?.kits.some(k => k.itensPagos.length > 0) ?? false;
   const totalDefinido = dados?.kits.reduce((acc, k) => acc + (k.quantidadeTotal ?? 0), 0) ?? 0;
+  const multiplosKits = (dados?.kits.length ?? 0) > 1;
+
+  // Itens combinados de todos os kits (para a seção combinada na UI)
+  const itensCombinados = dados?.kits.flatMap(k =>
+    k.itens.map(item => ({ ...item, kitNome: k.nome, pendentesKit: k.pendentes }))
+  ) ?? [];
 
   return (
     <div className="space-y-6">
@@ -375,9 +459,7 @@ export default function KitsRelatorioPage() {
 
           {/* Evento */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-slate-500 font-medium">
-              Evento <span className="text-[#ed7424]">*</span>
-            </label>
+            <label className="text-xs text-slate-500 font-medium">Evento <span className="text-[#ed7424]">*</span></label>
             <div ref={eventoRef} className="relative">
               <button
                 type="button"
@@ -477,19 +559,17 @@ export default function KitsRelatorioPage() {
               { label: "Total Definido", valor: totalDefinido, sub: `${dados.kits.length} kit${dados.kits.length !== 1 ? "s" : ""}`, cor: "text-slate-600", bg: "bg-slate-50", borda: "border-slate-200" },
               { label: "Vendidos", valor: dados.totalGeral.vendidas, sub: "Confirmados", cor: "text-emerald-600", bg: "bg-emerald-50", borda: "border-emerald-100" },
               { label: "Pendentes", valor: dados.totalGeral.pendentes, sub: "Aguardando pagamento", cor: "text-amber-600", bg: "bg-amber-50", borda: "border-amber-100" },
-              { label: "Valor Arrecadado", valor: null, money: dados.totalGeral.valorTotal, sub: "Itens pagos opcionais", cor: "text-[#ed7424]", bg: "bg-orange-50", borda: "border-orange-100" },
+              { label: "Valor Arrecadado", valor: null, money: dados.totalGeral.valorTotal, sub: "Itens pagos", cor: "text-[#ed7424]", bg: "bg-orange-50", borda: "border-orange-100" },
             ].map(({ label, valor, money, sub, cor, bg, borda }) => (
               <div key={label} className={`bg-white rounded-2xl border ${borda} p-4 shadow-sm`}>
                 <p className="text-xs text-slate-500 font-medium mb-1">{label}</p>
-                <p className={`text-2xl font-bold ${cor}`}>
-                  {money != null ? formatBRL(money) : valor}
-                </p>
+                <p className={`text-2xl font-bold ${cor}`}>{money != null ? formatBRL(money) : valor}</p>
                 <p className="text-xs text-slate-400 mt-0.5">{sub}</p>
               </div>
             ))}
           </div>
 
-          {/* Tabela principal */}
+          {/* Tabela principal — resumo dos kits */}
           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
             <div className="flex items-center justify-between gap-4 p-4 border-b border-slate-100">
               <div>
@@ -505,7 +585,6 @@ export default function KitsRelatorioPage() {
                 Baixar PDF
               </button>
             </div>
-
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -525,31 +604,20 @@ export default function KitsRelatorioPage() {
                     return (
                       <tr key={kit.id} className="hover:bg-slate-50 transition-colors">
                         <td className="px-4 py-3.5 font-medium text-slate-800">{kit.nome}</td>
-                        <td className="px-4 py-3.5 text-center text-slate-600 font-medium">
-                          {kit.quantidadeTotal ?? <span className="text-slate-400">∞</span>}
+                        <td className="px-4 py-3.5 text-center text-slate-600 font-medium">{kit.quantidadeTotal ?? <span className="text-slate-400">∞</span>}</td>
+                        <td className="px-4 py-3.5 text-center">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">{kit.vendidas}</span>
                         </td>
                         <td className="px-4 py-3.5 text-center">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
-                            {kit.vendidas}
-                          </span>
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${kit.pendentes > 0 ? "bg-amber-50 text-amber-700" : "bg-slate-50 text-slate-500"}`}>{kit.pendentes}</span>
                         </td>
                         <td className="px-4 py-3.5 text-center">
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${kit.pendentes > 0 ? "bg-amber-50 text-amber-700" : "bg-slate-50 text-slate-500"}`}>
-                            {kit.pendentes}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5 text-center">
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${kit.restantes === 0 ? "bg-red-50 text-red-600" : "bg-slate-50 text-slate-600"}`}>
-                            {kit.restantes ?? "∞"}
-                          </span>
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${kit.restantes === 0 ? "bg-red-50 text-red-600" : "bg-slate-50 text-slate-600"}`}>{kit.restantes ?? "∞"}</span>
                         </td>
                         <td className="px-4 py-3.5 min-w-[160px]">
                           <div className="flex items-center gap-2">
                             <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
-                              <div
-                                className={`h-full rounded-full transition-all ${pct >= 90 ? "bg-red-500" : pct >= 70 ? "bg-amber-500" : "bg-emerald-500"}`}
-                                style={{ width: `${pct}%` }}
-                              />
+                              <div className={`h-full rounded-full transition-all ${pct >= 90 ? "bg-red-500" : pct >= 70 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${pct}%` }} />
                             </div>
                             <span className="text-xs font-semibold text-slate-500 w-9 text-right">{pct}%</span>
                           </div>
@@ -562,50 +630,46 @@ export default function KitsRelatorioPage() {
             </div>
           </div>
 
-          {/* Itens pagos opcionais */}
-          {temItensPagos && (
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          {/* Relatório de Kit Detalhado — por kit individual */}
+          {dados.kits.map(kit => (
+            <div key={kit.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
               <div className="p-4 border-b border-slate-100 flex items-center gap-3">
-                <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center">
-                  <ShoppingBag className="w-4 h-4 text-[#ed7424]" />
+                <div className="w-8 h-8 bg-slate-50 rounded-lg flex items-center justify-center">
+                  <List className="w-4 h-4 text-slate-500" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-700">Itens Pagos Opcionais</h3>
-                  <p className="text-xs text-slate-400 mt-0.5">Produtos adicionais vendidos junto com os kits</p>
+                  <h3 className="text-sm font-semibold text-slate-700">Relatório de Kit Detalhado — {kit.nome}</h3>
+                  <p className="text-xs text-slate-400 mt-0.5">{kit.itens.length} item{kit.itens.length !== 1 ? "s" : ""} · {kit.vendidas} vendidos · {kit.pendentes} pendentes</p>
                 </div>
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-100">
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Kit</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Item</th>
-                      <th className="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Preço Unit.</th>
-                      <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Qtd Vendida</th>
-                      <th className="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Subtotal</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {dados.kits.flatMap(k =>
-                      k.itensPagos.map(item => (
-                        <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                          <td className="px-4 py-3 text-slate-400 text-xs">{k.nome}</td>
-                          <td className="px-4 py-3 font-medium text-slate-800">{item.nome}</td>
-                          <td className="px-4 py-3 text-right text-slate-600">{formatBRL(item.preco)}</td>
-                          <td className="px-4 py-3 text-center text-slate-600">{item.quantidadeUsada}</td>
-                          <td className="px-4 py-3 text-right font-semibold text-slate-900">{formatBRL(item.subtotal)}</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                  <tfoot>
-                    <tr className="border-t-2 border-slate-200 bg-slate-50">
-                      <td colSpan={4} className="px-4 py-3 text-sm font-semibold text-slate-600">Total Arrecadado</td>
-                      <td className="px-4 py-3 text-right font-bold text-[#ed7424]">{formatBRL(dados.totalGeral.valorTotal)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
+              <TabelaItensDetalhada itens={kit.itens} pendentesKit={kit.pendentes} />
+            </div>
+          ))}
+
+          {/* Relatório de Kit Detalhado — combinado (só quando múltiplos kits) */}
+          {multiplosKits && (
+            <div className="bg-white rounded-2xl border border-[#ed7424]/20 overflow-hidden shadow-sm">
+              <div className="p-4 border-b border-[#ed7424]/10 flex items-center gap-3">
+                <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center">
+                  <Package className="w-4 h-4 text-[#ed7424]" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-700">Relatório de Kit Detalhado — Todos os Kits (Combinado)</h3>
+                  <p className="text-xs text-slate-400 mt-0.5">Visão consolidada de todos os {dados.kits.length} kits juntos</p>
+                </div>
               </div>
+              <TabelaItensDetalhada
+                itens={itensCombinados.map(i => ({ ...i, id: `${i.kitNome}-${i.id}` }))}
+                pendentesKit={0}
+                mostrarColunaKit
+              />
+              {/* Rodapé com total */}
+              {dados.totalGeral.valorTotal > 0 && (
+                <div className="border-t-2 border-slate-200 bg-slate-50 px-4 py-3 flex justify-between items-center">
+                  <span className="text-sm font-semibold text-slate-600">Total Arrecadado (Itens Pagos)</span>
+                  <span className="font-bold text-[#ed7424]">{formatBRL(dados.totalGeral.valorTotal)}</span>
+                </div>
+              )}
             </div>
           )}
         </>

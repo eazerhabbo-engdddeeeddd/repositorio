@@ -135,6 +135,59 @@ export async function colaboradoresPdvRoutes(app: FastifyInstance) {
     }
   );
 
+  // GET /api/colaboradores-pdv/admin/relatorio — relatório de inscrições PDV (admin)
+  app.get<{ Querystring: { colaboradorId?: string; eventoId?: string } }>(
+    '/admin/relatorio',
+    { preHandler: [adminMiddleware] },
+    async (request, reply) => {
+      const { colaboradorId, eventoId } = request.query;
+
+      if (!colaboradorId) {
+        return reply.status(400).send({ error: 'colaboradorId é obrigatório' });
+      }
+
+      const colaborador = await prisma.colaboradorPdv.findUnique({
+        where: { id: colaboradorId },
+        select: {
+          id: true,
+          usuario: { select: { nome: true, cpf: true, email: true } },
+        },
+      });
+
+      if (!colaborador) {
+        return reply.status(404).send({ error: 'Colaborador não encontrado' });
+      }
+
+      const where: any = { colaboradorPdvId: colaboradorId };
+      if (eventoId) where.eventoId = eventoId;
+
+      const inscricoes = await prisma.inscricao.findMany({
+        where,
+        select: {
+          id: true,
+          numero: true,
+          nomeAtleta: true,
+          cpf: true,
+          status: true,
+          criadoEm: true,
+          evento: { select: { id: true, titulo: true } },
+          categoria: { select: { nome: true } },
+        },
+        orderBy: { criadoEm: 'desc' },
+      });
+
+      const resumo = {
+        total: inscricoes.length,
+        confirmadas: inscricoes.filter((i) => i.status === 'CONFIRMADA').length,
+        canceladas: inscricoes.filter((i) =>
+          ['CANCELADA', 'EXPIRADA', 'REEMBOLSADA'].includes(i.status)
+        ).length,
+      };
+
+      return reply.send({ colaborador, inscricoes, resumo });
+    }
+  );
+
   // GET /api/colaboradores-pdv — listar todos
   app.get('/', { preHandler: [adminMiddleware] }, async (_request, _reply) => {
     const colaboradores = await prisma.colaboradorPdv.findMany({

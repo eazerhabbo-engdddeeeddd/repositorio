@@ -29,8 +29,12 @@ export default function DevLayout({ children }: { children: React.ReactNode }) {
       .then((res: any) => res.json())
       .then((data: any) => {
         const u = data?.usuario;
-        if (!u?.id || u.tipo !== "DEV") {
+        if (!u?.id) {
           router.push("/login");
+          return;
+        }
+        if (u.tipo !== "DEV") {
+          router.push(u.tipo === "ADMIN" ? "/admin" : "/atleta");
           return;
         }
         setUser(u);

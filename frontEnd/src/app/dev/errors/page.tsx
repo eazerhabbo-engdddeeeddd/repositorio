@@ -14,7 +14,7 @@ export default function DevErrorsPage() {
 
   const load = (p = page) => {
     setLoading(true);
-    apiFetch(`/dev/errors?page=${p}&limit=20`).then((r: any) => r.json()).then(setData).finally(() => setLoading(false));
+    apiFetch(`/dev/errors?page=${p}&limit=20`).then((r: any) => r.json()).then(setData).catch(() => {}).finally(() => setLoading(false));
   };
 
   useEffect(() => { load(); }, [page]);

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Instagram, Facebook, Youtube } from "lucide-react";
+import { Instagram, Facebook } from "lucide-react";
 
 const footerLinks = {
   plataforma: [
@@ -21,7 +21,6 @@ const footerLinks = {
 const socialLinks = [
   { name: "Instagram", href: "https://www.instagram.com/contapassos", icon: Instagram },
   { name: "Facebook", href: "https://www.facebook.com/contapassos", icon: Facebook },
-  { name: "Youtube", href: "#", icon: Youtube },
 ];
 
 export default function Footer() {

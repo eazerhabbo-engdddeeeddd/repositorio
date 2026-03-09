@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import type { Metadata } from "next";
@@ -11,8 +12,12 @@ export default function PrivacidadePage() {
   return (
     <div className="bg-slate-50 min-h-screen text-slate-900 font-sans">
       <Header />
-      <main className="py-16 px-4">
+      <main className="pt-28 pb-16 px-4">
         <div className="max-w-3xl mx-auto">
+          <Link href="/" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-[#ed7424] transition-colors mb-8">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+            Página inicial
+          </Link>
           <div className="mb-10">
             <h1 className="text-3xl font-bold text-slate-900">Política de Privacidade</h1>
             <p className="text-slate-500 mt-2 text-sm">Última atualização: março de 2025 · Em conformidade com a LGPD (Lei 13.709/2018)</p>

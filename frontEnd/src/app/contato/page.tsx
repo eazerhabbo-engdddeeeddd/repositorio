@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Mail, Instagram, Facebook, Youtube, MessageCircle } from "lucide-react";
@@ -12,8 +13,12 @@ export default function ContatoPage() {
   return (
     <div className="bg-slate-50 min-h-screen text-slate-900 font-sans">
       <Header />
-      <main className="py-16 px-4">
+      <main className="pt-28 pb-16 px-4">
         <div className="max-w-2xl mx-auto">
+          <Link href="/" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-[#ed7424] transition-colors mb-8">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+            Página inicial
+          </Link>
           <div className="mb-10 text-center">
             <h1 className="text-3xl font-bold text-slate-900">Fale Conosco</h1>
             <p className="text-slate-500 mt-2">Tem alguma dúvida ou precisa de ajuda? Estamos aqui.</p>
@@ -61,7 +66,7 @@ export default function ContatoPage() {
               <p className="font-semibold text-slate-900 mb-4">Redes Sociais</p>
               <div className="flex gap-3">
                 <a
-                  href="#"
+                  href="https://www.instagram.com/contapassos"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:border-[#ed7424] hover:text-[#ed7424] transition-colors text-sm font-medium"
@@ -70,22 +75,13 @@ export default function ContatoPage() {
                   Instagram
                 </a>
                 <a
-                  href="#"
+                  href="https://www.facebook.com/contapassos"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:border-[#ed7424] hover:text-[#ed7424] transition-colors text-sm font-medium"
                 >
                   <Facebook className="w-4 h-4" />
                   Facebook
-                </a>
-                <a
-                  href="#"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:border-[#ed7424] hover:text-[#ed7424] transition-colors text-sm font-medium"
-                >
-                  <Youtube className="w-4 h-4" />
-                  YouTube
                 </a>
               </div>
             </div>

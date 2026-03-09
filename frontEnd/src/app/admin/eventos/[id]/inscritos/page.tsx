@@ -31,7 +31,8 @@ import {
   ShieldBan,
   ShieldCheck,
   ReceiptText,
-  Ban
+  Ban,
+  Package
 } from "lucide-react";
 import { KPIGrid, KPIItem } from "@/components/admin/KPIGrid";
 import { Drawer } from "@/components/admin/Drawer";
@@ -66,6 +67,12 @@ interface Inscricao {
     id: string;
     status: string;
     metodoPagamento: string;
+  }>;
+  kit?: { id: string; nome: string } | null;
+  itensKit?: Array<{
+    itemKitId: string;
+    tamanho: string | null;
+    itemKit: { id: string; nome: string; isOpcional: boolean };
   }>;
 }
 
@@ -1204,7 +1211,7 @@ export default function InscritosEventoPage() {
                   <span className="text-slate-900 font-medium">{modalDetalhes.categoria.nome} - {modalDetalhes.categoria.distancia}</span>
                 </div>
 
-                {modalDetalhes.tamanhoKit && (
+                {modalDetalhes.tamanhoKit && !modalDetalhes.kit && (
                   <div className="col-span-2 sm:col-span-1">
                     <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Tamanho Camisa</span>
                     <span className="text-slate-800 font-bold uppercase">{modalDetalhes.tamanhoKit}</span>
@@ -1233,6 +1240,49 @@ export default function InscritosEventoPage() {
                 )}
               </div>
             </div>
+
+            {/* Kit */}
+            {modalDetalhes.kit && (
+              <>
+                <div className="h-px w-full bg-slate-200/60" />
+                <div className="space-y-4 relative">
+                  <div className="absolute -left-6 w-1 h-full bg-amber-500 rounded-r-md opacity-30" />
+                  <h3 className="text-sm font-bold tracking-tight text-slate-900 uppercase flex items-center gap-2">
+                    <Package className="w-4 h-4 text-amber-500" />
+                    Kit
+                  </h3>
+                  <div className="space-y-2 text-sm">
+                    <div>
+                      <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Nome do Kit</span>
+                      <span className="text-slate-900 font-semibold">{modalDetalhes.kit.nome}</span>
+                    </div>
+                    {modalDetalhes.tamanhoKit && (
+                      <div>
+                        <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Tamanho</span>
+                        <span className="text-slate-800 font-bold uppercase">{modalDetalhes.tamanhoKit}</span>
+                      </div>
+                    )}
+                    {(modalDetalhes.itensKit ?? []).length > 0 && (
+                      <div>
+                        <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-1.5">Itens desta inscrição</span>
+                        <ul className="space-y-1">
+                          {(modalDetalhes.itensKit ?? []).map(entry => (
+                            <li key={entry.itemKitId} className="flex items-center gap-2 text-slate-700">
+                              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${entry.itemKit.isOpcional ? "bg-amber-400" : "bg-orange-500"}`} />
+                              <span>{entry.itemKit.nome}</span>
+                              {entry.tamanho && <span className="text-xs font-bold text-slate-500 uppercase">{entry.tamanho}</span>}
+                              {entry.itemKit.isOpcional && (
+                                <span className="text-[10px] font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">Opcional</span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
 
             <div className="h-px w-full bg-slate-200/60" />
 

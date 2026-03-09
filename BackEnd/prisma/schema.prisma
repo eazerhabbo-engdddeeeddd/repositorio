@@ -239,6 +239,7 @@ model Inscricao {
   colaboradorPdv       ColaboradorPdv? @relation(fields: [colaboradorPdvId], references: [id])
   kit                  Kit?            @relation(fields: [kitId], references: [id])
   pagamentos           Pagamento[]
+  itensKit             InscricaoItemKit[]
 
   @@unique([eventoId, numero])
   @@unique([eventoId, categoriaId, usuarioId])
@@ -402,11 +403,28 @@ model ItemKit {
   ordem           Int           @default(0)
   criadoEm        DateTime      @default(now()) @map("criado_em")
   atualizadoEm    DateTime      @updatedAt @map("atualizado_em")
-  kit             Kit           @relation(fields: [kitId], references: [id], onDelete: Cascade)
+  kit             Kit                @relation(fields: [kitId], references: [id], onDelete: Cascade)
   tamanhos        TamanhoItem[]
+  inscricoes      InscricaoItemKit[]
 
   @@index([kitId])
   @@map("itens_kit")
+}
+
+model InscricaoItemKit {
+  id          String   @id @default(cuid())
+  inscricaoId String   @map("inscricao_id")
+  itemKitId   String   @map("item_kit_id")
+  tamanho     String?  // tamanho escolhido (se o item tiver tamanhos)
+  criadoEm   DateTime @default(now()) @map("criado_em")
+
+  inscricao Inscricao @relation(fields: [inscricaoId], references: [id], onDelete: Cascade)
+  itemKit   ItemKit   @relation(fields: [itemKitId], references: [id], onDelete: Cascade)
+
+  @@unique([inscricaoId, itemKitId])
+  @@index([inscricaoId])
+  @@index([itemKitId])
+  @@map("inscricao_item_kit")
 }
 
 model TamanhoItem {

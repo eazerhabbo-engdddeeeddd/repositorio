@@ -467,22 +467,40 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         throw error;
       }
 
-      // Incrementar uso do kit (após transação bem-sucedida)
+      // Registrar itens do kit na inscrição e incrementar contadores
       if (kitParaUsarId) {
         await prisma.kit.update({
           where: { id: kitParaUsarId },
           data: { quantidadeUsada: { increment: 1 } },
         });
-        // Incrementar itens base do kit (não-opcionais — sempre distribuídos)
-        await prisma.itemKit.updateMany({
+
+        // Buscar itens base do kit
+        const itensBase = await prisma.itemKit.findMany({
           where: { kitId: kitParaUsarId, isOpcional: false },
-          data: { quantidadeUsada: { increment: 1 } },
+          select: { id: true },
         });
+
+        // Gravar InscricaoItemKit para itens base
+        if (itensBase.length > 0) {
+          await prisma.inscricaoItemKit.createMany({
+            data: itensBase.map(item => ({ inscricaoId: inscricao.id, itemKitId: item.id })),
+            skipDuplicates: true,
+          });
+          await prisma.itemKit.updateMany({
+            where: { id: { in: itensBase.map(i => i.id) } },
+            data: { quantidadeUsada: { increment: 1 } },
+          });
+        }
       }
 
-      // Incrementar itens opcionais selecionados pelo atleta
-      for (const extra of body.extras ?? []) {
-        await prisma.itemKit.updateMany({
+      // Gravar InscricaoItemKit para opcionais selecionados + incrementar
+      for (const extra of extrasComDetalhes) {
+        await prisma.inscricaoItemKit.upsert({
+          where: { inscricaoId_itemKitId: { inscricaoId: inscricao.id, itemKitId: extra.itemId } },
+          create: { inscricaoId: inscricao.id, itemKitId: extra.itemId, tamanho: extra.tamanho },
+          update: {},
+        });
+        await prisma.itemKit.update({
           where: { id: extra.itemId },
           data: { quantidadeUsada: { increment: 1 } },
         });
@@ -726,6 +744,16 @@ export async function inscricoesRoutes(app: FastifyInstance) {
                 },
                 orderBy: { criadoEm: 'desc' },
                 take: 1,
+              },
+              kit: {
+                select: { id: true, nome: true },
+              },
+              itensKit: {
+                select: {
+                  itemKitId: true,
+                  tamanho: true,
+                  itemKit: { select: { id: true, nome: true, isOpcional: true } },
+                },
               },
             },
             orderBy: {
@@ -1053,22 +1081,37 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       // 9. Mover vaga de reservada para confirmada nos contadores
       await reservationService.confirmarInscricao(body.categoriaId);
 
-      // 9b. Incrementar contador de kits usados (se kit selecionado)
+      // 9b. Registrar itens do kit na inscrição e incrementar contadores
       if (body.kitId) {
         await prisma.kit.update({
           where: { id: body.kitId },
           data: { quantidadeUsada: { increment: 1 } },
         });
-        // Incrementar itens base do kit (não-opcionais — sempre distribuídos)
-        await prisma.itemKit.updateMany({
+
+        const itensBase = await prisma.itemKit.findMany({
           where: { kitId: body.kitId, isOpcional: false },
-          data: { quantidadeUsada: { increment: 1 } },
+          select: { id: true },
         });
+
+        if (itensBase.length > 0) {
+          await prisma.inscricaoItemKit.createMany({
+            data: itensBase.map(item => ({ inscricaoId: inscricao.id, itemKitId: item.id })),
+            skipDuplicates: true,
+          });
+          await prisma.itemKit.updateMany({
+            where: { id: { in: itensBase.map(i => i.id) } },
+            data: { quantidadeUsada: { increment: 1 } },
+          });
+        }
       }
 
-      // Incrementar itens opcionais selecionados pelo atleta
-      for (const extra of body.extras ?? []) {
-        await prisma.itemKit.updateMany({
+      for (const extra of extrasComDetalhes) {
+        await prisma.inscricaoItemKit.upsert({
+          where: { inscricaoId_itemKitId: { inscricaoId: inscricao.id, itemKitId: extra.itemId } },
+          create: { inscricaoId: inscricao.id, itemKitId: extra.itemId, tamanho: extra.tamanho },
+          update: {},
+        });
+        await prisma.itemKit.update({
           where: { id: extra.itemId },
           data: { quantidadeUsada: { increment: 1 } },
         });
@@ -1376,22 +1419,37 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       // 10. Mover vaga de reservada para confirmada
       await reservationService.confirmarInscricao(body.categoriaId);
 
-      // 10b. Incrementar contador de kits usados (se kit selecionado)
+      // 10b. Registrar itens do kit na inscrição e incrementar contadores
       if (body.kitId) {
         await prisma.kit.update({
           where: { id: body.kitId },
           data: { quantidadeUsada: { increment: 1 } },
         });
-        // Incrementar itens base do kit (não-opcionais — sempre distribuídos)
-        await prisma.itemKit.updateMany({
+
+        const itensBase = await prisma.itemKit.findMany({
           where: { kitId: body.kitId, isOpcional: false },
-          data: { quantidadeUsada: { increment: 1 } },
+          select: { id: true },
         });
+
+        if (itensBase.length > 0) {
+          await prisma.inscricaoItemKit.createMany({
+            data: itensBase.map(item => ({ inscricaoId: inscricao.id, itemKitId: item.id })),
+            skipDuplicates: true,
+          });
+          await prisma.itemKit.updateMany({
+            where: { id: { in: itensBase.map(i => i.id) } },
+            data: { quantidadeUsada: { increment: 1 } },
+          });
+        }
       }
 
-      // Incrementar itens opcionais selecionados pelo atleta
-      for (const extra of body.extras ?? []) {
-        await prisma.itemKit.updateMany({
+      for (const extra of extrasComDetalhes) {
+        await prisma.inscricaoItemKit.upsert({
+          where: { inscricaoId_itemKitId: { inscricaoId: inscricao.id, itemKitId: extra.itemId } },
+          create: { inscricaoId: inscricao.id, itemKitId: extra.itemId, tamanho: extra.tamanho },
+          update: {},
+        });
+        await prisma.itemKit.update({
           where: { id: extra.itemId },
           data: { quantidadeUsada: { increment: 1 } },
         });

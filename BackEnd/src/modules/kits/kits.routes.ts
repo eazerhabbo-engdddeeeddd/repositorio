@@ -224,8 +224,20 @@ export async function kitsRoutes(app: FastifyInstance) {
               ? Math.max(0, quantidadeTotal - vendidas - pendentes)
               : null;
 
+          // Contar por InscricaoItemKit (contagem real independente por item)
+          const contagens = await prisma.inscricaoItemKit.groupBy({
+            by: ['itemKitId'],
+            where: {
+              itemKitId: { in: kit.itens.map(i => i.id) },
+              inscricao: { status: 'CONFIRMADA' },
+            },
+            _count: { itemKitId: true },
+          });
+          const contagemMap = new Map(contagens.map(c => [c.itemKitId, c._count.itemKitId]));
+
           const itens = kit.itens.map((item) => {
             const preco = item.preco ?? 0;
+            const quantidadeUsada = contagemMap.get(item.id) ?? 0;
             return {
               id: item.id,
               nome: item.nome,
@@ -233,8 +245,8 @@ export async function kitsRoutes(app: FastifyInstance) {
               pago: preco > 0,
               preco,
               quantidadeTotal: item.quantidade ?? null,
-              quantidadeUsada: item.quantidadeUsada,
-              subtotal: preco * item.quantidadeUsada,
+              quantidadeUsada,
+              subtotal: preco * quantidadeUsada,
             };
           });
 

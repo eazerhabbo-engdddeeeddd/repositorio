@@ -215,9 +215,11 @@ export async function kitsRoutes(app: FastifyInstance) {
 
       const result = await Promise.all(
         kits.map(async (kit) => {
+          const STATUS_PENDENTES = ['RESERVADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO'] as const;
+
           const [vendidas, pendentes] = await Promise.all([
             prisma.inscricao.count({ where: { kitId: kit.id, status: 'CONFIRMADA' } }),
-            prisma.inscricao.count({ where: { kitId: kit.id, status: { in: ['PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO'] } } }),
+            prisma.inscricao.count({ where: { kitId: kit.id, status: { in: [...STATUS_PENDENTES] } } }),
           ]);
 
           const quantidadeTotal = kit.quantidade ?? null;
@@ -226,20 +228,29 @@ export async function kitsRoutes(app: FastifyInstance) {
               ? Math.max(0, quantidadeTotal - vendidas - pendentes)
               : null;
 
-          // Contar por InscricaoItemKit (contagem real independente por item)
-          const contagens = await prisma.inscricaoItemKit.groupBy({
-            by: ['itemKitId'],
-            where: {
-              itemKitId: { in: kit.itens.map(i => i.id) },
-              inscricao: { status: 'CONFIRMADA' },
-            },
-            _count: { itemKitId: true },
-          });
-          const contagemMap = new Map(contagens.map(c => [c.itemKitId, c._count.itemKitId]));
+          const itemIds = kit.itens.map(i => i.id);
+
+          // Contar por InscricaoItemKit — confirmadas e pendentes por item
+          const [contagensVendidas, contagensPendentes] = await Promise.all([
+            prisma.inscricaoItemKit.groupBy({
+              by: ['itemKitId'],
+              where: { itemKitId: { in: itemIds }, inscricao: { status: 'CONFIRMADA' } },
+              _count: { itemKitId: true },
+            }),
+            prisma.inscricaoItemKit.groupBy({
+              by: ['itemKitId'],
+              where: { itemKitId: { in: itemIds }, inscricao: { status: { in: [...STATUS_PENDENTES] } } },
+              _count: { itemKitId: true },
+            }),
+          ]);
+
+          const vendidasMap = new Map(contagensVendidas.map(c => [c.itemKitId, c._count.itemKitId]));
+          const pendentesMap = new Map(contagensPendentes.map(c => [c.itemKitId, c._count.itemKitId]));
 
           const itens = kit.itens.map((item) => {
             const preco = item.preco ?? 0;
-            const quantidadeUsada = contagemMap.get(item.id) ?? 0;
+            const quantidadeUsada = vendidasMap.get(item.id) ?? 0;
+            const quantidadePendente = pendentesMap.get(item.id) ?? 0;
             const quantidadeBase = item.quantidade ?? null;
             const quantidadeExtra = item.quantidadeExtra;
             const quantidadeTotal = quantidadeBase !== null
@@ -255,6 +266,7 @@ export async function kitsRoutes(app: FastifyInstance) {
               quantidadeExtra,
               quantidadeTotal,
               quantidadeUsada,
+              quantidadePendente,
               subtotal: preco * quantidadeUsada,
             };
           });

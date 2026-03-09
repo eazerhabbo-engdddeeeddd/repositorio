@@ -20,6 +20,7 @@ interface ItemKit {
   quantidadeExtra: number;
   quantidadeTotal: number | null;
   quantidadeUsada: number;
+  quantidadePendente: number;
   subtotal: number;
 }
 
@@ -47,10 +48,9 @@ function formatBRL(centavos: number) {
 }
 
 // Tabela de itens detalhada (UI) — reutilizada por kit individual e combinado
-function TabelaItensDetalhada({ kitNome, itens, pendentesKit, mostrarColunaKit }: {
+function TabelaItensDetalhada({ kitNome, itens, mostrarColunaKit }: {
   kitNome?: string;
   itens: (ItemKit & { kitNome?: string })[];
-  pendentesKit?: number;
   mostrarColunaKit?: boolean;
 }) {
   return (
@@ -74,7 +74,7 @@ function TabelaItensDetalhada({ kitNome, itens, pendentesKit, mostrarColunaKit }
         </thead>
         <tbody className="divide-y divide-slate-100">
           {itens.map((item, idx) => {
-            const pendentes = pendentesKit ?? 0;
+            const pendentes = item.quantidadePendente ?? 0;
             const saldo = item.quantidadeTotal != null
               ? Math.max(0, item.quantidadeTotal - item.quantidadeUsada - pendentes)
               : null;
@@ -318,10 +318,11 @@ export default function KitsRelatorioPage() {
       // ── Tabelas detalhadas por kit ────────────────────────────────────────
       const cabecalhoDetalhe = ["Item", "Tipo", "Base", "Extras", "Total Prod.", "Qtd. Vendida", "Qtd. Pendente", "Saldo Rest.", "Preço", "Subtotal"];
 
-      const gerarLinhasItens = (itens: ItemKit[], pendentesKit: number) =>
+      const gerarLinhasItens = (itens: ItemKit[]) =>
         itens.map(item => {
+          const pendentes = item.quantidadePendente ?? 0;
           const saldo = item.quantidadeTotal != null
-            ? String(Math.max(0, item.quantidadeTotal - item.quantidadeUsada - pendentesKit))
+            ? String(Math.max(0, item.quantidadeTotal - item.quantidadeUsada - pendentes))
             : "∞";
           return [
             item.nome,
@@ -330,7 +331,7 @@ export default function KitsRelatorioPage() {
             item.quantidadeExtra > 0 ? `+${item.quantidadeExtra}` : "—",
             item.quantidadeTotal != null ? String(item.quantidadeTotal) : "∞",
             String(item.quantidadeUsada),
-            String(pendentesKit),
+            String(item.quantidadePendente ?? 0),
             saldo,
             item.pago ? formatBRL(item.preco) : "—",
             item.pago ? formatBRL(item.subtotal) : "—",
@@ -348,7 +349,7 @@ export default function KitsRelatorioPage() {
         autoTable(doc, {
           startY: lastY + 16,
           head: [cabecalhoDetalhe],
-          body: gerarLinhasItens(kit.itens, kit.pendentes),
+          body: gerarLinhasItens(kit.itens),
           theme: "plain",
           headStyles: { fillColor: 255, textColor: MUTED, fontStyle: "bold", fontSize: 7.5, lineWidth: { bottom: 0.5 }, lineColor: BORDER },
           bodyStyles: { fontSize: 8, textColor: [51, 65, 85], cellPadding: 3 },
@@ -378,8 +379,9 @@ export default function KitsRelatorioPage() {
 
         const todosItens = dados.kits.flatMap(k =>
           k.itens.map(item => {
+            const pendentes = item.quantidadePendente ?? 0;
             const saldo = item.quantidadeTotal != null
-              ? String(Math.max(0, item.quantidadeTotal - item.quantidadeUsada - k.pendentes))
+              ? String(Math.max(0, item.quantidadeTotal - item.quantidadeUsada - pendentes))
               : "∞";
             return [
               k.nome,
@@ -389,7 +391,7 @@ export default function KitsRelatorioPage() {
               item.quantidadeExtra > 0 ? `+${item.quantidadeExtra}` : "—",
               item.quantidadeTotal != null ? String(item.quantidadeTotal) : "∞",
               String(item.quantidadeUsada),
-              String(k.pendentes),
+              String(pendentes),
               saldo,
               item.pago ? formatBRL(item.preco) : "—",
               item.pago ? formatBRL(item.subtotal) : "—",
@@ -452,7 +454,7 @@ export default function KitsRelatorioPage() {
 
   // Itens combinados de todos os kits (para a seção combinada na UI)
   const itensCombinados = dados?.kits.flatMap(k =>
-    k.itens.map(item => ({ ...item, kitNome: k.nome, pendentesKit: k.pendentes }))
+    k.itens.map(item => ({ ...item, kitNome: k.nome }))
   ) ?? [];
 
   return (
@@ -663,7 +665,7 @@ export default function KitsRelatorioPage() {
                   <p className="text-xs text-slate-400 mt-0.5">{kit.itens.length} item{kit.itens.length !== 1 ? "s" : ""} · {kit.vendidas} vendidos · {kit.pendentes} pendentes</p>
                 </div>
               </div>
-              <TabelaItensDetalhada itens={kit.itens} pendentesKit={kit.pendentes} />
+              <TabelaItensDetalhada itens={kit.itens} />
             </div>
           ))}
 
@@ -681,7 +683,6 @@ export default function KitsRelatorioPage() {
               </div>
               <TabelaItensDetalhada
                 itens={itensCombinados.map(i => ({ ...i, id: `${i.kitNome}-${i.id}` }))}
-                pendentesKit={0}
                 mostrarColunaKit
               />
               {/* Rodapé com total */}

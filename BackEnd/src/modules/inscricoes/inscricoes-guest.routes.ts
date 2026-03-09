@@ -287,9 +287,10 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
         const extrasComDetalhes: { itemId: string; nome: string; tamanho?: string; preco: number }[] = [];
         for (const extra of body.extras ?? []) {
           const itemExtra = await prisma.itemKit.findUnique({ where: { id: extra.itemId } });
-          if (!itemExtra || itemExtra.preco === null) continue;
-          extrasComDetalhes.push({ itemId: itemExtra.id, nome: itemExtra.nome, tamanho: extra.tamanho, preco: itemExtra.preco });
-          valorExtras += itemExtra.preco;
+          if (!itemExtra) continue;
+          const preco = itemExtra.preco ?? 0;
+          extrasComDetalhes.push({ itemId: itemExtra.id, nome: itemExtra.nome, tamanho: extra.tamanho, preco });
+          valorExtras += preco;
         }
 
         const { valorTaxaServico, valorFinal } = calcularTotais({ valorInscricao, valorDesconto, valorExtras });

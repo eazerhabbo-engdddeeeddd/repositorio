@@ -2,6 +2,7 @@
 
 import type { FormData } from "../../page";
 import { GerenciadorKits, Kit } from "@/components/eventos/GerenciadorKits";
+import { Package } from "lucide-react";
 
 interface Props {
     formData: FormData;
@@ -26,43 +27,45 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 
 export function KitsStep({ formData, handleChange, kits, setKits, totalVagas }: Props) {
     return (
-        <div className="space-y-5">
+        <div className="space-y-6">
             {/* Kits */}
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-100">
-                    <h2 className="text-sm font-semibold text-slate-800">Kits do Evento</h2>
-                    <p className="text-xs text-slate-500 mt-0.5">Configure os kits que serão entregues aos participantes</p>
-                </div>
-                <div className="p-6">
-                    <GerenciadorKits kits={kits} onChange={setKits} totalVagas={totalVagas} />
+            <div className="bg-white border text-center sm:text-left border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                <div className="px-6 sm:px-8 py-5 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div>
+                        <h2 className="text-base font-bold text-slate-800">Kits do Evento</h2>
+                        <p className="text-xs sm:text-sm text-slate-500 mt-1">Configure os kits que serão entregues aos participantes</p>
+                    </div>
                     {kits.length > 0 && (
-                        <div className="mt-4 p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                            <p className="text-xs text-slate-600">
-                                <span className="font-bold text-slate-900">{kits.length}</span> kit(s) configurado(s)
-                                {kits.reduce((acc, k) => acc + k.itens.length, 0) > 0 && (
-                                    <> com <span className="font-bold text-[#ed7424]">{kits.reduce((acc, k) => acc + k.itens.length, 0)}</span> item(ns)</>
-                                )}
+                        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+                            <Package className="w-4 h-4 text-[#ed7424]" />
+                            <p className="text-xs font-semibold text-slate-600">
+                                {kits.length} kit(s)
+                                <span className="text-slate-300 mx-1.5">|</span>
+                                {kits.reduce((acc, k) => acc + k.itens.length, 0)} item(ns)
                             </p>
                         </div>
                     )}
+                </div>
+                <div className="p-6 sm:p-8 bg-slate-50/30">
+                    <GerenciadorKits kits={kits} onChange={setKits} totalVagas={totalVagas} />
                 </div>
             </div>
 
             {/* Retirada do kit */}
             <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-100">
-                    <h2 className="text-sm font-semibold text-slate-800">Retirada do Kit</h2>
-                    <p className="text-xs text-slate-500 mt-0.5">Local, datas e horário para retirada dos kits</p>
+                <div className="px-6 sm:px-8 py-5 border-b border-slate-100 bg-slate-50 text-center sm:text-left">
+                    <h2 className="text-base font-bold text-slate-800">Logística de Retirada</h2>
+                    <p className="text-xs sm:text-sm text-slate-500 mt-1">Local, datas e horário para retirada dos kits pelos participantes</p>
                 </div>
-                <div className="p-6 space-y-5">
+                <div className="p-6 sm:p-8 space-y-6">
                     <Field label="Local de Retirada" hint="Nome e endereço de onde o kit pode ser retirado">
                         <input type="text" name="localRetirada" value={formData.localRetirada} onChange={handleChange} placeholder="Ex: Arena Events — Av. Paulista, 1234, São Paulo" className={inputCls} />
                     </Field>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                         <Field label="Data Início">
                             <div className="relative">
                                 {!formData.dataRetiradaInicio && (
-                                    <span className="absolute inset-0 flex items-center px-3.5 text-sm text-slate-400 pointer-events-none">dd/mm/aaaa</span>
+                                    <span className="absolute inset-0 flex items-center px-4 text-sm text-slate-400 pointer-events-none">dd/mm/aaaa</span>
                                 )}
                                 <input type="date" name="dataRetiradaInicio" value={formData.dataRetiradaInicio} onChange={handleChange} className={inputCls} style={!formData.dataRetiradaInicio ? { color: 'transparent' } : undefined} />
                             </div>
@@ -70,19 +73,19 @@ export function KitsStep({ formData, handleChange, kits, setKits, totalVagas }: 
                         <Field label="Data Fim">
                             <div className="relative">
                                 {!formData.dataRetiradaFim && (
-                                    <span className="absolute inset-0 flex items-center px-3.5 text-sm text-slate-400 pointer-events-none">dd/mm/aaaa</span>
+                                    <span className="absolute inset-0 flex items-center px-4 text-sm text-slate-400 pointer-events-none">dd/mm/aaaa</span>
                                 )}
                                 <input type="date" name="dataRetiradaFim" value={formData.dataRetiradaFim} onChange={handleChange} className={inputCls} style={!formData.dataRetiradaFim ? { color: 'transparent' } : undefined} />
                             </div>
                         </Field>
-                        <Field label="Horário" hint="Ex: 09h às 18h">
-                            <input type="text" name="horarioRetirada" value={formData.horarioRetirada} onChange={handleChange} placeholder="09:00 às 18:00" className={inputCls} />
+                        <Field label="Horários" hint="Ex: 09h às 18h">
+                            <input type="text" name="horarioRetirada" value={formData.horarioRetirada} onChange={handleChange} placeholder="09h às 18h" className={inputCls} />
                         </Field>
                     </div>
-                    <Field label="Informações de Entrega do Kit" hint="Mensagem exibida para o atleta sobre a entrega">
+                    <Field label="Informações Importantes sobre a Entrega" hint="Mensagem que será exibida para o atleta no momento da inscrição">
                         <textarea name="informacoesEntregaKit" value={formData.informacoesEntregaKit} onChange={handleChange} rows={3}
-                            placeholder="Ex: A entrega dos kits será realizada no dia 23/12 das 9h às 18h no Ginásio Municipal…"
-                            className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ed7424]/20 focus:border-[#ed7424] transition-all resize-none"
+                            placeholder="Ex: É obrigatória a apresentação de um documento com foto. A entrega dos kits só será realizada no dia..."
+                            className="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-[#ed7424]/10 focus:border-[#ed7424] transition-all resize-none shadow-sm"
                         />
                     </Field>
                 </div>

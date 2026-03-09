@@ -20,7 +20,7 @@ import {
 
 interface Inscricao {
   id: string;
-  numero: number;
+  numero: number | null;
   status: string;
   valorInscricao: number;
   valorDesconto: number;
@@ -332,7 +332,9 @@ export default function MinhasInscricoesPage() {
 
                   {/* Metadados linha inferior */}
                   <div className="flex flex-wrap items-center gap-3 mt-4 text-xs font-semibold text-slate-400">
-                    <span className="text-slate-500">#{inscricao.numero.toString().padStart(5, '0')}</span>
+                    {inscricao.numero != null && (
+                      <span className="text-slate-500">#{inscricao.numero.toString().padStart(5, '0')}</span>
+                    )}
                     <span className="w-1 h-1 bg-slate-200 rounded-full" />
                     <span>Cadastrado em {new Date(inscricao.criadoEm).toLocaleDateString("pt-BR")}</span>
                     {inscricao.tamanhoKit && (

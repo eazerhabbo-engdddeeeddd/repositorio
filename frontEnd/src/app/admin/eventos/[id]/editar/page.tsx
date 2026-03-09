@@ -344,6 +344,7 @@ export default function EditarEventoPage() {
           endereco: enderecoCompleto || "Endereço",
           cidade: data.cidade || "Cidade",
           estado: data.estado || "DF",
+          coordenadas: data.coordenadas || undefined,
           cep: data.cep?.replace(/\D/g, "") || undefined,
           limiteInscricoes: data.limiteInscricoes ? parseInt(data.limiteInscricoes) : undefined,
           dataAberturaInscricoes: data.dataAberturaInscricoes && data.horaAberturaInscricoes

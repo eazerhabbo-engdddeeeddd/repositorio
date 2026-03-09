@@ -11,6 +11,7 @@ export interface ItemKit {
   nome: string;
   descricao: string;
   preco: number | null;
+  isOpcional: boolean;
   temTamanhos: boolean;
   tamanhos: Tamanho[];
   ordem: number;

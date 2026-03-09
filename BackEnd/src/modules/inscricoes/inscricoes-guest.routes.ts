@@ -379,10 +379,36 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
             where: { id: kitParaUsarId },
             data: { quantidadeUsada: { increment: 1 } },
           });
+
+          // Criar InscricaoItemKit para todos os itens obrigatórios do kit
+          const itensObrigatorios = await prisma.itemKit.findMany({
+            where: { kitId: kitParaUsarId, isOpcional: false },
+            select: { id: true, temTamanhos: true },
+          });
+          for (const item of itensObrigatorios) {
+            await prisma.inscricaoItemKit.upsert({
+              where: { inscricaoId_itemKitId: { inscricaoId: inscricao.id, itemKitId: item.id } },
+              create: {
+                inscricaoId: inscricao.id,
+                itemKitId: item.id,
+                tamanho: item.temTamanhos ? (body.tamanhoKit ?? null) : null,
+              },
+              update: {},
+            });
+          }
         }
 
-        // Decrementar quantidade usada dos itens de kit selecionados
-        for (const extra of body.extras ?? []) {
+        // Criar InscricaoItemKit para os extras opcionais selecionados + incrementar uso
+        for (const extra of extrasComDetalhes) {
+          await prisma.inscricaoItemKit.upsert({
+            where: { inscricaoId_itemKitId: { inscricaoId: inscricao.id, itemKitId: extra.itemId } },
+            create: {
+              inscricaoId: inscricao.id,
+              itemKitId: extra.itemId,
+              tamanho: extra.tamanho ?? null,
+            },
+            update: {},
+          });
           await prisma.itemKit.updateMany({
             where: { id: extra.itemId },
             data: { quantidadeUsada: { increment: 1 } },

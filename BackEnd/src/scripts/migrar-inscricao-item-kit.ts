@@ -13,6 +13,7 @@ async function main() {
     select: {
       id: true,
       kitId: true,
+      tamanhoKit: true,
       extrasJson: true,
       itensKit: { select: { itemKitId: true } },
     },
@@ -26,15 +27,20 @@ async function main() {
   for (const insc of semItens) {
     const itensBase = await prisma.itemKit.findMany({
       where: { kitId: insc.kitId as string, isOpcional: false },
-      select: { id: true },
+      select: { id: true, temTamanhos: true },
     });
 
-    if (itensBase.length > 0) {
-      await prisma.inscricaoItemKit.createMany({
-        data: itensBase.map(item => ({ inscricaoId: insc.id, itemKitId: item.id })),
-        skipDuplicates: true,
+    for (const item of itensBase) {
+      await prisma.inscricaoItemKit.upsert({
+        where: { inscricaoId_itemKitId: { inscricaoId: insc.id, itemKitId: item.id } },
+        create: {
+          inscricaoId: insc.id,
+          itemKitId: item.id,
+          tamanho: item.temTamanhos ? ((insc as any).tamanhoKit ?? null) : null,
+        },
+        update: {},
       });
-      criados += itensBase.length;
+      criados++;
     }
 
     if (insc.extrasJson) {

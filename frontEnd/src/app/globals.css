@@ -281,6 +281,17 @@
 }
 
 /* =============================================
+   Fix: auto-zoom no Android ao focar inputs
+   Chrome Android zooma automaticamente em inputs
+   com font-size < 16px e mantém o zoom ao navegar.
+   ============================================= */
+input,
+select,
+textarea {
+  font-size: max(16px, 1em);
+}
+
+/* =============================================
    Fix: input[type="time"] no iOS Safari
    Sem isso, o browser renderiza um widget
    nativo minúsculo que ignora w-full / padding.

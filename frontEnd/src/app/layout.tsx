@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans, Montserrat } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { ScrollToTop } from "@/components/ScrollToTop";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -20,6 +21,11 @@ const plusJakarta = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
   title: "Conta Passos - Inscrições para Corridas",
   description: "Inscreva-se nas melhores corridas de Brasília. Simples, rápido e seguro.",
@@ -34,6 +40,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR">
       <body className={`${inter.variable} ${plusJakarta.variable} ${montserrat.variable} antialiased overflow-x-hidden`}>
+        <ScrollToTop />
         <AuthProvider>
           {children}
         </AuthProvider>

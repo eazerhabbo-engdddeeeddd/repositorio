@@ -341,6 +341,7 @@ export default function DetalhesInscricaoPage() {
   );
 
   function handlePrintComprovante() {
+    if (!inscricao) return;
     const fmt = (v: number) =>
       v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     const fmtDate = (s: string) =>

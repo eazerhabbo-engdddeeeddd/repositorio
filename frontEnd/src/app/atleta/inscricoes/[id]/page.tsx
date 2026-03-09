@@ -31,6 +31,7 @@ import {
   Copy,
   Check,
   Package,
+  Printer,
 } from "lucide-react";
 
 interface InscricaoDetalhes {
@@ -338,6 +339,124 @@ export default function DetalhesInscricaoPage() {
     inscricao.evento.dataEvento,
     inscricao.evento.horarioLargada
   );
+
+  function handlePrintComprovante() {
+    const fmt = (v: number) =>
+      v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const fmtDate = (s: string) =>
+      new Date(s).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" });
+    const fmtDateTime = (s: string) =>
+      new Date(s).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+    const statusLabel = (() => {
+      switch (inscricao.status) {
+        case "CONFIRMADA": return "Confirmada";
+        case "PENDENTE_PAGAMENTO": return "Aguardando Pagamento";
+        case "AGUARDANDO_CONFIRMACAO": return "Aguardando Confirmação";
+        case "CANCELADA": return "Cancelada";
+        default: return inscricao.status;
+      }
+    })();
+
+    const kitSection = inscricao.kit ? `
+      <tr><td colspan="2" class="section">KIT</td></tr>
+      <tr><td>Kit selecionado</td><td>${inscricao.kit.nome}</td></tr>
+      ${inscricao.tamanhoKit ? `<tr><td>Tamanho</td><td>${inscricao.tamanhoKit.toUpperCase()}</td></tr>` : ""}
+      ${inscricao.kit.itens.map(i => `<tr><td colspan="2" class="item">• ${i.nome}</td></tr>`).join("")}
+    ` : inscricao.tamanhoKit ? `
+      <tr><td colspan="2" class="section">KIT</td></tr>
+      <tr><td>Tamanho da camisa</td><td>${inscricao.tamanhoKit.toUpperCase()}</td></tr>
+    ` : "";
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"/>
+  <title>Comprovante de Inscrição #${inscricao.numero}</title>
+  <style>
+    @page { size: A4; margin: 20mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; font-size: 13px; color: #1e293b; background: #fff; }
+    .header { text-align: center; margin-bottom: 24px; }
+    .logo { font-size: 22px; font-weight: 900; color: #ed7424; letter-spacing: -0.5px; }
+    .subtitle { font-size: 12px; color: #64748b; margin-top: 2px; }
+    .titulo { font-size: 18px; font-weight: bold; margin-top: 16px; color: #0f172a; }
+    .numero { font-size: 13px; color: #64748b; margin-top: 4px; }
+    .status-badge {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      background: ${inscricao.status === "CONFIRMADA" ? "#dcfce7" : inscricao.status === "CANCELADA" ? "#fee2e2" : "#fef9c3"};
+      color: ${inscricao.status === "CONFIRMADA" ? "#166534" : inscricao.status === "CANCELADA" ? "#991b1b" : "#854d0e"};
+    }
+    .divider { border: none; border-top: 1px solid #e2e8f0; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 6px 4px; vertical-align: top; }
+    td:first-child { color: #64748b; width: 40%; }
+    td:last-child { font-weight: 600; color: #0f172a; }
+    tr.section td { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; padding-top: 16px; padding-bottom: 4px; border-bottom: 1px solid #f1f5f9; }
+    tr.item td { font-size: 12px; color: #475569; font-weight: normal; }
+    .total-row td { font-size: 15px; font-weight: 900; color: #ed7424; border-top: 2px solid #e2e8f0; padding-top: 10px; }
+    .footer { margin-top: 32px; text-align: center; font-size: 11px; color: #94a3b8; }
+    .footer strong { color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">CONTA PASSOS</div>
+    <div class="subtitle">contapassos.com.br</div>
+    <div class="titulo">${inscricao.evento.titulo}</div>
+    <div class="numero">Comprovante de Inscrição</div>
+    <div class="status-badge">${statusLabel}</div>
+  </div>
+
+  <table>
+    <tr><td colspan="2" class="section">EVENTO</td></tr>
+    <tr><td>Data</td><td>${fmtDate(inscricao.evento.dataEvento)}</td></tr>
+    ${inscricao.evento.horarioLargada ? `<tr><td>Largada</td><td>${inscricao.evento.horarioLargada}</td></tr>` : ""}
+    <tr><td>Local</td><td>${inscricao.evento.localNome} — ${inscricao.evento.cidade}/${inscricao.evento.estado}</td></tr>
+
+    <tr><td colspan="2" class="section">INSCRIÇÃO</td></tr>
+    <tr><td>Nº Inscrição</td><td>#${inscricao.numero}</td></tr>
+    <tr><td>Categoria</td><td>${inscricao.categoria.nome} — ${inscricao.categoria.distancia}</td></tr>
+    <tr><td>Gênero</td><td>${inscricao.categoria.genero}</td></tr>
+    <tr><td>Inscrito em</td><td>${fmtDateTime(inscricao.criadoEm)}</td></tr>
+    ${inscricao.confirmadaEm ? `<tr><td>Confirmado em</td><td>${fmtDateTime(inscricao.confirmadaEm)}</td></tr>` : ""}
+
+    <tr><td colspan="2" class="section">ATLETA</td></tr>
+    <tr><td>Nome</td><td>${inscricao.nomeAtleta}</td></tr>
+    <tr><td>CPF</td><td>${formatCPF(inscricao.cpf)}</td></tr>
+    <tr><td>Email</td><td>${inscricao.email}</td></tr>
+    <tr><td>Telefone</td><td>${formatPhone(inscricao.telefone)}</td></tr>
+    <tr><td>Cidade/UF</td><td>${inscricao.cidade}/${inscricao.estado}</td></tr>
+    ${inscricao.equipe ? `<tr><td>Equipe</td><td>${inscricao.equipe}</td></tr>` : ""}
+
+    ${kitSection}
+
+    <tr><td colspan="2" class="section">FINANCEIRO</td></tr>
+    <tr><td>Valor original</td><td>${fmt(inscricao.valorInscricao)}</td></tr>
+    ${inscricao.valorDesconto > 0 ? `<tr><td>Desconto</td><td>-${fmt(inscricao.valorDesconto)}</td></tr>` : ""}
+    <tr class="total-row"><td>Total pago</td><td>${fmt(inscricao.valorFinal)}</td></tr>
+  </table>
+
+  <div class="footer">
+    <p>Documento gerado em ${new Date().toLocaleString("pt-BR")}</p>
+    <p style="margin-top:4px;">Apresente este comprovante juntamente com documento com foto no dia do evento.</p>
+    <p style="margin-top:8px;"><strong>contapassos.com.br</strong></p>
+  </div>
+</body>
+</html>`;
+
+    const win = window.open("", "_blank", "width=800,height=900");
+    if (!win) return;
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { win.print(); }, 400);
+  }
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -748,18 +867,14 @@ export default function DetalhesInscricaoPage() {
             )
           )}
         </div>
-        {/* Hint text abaixo dos botões — não afeta a altura deles */}
-        {inscricao.status === "CONFIRMADA" && !inscricao.concluidaPeloAtleta && !podeConcluir && inscricao.evento.horarioLargada && (() => {
-          const base = new Date(inscricao.evento.dataEvento);
-          const [h, m] = inscricao.evento.horarioLargada.split(':').map(Number);
-          const unlockUtc = Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), h + 3, m) + 3 * 60 * 60 * 1000;
-          const unlockBrasilia = new Date(unlockUtc - 3 * 60 * 60 * 1000);
-          return (
-            <p className="text-sm text-center font-medium text-slate-400">
-              Disponível após as {String(unlockBrasilia.getUTCHours()).padStart(2, '0')}:{String(unlockBrasilia.getUTCMinutes()).padStart(2, '0')} (3h após a largada)
-            </p>
-          );
-        })()}
+
+        <button
+          onClick={handlePrintComprovante}
+          className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 bg-white border border-slate-200 text-slate-600 text-base font-semibold rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
+        >
+          <Printer className="w-5 h-5" />
+          Ver / Imprimir Comprovante
+        </button>
       </div>
       {/* Modal Confirmar Conclusão */}
       {showConcluirModal && (

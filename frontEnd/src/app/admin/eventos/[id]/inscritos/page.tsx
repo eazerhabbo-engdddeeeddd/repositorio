@@ -32,7 +32,8 @@ import {
   ShieldCheck,
   ReceiptText,
   Ban,
-  Package
+  Package,
+  Printer
 } from "lucide-react";
 import { KPIGrid, KPIItem } from "@/components/admin/KPIGrid";
 import { Drawer } from "@/components/admin/Drawer";
@@ -708,6 +709,101 @@ export default function InscritosEventoPage() {
   const totalConfirmadas = getEstatistica("CONFIRMADA");
   const totalCanceladas = getEstatistica("CANCELADA") + getEstatistica("EXPIRADA") + getEstatistica("REEMBOLSADA");
 
+  function handlePrint(insc: Inscricao) {
+    const statusLabel = getStatusConfig(insc).label.toUpperCase();
+    const fmt = (v: number) =>
+      v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const fmtDate = (s: string) => new Date(s).toLocaleDateString("pt-BR");
+    const fmtDateTime = (s: string) =>
+      new Date(s).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+    const kitBlock = insc.kit
+      ? `<p style="margin:0;font-weight:bold;">${insc.kit.nome}${insc.tamanhoKit ? " — " + insc.tamanhoKit.toUpperCase() : ""}</p>` +
+        ((insc.itensKit ?? []).length > 0
+          ? (insc.itensKit ?? [])
+              .map(e => `<p style="margin:0;">• ${e.itemKit.nome}${e.tamanho ? " (" + e.tamanho.toUpperCase() + ")" : ""}${e.itemKit.isOpcional ? " [OPC]" : ""}</p>`)
+              .join("")
+          : "")
+      : insc.tamanhoKit
+      ? `<p style="margin:0;">Camisa: ${insc.tamanhoKit.toUpperCase()}</p>`
+      : "";
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"/>
+  <title>Inscrição #${insc.numero}</title>
+  <style>
+    @page { size: 80mm auto; margin: 4mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 11px;
+      width: 72mm;
+      margin: 0 auto;
+      color: #000;
+      background: #fff;
+    }
+    .center { text-align: center; }
+    .bold { font-weight: bold; }
+    .big { font-size: 15px; font-weight: bold; }
+    .dash { border-top: 1px dashed #000; margin: 6px 0; }
+    .row { display: flex; justify-content: space-between; }
+    .label { color: #444; font-size: 10px; }
+    p { margin: 2px 0; }
+    .total { font-size: 14px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="center bold" style="font-size:13px;">CONTA PASSOS</div>
+  <div class="center" style="font-size:10px;">${evento?.titulo ?? ""}</div>
+  <div class="center" style="font-size:10px;">${evento ? fmtDate(evento.dataEvento) + " — " + evento.cidade + "/" + evento.estado : ""}</div>
+  <div class="dash"></div>
+
+  <p class="center big">#${insc.numero}</p>
+  <p class="center" style="font-size:10px;">${statusLabel}</p>
+  <div class="dash"></div>
+
+  <p class="label">ATLETA</p>
+  <p class="bold">${insc.nomeAtleta}</p>
+  <p>${formatCPF(insc.cpf)}</p>
+  <p>${insc.email}</p>
+  <p>${formatPhone(insc.telefone)}</p>
+  <p>${insc.sexo === "M" ? "Masculino" : "Feminino"} — ${fmtDate(insc.dataNascimento)}</p>
+  <p>${insc.cidade}/${insc.estado}</p>
+  ${insc.equipe ? `<p>Equipe: ${insc.equipe}</p>` : ""}
+  ${insc.pcd ? `<p class="bold">PCD: Sim</p>` : ""}
+  <div class="dash"></div>
+
+  <p class="label">CATEGORIA</p>
+  <p class="bold">${insc.categoria.nome} — ${insc.categoria.distancia}</p>
+  ${kitBlock ? `<div class="dash"></div><p class="label">KIT</p>${kitBlock}` : ""}
+  <div class="dash"></div>
+
+  <p class="label">PAGAMENTO</p>
+  ${insc.pagamentos?.[0] ? `<p>${formatMetodoPagamento(insc.pagamentos[0].metodoPagamento)}</p>` : "<p>—</p>"}
+  <p class="label">Criação: ${fmtDateTime(insc.criadoEm)}</p>
+  ${insc.confirmadaEm ? `<p class="label">Confirmação: ${fmtDateTime(insc.confirmadaEm)}</p>` : ""}
+  <div class="dash"></div>
+
+  <div class="row"><span>Inscrição base</span><span>${fmt(insc.valorInscricao)}</span></div>
+  ${insc.valorDesconto > 0 ? `<div class="row"><span>Desconto</span><span>-${fmt(insc.valorDesconto)}</span></div>` : ""}
+  ${insc.valorTaxaServico > 0 ? `<div class="row"><span>Taxa serviço</span><span>${fmt(insc.valorTaxaServico)}</span></div>` : ""}
+  <div class="dash"></div>
+  <div class="row total"><span>TOTAL</span><span>${fmt(insc.valorFinal)}</span></div>
+  <div class="dash"></div>
+  <p class="center" style="font-size:9px;margin-top:8px;">contapassos.com.br</p>
+</body>
+</html>`;
+
+    const win = window.open("", "_blank", "width=400,height=700");
+    if (!win) return;
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { win.print(); win.close(); }, 300);
+  }
+
   if (loading) {
     return <Loading />;
   }
@@ -1314,8 +1410,15 @@ export default function InscritosEventoPage() {
             </div>
 
             {/* Ações (Bottom) */}
-            {modalDetalhes.status !== "CONFIRMADA" && modalDetalhes.status !== "CANCELADA" && (
-              <div className="pt-2">
+            <div className="pt-2 space-y-2">
+              <button
+                onClick={() => handlePrint(modalDetalhes)}
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-slate-100 text-slate-700 border border-slate-200 font-semibold rounded-xl hover:bg-slate-200 transition-all font-sans"
+              >
+                <Printer className="w-4 h-4" />
+                Imprimir Comprovante
+              </button>
+              {modalDetalhes.status !== "CONFIRMADA" && modalDetalhes.status !== "CANCELADA" && (
                 <button
                   onClick={() => {
                     setModalConfirmar(modalDetalhes);
@@ -1326,8 +1429,8 @@ export default function InscritosEventoPage() {
                   <UserCheck className="w-5 h-5" />
                   Confirmar Manualmente
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
       </Drawer>

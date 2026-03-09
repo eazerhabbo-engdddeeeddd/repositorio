@@ -461,10 +461,9 @@ export default function NovoEventoPage() {
         dataRetiradaInicio: formData.dataRetiradaInicio ? new Date(formData.dataRetiradaInicio).toISOString() : undefined,
         dataRetiradaFim: formData.dataRetiradaFim ? new Date(formData.dataRetiradaFim).toISOString() : undefined,
         horarioRetirada: formData.horarioRetirada || undefined,
+        informacoesEntregaKit: formData.informacoesEntregaKit || undefined,
         contatoEvento: formData.contatoEvento || undefined,
-        observacoes: formData.informacoesEntregaKit
-          ? `Entrega de Kit: ${formData.informacoesEntregaKit}${formData.observacoes ? `\n\n${formData.observacoes}` : ""}`
-          : formData.observacoes || undefined,
+        observacoes: formData.observacoes || undefined,
         status: formData.status,
         destaque: formData.destaque,
       };

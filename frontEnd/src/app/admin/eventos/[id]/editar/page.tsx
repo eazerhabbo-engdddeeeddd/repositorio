@@ -217,7 +217,7 @@ export default function EditarEventoPage() {
           endereco, numero,
           localNome: evento.localNome || "", cidade: evento.cidade || "", estado: evento.estado || "",
           coordenadas: evento.coordenadas || "",
-          informacoesEntregaKit: "",
+          informacoesEntregaKit: (evento as any).informacoesEntregaKit || "",
           limiteInscricoes: evento.limiteInscricoes?.toString() || "",
           dataAberturaInscricoes: evento.dataAberturaInscricoes ? evento.dataAberturaInscricoes.split("T")[0] : "",
           horaAberturaInscricoes: evento.dataAberturaInscricoes ? evento.dataAberturaInscricoes.split("T")[1]?.substring(0, 5) : "",
@@ -452,10 +452,9 @@ export default function EditarEventoPage() {
           dataRetiradaInicio: formData.dataRetiradaInicio ? new Date(formData.dataRetiradaInicio).toISOString() : undefined,
           dataRetiradaFim: formData.dataRetiradaFim ? new Date(formData.dataRetiradaFim).toISOString() : undefined,
           horarioRetirada: formData.horarioRetirada || undefined,
+          informacoesEntregaKit: formData.informacoesEntregaKit || undefined,
           contatoEvento: formData.contatoEvento || undefined,
-          observacoes: formData.informacoesEntregaKit
-            ? `Entrega de Kit: ${formData.informacoesEntregaKit}${formData.observacoes ? `\n\n${formData.observacoes}` : ""}`
-            : formData.observacoes || undefined,
+          observacoes: formData.observacoes || undefined,
           status: formData.status, destaque: formData.destaque,
         }),
       });

@@ -108,6 +108,7 @@ model Evento {
   dataRetiradaInicio  DateTime?    @map("data_retirada_inicio")
   dataRetiradaFim     DateTime?    @map("data_retirada_fim")
   horarioRetirada     String?      @map("horario_retirada")
+  informacoesEntregaKit String?    @map("informacoes_entrega_kit")
   mapaPercurso        String?      @map("mapa_percurso")
   altimetria          String?
   observacoes         String?

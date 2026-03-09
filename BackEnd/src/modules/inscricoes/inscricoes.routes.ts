@@ -560,6 +560,11 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               estado: true,
               coordenadas: true,
               imagemCapa: true,
+              localRetirada: true,
+              dataRetiradaInicio: true,
+              dataRetiradaFim: true,
+              horarioRetirada: true,
+              informacoesEntregaKit: true,
             },
           },
           categoria: {

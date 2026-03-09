@@ -51,6 +51,11 @@ interface EventContentProps {
     coordenadas: string | null;
     observacoes: string | null;
     contatoEvento: string | null;
+    localRetirada?: string | null;
+    dataRetiradaInicio?: string | null;
+    dataRetiradaFim?: string | null;
+    horarioRetirada?: string | null;
+    informacoesEntregaKit?: string | null;
 }
 
 function formatTime(s: number) {
@@ -243,6 +248,11 @@ export function EventContent({
     coordenadas,
     observacoes,
     contatoEvento,
+    localRetirada,
+    dataRetiradaInicio,
+    dataRetiradaFim,
+    horarioRetirada,
+    informacoesEntregaKit,
 }: EventContentProps) {
     const [activeTab, setActiveTab] = useState<"info" | "categorias">("info");
     const [showRegulamento, setShowRegulamento] = useState(false);
@@ -388,6 +398,40 @@ export function EventContent({
 
                                 {descricaoKit && (
                                     <p className="text-slate-600 whitespace-pre-line mb-6">{descricaoKit}</p>
+                                )}
+
+                                {(localRetirada || dataRetiradaInicio || horarioRetirada || informacoesEntregaKit) && (
+                                    <div className="mt-2 rounded-2xl bg-orange-50 border border-orange-100 p-5 space-y-3">
+                                        <p className="text-sm font-bold text-orange-800 uppercase tracking-wide">Retirada do Kit</p>
+                                        {localRetirada && (
+                                            <div className="flex items-start gap-2 text-sm text-slate-700">
+                                                <MapPin className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
+                                                <span>{localRetirada}</span>
+                                            </div>
+                                        )}
+                                        {(dataRetiradaInicio || dataRetiradaFim) && (
+                                            <div className="flex items-start gap-2 text-sm text-slate-700">
+                                                <Info className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
+                                                <span>
+                                                    {dataRetiradaInicio && new Date(dataRetiradaInicio).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" })}
+                                                    {dataRetiradaInicio && dataRetiradaFim && " até "}
+                                                    {dataRetiradaFim && new Date(dataRetiradaFim).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" })}
+                                                </span>
+                                            </div>
+                                        )}
+                                        {horarioRetirada && (
+                                            <div className="flex items-start gap-2 text-sm text-slate-700">
+                                                <Info className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
+                                                <span>{horarioRetirada}</span>
+                                            </div>
+                                        )}
+                                        {informacoesEntregaKit && (
+                                            <div className="flex items-start gap-2 text-sm text-slate-700">
+                                                <Info className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
+                                                <span className="whitespace-pre-line">{informacoesEntregaKit}</span>
+                                            </div>
+                                        )}
+                                    </div>
                                 )}
                             </section>
                         )}

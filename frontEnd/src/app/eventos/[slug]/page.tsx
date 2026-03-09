@@ -70,6 +70,8 @@ interface Evento {
   localRetirada: string | null;
   dataRetiradaInicio: string | null;
   dataRetiradaFim: string | null;
+  horarioRetirada: string | null;
+  informacoesEntregaKit: string | null;
   mapaPercurso: string | null;
   coordenadas: string | null;
   observacoes: string | null;
@@ -212,6 +214,11 @@ function getStatusEvento() {
               observacoes={evento.observacoes}
               contatoEvento={evento.contatoEvento}
               kits={kitsData}
+              localRetirada={evento.localRetirada}
+              dataRetiradaInicio={evento.dataRetiradaInicio}
+              dataRetiradaFim={evento.dataRetiradaFim}
+              horarioRetirada={evento.horarioRetirada}
+              informacoesEntregaKit={evento.informacoesEntregaKit}
             />
           </div>
 

@@ -105,7 +105,7 @@ export function EventHero({
 
     async function handleCompartilhar() {
         const url = window.location.href;
-        const texto = `Olá, veja só esse evento de corrida que vou participar. ${url}`;
+        const texto = `Olá, veja só esse evento de corrida que vou participar.`;
 
         if (navigator.share) {
             try {

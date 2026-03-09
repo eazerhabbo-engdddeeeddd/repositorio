@@ -72,6 +72,11 @@ interface InscricaoDetalhes {
     estado: string;
     coordenadas: string | null;
     imagemCapa: string | null;
+    localRetirada: string | null;
+    dataRetiradaInicio: string | null;
+    dataRetiradaFim: string | null;
+    horarioRetirada: string | null;
+    informacoesEntregaKit: string | null;
   };
   categoria: {
     id: string;
@@ -575,6 +580,41 @@ export default function DetalhesInscricaoPage() {
                     </li>
                   ))}
                 </ul>
+              </div>
+            )}
+            {(inscricao.evento.localRetirada || inscricao.evento.dataRetiradaInicio || inscricao.evento.horarioRetirada || inscricao.evento.informacoesEntregaKit) && (
+              <div className="pt-3 border-t border-slate-100">
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Retirada do Kit</p>
+                <div className="space-y-2">
+                  {inscricao.evento.localRetirada && (
+                    <div className="flex items-start gap-2 text-sm text-slate-700">
+                      <MapPin className="w-4 h-4 text-[#ed7424] shrink-0 mt-0.5" />
+                      <span>{inscricao.evento.localRetirada}</span>
+                    </div>
+                  )}
+                  {(inscricao.evento.dataRetiradaInicio || inscricao.evento.dataRetiradaFim) && (
+                    <div className="flex items-start gap-2 text-sm text-slate-700">
+                      <Calendar className="w-4 h-4 text-[#ed7424] shrink-0 mt-0.5" />
+                      <span>
+                        {inscricao.evento.dataRetiradaInicio && new Date(inscricao.evento.dataRetiradaInicio).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" })}
+                        {inscricao.evento.dataRetiradaInicio && inscricao.evento.dataRetiradaFim && " até "}
+                        {inscricao.evento.dataRetiradaFim && new Date(inscricao.evento.dataRetiradaFim).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" })}
+                      </span>
+                    </div>
+                  )}
+                  {inscricao.evento.horarioRetirada && (
+                    <div className="flex items-start gap-2 text-sm text-slate-700">
+                      <Clock className="w-4 h-4 text-[#ed7424] shrink-0 mt-0.5" />
+                      <span>{inscricao.evento.horarioRetirada}</span>
+                    </div>
+                  )}
+                  {inscricao.evento.informacoesEntregaKit && (
+                    <div className="flex items-start gap-2 text-sm text-slate-700">
+                      <AlertCircle className="w-4 h-4 text-[#ed7424] shrink-0 mt-0.5" />
+                      <span className="whitespace-pre-line">{inscricao.evento.informacoesEntregaKit}</span>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>

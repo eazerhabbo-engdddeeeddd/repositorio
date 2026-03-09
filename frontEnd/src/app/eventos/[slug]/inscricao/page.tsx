@@ -61,6 +61,11 @@ interface Evento {
   descricaoKit: string | null;
   kitImagemUrl: string | null;
   tamanhosDisponiveis: string[];
+  localRetirada: string | null;
+  dataRetiradaInicio: string | null;
+  dataRetiradaFim: string | null;
+  horarioRetirada: string | null;
+  informacoesEntregaKit: string | null;
   idadeMinima: number;
   permiteIdoso: boolean;
   categorias: Categoria[];
@@ -1344,6 +1349,40 @@ export default function InscricaoPage() {
                   {evento.descricaoKit && (
                     <div className="p-4 bg-slate-50 rounded-xl">
                       <p className="text-sm text-slate-600">{evento.descricaoKit}</p>
+                    </div>
+                  )}
+
+                  {(evento.localRetirada || evento.dataRetiradaInicio || evento.horarioRetirada || evento.informacoesEntregaKit) && (
+                    <div className="rounded-2xl bg-orange-50 border border-orange-100 p-5 space-y-3">
+                      <p className="text-sm font-bold text-orange-800 uppercase tracking-wide">Retirada do Kit</p>
+                      {evento.localRetirada && (
+                        <div className="flex items-start gap-2 text-sm text-slate-700">
+                          <MapPin className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
+                          <span>{evento.localRetirada}</span>
+                        </div>
+                      )}
+                      {(evento.dataRetiradaInicio || evento.dataRetiradaFim) && (
+                        <div className="flex items-start gap-2 text-sm text-slate-700">
+                          <Calendar className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
+                          <span>
+                            {evento.dataRetiradaInicio && new Date(evento.dataRetiradaInicio).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" })}
+                            {evento.dataRetiradaInicio && evento.dataRetiradaFim && " até "}
+                            {evento.dataRetiradaFim && new Date(evento.dataRetiradaFim).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" })}
+                          </span>
+                        </div>
+                      )}
+                      {evento.horarioRetirada && (
+                        <div className="flex items-start gap-2 text-sm text-slate-700">
+                          <Clock className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
+                          <span>{evento.horarioRetirada}</span>
+                        </div>
+                      )}
+                      {evento.informacoesEntregaKit && (
+                        <div className="flex items-start gap-2 text-sm text-slate-700">
+                          <AlertCircle className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
+                          <span className="whitespace-pre-line">{evento.informacoesEntregaKit}</span>
+                        </div>
+                      )}
                     </div>
                   )}
 

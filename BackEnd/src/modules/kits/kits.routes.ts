@@ -343,32 +343,42 @@ export async function kitsRoutes(app: FastifyInstance) {
           });
         }
 
-        // Atualizar em transação
+        // Atualizar em transação preservando IDs dos itens existentes
         const kit = await prisma.$transaction(async (tx) => {
-          // 1. Deletar tamanhos antigos
-          await tx.tamanhoItem.deleteMany({
-            where: {
-              itemKit: {
-                kitId: id,
-              },
-            },
-          });
-
-          // 2. Deletar itens antigos
-          await tx.itemKit.deleteMany({
-            where: { kitId: id },
-          });
-
-          // 3. Atualizar kit e criar novos itens
-          return await tx.kit.update({
+          // 1. Atualizar dados do kit
+          await tx.kit.update({
             where: { id },
             data: {
               nome: data.kit.nome,
               descricao: data.kit.descricao,
               quantidade: data.kit.quantidade ?? null,
               ordem: data.kit.ordem,
-              itens: {
-                create: data.kit.itens.map((item) => ({
+            },
+          });
+
+          // 2. IDs dos itens existentes no banco
+          const existingItems = await tx.itemKit.findMany({
+            where: { kitId: id },
+            select: { id: true },
+          });
+          const existingIds = new Set(existingItems.map(i => i.id));
+          const incomingIds = new Set(data.kit.itens.filter(i => i.id).map(i => i.id!));
+
+          // 3. Deletar itens removidos pelo admin
+          const toDelete = [...existingIds].filter(eid => !incomingIds.has(eid));
+          if (toDelete.length > 0) {
+            await tx.tamanhoItem.deleteMany({ where: { itemKitId: { in: toDelete } } });
+            await tx.itemKit.deleteMany({ where: { id: { in: toDelete } } });
+          }
+
+          // 4. Upsert de cada item
+          for (const item of data.kit.itens) {
+            if (item.id && existingIds.has(item.id)) {
+              // Item existente: atualizar preservando quantidadeUsada e InscricaoItemKit
+              await tx.tamanhoItem.deleteMany({ where: { itemKitId: item.id } });
+              await tx.itemKit.update({
+                where: { id: item.id },
+                data: {
                   nome: item.nome,
                   descricao: item.descricao,
                   temTamanhos: item.temTamanhos,
@@ -378,21 +388,37 @@ export async function kitsRoutes(app: FastifyInstance) {
                   quantidadeExtra: item.quantidadeExtra ?? 0,
                   ordem: item.ordem,
                   tamanhos: {
-                    create: item.tamanhos.map((tamanho) => ({
-                      nome: tamanho.nome,
-                      ordem: tamanho.ordem,
-                    })),
-                  },
-                })),
-              },
-            },
-            include: {
-              itens: {
-                include: {
-                  tamanhos: {
-                    orderBy: { ordem: 'asc' },
+                    create: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem })),
                   },
                 },
+              });
+            } else {
+              // Novo item
+              await tx.itemKit.create({
+                data: {
+                  kitId: id,
+                  nome: item.nome,
+                  descricao: item.descricao,
+                  temTamanhos: item.temTamanhos,
+                  isOpcional: item.isOpcional,
+                  preco: item.preco ?? null,
+                  quantidade: item.quantidade ?? data.kit.quantidade ?? null,
+                  quantidadeExtra: item.quantidadeExtra ?? 0,
+                  ordem: item.ordem,
+                  tamanhos: {
+                    create: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem })),
+                  },
+                },
+              });
+            }
+          }
+
+          // 5. Retornar kit atualizado
+          return tx.kit.findUniqueOrThrow({
+            where: { id },
+            include: {
+              itens: {
+                include: { tamanhos: { orderBy: { ordem: 'asc' } } },
                 orderBy: { ordem: 'asc' },
               },
             },

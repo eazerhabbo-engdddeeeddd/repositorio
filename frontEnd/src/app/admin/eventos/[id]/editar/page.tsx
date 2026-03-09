@@ -284,8 +284,9 @@ export default function EditarEventoPage() {
                 quantidade: k.quantidade ?? null, ordem: k.ordem,
                 itens: k.itens.map((item: any) => ({
                   id: item.id, nome: item.nome, descricao: item.descricao || "",
-                  temTamanhos: item.temTamanhos, preco: item.preco ?? null,
-                  quantidade: item.quantidade ?? null, ordem: item.ordem,
+                  temTamanhos: item.temTamanhos, isOpcional: item.isOpcional ?? false,
+                  preco: item.preco ?? null, quantidade: item.quantidade ?? null,
+                  quantidadeExtra: item.quantidadeExtra ?? 0, ordem: item.ordem,
                   tamanhos: item.tamanhos.map((t: any) => ({ id: t.id, nome: t.nome, ordem: t.ordem })),
                 })),
               }));
@@ -491,7 +492,7 @@ export default function EditarEventoPage() {
         for (const kitId of kitsOriginaisIds) { if (!kitsAtuaisIds.includes(kitId)) { try { await apiFetch(`/kits/${kitId}`, { method: "DELETE" }); } catch { } } }
         for (const kit of kits) {
           try {
-            const payload = { eventoId, kit: { nome: kit.nome, descricao: kit.descricao || undefined, quantidade: kit.quantidade ?? undefined, ordem: kit.ordem, itens: kit.itens.map(item => ({ nome: item.nome, descricao: item.descricao || undefined, temTamanhos: item.temTamanhos, isOpcional: item.isOpcional, preco: item.preco ?? null, quantidade: item.quantidade ?? null, quantidadeExtra: item.quantidadeExtra ?? 0, ordem: item.ordem, tamanhos: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem })) })) } };
+            const payload = { eventoId, kit: { nome: kit.nome, descricao: kit.descricao || undefined, quantidade: kit.quantidade ?? undefined, ordem: kit.ordem, itens: kit.itens.map(item => ({ id: item.id, nome: item.nome, descricao: item.descricao || undefined, temTamanhos: item.temTamanhos, isOpcional: item.isOpcional, preco: item.preco ?? null, quantidade: item.quantidade ?? null, quantidadeExtra: item.quantidadeExtra ?? 0, ordem: item.ordem, tamanhos: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem })) })) } };
             if (!kitsOriginaisIds.includes(kit.id)) { await apiFetch("/kits", { method: "POST", body: JSON.stringify(payload) }); }
             else { await apiFetch(`/kits/${kit.id}`, { method: "PUT", body: JSON.stringify(payload) }); }
           } catch { }

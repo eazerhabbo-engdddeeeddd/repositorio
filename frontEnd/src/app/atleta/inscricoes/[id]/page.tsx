@@ -458,18 +458,15 @@ export default function DetalhesInscricaoPage() {
                   <div className="flex flex-col gap-1">
                     <span className="leading-relaxed">{inscricao.evento.localNome} - {inscricao.evento.endereco}, {inscricao.evento.cidade}/{inscricao.evento.estado}</span>
                     {inscricao.evento.coordenadas && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const url = inscricao.evento.coordenadas!;
-                          const href = url.startsWith("http://") || url.startsWith("https://") ? url : `https://${url}`;
-                          window.open(href, "_blank", "noopener,noreferrer");
-                        }}
-                        className="inline-flex items-center gap-1.5 text-sm font-bold text-[#ed7424] hover:text-[#de5a1a] transition-colors w-fit cursor-pointer"
+                      <a
+                        href={inscricao.evento.coordenadas.startsWith("http") ? inscricao.evento.coordenadas : `https://${inscricao.evento.coordenadas}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm font-bold text-[#ed7424] hover:text-[#de5a1a] transition-colors w-fit"
                       >
                         <MapPin className="w-3.5 h-3.5" />
                         Ver no Mapa
-                      </button>
+                      </a>
                     )}
                   </div>
                 </div>

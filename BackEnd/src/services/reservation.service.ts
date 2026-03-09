@@ -1,5 +1,9 @@
 import { prisma } from '../config/database.js';
 
+// Tipo compatível com o cliente de transação do Prisma ($transaction callback)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type TxClient = any;
+
 // ============================================
 // RESERVATION SERVICE (ATOMIC UPDATES)
 // Resolve o problema de overselling com UPDATE condicional
@@ -70,11 +74,13 @@ export class ReservationService {
   }
 
   /**
-   * Confirmar inscricao (move de reservada para confirmada)
+   * Confirmar inscricao (move de reservada para confirmada).
+   * Aceita um cliente de transação opcional para ser executado dentro de uma tx maior.
    */
-  async confirmarInscricao(categoriaId: string): Promise<void> {
+  async confirmarInscricao(categoriaId: string, tx?: TxClient): Promise<void> {
     try {
-      await prisma.$executeRaw`
+      const client = tx ?? prisma;
+      await client.$executeRaw`
         UPDATE categorias
         SET
           "vagas_reservadas_ativas" = GREATEST("vagas_reservadas_ativas" - 1, 0),

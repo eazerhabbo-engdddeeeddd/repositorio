@@ -1,0 +1,315 @@
+/**
+ * webhook.worker.ts
+ *
+ * Worker que processa a fila persistente de WebhookJobs.
+ *
+ * Melhorias implementadas:
+ *   #2 — Transação Prisma unificada (inscricao + vagas atomicamente)
+ *   #3 — Fila persistente (WebhookJob) com retry e backoff
+ *   #7 — Lock PostgreSQL advisory (sem Redis) para evitar duplo processamento
+ *
+ * Estratégia anti-duplicação:
+ *   1. Marca batch como PROCESSING (somente os que estão PENDING)
+ *   2. Para cada job: adquire pg_try_advisory_lock (hash do mercadopagoId)
+ *   3. Re-checa idempotência no banco antes de processar
+ *   4. Processa dentro de transação Prisma (inscricao + vagas)
+ *   5. gerarNumero permanece em sua própria tx Serializable (já tem FOR UPDATE)
+ *   6. Marca DONE; em erro increments attempts, agenda retry com backoff
+ *
+ * Backoff: 1, 5, 15, 30, 60 minutos por tentativa
+ * Max tentativas: 5
+ */
+
+import { prisma } from '../config/database.js';
+import { reservationService } from '../services/reservation.service.js';
+import { numeroPeitoService } from '../services/numero-peito.service.js';
+import { notificarInscricaoConfirmada } from '../modules/notificacoes/notificacoes.service.js';
+import { criarTokenMagicLink } from '../modules/auth/magic-link.service.js';
+
+const MAX_ATTEMPTS = 5;
+const BATCH_SIZE = 5;
+const BACKOFF_MINUTES = [1, 5, 15, 30, 60];
+
+let intervalId: NodeJS.Timeout | null = null;
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+/** Calcula quando o próximo retry pode acontecer */
+function proximoScheduledAt(attempts: number): Date {
+  const minutes = BACKOFF_MINUTES[Math.min(attempts, BACKOFF_MINUTES.length - 1)];
+  return new Date(Date.now() + minutes * 60_000);
+}
+
+/** Hash numérico de uma string para advisory lock do PG */
+function hashInt(str: string): number {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = (Math.imul(31, hash) + str.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash);
+}
+
+// ─── Processamento de um job individual ──────────────────────────────────────
+
+async function processarJob(job: {
+  id: string;
+  mercadopagoId: string;
+  mpStatus: string;
+  payload: any;
+  attempts: number;
+}): Promise<void> {
+  const lockKey = hashInt(job.mercadopagoId);
+
+  // #7 — Advisory lock PostgreSQL: impede dois workers/instâncias de processar simultaneamente
+  const lockResult = await prisma.$queryRaw<{ acquired: boolean }[]>`
+    SELECT pg_try_advisory_lock(${lockKey}::bigint) AS acquired
+  `;
+  const lockAcquired = lockResult[0]?.acquired;
+
+  if (!lockAcquired) {
+    console.log(`[WebhookWorker] Lock não adquirido para ${job.mercadopagoId} — outro processo já trata`);
+    // Devolve para PENDING para ser retentado depois
+    await prisma.webhookJob.update({
+      where: { id: job.id },
+      data: { status: 'PENDING', scheduledAt: proximoScheduledAt(0) },
+    });
+    return;
+  }
+
+  try {
+    // Re-checar idempotência antes de qualquer alteração
+    const pagamento = await prisma.pagamento.findUnique({
+      where: { mercadopagoId: job.mercadopagoId },
+      include: {
+        inscricao: {
+          select: {
+            id: true, categoriaId: true, eventoId: true, status: true,
+            email: true, nomeAtleta: true, usuarioId: true,
+            evento: { select: { titulo: true } },
+          },
+        },
+      },
+    });
+
+    if (!pagamento) {
+      console.log(`[WebhookWorker] Pagamento ${job.mercadopagoId} não encontrado — descartando job`);
+      await prisma.webhookJob.update({
+        where: { id: job.id },
+        data: { status: 'DONE', processedAt: new Date() },
+      });
+      return;
+    }
+
+    const mpStatus = job.mpStatus;
+    const startedAt = Date.now();
+
+    // ── Aprovação ────────────────────────────────────────────────────────────
+    if (mpStatus === 'approved' && pagamento.inscricao.status !== 'CONFIRMADA') {
+      console.log(`[WebhookWorker] Confirmando inscrição ${pagamento.inscricao.id}`);
+
+      // #2 — Transação unificada: update inscrição + vagas atomicamente
+      await prisma.$transaction(async (tx) => {
+        await tx.pagamento.update({
+          where: { id: pagamento.id },
+          data: {
+            status: 'APROVADO',
+            gatewayStatus: mpStatus,
+            pagamentoEm: job.payload?.dateApproved ? new Date(job.payload.dateApproved) : new Date(),
+            webhookRecebido: job.payload,
+            webhookProcessadoEm: new Date(),
+          },
+        });
+
+        await tx.inscricao.update({
+          where: { id: pagamento.inscricao.id },
+          data: { status: 'CONFIRMADA', confirmadaEm: new Date() },
+        });
+
+        await reservationService.confirmarInscricao(pagamento.inscricao.categoriaId, tx);
+      });
+
+      // Número de peito — mantém sua própria tx Serializable com FOR UPDATE
+      const proximoNumero = await numeroPeitoService.gerarNumero(
+        pagamento.inscricao.id,
+        pagamento.inscricao.eventoId
+      );
+      console.log(`[WebhookWorker] Número de peito: #${proximoNumero}`);
+
+      // Notificação in-app (fire-and-forget)
+      notificarInscricaoConfirmada(pagamento.inscricao.id)
+        .catch(err => console.error('[WebhookWorker] Falha ao notificar:', err));
+
+      // E-mail de confirmação (deduplicado)
+      const dedupeKey = `INSCRICAO_CONFIRMADA:${pagamento.inscricao.id}`;
+      const jobExiste = await prisma.emailJob.findUnique({ where: { dedupeKey } });
+      if (!jobExiste) {
+        const linkAcesso = await criarTokenMagicLink(
+          pagamento.inscricao.usuarioId,
+          `/atleta/inscricoes/${pagamento.inscricao.id}`
+        );
+        await prisma.emailJob.create({
+          data: {
+            type: 'INSCRICAO_CONFIRMADA',
+            to: pagamento.inscricao.email,
+            dedupeKey,
+            payloadJson: {
+              nome: pagamento.inscricao.nomeAtleta,
+              nomeEvento: pagamento.inscricao.evento.titulo,
+              numeroPeito: proximoNumero,
+              linkAcesso,
+            },
+          },
+        });
+      }
+
+      console.log(`[WebhookWorker] Confirmação concluída para ${pagamento.inscricao.id} em ${Date.now() - startedAt}ms`);
+    }
+
+    // ── Cancelado / Recusado ──────────────────────────────────────────────────
+    else if (['cancelled', 'rejected'].includes(mpStatus)) {
+      if (['RESERVADA', 'PENDENTE_PAGAMENTO'].includes(pagamento.inscricao.status)) {
+        await prisma.$transaction(async (tx) => {
+          await tx.pagamento.update({
+            where: { id: pagamento.id },
+            data: { status: mpStatus === 'cancelled' ? 'CANCELADO' : 'RECUSADO', gatewayStatus: mpStatus, webhookProcessadoEm: new Date() },
+          });
+          await tx.inscricao.update({
+            where: { id: pagamento.inscricao.id },
+            data: { status: 'CANCELADA', canceladaEm: new Date() },
+          });
+        });
+        await reservationService.liberarVagaReservada(pagamento.inscricao.categoriaId);
+      }
+    }
+
+    // ── Reembolsado / Chargeback ──────────────────────────────────────────────
+    else if (['refunded', 'charged_back'].includes(mpStatus)) {
+      if (pagamento.inscricao.status === 'CONFIRMADA') {
+        await prisma.$transaction(async (tx) => {
+          await tx.pagamento.update({
+            where: { id: pagamento.id },
+            data: {
+              status: 'REEMBOLSADO',
+              gatewayStatus: mpStatus,
+              reembolsoEm: new Date(),
+              webhookProcessadoEm: new Date(),
+            },
+          });
+          await tx.inscricao.update({
+            where: { id: pagamento.inscricao.id },
+            data: { status: 'REEMBOLSADA', canceladaEm: new Date() },
+          });
+        });
+        await reservationService.cancelarInscricaoConfirmada(pagamento.inscricao.categoriaId);
+      }
+    }
+
+    // ── Marca job como DONE ───────────────────────────────────────────────────
+    await prisma.webhookJob.update({
+      where: { id: job.id },
+      data: { status: 'DONE', processedAt: new Date() },
+    });
+
+    prisma.webhookLog.create({
+      data: {
+        externalId: job.mercadopagoId,
+        eventType: 'payment',
+        mpStatus,
+        durationMs: Date.now() - startedAt,
+        isDuplicate: false,
+        result: 'processed',
+        pagamentoId: pagamento.id,
+        inscricaoId: pagamento.inscricao.id,
+      },
+    }).catch(() => {});
+
+  } catch (err: any) {
+    const novasAttempts = job.attempts + 1;
+    const falhou = novasAttempts >= MAX_ATTEMPTS;
+
+    console.error(`[WebhookWorker] Erro no job ${job.id} (tentativa ${novasAttempts}):`, err.message);
+
+    await prisma.webhookJob.update({
+      where: { id: job.id },
+      data: {
+        status: falhou ? 'FAILED' : 'PENDING',
+        attempts: novasAttempts,
+        lastError: err.message ?? String(err),
+        scheduledAt: falhou ? undefined : proximoScheduledAt(novasAttempts),
+      },
+    });
+
+    if (falhou) {
+      prisma.errorLog.create({
+        data: {
+          errorType: err.name ?? 'WebhookWorkerError',
+          message: err.message ?? 'Falha no processamento do webhook',
+          stack: err.stack ?? null,
+          route: 'webhook.worker',
+          method: 'WORKER',
+          statusCode: 500,
+          severity: 'ERROR',
+          service: 'worker',
+          context: { jobId: job.id, mercadopagoId: job.mercadopagoId, mpStatus: job.mpStatus },
+        },
+      }).catch(() => {});
+    }
+
+  } finally {
+    // Sempre libera o advisory lock
+    await prisma.$queryRaw`SELECT pg_advisory_unlock(${lockKey}::bigint)`.catch(() => {});
+  }
+}
+
+// ─── Loop do worker ───────────────────────────────────────────────────────────
+
+async function processarLote(): Promise<void> {
+  const candidatos = await prisma.webhookJob.findMany({
+    where: { status: 'PENDING', scheduledAt: { lte: new Date() } },
+    orderBy: { createdAt: 'asc' },
+    take: BATCH_SIZE,
+    select: { id: true },
+  });
+
+  if (candidatos.length === 0) return;
+
+  const ids = candidatos.map(j => j.id);
+
+  // Marca atomicamente como PROCESSING (apenas os que ainda estão PENDING)
+  await prisma.webhookJob.updateMany({
+    where: { id: { in: ids }, status: 'PENDING' },
+    data: { status: 'PROCESSING' },
+  });
+
+  const jobs = await prisma.webhookJob.findMany({
+    where: { id: { in: ids }, status: 'PROCESSING' },
+  });
+
+  for (const job of jobs) {
+    await processarJob({
+      id: job.id,
+      mercadopagoId: job.mercadopagoId,
+      mpStatus: job.mpStatus,
+      payload: job.payload,
+      attempts: job.attempts,
+    });
+  }
+}
+
+export function iniciarWebhookWorker(intervalMs = 3_000): void {
+  if (intervalId) return;
+  console.log(`🔔 WebhookWorker iniciado (intervalo: ${intervalMs}ms)`);
+  intervalId = setInterval(async () => {
+    try { await processarLote(); } catch (err: any) {
+      console.error('[WebhookWorker] Erro no loop:', err.message);
+    }
+  }, intervalMs);
+}
+
+export function pararWebhookWorker(): void {
+  if (intervalId) {
+    clearInterval(intervalId);
+    intervalId = null;
+    console.log('🔔 WebhookWorker parado');
+  }
+}

@@ -5,19 +5,29 @@ import { iniciarWorker, pararWorker } from './workers/expiration.worker.js';
 import { iniciarEmailWorker, pararEmailWorker } from './workers/email.worker.js';
 import { iniciarAlertEngine, pararAlertEngine } from './services/alert.service.js';
 import { iniciarNotificacoesWorker, pararNotificacoesWorker } from './workers/notificacoes.worker.js';
+import { iniciarWebhookWorker, pararWebhookWorker } from './workers/webhook.worker.js';
 
 async function start() {
   try {
     // Conectar ao banco de dados
     await connectDatabase();
 
-    // Recuperar jobs travados em PROCESSING de um restart/crash anterior
-    const { count } = await prisma.emailJob.updateMany({
+    // Recuperar EmailJobs travados em PROCESSING de um restart/crash anterior
+    const { count: emailCount } = await prisma.emailJob.updateMany({
       where: { status: 'PROCESSING' },
       data: { status: 'PENDING' },
     });
-    if (count > 0) {
-      console.log(`🔄 ${count} EmailJob(s) orphanizados em PROCESSING → recolocados em PENDING`);
+    if (emailCount > 0) {
+      console.log(`🔄 ${emailCount} EmailJob(s) orphanizados → recolocados em PENDING`);
+    }
+
+    // Recuperar WebhookJobs travados em PROCESSING de um restart/crash anterior
+    const { count: webhookCount } = await prisma.webhookJob.updateMany({
+      where: { status: 'PROCESSING' },
+      data: { status: 'PENDING' },
+    });
+    if (webhookCount > 0) {
+      console.log(`🔄 ${webhookCount} WebhookJob(s) orphanizados → recolocados em PENDING`);
     }
 
     // Iniciar servidor
@@ -33,6 +43,7 @@ async function start() {
     } else {
       iniciarWorker(60000);
       iniciarEmailWorker(2_000);
+      iniciarWebhookWorker(3_000);
       iniciarAlertEngine();
       iniciarNotificacoesWorker(60 * 60 * 1000); // verifica a cada 1h
     }
@@ -51,6 +62,7 @@ process.on('SIGINT', async () => {
   console.log('\n🛑 Encerrando servidor...');
   pararWorker();
   pararEmailWorker();
+  pararWebhookWorker();
   pararAlertEngine();
   pararNotificacoesWorker();
   await disconnectDatabase();
@@ -61,6 +73,7 @@ process.on('SIGTERM', async () => {
   console.log('\n🛑 Encerrando servidor...');
   pararWorker();
   pararEmailWorker();
+  pararWebhookWorker();
   pararAlertEngine();
   pararNotificacoesWorker();
   await disconnectDatabase();

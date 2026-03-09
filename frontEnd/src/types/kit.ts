@@ -13,6 +13,8 @@ export interface ItemKit {
   preco: number | null;
   isOpcional: boolean;
   temTamanhos: boolean;
+  quantidade: number | null;
+  quantidadeExtra: number;
   tamanhos: Tamanho[];
   ordem: number;
 }

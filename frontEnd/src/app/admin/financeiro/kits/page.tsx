@@ -16,6 +16,8 @@ interface ItemKit {
   isOpcional: boolean;
   pago: boolean;
   preco: number;
+  quantidadeBase: number | null;
+  quantidadeExtra: number;
   quantidadeTotal: number | null;
   quantidadeUsada: number;
   subtotal: number;
@@ -60,7 +62,9 @@ function TabelaItensDetalhada({ kitNome, itens, pendentesKit, mostrarColunaKit }
               <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Kit</th>
             )}
             <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Item</th>
-            <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Disp.</th>
+            <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Base</th>
+            <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Extras</th>
+            <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Prod.</th>
             <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Qtd. Vendida</th>
             <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Qtd. Pendente</th>
             <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Saldo Rest.</th>
@@ -89,6 +93,15 @@ function TabelaItensDetalhada({ kitNome, itens, pendentesKit, mostrarColunaKit }
                   )}
                 </td>
                 <td className="px-4 py-3 text-center text-slate-600">
+                  {item.quantidadeBase ?? <span className="text-slate-400">∞</span>}
+                </td>
+                <td className="px-4 py-3 text-center">
+                  {item.quantidadeExtra > 0
+                    ? <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700">+{item.quantidadeExtra}</span>
+                    : <span className="text-slate-300">—</span>
+                  }
+                </td>
+                <td className="px-4 py-3 text-center font-semibold text-slate-700">
                   {item.quantidadeTotal ?? <span className="text-slate-400">∞</span>}
                 </td>
                 <td className="px-4 py-3 text-center">
@@ -303,7 +316,7 @@ export default function KitsRelatorioPage() {
       });
 
       // ── Tabelas detalhadas por kit ────────────────────────────────────────
-      const cabecalhoDetalhe = ["Item", "Tipo", "Total Disp.", "Qtd. Vendida", "Qtd. Pendente", "Saldo Rest.", "Preço", "Subtotal"];
+      const cabecalhoDetalhe = ["Item", "Tipo", "Base", "Extras", "Total Prod.", "Qtd. Vendida", "Qtd. Pendente", "Saldo Rest.", "Preço", "Subtotal"];
 
       const gerarLinhasItens = (itens: ItemKit[], pendentesKit: number) =>
         itens.map(item => {
@@ -313,6 +326,8 @@ export default function KitsRelatorioPage() {
           return [
             item.nome,
             item.isOpcional ? "Opcional" : "Incluso",
+            item.quantidadeBase != null ? String(item.quantidadeBase) : "∞",
+            item.quantidadeExtra > 0 ? `+${item.quantidadeExtra}` : "—",
             item.quantidadeTotal != null ? String(item.quantidadeTotal) : "∞",
             String(item.quantidadeUsada),
             String(pendentesKit),
@@ -341,11 +356,13 @@ export default function KitsRelatorioPage() {
           columnStyles: {
             1: { halign: "center" },
             2: { halign: "center" },
-            3: { halign: "center", textColor: [16, 185, 129], fontStyle: "bold" },
-            4: { halign: "center", textColor: [245, 158, 11] },
-            5: { halign: "center", fontStyle: "bold" },
-            6: { halign: "right" },
-            7: { halign: "right", fontStyle: "bold" },
+            3: { halign: "center", textColor: [139, 92, 246] },
+            4: { halign: "center", fontStyle: "bold" },
+            5: { halign: "center", textColor: [16, 185, 129], fontStyle: "bold" },
+            6: { halign: "center", textColor: [245, 158, 11] },
+            7: { halign: "center", fontStyle: "bold" },
+            8: { halign: "right" },
+            9: { halign: "right", fontStyle: "bold" },
           },
           margin: { left: marginLeft, right: marginLeft },
         });
@@ -368,6 +385,8 @@ export default function KitsRelatorioPage() {
               k.nome,
               item.nome,
               item.isOpcional ? "Opcional" : "Incluso",
+              item.quantidadeBase != null ? String(item.quantidadeBase) : "∞",
+              item.quantidadeExtra > 0 ? `+${item.quantidadeExtra}` : "—",
               item.quantidadeTotal != null ? String(item.quantidadeTotal) : "∞",
               String(item.quantidadeUsada),
               String(k.pendentes),
@@ -380,7 +399,7 @@ export default function KitsRelatorioPage() {
 
         autoTable(doc, {
           startY: lastY + 16,
-          head: [["Kit", "Item", "Tipo", "Total Disp.", "Qtd. Vendida", "Qtd. Pendente", "Saldo Rest.", "Preço", "Subtotal"]],
+          head: [["Kit", "Item", "Tipo", "Base", "Extras", "Total Prod.", "Qtd. Vendida", "Qtd. Pendente", "Saldo Rest.", "Preço", "Subtotal"]],
           body: todosItens,
           theme: "plain",
           headStyles: { fillColor: 255, textColor: MUTED, fontStyle: "bold", fontSize: 7.5, lineWidth: { bottom: 0.5 }, lineColor: BORDER },
@@ -389,13 +408,15 @@ export default function KitsRelatorioPage() {
           columnStyles: {
             2: { halign: "center" },
             3: { halign: "center" },
-            4: { halign: "center", textColor: [16, 185, 129], fontStyle: "bold" },
-            5: { halign: "center", textColor: [245, 158, 11] },
-            6: { halign: "center", fontStyle: "bold" },
-            7: { halign: "right" },
-            8: { halign: "right", fontStyle: "bold" },
+            4: { halign: "center", textColor: [139, 92, 246] },
+            5: { halign: "center", fontStyle: "bold" },
+            6: { halign: "center", textColor: [16, 185, 129], fontStyle: "bold" },
+            7: { halign: "center", textColor: [245, 158, 11] },
+            8: { halign: "center", fontStyle: "bold" },
+            9: { halign: "right" },
+            10: { halign: "right", fontStyle: "bold" },
           },
-          foot: [["", "", "", "", "", "", "Total Receita:", "", formatBRL(dados.totalGeral.valorTotal)]],
+          foot: [["", "", "", "", "", "", "", "", "Total Receita:", "", formatBRL(dados.totalGeral.valorTotal)]],
           footStyles: { fillColor: 255, textColor: BRAND, fontStyle: "bold", fontSize: 9, lineWidth: { top: 0.5 }, lineColor: BRAND },
           margin: { left: marginLeft, right: marginLeft },
         });

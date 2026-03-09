@@ -17,7 +17,8 @@ export interface ItemKit {
   temTamanhos: boolean;
   isOpcional: boolean; // false = sempre incluso no kit; true = atleta seleciona durante inscrição
   preco: number | null; // null = incluso no kit; valor em centavos = item opcional pago
-  quantidade: number | null; // null = sem limite de estoque
+  quantidade: number | null; // espelha kit.quantidade; null = sem limite
+  quantidadeExtra: number; // unidades extras produzidas individualmente
   tamanhos: Tamanho[];
   ordem: number;
 }
@@ -57,7 +58,15 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
   };
 
   const atualizarKit = (kitId: string, campo: keyof Kit, valor: any) => {
-    onChange(kits.map(k => k.id === kitId ? { ...k, [campo]: valor } : k));
+    onChange(kits.map(k => {
+      if (k.id !== kitId) return k;
+      const atualizado = { ...k, [campo]: valor };
+      // Espelhar quantidade nos itens quando kit.quantidade muda
+      if (campo === 'quantidade') {
+        atualizado.itens = k.itens.map(item => ({ ...item, quantidade: valor ?? null }));
+      }
+      return atualizado;
+    }));
   };
 
   const removerKit = (kitId: string) => {
@@ -78,7 +87,8 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
       temTamanhos: false,
       isOpcional: false,
       preco: null,
-      quantidade: null,
+      quantidade: kit.quantidade ?? null,
+      quantidadeExtra: 0,
       tamanhos: [],
       ordem: kit.itens.length,
     };
@@ -331,40 +341,45 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
                           )}
                         </div>
 
-                        {/* Toggle quantidade do item */}
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => atualizarItem(kit.id, item.id, 'quantidade', item.quantidade === null ? 0 : null)}
-                              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                                item.quantidade !== null ? 'bg-[#ed7424]' : 'bg-slate-300'
-                              }`}
-                            >
-                              <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
-                                item.quantidade !== null ? 'translate-x-4' : 'translate-x-0.5'
-                              }`} />
-                            </button>
-                            <span className="text-xs text-slate-600 font-medium">Controlar quantidade do item</span>
-                            {item.quantidade !== null && item.quantidade > 0 && (
-                              <span className="text-xs px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full font-medium">
-                                {item.quantidade} un.
-                              </span>
-                            )}
-                          </div>
-                          {item.quantidade !== null && (
+                        {/* Quantidade base + extras */}
+                        <div className="flex flex-wrap gap-3">
+                          <div className="flex flex-col gap-1">
+                            <span className="text-xs text-slate-500 font-medium">Unidades do item</span>
                             <input
                               type="number"
-                              placeholder="Quantidade"
+                              placeholder="Sem limite"
                               min="0"
                               step="1"
-                              value={item.quantidade > 0 ? item.quantidade : ''}
+                              value={item.quantidade ?? ''}
                               onChange={e => {
                                 const val = parseInt(e.target.value);
-                                atualizarItem(kit.id, item.id, 'quantidade', isNaN(val) ? 0 : val);
+                                atualizarItem(kit.id, item.id, 'quantidade', isNaN(val) ? null : val);
                               }}
-                              className="w-40 px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[#ed7424]"
+                              className="w-36 px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[#ed7424]"
                             />
+                          </div>
+                          <div className="flex flex-col gap-1">
+                            <span className="text-xs text-slate-500 font-medium">Extras</span>
+                            <input
+                              type="number"
+                              placeholder="0"
+                              min="0"
+                              step="1"
+                              value={item.quantidadeExtra > 0 ? item.quantidadeExtra : ''}
+                              onChange={e => {
+                                const val = parseInt(e.target.value);
+                                atualizarItem(kit.id, item.id, 'quantidadeExtra', isNaN(val) ? 0 : val);
+                              }}
+                              className="w-28 px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[#ed7424]"
+                            />
+                          </div>
+                          {(item.quantidade !== null || item.quantidadeExtra > 0) && (
+                            <div className="flex flex-col gap-1 justify-end">
+                              <span className="text-xs text-slate-500 font-medium">Total</span>
+                              <span className="px-3 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-semibold min-w-[56px] text-center">
+                                {(item.quantidade ?? 0) + item.quantidadeExtra} un.
+                              </span>
+                            </div>
                           )}
                         </div>
 

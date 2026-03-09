@@ -21,6 +21,7 @@ const itemKitSchema = z.object({
   isOpcional: z.boolean().default(false),
   preco: z.number().int().min(0).optional().nullable(),
   quantidade: z.number().int().min(0).optional().nullable(),
+  quantidadeExtra: z.number().int().min(0).optional().default(0),
   tamanhos: z.array(tamanhoSchema).default([]),
   ordem: z.number().default(0),
 });
@@ -80,7 +81,8 @@ export async function kitsRoutes(app: FastifyInstance) {
               temTamanhos: item.temTamanhos,
               isOpcional: item.isOpcional,
               preco: item.preco ?? null,
-              quantidade: item.quantidade ?? null,
+              quantidade: item.quantidade ?? data.kit.quantidade ?? null,
+              quantidadeExtra: item.quantidadeExtra ?? 0,
               ordem: item.ordem,
               tamanhos: {
                 create: item.tamanhos.map((tamanho) => ({
@@ -238,13 +240,20 @@ export async function kitsRoutes(app: FastifyInstance) {
           const itens = kit.itens.map((item) => {
             const preco = item.preco ?? 0;
             const quantidadeUsada = contagemMap.get(item.id) ?? 0;
+            const quantidadeBase = item.quantidade ?? null;
+            const quantidadeExtra = item.quantidadeExtra;
+            const quantidadeTotal = quantidadeBase !== null
+              ? quantidadeBase + quantidadeExtra
+              : null;
             return {
               id: item.id,
               nome: item.nome,
               isOpcional: item.isOpcional,
               pago: preco > 0,
               preco,
-              quantidadeTotal: item.quantidade ?? null,
+              quantidadeBase,
+              quantidadeExtra,
+              quantidadeTotal,
               quantidadeUsada,
               subtotal: preco * quantidadeUsada,
             };
@@ -363,8 +372,10 @@ export async function kitsRoutes(app: FastifyInstance) {
                   nome: item.nome,
                   descricao: item.descricao,
                   temTamanhos: item.temTamanhos,
+                  isOpcional: item.isOpcional,
                   preco: item.preco ?? null,
-                  quantidade: item.quantidade ?? null,
+                  quantidade: item.quantidade ?? data.kit.quantidade ?? null,
+                  quantidadeExtra: item.quantidadeExtra ?? 0,
                   ordem: item.ordem,
                   tamanhos: {
                     create: item.tamanhos.map((tamanho) => ({

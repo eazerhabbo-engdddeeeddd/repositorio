@@ -25,6 +25,7 @@ import { reservationService } from '../services/reservation.service.js';
 import { numeroPeitoService } from '../services/numero-peito.service.js';
 import { notificarInscricaoConfirmada } from '../modules/notificacoes/notificacoes.service.js';
 import { criarTokenMagicLink } from '../modules/auth/magic-link.service.js';
+import { invalidarCacheRelatorio } from '../modules/kits/kits.routes.js';
 
 const MAX_ATTEMPTS = 5;
 const BATCH_SIZE = 5;
@@ -127,6 +128,8 @@ async function processarJob(job: {
 
         await reservationService.confirmarInscricao(pagamento.inscricao.categoriaId, tx);
       });
+
+      invalidarCacheRelatorio(pagamento.inscricao.eventoId);
 
       // Número de peito — mantém sua própria tx Serializable com FOR UPDATE
       const proximoNumero = await numeroPeitoService.gerarNumero(

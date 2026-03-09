@@ -9,6 +9,7 @@ import { addMinutes } from 'date-fns';
 import { isCpfBanned } from '../../services/cpf-ban.service.js';
 import { calcularTotais } from '../../services/preco.service.js';
 import { cacheService } from '../../services/cache.service.js';
+import { invalidarCacheRelatorio } from '../kits/kits.routes.js';
 import { uploadsService } from '../uploads/uploads.service.js';
 import { notificarInscricaoConfirmada } from '../notificacoes/notificacoes.service.js';
 
@@ -864,6 +865,8 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         await reservationService.confirmarInscricao(inscricao.categoriaId);
       }
 
+      invalidarCacheRelatorio(inscricao.eventoId);
+
       // Marcar pagamento(s) pendentes como APROVADO
       await prisma.pagamento.updateMany({
         where: {
@@ -1088,6 +1091,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
 
       // 9. Mover vaga de reservada para confirmada nos contadores
       await reservationService.confirmarInscricao(body.categoriaId);
+      invalidarCacheRelatorio(body.eventoId);
 
       // 9b. Registrar itens do kit na inscrição e incrementar contadores
       if (body.kitId) {
@@ -1411,6 +1415,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
 
       // 10. Mover vaga de reservada para confirmada
       await reservationService.confirmarInscricao(body.categoriaId);
+      invalidarCacheRelatorio(body.eventoId);
 
       // 10b. Registrar itens do kit na inscrição e incrementar contadores
       if (body.kitId) {

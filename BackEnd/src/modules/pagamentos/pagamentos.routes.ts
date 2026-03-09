@@ -9,6 +9,7 @@ import { reservationService } from '../../services/reservation.service.js';
 import { numeroPeitoService } from '../../services/numero-peito.service.js';
 import { addMinutes } from 'date-fns';
 import { criarTokenMagicLink } from '../auth/magic-link.service.js';
+import { invalidarCacheRelatorio } from '../kits/kits.routes.js';
 
 // ============================================
 // SCHEMAS DE VALIDACAO
@@ -280,6 +281,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
 
         // Atualizar contadores da categoria (reserva -> confirmada)
         await reservationService.confirmarInscricao(inscricao.categoriaId);
+        invalidarCacheRelatorio(inscricao.eventoId);
 
         // Gerar numero de peito (com lock para evitar duplicados)
         const proximoNumero = await numeroPeitoService.gerarNumero(
@@ -629,6 +631,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
 
               // Atualizar contadores da categoria
               await reservationService.confirmarInscricao(pagamento.inscricao.categoriaId);
+              invalidarCacheRelatorio(pagamento.inscricao.eventoId);
 
               // Gerar numero de peito (com lock para evitar duplicados)
               const proximoNumero = await numeroPeitoService.gerarNumero(

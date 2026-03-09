@@ -3,6 +3,17 @@ import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { adminMiddleware } from '../../middlewares/auth.middleware.js';
 
+// ── Cache do relatório de kits (TTL: 2 minutos) ───────────────────────────────
+const TTL_MS = 2 * 60 * 1000;
+interface CacheEntry { data: unknown; expiresAt: number }
+const relatorioCache = new Map<string, CacheEntry>();
+
+export function invalidarCacheRelatorio(eventoId: string) {
+  for (const key of relatorioCache.keys()) {
+    if (key.startsWith(eventoId)) relatorioCache.delete(key);
+  }
+}
+
 // ============================================
 // SCHEMAS DE VALIDAÇÃO
 // ============================================
@@ -195,6 +206,13 @@ export async function kitsRoutes(app: FastifyInstance) {
         return reply.status(400).send({ error: 'eventoId é obrigatório' });
       }
 
+      // ── Cache hit ────────────────────────────────────────────────────────────
+      const cacheKey = kitId ? `${eventoId}:${kitId}` : eventoId;
+      const cached = relatorioCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        return reply.send(cached.data);
+      }
+
       const evento = await prisma.evento.findUnique({
         where: { id: eventoId },
         select: { id: true, titulo: true },
@@ -207,86 +225,90 @@ export async function kitsRoutes(app: FastifyInstance) {
       const kitsWhere: any = { eventoId, ativo: true };
       if (kitId) kitsWhere.id = kitId;
 
+      const STATUS_PENDENTES = ['RESERVADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO'] as const;
+
+      // ── 4 queries globais independente da quantidade de kits ─────────────────
       const kits = await prisma.kit.findMany({
         where: kitsWhere,
         include: { itens: { orderBy: { ordem: 'asc' } } },
         orderBy: { ordem: 'asc' },
       });
 
-      const result = await Promise.all(
-        kits.map(async (kit) => {
-          const STATUS_PENDENTES = ['RESERVADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO'] as const;
+      const kitIds = kits.map(k => k.id);
+      const todosItemIds = kits.flatMap(k => k.itens.map(i => i.id));
 
-          const [vendidas, pendentes] = await Promise.all([
-            prisma.inscricao.count({ where: { kitId: kit.id, status: 'CONFIRMADA' } }),
-            prisma.inscricao.count({ where: { kitId: kit.id, status: { in: [...STATUS_PENDENTES] } } }),
-          ]);
+      const [
+        inscricoesVendidas,
+        inscricoesPendentes,
+        itensVendidos,
+        itensPendentes,
+      ] = await Promise.all([
+        prisma.inscricao.groupBy({
+          by: ['kitId'],
+          where: { kitId: { in: kitIds }, status: 'CONFIRMADA' },
+          _count: { kitId: true },
+        }),
+        prisma.inscricao.groupBy({
+          by: ['kitId'],
+          where: { kitId: { in: kitIds }, status: { in: [...STATUS_PENDENTES] } },
+          _count: { kitId: true },
+        }),
+        prisma.inscricaoItemKit.groupBy({
+          by: ['itemKitId'],
+          where: { itemKitId: { in: todosItemIds }, inscricao: { status: 'CONFIRMADA' } },
+          _count: { itemKitId: true },
+        }),
+        prisma.inscricaoItemKit.groupBy({
+          by: ['itemKitId'],
+          where: { itemKitId: { in: todosItemIds }, inscricao: { status: { in: [...STATUS_PENDENTES] } } },
+          _count: { itemKitId: true },
+        }),
+      ]);
 
-          const quantidadeTotal = kit.quantidade ?? null;
-          const restantes =
-            quantidadeTotal !== null
-              ? Math.max(0, quantidadeTotal - vendidas - pendentes)
-              : null;
+      const kitVendidasMap = new Map(inscricoesVendidas.map(c => [c.kitId as string, c._count.kitId]));
+      const kitPendentesMap = new Map(inscricoesPendentes.map(c => [c.kitId as string, c._count.kitId]));
+      const itemVendidasMap = new Map(itensVendidos.map(c => [c.itemKitId, c._count.itemKitId]));
+      const itemPendentesMap = new Map(itensPendentes.map(c => [c.itemKitId, c._count.itemKitId]));
 
-          const itemIds = kit.itens.map(i => i.id);
+      // ── Montar resultado em memória ───────────────────────────────────────────
+      const result = kits.map((kit) => {
+        const vendidas = kitVendidasMap.get(kit.id) ?? 0;
+        const pendentes = kitPendentesMap.get(kit.id) ?? 0;
+        const quantidadeTotal = kit.quantidade ?? null;
+        const restantes = quantidadeTotal !== null
+          ? Math.max(0, quantidadeTotal - vendidas - pendentes)
+          : null;
 
-          // Contar por InscricaoItemKit — confirmadas e pendentes por item
-          const [contagensVendidas, contagensPendentes] = await Promise.all([
-            prisma.inscricaoItemKit.groupBy({
-              by: ['itemKitId'],
-              where: { itemKitId: { in: itemIds }, inscricao: { status: 'CONFIRMADA' } },
-              _count: { itemKitId: true },
-            }),
-            prisma.inscricaoItemKit.groupBy({
-              by: ['itemKitId'],
-              where: { itemKitId: { in: itemIds }, inscricao: { status: { in: [...STATUS_PENDENTES] } } },
-              _count: { itemKitId: true },
-            }),
-          ]);
-
-          const vendidasMap = new Map(contagensVendidas.map(c => [c.itemKitId, c._count.itemKitId]));
-          const pendentesMap = new Map(contagensPendentes.map(c => [c.itemKitId, c._count.itemKitId]));
-
-          const itens = kit.itens.map((item) => {
-            const preco = item.preco ?? 0;
-            const quantidadeUsada = vendidasMap.get(item.id) ?? 0;
-            const quantidadePendente = pendentesMap.get(item.id) ?? 0;
-            const quantidadeBase = item.quantidade ?? null;
-            const quantidadeExtra = item.quantidadeExtra;
-            const quantidadeTotal = quantidadeBase !== null
-              ? quantidadeBase + quantidadeExtra
-              : null;
-            return {
-              id: item.id,
-              nome: item.nome,
-              isOpcional: item.isOpcional,
-              pago: preco > 0,
-              preco,
-              quantidadeBase,
-              quantidadeExtra,
-              quantidadeTotal,
-              quantidadeUsada,
-              quantidadePendente,
-              subtotal: preco * quantidadeUsada,
-            };
-          });
-
-          const valorArrecadado = itens
-            .filter((i) => i.pago)
-            .reduce((acc, item) => acc + item.subtotal, 0);
-
+        const itens = kit.itens.map((item) => {
+          const preco = item.preco ?? 0;
+          const quantidadeUsada = itemVendidasMap.get(item.id) ?? 0;
+          const quantidadePendente = itemPendentesMap.get(item.id) ?? 0;
+          const quantidadeBase = item.quantidade ?? null;
+          const quantidadeExtra = item.quantidadeExtra;
+          const quantidadeTotalItem = quantidadeBase !== null
+            ? quantidadeBase + quantidadeExtra
+            : null;
           return {
-            id: kit.id,
-            nome: kit.nome,
-            quantidadeTotal,
-            vendidas,
-            pendentes,
-            restantes,
-            itens,
-            valorArrecadado,
+            id: item.id,
+            nome: item.nome,
+            isOpcional: item.isOpcional,
+            pago: preco > 0,
+            preco,
+            quantidadeBase,
+            quantidadeExtra,
+            quantidadeTotal: quantidadeTotalItem,
+            quantidadeUsada,
+            quantidadePendente,
+            subtotal: preco * quantidadeUsada,
           };
-        })
-      );
+        });
+
+        const valorArrecadado = itens
+          .filter((i) => i.pago)
+          .reduce((acc, item) => acc + item.subtotal, 0);
+
+        return { id: kit.id, nome: kit.nome, quantidadeTotal, vendidas, pendentes, restantes, itens, valorArrecadado };
+      });
 
       const totalGeral = {
         vendidas: result.reduce((acc, k) => acc + k.vendidas, 0),
@@ -294,7 +316,12 @@ export async function kitsRoutes(app: FastifyInstance) {
         valorTotal: result.reduce((acc, k) => acc + k.valorArrecadado, 0),
       };
 
-      return reply.send({ evento, kits: result, totalGeral });
+      const payload = { evento, kits: result, totalGeral };
+
+      // ── Armazenar no cache ────────────────────────────────────────────────────
+      relatorioCache.set(cacheKey, { data: payload, expiresAt: Date.now() + TTL_MS });
+
+      return reply.send(payload);
     }
   );
 

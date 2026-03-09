@@ -48,6 +48,7 @@ interface EventContentProps {
     tamanhosDisponiveis: string[];
     kits: KitGrupo[];
     categorias: Categoria[];
+    coordenadas: string | null;
     observacoes: string | null;
     contatoEvento: string | null;
 }
@@ -239,6 +240,7 @@ export function EventContent({
     tamanhosDisponiveis,
     kits,
     categorias,
+    coordenadas,
     observacoes,
     contatoEvento,
 }: EventContentProps) {
@@ -352,9 +354,16 @@ export function EventContent({
                                     <p className="text-slate-600 text-lg mb-1">{endereco}</p>
                                     <p className="text-slate-500 font-medium">{cidade} - {estado}</p>
 
-                                    <button className="mt-6 inline-flex self-start items-center gap-2 text-[#ed7424] font-semibold hover:underline decoration-2 underline-offset-4">
-                                        Ver no mapa <span className="text-lg">↗</span>
-                                    </button>
+                                    {coordenadas && (
+                                        <a
+                                            href={coordenadas.startsWith("http") ? coordenadas : `https://${coordenadas}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="mt-6 inline-flex self-start items-center gap-2 text-[#ed7424] font-semibold hover:underline decoration-2 underline-offset-4"
+                                        >
+                                            Ver no mapa <span className="text-lg">↗</span>
+                                        </a>
+                                    )}
                                 </div>
                             </div>
                         </section>

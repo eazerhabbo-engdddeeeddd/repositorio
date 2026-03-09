@@ -71,6 +71,7 @@ interface Evento {
   dataRetiradaInicio: string | null;
   dataRetiradaFim: string | null;
   mapaPercurso: string | null;
+  coordenadas: string | null;
   observacoes: string | null;
   contatoEvento: string | null;
   categorias: Categoria[];
@@ -202,6 +203,7 @@ function getStatusEvento() {
               endereco={evento.endereco}
               cidade={evento.cidade}
               estado={evento.estado}
+              coordenadas={evento.coordenadas ?? null}
               percursoVideoUrl={evento.percursoVideoUrl}
               kitImagemUrl={evento.kitImagemUrl}
               descricaoKit={evento.descricaoKit}

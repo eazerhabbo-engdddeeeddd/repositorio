@@ -29,10 +29,10 @@ export default function ContatoPage() {
                 <p className="font-semibold text-slate-900">Email de Suporte</p>
                 <p className="text-slate-500 text-sm mt-0.5">Para dúvidas sobre inscrições, pagamentos e eventos</p>
                 <a
-                  href="mailto:suporte@contapassos.com.br"
+                  href="mailto:contapassos@gmail.com"
                   className="text-[#ed7424] font-semibold text-sm hover:underline mt-1 inline-block"
                 >
-                  suporte@contapassos.com.br
+                  contapassos@gmail.com
                 </a>
               </div>
             </div>
@@ -46,12 +46,12 @@ export default function ContatoPage() {
                 <p className="font-semibold text-slate-900">WhatsApp</p>
                 <p className="text-slate-500 text-sm mt-0.5">Atendimento de segunda a sexta, das 9h às 18h</p>
                 <a
-                  href="https://wa.me/55[NUMERO]"
+                  href="https://wa.me/5561984865985"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-green-600 font-semibold text-sm hover:underline mt-1 inline-block"
                 >
-                  (61) [PREENCHER]
+                  (61) 9846-5985
                 </a>
               </div>
             </div>

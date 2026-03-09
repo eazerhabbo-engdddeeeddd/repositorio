@@ -23,14 +23,14 @@ export default function PrivacidadePage() {
             <section className="space-y-3">
               <h2 className="text-lg font-bold text-slate-900">1. Quem Somos</h2>
               <p>
-                A <strong>ContaPassos</strong> (<strong>[RAZÃO SOCIAL]</strong>, CNPJ <strong>[CNPJ]</strong>) é a
+                A <strong>ContaPassos</strong> (<strong>Centro de Treinamento Esportivo Conta Passos Ltda</strong>, CNPJ <strong>16.586.740/0001-91</strong>) é a
                 controladora dos dados pessoais coletados por meio desta plataforma, conforme definido pela
                 Lei Geral de Proteção de Dados (LGPD).
               </p>
               <p>
                 Em caso de dúvidas sobre o tratamento dos seus dados, entre em contato pelo email:
-                <a href="mailto:privacidade@contapassos.com.br" className="text-[#ed7424] hover:underline ml-1 font-medium">
-                  privacidade@contapassos.com.br
+                <a href="mailto:contapassos@gmail.com" className="text-[#ed7424] hover:underline ml-1 font-medium">
+                  contapassos@gmail.com
                 </a>
               </p>
             </section>
@@ -106,8 +106,8 @@ export default function PrivacidadePage() {
               </ul>
               <p>
                 Para exercer seus direitos, envie um email para{" "}
-                <a href="mailto:privacidade@contapassos.com.br" className="text-[#ed7424] hover:underline font-medium">
-                  privacidade@contapassos.com.br
+                <a href="mailto:contapassos@gmail.com" className="text-[#ed7424] hover:underline font-medium">
+                  contapassos@gmail.com
                 </a>
               </p>
             </section>
@@ -140,8 +140,8 @@ export default function PrivacidadePage() {
 
             <div className="pt-4 border-t border-slate-100 text-sm text-slate-500">
               Dúvidas sobre privacidade:{" "}
-              <a href="mailto:privacidade@contapassos.com.br" className="text-[#ed7424] hover:underline font-medium">
-                privacidade@contapassos.com.br
+              <a href="mailto:contapassos@gmail.com" className="text-[#ed7424] hover:underline font-medium">
+                contapassos@gmail.com
               </a>
             </div>
           </div>

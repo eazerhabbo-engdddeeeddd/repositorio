@@ -25,7 +25,7 @@ export default function TermosPage() {
               <h2 className="text-lg font-bold text-slate-900">1. Sobre a Plataforma</h2>
               <p>
                 A ContaPassos é uma plataforma digital de inscrições para eventos esportivos, especialmente corridas de rua,
-                operada por <strong>[RAZÃO SOCIAL]</strong>, inscrita no CNPJ <strong>[CNPJ]</strong>, com sede em
+                operada por <strong>Centro de Treinamento Esportivo Conta Passos Ltda</strong>, inscrita no CNPJ <strong>16.586.740/0001-91</strong>, com sede em
                 Brasília, Distrito Federal.
               </p>
               <p>
@@ -126,7 +126,7 @@ export default function TermosPage() {
             </section>
 
             <div className="pt-4 border-t border-slate-100 text-sm text-slate-500">
-              Em caso de dúvidas, entre em contato: <a href="/contato" className="text-[#ed7424] hover:underline font-medium">suporte@contapassos.com.br</a>
+              Em caso de dúvidas, entre em contato: <a href="/contato" className="text-[#ed7424] hover:underline font-medium">contapassos@gmail.com</a>
             </div>
           </div>
         </div>

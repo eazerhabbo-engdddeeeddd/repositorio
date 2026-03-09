@@ -97,7 +97,7 @@ export default function CookiesPage() {
             </section>
 
             <div className="pt-4 border-t border-slate-100 text-sm text-slate-500">
-              Dúvidas: <a href="/contato" className="text-[#ed7424] hover:underline font-medium">suporte@contapassos.com.br</a>
+              Dúvidas: <a href="/contato" className="text-[#ed7424] hover:underline font-medium">contapassos@gmail.com</a>
             </div>
           </div>
         </div>

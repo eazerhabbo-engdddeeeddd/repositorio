@@ -99,46 +99,52 @@ interface Estatisticas {
   _count: number;
 }
 
-const statusConfig: Record<string, { label: string; color: string; bgColor: string; icon: any }> = {
+const statusConfig: Record<string, { label: string; color: string; bgColor: string; borderColor: string; icon: any }> = {
   CONFIRMADA: {
     label: "Confirmada",
     color: "text-emerald-700",
     bgColor: "bg-emerald-50",
+    borderColor: "border-emerald-200",
     icon: CheckCircle,
   },
   PENDENTE_PAGAMENTO: {
     label: "Pendente",
     color: "text-yellow-700",
     bgColor: "bg-yellow-50",
+    borderColor: "border-yellow-200",
     icon: CreditCard,
   },
   AGUARDANDO_CONFIRMACAO: {
     label: "Aguardando",
     color: "text-blue-700",
     bgColor: "bg-blue-50",
+    borderColor: "border-blue-200",
     icon: Clock,
   },
   CANCELADA: {
     label: "Cancelada",
     color: "text-red-700",
     bgColor: "bg-red-50",
+    borderColor: "border-red-200",
     icon: XCircle,
   },
   EXPIRADA: {
     label: "Cancelada",
     color: "text-red-700",
     bgColor: "bg-red-50",
+    borderColor: "border-red-200",
     icon: XCircle,
   },
   REEMBOLSADA: {
     label: "Cancelada",
     color: "text-red-700",
     bgColor: "bg-red-50",
+    borderColor: "border-red-200",
     icon: XCircle,
   },
 };
 
-function getStatusConfig(inscricao: Inscricao): { label: string; color: string; bgColor: string; icon: any } {
+function getStatusConfig(inscricao: Inscricao): { label: string; color: string; bgColor: string; borderColor: string; icon: any } {
   const { status, pagamentos } = inscricao;
   const pag = pagamentos?.[0];
 
@@ -147,17 +153,17 @@ function getStatusConfig(inscricao: Inscricao): { label: string; color: string; 
   if (status === "AGUARDANDO_CONFIRMACAO") return statusConfig.AGUARDANDO_CONFIRMACAO;
 
   if (status === "REEMBOLSADA") {
-    return { label: "Reembolsada", color: "text-purple-700", bgColor: "bg-purple-50", icon: RefreshCw };
+    return { label: "Reembolsada", color: "text-purple-700", bgColor: "bg-purple-50", borderColor: "border-purple-200", icon: RefreshCw };
   }
 
   if (status === "CANCELADA" || status === "EXPIRADA") {
     if (pag?.metodoPagamento === "PIX" && pag?.status === "EXPIRADO") {
-      return { label: "PIX Expirado", color: "text-orange-700", bgColor: "bg-orange-50", icon: Clock };
+      return { label: "PIX Expirado", color: "text-orange-700", bgColor: "bg-orange-50", borderColor: "border-orange-200", icon: Clock };
     }
     if (pag?.status === "RECUSADO") {
-      return { label: "Cartão Recusado", color: "text-red-700", bgColor: "bg-red-50", icon: CreditCard };
+      return { label: "Cartão Recusado", color: "text-red-700", bgColor: "bg-red-50", borderColor: "border-red-200", icon: CreditCard };
     }
-    return { label: "Cancelada", color: "text-red-700", bgColor: "bg-red-50", icon: XCircle };
+    return { label: "Cancelada", color: "text-red-700", bgColor: "bg-red-50", borderColor: "border-red-200", icon: XCircle };
   }
 
   return statusConfig[status] ?? statusConfig.PENDENTE_PAGAMENTO;
@@ -1073,7 +1079,7 @@ export default function InscritosEventoPage() {
                           </div>
                         </td>
                         <td className="py-3 px-5">
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md border ${config.bgColor.replace("bg-", "border-").replace("50", "200")} ${config.bgColor} ${config.color.replace("text-", "text-").replace("700", "700")}`}>
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md border ${config.borderColor} ${config.bgColor} ${config.color}`}>
                             <StatusIcon className="w-3.5 h-3.5" />
                             {config.label}
                           </span>
@@ -1219,7 +1225,7 @@ export default function InscritosEventoPage() {
             {/* Status */}
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-slate-500">Status Atual</span>
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider rounded-md border ${getStatusConfig(modalDetalhes).bgColor.replace("bg-", "border-").replace("50", "200")} ${getStatusConfig(modalDetalhes).bgColor} ${getStatusConfig(modalDetalhes).color.replace("text-", "text-").replace("700", "700")}`}>
+              <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider rounded-md border ${getStatusConfig(modalDetalhes).borderColor} ${getStatusConfig(modalDetalhes).bgColor} ${getStatusConfig(modalDetalhes).color}`}>
                 {getStatusConfig(modalDetalhes).label}
               </span>
             </div>

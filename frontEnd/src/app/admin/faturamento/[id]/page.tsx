@@ -20,13 +20,22 @@ import {
   DollarSign,
   Activity,
   Mail,
-  Phone
+  Phone,
+  Tag,
 } from "lucide-react";
 import { Drawer } from "@/components/admin/Drawer";
 
 interface VendasResumo {
   valor: number;
   quantidade: number;
+}
+
+interface VendaCategoria {
+  categoriaId: string;
+  nome: string;
+  distancia: string;
+  quantidade: number;
+  valorTotal: number;
 }
 
 interface Transacao {
@@ -65,6 +74,7 @@ interface EventoDetalhe {
     reembolsadas: VendasResumo;
   };
   transacoes: Transacao[];
+  vendasPorCategoria: VendaCategoria[];
 }
 
 function formatCurrency(valor: number) {
@@ -202,7 +212,7 @@ export default function FaturamentoEventoPage() {
 
   if (!data) return null;
 
-  const { evento, resumo, transacoes } = data;
+  const { evento, resumo, transacoes, vendasPorCategoria } = data;
 
   const STATUS_GRUPOS = {
     CONFIRMADAS: ["APROVADO"],
@@ -264,10 +274,10 @@ export default function FaturamentoEventoPage() {
         </button>
       </div>
 
-      {/* Cards de Resumo Reestruturado (Hero Card + Minis) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      {/* Linha 1: Receita Líquida + Vendas por Categoria */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Receita Líquida (Hero Card) */}
-        <div className="lg:col-span-6 xl:col-span-7 bg-white rounded-2xl p-6 border border-emerald-100 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div className="bg-white rounded-2xl p-6 border border-emerald-100 shadow-sm relative overflow-hidden flex flex-col justify-between">
           <div className="absolute top-0 right-0 p-4 opacity-[0.03] pointer-events-none">
             <DollarSign className="w-40 h-40 text-emerald-900" />
           </div>
@@ -306,7 +316,6 @@ export default function FaturamentoEventoPage() {
                 <p className="font-semibold text-slate-700">
                   {totalGeral > 0 ? ((resumo.confirmadas.valor / totalGeral) * 100).toFixed(1) : "0"}%
                 </p>
-                {/* Linha Micro Barra de Saúde */}
                 {totalGeral > 0 && (
                   <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden flex justify-start">
                     <div className="bg-emerald-500 h-full" style={{ width: `${(resumo.confirmadas.valor / totalGeral) * 100}%` }} />
@@ -317,38 +326,80 @@ export default function FaturamentoEventoPage() {
           </div>
         </div>
 
-        {/* Pendências e Reembolsos */}
-        <div className="lg:col-span-6 xl:col-span-5 grid grid-rows-2 gap-4">
-          <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between group">
-            <div>
-              <div className="flex items-center gap-2.5 mb-1.5">
-                <div className="w-8 h-8 bg-amber-50 rounded-lg flex items-center justify-center">
-                  <XCircle className="w-4 h-4 text-amber-500" />
-                </div>
-                <span className="text-slate-500 text-xs font-bold uppercase tracking-wider">Pagamentos Suspensos</span>
-              </div>
-              <p className="text-2xl font-bold text-amber-500">{formatCurrency(resumo.naoFinalizadas.valor)}</p>
-              <p className="text-xs text-slate-400 mt-0.5 font-medium">{resumo.naoFinalizadas.quantidade} recusas, abandonos ou expirações</p>
+        {/* Vendas por Categoria */}
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm flex flex-col overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2.5">
+            <div className="w-8 h-8 bg-[#ed7424]/10 rounded-lg flex items-center justify-center shrink-0">
+              <Tag className="w-4 h-4 text-[#ed7424]" />
             </div>
-            <div className="hidden sm:flex text-slate-300 group-hover:text-amber-200 transition-colors">
-              <Activity className="w-12 h-12 stroke-[1.5]" />
-            </div>
+            <span className="text-slate-700 text-xs font-bold uppercase tracking-wider">Vendas por Categoria</span>
+            {vendasPorCategoria.length > 0 && (
+              <span className="ml-auto text-xs font-bold text-slate-400">{vendasPorCategoria.reduce((s, c) => s + c.quantidade, 0)} total</span>
+            )}
           </div>
 
-          <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between group">
-            <div>
-              <div className="flex items-center gap-2.5 mb-1.5">
-                <div className="w-8 h-8 bg-purple-50 rounded-lg flex items-center justify-center">
-                  <TrendingDown className="w-4 h-4 text-purple-600" />
-                </div>
-                <span className="text-slate-500 text-xs font-bold uppercase tracking-wider">Estornos & Reembolsos</span>
+          {vendasPorCategoria.length === 0 ? (
+            <div className="flex-1 flex items-center justify-center p-8">
+              <p className="text-sm text-slate-400 text-center">Nenhuma venda confirmada</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-50 flex-1">
+              {(() => {
+                const totalVendas = vendasPorCategoria.reduce((s, c) => s + c.valorTotal, 0);
+                return vendasPorCategoria.map((cat) => {
+                  const pct = totalVendas > 0 ? (cat.valorTotal / totalVendas) * 100 : 0;
+                  return (
+                    <div key={cat.categoriaId} className="px-5 py-3.5 flex items-center justify-between gap-4">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-slate-800 text-sm truncate">{cat.nome}</p>
+                        <div className="flex items-center gap-2 mt-1.5">
+                          <div className="h-1.5 bg-slate-100 rounded-full w-24 overflow-hidden">
+                            <div className="h-full bg-[#ed7424] rounded-full transition-all" style={{ width: `${pct}%` }} />
+                          </div>
+                          <span className="text-xs text-slate-400 font-medium">{cat.quantidade} venda{cat.quantidade !== 1 ? "s" : ""}</span>
+                        </div>
+                      </div>
+                      <span className="font-bold text-slate-900 text-sm shrink-0">{formatCurrency(cat.valorTotal)}</span>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Linha 2: Pagamentos Suspensos + Estornos & Reembolsos */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between group">
+          <div>
+            <div className="flex items-center gap-2.5 mb-1.5">
+              <div className="w-8 h-8 bg-amber-50 rounded-lg flex items-center justify-center">
+                <XCircle className="w-4 h-4 text-amber-500" />
               </div>
-              <p className="text-2xl font-bold text-purple-600">{formatCurrency(resumo.reembolsadas.valor)}</p>
-              <p className="text-xs text-slate-400 mt-0.5 font-medium">{resumo.reembolsadas.quantidade} transações devolvidas aos clientes</p>
+              <span className="text-slate-500 text-xs font-bold uppercase tracking-wider">Pagamentos Suspensos</span>
             </div>
-            <div className="hidden sm:flex text-slate-300 group-hover:text-purple-200 transition-colors">
-              <TrendingDown className="w-12 h-12 stroke-[1.5]" />
+            <p className="text-2xl font-bold text-amber-500">{formatCurrency(resumo.naoFinalizadas.valor)}</p>
+            <p className="text-xs text-slate-400 mt-0.5 font-medium">{resumo.naoFinalizadas.quantidade} recusas, abandonos ou expirações</p>
+          </div>
+          <div className="hidden sm:flex text-slate-300 group-hover:text-amber-200 transition-colors">
+            <Activity className="w-12 h-12 stroke-[1.5]" />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between group">
+          <div>
+            <div className="flex items-center gap-2.5 mb-1.5">
+              <div className="w-8 h-8 bg-purple-50 rounded-lg flex items-center justify-center">
+                <TrendingDown className="w-4 h-4 text-purple-600" />
+              </div>
+              <span className="text-slate-500 text-xs font-bold uppercase tracking-wider">Estornos & Reembolsos</span>
             </div>
+            <p className="text-2xl font-bold text-purple-600">{formatCurrency(resumo.reembolsadas.valor)}</p>
+            <p className="text-xs text-slate-400 mt-0.5 font-medium">{resumo.reembolsadas.quantidade} transações devolvidas aos clientes</p>
+          </div>
+          <div className="hidden sm:flex text-slate-300 group-hover:text-purple-200 transition-colors">
+            <TrendingDown className="w-12 h-12 stroke-[1.5]" />
           </div>
         </div>
       </div>

@@ -541,6 +541,38 @@ export async function pagamentosRoutes(app: FastifyInstance) {
 
       const todos = evento.inscricoes.flatMap((i) => i.pagamentos);
 
+      // Vendas por categoria — todas as categorias do evento + contagem de inscrições com pagamento APROVADO
+      const [todasCategorias, gruposCategoria] = await Promise.all([
+        prisma.categoria.findMany({
+          where: { eventoId },
+          select: { id: true, nome: true, distancia: true },
+          orderBy: { nome: 'asc' },
+        }),
+        prisma.inscricao.groupBy({
+          by: ['categoriaId'],
+          where: {
+            eventoId,
+            status: 'CONFIRMADA',
+            pagamentos: { some: { status: 'APROVADO' } },
+          },
+          _count: { id: true },
+          _sum: { valorFinal: true },
+        }),
+      ]);
+
+      const parseKm = (d: string) => parseFloat(d.replace(',', '.').replace(/[^\d.]/g, '')) || 0;
+
+      const vendasPorCategoria = todasCategorias.map((cat) => {
+        const grupo = gruposCategoria.find((g) => g.categoriaId === cat.id);
+        return {
+          categoriaId: cat.id,
+          nome: cat.nome,
+          distancia: cat.distancia,
+          quantidade: grupo?._count.id ?? 0,
+          valorTotal: grupo?._sum.valorFinal ?? 0,
+        };
+      }).sort((a, b) => parseKm(a.distancia) - parseKm(b.distancia));
+
       return reply.send({
         evento: {
           id: evento.id,
@@ -555,6 +587,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
           reembolsadas: sumarizar(todos.filter((p) => ['REEMBOLSADO', 'ESTORNADO'].includes(p.status))),
         },
         transacoes,
+        vendasPorCategoria,
       });
     } catch (error) {
       console.error('[Faturamento Evento Admin] Erro:', error);

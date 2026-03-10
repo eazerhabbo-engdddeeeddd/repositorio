@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, BarChart3, FileText, Users, Package, MonitorSmartphone } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { ChevronRight, BarChart3, FileText, Users, Package, MonitorSmartphone, ArrowLeft } from "lucide-react";
 
 const RELATORIOS = [
   {
@@ -38,11 +40,24 @@ const RELATORIOS = [
   },
 ];
 
-export default function RelatoriosPage() {
+function RelatoriosContent() {
+  const searchParams = useSearchParams();
+  const from = searchParams.get("from");
+  const fromLabel = searchParams.get("fromLabel");
+
   return (
     <div className="space-y-8 w-full">
       {/* Header */}
       <div>
+        {from && (
+          <Link
+            href={from}
+            className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900 transition-colors mb-4"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            {fromLabel ?? "Voltar"}
+          </Link>
+        )}
         <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Relatórios</h2>
         <p className="text-slate-500 mt-1.5">
           Selecione uma categoria para gerar extratos detalhados consolidados.
@@ -97,5 +112,13 @@ export default function RelatoriosPage() {
         })}
       </div>
     </div>
+  );
+}
+
+export default function RelatoriosPage() {
+  return (
+    <Suspense>
+      <RelatoriosContent />
+    </Suspense>
   );
 }

@@ -167,7 +167,7 @@ export default function EventoDashboardPage() {
       label: "Relatórios",
       description: "Breakdown por categoria, gênero, etc",
       icon: BarChart2,
-      href: `/admin/eventos/${id}/relatorios`,
+      href: `/admin/financeiro?from=/admin/eventos/${id}&fromLabel=${encodeURIComponent(evento.titulo)}`,
       color: "text-purple-600",
     },
     {

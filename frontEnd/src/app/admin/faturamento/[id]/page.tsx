@@ -374,15 +374,15 @@ export default function FaturamentoEventoPage() {
         <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between group">
           <div>
             <div className="flex items-center gap-2.5 mb-1.5">
-              <div className="w-8 h-8 bg-amber-50 rounded-lg flex items-center justify-center">
-                <XCircle className="w-4 h-4 text-amber-500" />
+              <div className="w-8 h-8 bg-red-50 rounded-lg flex items-center justify-center">
+                <XCircle className="w-4 h-4 text-red-500" />
               </div>
               <span className="text-slate-500 text-xs font-bold uppercase tracking-wider">Pagamentos Suspensos</span>
             </div>
-            <p className="text-2xl font-bold text-amber-500">{formatCurrency(resumo.naoFinalizadas.valor)}</p>
+            <p className="text-2xl font-bold text-red-500">{formatCurrency(resumo.naoFinalizadas.valor)}</p>
             <p className="text-xs text-slate-400 mt-0.5 font-medium">{resumo.naoFinalizadas.quantidade} recusas, abandonos ou expirações</p>
           </div>
-          <div className="hidden sm:flex text-slate-300 group-hover:text-amber-200 transition-colors">
+          <div className="hidden sm:flex text-slate-300 group-hover:text-red-200 transition-colors">
             <Activity className="w-12 h-12 stroke-[1.5]" />
           </div>
         </div>

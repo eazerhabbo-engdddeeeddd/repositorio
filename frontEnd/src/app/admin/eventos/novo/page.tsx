@@ -163,7 +163,7 @@ export default function NovoEventoPage() {
     contatoEvento: "",
     observacoes: "",
     // Status
-    status: "INSCRICOES_ABERTAS",
+    status: "RASCUNHO",
     destaque: false,
     // Imagens
     cardImagemUrl: "",

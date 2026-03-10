@@ -410,9 +410,10 @@ export default function EventosAdminPage() {
                 {eventosFiltrados.map((evento) => (
                   <tr
                     key={evento.id}
-                    className={`hover:bg-slate-50/50 transition-colors group ${menuAberto === evento.id ? "relative z-10" : "relative z-0"}`}
+                    onClick={() => router.push(`/admin/eventos/${evento.id}`)}
+                    className={`hover:bg-orange-50/40 transition-colors group cursor-pointer ${menuAberto === evento.id ? "relative z-10" : "relative z-0"}`}
                   >
-                    <td className="px-6 py-4 cursor-pointer" onClick={() => router.push(`/admin/eventos/${evento.id}/editar`)}>
+                    <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 flex-shrink-0">
                           {evento.cardImagemUrl ? (
@@ -459,7 +460,7 @@ export default function EventosAdminPage() {
                         </span>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-right border-l border-slate-50">
+                    <td className="px-6 py-4 text-right border-l border-slate-50" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1.5 relative">
                         <Link
                           href={`/admin/eventos/${evento.id}/inscritos`}

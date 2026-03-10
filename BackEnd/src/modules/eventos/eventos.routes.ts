@@ -497,4 +497,64 @@ export async function eventosRoutes(app: FastifyInstance) {
       });
     }
   });
+
+  // GET /api/eventos/admin/:id/stats - KPIs do evento (dashboard hub)
+  app.get<{ Params: { id: string } }>('/admin/:id/stats', { preHandler: [adminMiddleware] }, async (request, reply) => {
+    try {
+      const { id } = request.params;
+
+      const [evento, inscricoesStats, faturamento] = await Promise.all([
+        prisma.evento.findUnique({
+          where: { id },
+          select: {
+            id: true,
+            titulo: true,
+            slug: true,
+            dataEvento: true,
+            horarioLargada: true,
+            status: true,
+            cidade: true,
+            estado: true,
+          },
+        }),
+        prisma.inscricao.groupBy({
+          by: ['status'],
+          where: { eventoId: id },
+          _count: true,
+        }),
+        prisma.pagamento.aggregate({
+          where: {
+            inscricao: { eventoId: id },
+            status: 'APROVADO',
+          },
+          _sum: { valor: true },
+          _count: true,
+        }),
+      ]);
+
+      if (!evento) {
+        return reply.status(404).send({ error: 'Evento não encontrado', statusCode: 404 });
+      }
+
+      const getCount = (status: string) =>
+        inscricoesStats.find((s) => s.status === status)?._count ?? 0;
+
+      const confirmadas = getCount('CONFIRMADA');
+      const canceladas =
+        getCount('CANCELADA') + getCount('EXPIRADA') + getCount('REEMBOLSADA');
+      const total = inscricoesStats.reduce((acc, s) => acc + s._count, 0);
+
+      return {
+        evento,
+        inscricoes: { total, confirmadas, canceladas },
+        faturamento: {
+          totalConfirmado: faturamento._sum.valor ?? 0,
+          quantidadeTransacoes: faturamento._count,
+        },
+      };
+    } catch (error) {
+      console.error('Erro ao buscar stats do evento:', error);
+      return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
+    }
+  });
 }

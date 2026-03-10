@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import type { Kit } from "@/types/kit";
 import Loading from "@/app/loading";
@@ -193,6 +193,7 @@ function formatMetodoPagamento(metodo: string): string {
 export default function InscritosEventoPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [evento, setEvento] = useState<Evento | null>(null);
   const [inscricoes, setInscricoes] = useState<Inscricao[]>([]);
   const [estatisticas, setEstatisticas] = useState<Estatisticas[]>([]);
@@ -212,7 +213,7 @@ export default function InscritosEventoPage() {
   const categoriaRef = useRef<HTMLDivElement>(null);
   const [categoriaCriarAberta, setCategoriaCriarAberta] = useState(false);
   const categoriaCriarRef = useRef<HTMLDivElement>(null);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useState(() => searchParams.get("search") ?? "");
   const [menuAberto, setMenuAberto] = useState<string | null>(null);
   const [modalDetalhes, setModalDetalhes] = useState<Inscricao | null>(null);
 
@@ -665,7 +666,7 @@ export default function InscritosEventoPage() {
         inscricao.nomeAtleta.toLowerCase().includes(busca.toLowerCase()) ||
         inscricao.cpf.includes(busca.replace(/\D/g, "")) ||
         inscricao.email.toLowerCase().includes(busca.toLowerCase()) ||
-        inscricao.numero.toString().includes(busca);
+        inscricao.numero?.toString().includes(busca);
 
       return matchStatus && matchCategoria && matchBusca;
     });
@@ -1434,6 +1435,22 @@ export default function InscritosEventoPage() {
                 >
                   <UserCheck className="w-5 h-5" />
                   Confirmar Manualmente
+                </button>
+              )}
+              {modalDetalhes.status !== "CANCELADA" && (
+                <button
+                  onClick={() => {
+                    setErroReembolso(null);
+                    setMotivoReembolso("");
+                    setModalReembolso(modalDetalhes);
+                    setModalDetalhes(null);
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-red-50 text-red-600 border border-red-200 font-semibold rounded-xl hover:bg-red-100 transition-all font-sans"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+                  </svg>
+                  Reembolso
                 </button>
               )}
             </div>

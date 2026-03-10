@@ -45,6 +45,9 @@ interface EventoStats {
     totalConfirmado: number;
     quantidadeTransacoes: number;
   };
+  suporte: {
+    abertas: number;
+  };
 }
 
 const statusLabels: Record<string, { label: string; bg: string; text: string; ring: string }> = {
@@ -100,7 +103,7 @@ export default function EventoDashboardPage() {
   if (loading) return <Loading />;
   if (!stats) return null;
 
-  const { evento, inscricoes, faturamento } = stats;
+  const { evento, inscricoes, faturamento, suporte } = stats;
   const statusInfo = statusLabels[evento.status] ?? { label: evento.status, bg: "bg-slate-50", text: "text-slate-600", ring: "ring-slate-500/20" };
 
   const kpis = [
@@ -133,14 +136,17 @@ export default function EventoDashboardPage() {
     },
     {
       label: "Suporte",
-      value: "0",
-      subtext: "mensagens",
+      value: suporte.abertas.toLocaleString("pt-BR"),
+      subtext: "solicitações abertas",
       icon: <HeadphonesIcon className="w-5 h-5" />,
       iconBgColor: "bg-orange-50",
       iconTextColor: "text-orange-500",
       valueColor: "text-orange-600",
+      highlight: suporte.abertas > 0,
     },
   ];
+
+  const temSuporteAberto = suporte.abertas > 0;
 
   const navCards: NavCard[] = [
     {
@@ -182,17 +188,17 @@ export default function EventoDashboardPage() {
       label: "Suporte",
       description: "Solicitações dos atletas",
       icon: HeadphonesIcon,
-      disabled: true,
-      color: "text-slate-400",
+      href: `/admin/eventos/${id}/suporte`,
+      color: "text-orange-500",
     },
   ];
 
   return (
     <div className="min-h-screen bg-slate-50/50">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
 
         {/* Header */}
-        <div className="flex items-start justify-between mb-8 gap-4 flex-wrap">
+        <div className="flex items-start justify-between mb-4 gap-4 flex-wrap">
           <div className="flex items-center gap-3 min-w-0">
             <Link
               href="/admin/eventos"
@@ -222,7 +228,7 @@ export default function EventoDashboardPage() {
         </div>
 
         {/* Evento Info */}
-        <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm p-6 lg:p-8 mb-8 relative overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm p-5 lg:p-6 mb-4 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-64 h-64 bg-slate-50 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none" />
           <div className="flex items-start justify-between gap-4 flex-wrap relative z-10">
             <div>
@@ -273,21 +279,41 @@ export default function EventoDashboardPage() {
                 </div>
               );
             }
+            const isSuporteAlert = card.label === "Suporte" && temSuporteAberto;
             return (
               <Link
                 key={card.label}
                 href={card.href!}
-                className="bg-white rounded-2xl border border-slate-200/60 hover:border-orange-200 hover:shadow-lg hover:shadow-orange-500/5 p-5 transition-all duration-300 group flex items-center gap-5"
+                className={`rounded-2xl border p-5 transition-all duration-300 group flex items-center gap-5 ${isSuporteAlert
+                    ? "bg-orange-50 border-orange-300 shadow-md shadow-orange-200/60 hover:shadow-lg hover:shadow-orange-300/50"
+                    : "bg-white border-slate-200/60 hover:border-orange-200 hover:shadow-lg hover:shadow-orange-500/5"
+                  }`}
               >
-                <div className={`w-12 h-12 rounded-xl bg-slate-50 border border-slate-100 group-hover:bg-orange-50 group-hover:border-orange-100 flex items-center justify-center shrink-0 transition-colors duration-300`}>
-                  <Icon className={`w-5 h-5 ${card.color} group-hover:text-[#ed7424] transition-colors`} />
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-colors duration-300 ${isSuporteAlert
+                    ? "bg-orange-100 border border-orange-200 animate-bounce"
+                    : "bg-slate-50 border border-slate-100 group-hover:bg-orange-50 group-hover:border-orange-100"
+                  }`}>
+                  <Icon className={`w-5 h-5 transition-colors ${isSuporteAlert ? "text-orange-600" : `${card.color} group-hover:text-[#ed7424]`}`} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-slate-800 text-sm mb-0.5 group-hover:text-[#ed7424] transition-colors">{card.label}</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed truncate">{card.description}</p>
+                  <h3 className={`font-bold text-sm mb-0.5 transition-colors flex items-center gap-1.5 ${isSuporteAlert ? "text-orange-700" : "text-slate-800 group-hover:text-[#ed7424]"}`}>
+                    {card.label}
+                    {isSuporteAlert && (
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500" />
+                      </span>
+                    )}
+                  </h3>
+                  <p className={`text-xs leading-relaxed truncate ${isSuporteAlert ? "text-orange-500" : "text-slate-500"}`}>
+                    {isSuporteAlert ? `${suporte.abertas} solicitação${suporte.abertas > 1 ? "ões" : ""} aguardando` : card.description}
+                  </p>
                 </div>
-                <div className="w-8 h-8 rounded-full bg-slate-50 border border-slate-100 group-hover:bg-[#ed7424] group-hover:border-[#ed7424] flex items-center justify-center shrink-0 transition-all duration-300 transform group-hover:translate-x-1">
-                  <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-white transition-colors" />
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 transform group-hover:translate-x-1 ${isSuporteAlert
+                    ? "bg-orange-500 border-orange-500"
+                    : "bg-slate-50 border border-slate-100 group-hover:bg-[#ed7424] group-hover:border-[#ed7424]"
+                  }`}>
+                  <ChevronRight className={`w-4 h-4 transition-colors ${isSuporteAlert ? "text-white" : "text-slate-300 group-hover:text-white"}`} />
                 </div>
               </Link>
             );

@@ -42,9 +42,10 @@ model Usuario {
   passwordResetTokens PasswordResetToken[]
   magicLinkTokens     MagicLinkToken[]
   cpfBans             CpfBan[]
-  colaboradorPdv      ColaboradorPdv?
-  eventosFavoritos    EventoFavorito[]
-  notificacoes        Notificacao[]
+  colaboradorPdv        ColaboradorPdv?
+  eventosFavoritos      EventoFavorito[]
+  notificacoes          Notificacao[]
+  solicitacoesSuporte   SolicitacaoSuporte[]
 
   @@map("usuarios")
 }
@@ -128,8 +129,9 @@ model Evento {
   inscricoes          Inscricao[]
   kits                Kit[]
   filas               Fila[]
-  colaboradoresPdv    ColaboradorPdvEvento[]
-  favoritos           EventoFavorito[]
+  colaboradoresPdv      ColaboradorPdvEvento[]
+  favoritos             EventoFavorito[]
+  solicitacoesSuporte   SolicitacaoSuporte[]
 
   @@index([slug])
   @@index([status])
@@ -852,4 +854,35 @@ model EventoFavorito {
   @@unique([usuarioId, eventoId])
   @@index([usuarioId])
   @@map("evento_favoritos")
+}
+
+// ─── Suporte ──────────────────────────────────────────────────────────────────
+
+enum StatusSuporte {
+  ABERTA
+  FINALIZADA
+  ENCERRADA
+}
+
+model SolicitacaoSuporte {
+  id           String        @id @default(cuid())
+  usuarioId    String        @map("usuario_id")
+  eventoId     String        @map("evento_id")
+  titulo       String
+  mensagem     String        @db.Text
+  resposta            String?       @db.Text
+  respondidoEm        DateTime?     @map("respondido_em")
+  reaberturaMensagem  String?       @db.Text @map("reabertura_mensagem")
+  reaberturaEm        DateTime?     @map("reabertura_em")
+  status       StatusSuporte @default(ABERTA)
+  criadoEm     DateTime      @default(now()) @map("criado_em")
+  atualizadoEm DateTime      @updatedAt @map("atualizado_em")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+  evento  Evento  @relation(fields: [eventoId], references: [id])
+
+  @@index([usuarioId])
+  @@index([eventoId])
+  @@index([eventoId, status])
+  @@map("solicitacoes_suporte")
 }

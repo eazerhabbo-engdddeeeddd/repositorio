@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState, useCallback, Suspense } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { apiFetch, API_BASE } from "@/lib/api";
 import Loading from "@/app/loading";
@@ -181,9 +181,10 @@ function isMenorDeIdade(dataNascimento: string): boolean {
   return calcularIdade(dataNascimento) < 18;
 }
 
-export default function InscricaoPage() {
+function InscricaoPageContent() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [evento, setEvento] = useState<Evento | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -192,7 +193,8 @@ export default function InscricaoPage() {
   const [kitSelecoes, setKitSelecoes] = useState<Record<string, string>>({});
   // extrasSelecao: { [itemId]: boolean } — só para itens com preco !== null
   const [extrasSelecao, setExtrasSelecao] = useState<Record<string, boolean>>({});
-  const [currentStep, setCurrentStep] = useState(1);
+  const initialStep = Number(searchParams.get("step")) || 1;
+  const [currentStep, setCurrentStep] = useState(initialStep);
   const [error, setError] = useState<string | null>(null);
   const [isDuplicataError, setIsDuplicataError] = useState(false);
   const [duplicataInscricaoId, setDuplicataInscricaoId] = useState<string | null>(null);
@@ -2049,5 +2051,13 @@ export default function InscricaoPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function InscricaoPage() {
+  return (
+    <Suspense>
+      <InscricaoPageContent />
+    </Suspense>
   );
 }

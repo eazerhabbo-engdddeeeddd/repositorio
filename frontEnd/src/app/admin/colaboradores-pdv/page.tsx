@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import {
   Plus, Search, X, Loader2, MapPin, User,
-  ChevronRight, Store, CheckCircle,
+  ChevronRight, Store, CheckCircle, ArrowLeft,
 } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import Loading from "@/app/loading";
 
@@ -39,7 +40,11 @@ function mascaraCpf(valor: string) {
 
 // ─── Componente Principal ─────────────────────────────────────────────────────
 
-export default function ColaboradoresPdvPage() {
+function ColaboradoresPdvContent() {
+  const searchParams = useSearchParams();
+  const from = searchParams.get("from");
+  const fromLabel = searchParams.get("fromLabel");
+
   const [colaboradores, setColaboradores] = useState<Colaborador[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -129,6 +134,17 @@ export default function ColaboradoresPdvPage() {
 
   return (
     <div className="space-y-6">
+      {/* Back button */}
+      {from && (
+        <Link
+          href={from}
+          className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          {fromLabel ?? "Voltar"}
+        </Link>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -210,7 +226,7 @@ export default function ColaboradoresPdvPage() {
         </div>
       )}
 
-      {/* ─── Modal ─────────────────────────────────────────────────────────── */}
+      {/* ─── Modal ───────────────────────────────────────────────────────── */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50" onClick={() => !salvando && !buscando && setShowModal(false)} />
@@ -292,5 +308,13 @@ export default function ColaboradoresPdvPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function ColaboradoresPdvPage() {
+  return (
+    <Suspense>
+      <ColaboradoresPdvContent />
+    </Suspense>
   );
 }

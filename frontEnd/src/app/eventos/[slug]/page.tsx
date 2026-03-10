@@ -138,10 +138,6 @@ function getStatusEvento() {
       PRE_VENDA: { label: "Pré-Venda", color: "bg-purple-500", canRegister: true },
       INSCRICOES_ABERTAS: { label: "Inscrições Abertas", color: "bg-emerald-500", canRegister: true },
       ULTIMAS_UNIDADES: { label: "Últimas Vagas", color: "bg-orange-500", canRegister: true },
-      // Inscrições Fechadas
-      EM_BREVE: { label: "Em Breve", color: "bg-blue-500", canRegister: false },
-      INSCRICOES_ESGOTADAS: { label: "Esgotado", color: "bg-red-500", canRegister: false },
-      INSCRICOES_CANCELADAS: { label: "Cancelado", color: "bg-slate-500", canRegister: false },
     };
 
     return statusMap[evento.status] || { label: evento.status, color: "bg-gray-500", canRegister: false };

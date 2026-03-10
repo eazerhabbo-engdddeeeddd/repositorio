@@ -1957,7 +1957,7 @@ export default function InscricaoPage() {
                 )}
 
                 {/* Campo de Cupom */}
-                {currentStep < stepPagamento && (
+                {currentStep >= 2 && currentStep <= stepPagamento && (
                   <div className="pb-4 border-b border-slate-100">
                     <p className="text-sm text-slate-500 mb-2">Cupom de Desconto</p>
                     {cupomAplicado ? (

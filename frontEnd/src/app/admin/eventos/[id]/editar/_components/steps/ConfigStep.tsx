@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { Check, X, Clock, Ticket, Flame, FileEdit } from "lucide-react";
 import type { FormData } from "../../page";
 
 interface Props {
@@ -17,14 +17,9 @@ interface Props {
 }
 
 const OPEN_STATUSES = [
-    { value: "PRE_VENDA", label: "Pré-Venda", color: "bg-purple-400" },
-    { value: "INSCRICOES_ABERTAS", label: "Inscrições Abertas", color: "bg-emerald-400" },
-    { value: "ULTIMAS_UNIDADES", label: "Últimas Vagas", color: "bg-orange-400" },
-];
-const CLOSED_STATUSES = [
-    { value: "EM_BREVE", label: "Em Breve", color: "bg-blue-400" },
-    { value: "INSCRICOES_ESGOTADAS", label: "Inscrições Esgotadas", color: "bg-red-400" },
-    { value: "INSCRICOES_CANCELADAS", label: "Inscrições Canceladas", color: "bg-slate-400" },
+    { value: "PRE_VENDA", label: "Pré-Venda", icon: Clock, colorClass: "text-purple-600 bg-purple-50" },
+    { value: "INSCRICOES_ABERTAS", label: "Inscrições Abertas", icon: Ticket, colorClass: "text-emerald-600 bg-emerald-50" },
+    { value: "ULTIMAS_UNIDADES", label: "Últimas Vagas", icon: Flame, colorClass: "text-orange-600 bg-orange-50" },
 ];
 
 export function ConfigStep({
@@ -72,45 +67,72 @@ export function ConfigStep({
                     <p className="text-xs text-slate-500 mt-0.5">Controla a visibilidade e a abertura de inscrições</p>
                 </div>
                 <div className="p-6 space-y-5">
-                    {/* Status radios */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="p-4 bg-emerald-50/50 border border-emerald-100 rounded-xl space-y-2">
-                            <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">Inscrições Abertas</p>
-                            {OPEN_STATUSES.map(s => (
-                                <label key={s.value} className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white transition-colors">
+                    {/* Status radios de Inscrição */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {OPEN_STATUSES.map(s => {
+                            const isSelected = formData.status === s.value;
+                            return (
+                                <label
+                                    key={s.value}
+                                    className={`relative flex items-center gap-4 cursor-pointer p-4 rounded-xl border-2 transition-all ${isSelected
+                                        ? "border-[#ed7424] bg-orange-50/50 shadow-sm"
+                                        : "border-slate-100 bg-slate-50 hover:bg-white hover:border-slate-300"
+                                        }`}
+                                >
                                     <input type="radio" name="status" value={s.value}
-                                        checked={formData.status === s.value}
+                                        checked={isSelected}
                                         onChange={handleChange}
-                                        className="w-4 h-4 accent-[#ed7424]"
+                                        className="sr-only"
                                     />
-                                    <span className={`w-2 h-2 rounded-full shrink-0 ${s.color}`} />
-                                    <span className="text-sm text-slate-700">{s.label}</span>
+
+                                    {/* Radio indicator (custom) */}
+                                    <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${isSelected ? "border-[#ed7424]" : "border-slate-300"
+                                        }`}>
+                                        {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-[#ed7424]" />}
+                                    </div>
+
+                                    <div className="flex flex-col gap-0.5">
+                                        <div className="flex items-center gap-2">
+                                            <div className={`p-1.5 rounded-lg ${s.colorClass}`}>
+                                                <s.icon className="w-4 h-4" />
+                                            </div>
+                                            <span className={`text-sm font-bold ${isSelected ? 'text-[#ed7424]' : 'text-slate-800'}`}>
+                                                {s.label}
+                                            </span>
+                                        </div>
+                                    </div>
                                 </label>
-                            ))}
-                        </div>
-                        <div className="p-4 bg-red-50/40 border border-red-100 rounded-xl space-y-2">
-                            <p className="text-[10px] font-bold text-red-500 uppercase tracking-widest">Inscrições Fechadas</p>
-                            {CLOSED_STATUSES.map(s => (
-                                <label key={s.value} className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white transition-colors">
-                                    <input type="radio" name="status" value={s.value}
-                                        checked={formData.status === s.value}
-                                        onChange={handleChange}
-                                        className="w-4 h-4 accent-[#ed7424]"
-                                    />
-                                    <span className={`w-2 h-2 rounded-full shrink-0 ${s.color}`} />
-                                    <span className="text-sm text-slate-700">{s.label}</span>
-                                </label>
-                            ))}
-                            <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white transition-colors">
-                                <input type="radio" name="status" value="RASCUNHO"
-                                    checked={formData.status === "RASCUNHO"}
-                                    onChange={handleChange}
-                                    className="w-4 h-4 accent-[#ed7424]"
-                                />
-                                <span className="w-2 h-2 rounded-full shrink-0 bg-slate-300" />
-                                <span className="text-sm text-slate-700">Rascunho</span>
-                            </label>
-                        </div>
+                            );
+                        })}
+
+                        {/* Rascunho Card */}
+                        <label className={`relative flex items-center gap-4 cursor-pointer p-4 rounded-xl border-2 transition-all ${formData.status === "RASCUNHO"
+                            ? "border-[#ed7424] bg-orange-50/50 shadow-sm"
+                            : "border-slate-100 bg-slate-50 hover:bg-white hover:border-slate-300"
+                            }`}>
+                            <input type="radio" name="status" value="RASCUNHO"
+                                checked={formData.status === "RASCUNHO"}
+                                onChange={handleChange}
+                                className="sr-only"
+                            />
+
+                            {/* Radio custom */}
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${formData.status === "RASCUNHO" ? "border-[#ed7424]" : "border-slate-300"
+                                }`}>
+                                {formData.status === "RASCUNHO" && <div className="w-2.5 h-2.5 rounded-full bg-[#ed7424]" />}
+                            </div>
+
+                            <div className="flex flex-col gap-0.5">
+                                <div className="flex items-center gap-2">
+                                    <div className="p-1.5 rounded-lg text-slate-500 bg-slate-100">
+                                        <FileEdit className="w-4 h-4" />
+                                    </div>
+                                    <span className={`text-sm font-bold ${formData.status === "RASCUNHO" ? 'text-[#ed7424]' : 'text-slate-800'}`}>
+                                        Rascunho
+                                    </span>
+                                </div>
+                            </div>
+                        </label>
                     </div>
                 </div>
             </div>
@@ -150,10 +172,12 @@ export function ConfigStep({
                             </button>
                         </div>
                         <div className="p-4 space-y-1.5">
-                            {[...OPEN_STATUSES, ...CLOSED_STATUSES].map(s => (
+                            {OPEN_STATUSES.map(s => (
                                 <button key={s.value} type="button" onClick={() => setStatusSelecionado(s.value)}
                                     className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border transition-all text-left ${statusSelecionado === s.value ? "border-[#ed7424] bg-orange-50" : "border-slate-200 hover:bg-slate-50"}`}>
-                                    <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${s.color}`} />
+                                    <div className={`p-1.5 rounded-lg shrink-0 ${s.colorClass}`}>
+                                        <s.icon className="w-4 h-4" />
+                                    </div>
                                     <span className="text-sm font-medium text-slate-700">{s.label}</span>
                                     {statusSelecionado === s.value && <Check className="w-4 h-4 text-[#ed7424] ml-auto" />}
                                 </button>

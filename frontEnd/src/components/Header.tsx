@@ -15,6 +15,7 @@ const navLinks = [
     href: "https://wa.me/556182007257?text=Ol%C3%A1%2C%20Gostaria%20de%20solicitar%20um%20or%C3%A7amento%20do%20meu%20evento%2C%20por%20favor.",
     label: "Orçamento",
     external: true,
+    hidden: true,
   },
 ];
 
@@ -76,7 +77,7 @@ export default function Header() {
 
             {/* Desktop Navigation */}
             <nav className="hidden lg:flex items-center gap-2">
-              {navLinks.map((link) =>
+              {navLinks.filter((link) => !link.hidden).map((link) =>
                 link.external ? (
                   <a
                     key={link.href}
@@ -226,7 +227,7 @@ export default function Header() {
             </div>
 
             <nav className="flex-1 p-6">
-              {navLinks.map((link, index) => (
+              {navLinks.filter((link) => !link.hidden).map((link, index) => (
                 <div key={link.href}>
                   {link.external ? (
                     <a

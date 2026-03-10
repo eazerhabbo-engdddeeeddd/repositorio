@@ -55,10 +55,6 @@ const criarEventoSchema = z.object({
     'PRE_VENDA',
     'INSCRICOES_ABERTAS',
     'ULTIMAS_UNIDADES',
-    // Inscrições Fechadas
-    'EM_BREVE',
-    'INSCRICOES_ESGOTADAS',
-    'INSCRICOES_CANCELADAS',
   ]).optional(),
   destaque: z.boolean().optional(),
   ordem: z.number().int().optional(),
@@ -95,7 +91,6 @@ export async function eventosRoutes(app: FastifyInstance) {
             'PRE_VENDA',
             'INSCRICOES_ABERTAS',
             'ULTIMAS_UNIDADES',
-            'EM_BREVE',
           ],
         },
       },

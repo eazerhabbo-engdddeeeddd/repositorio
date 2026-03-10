@@ -163,7 +163,7 @@ export default function NovoEventoPage() {
     contatoEvento: "",
     observacoes: "",
     // Status
-    status: "EM_BREVE",
+    status: "INSCRICOES_ABERTAS",
     destaque: false,
     // Imagens
     cardImagemUrl: "",
@@ -1014,48 +1014,6 @@ export default function NovoEventoPage() {
                   </div>
                 </div>
 
-                {/* Grupo: Inscrições Fechadas */}
-                <div className="p-4 bg-slate-50 rounded-xl space-y-3">
-                  <h4 className="text-sm font-medium text-red-400 flex items-center gap-2">
-                    <span className="w-2 h-2 bg-red-400 rounded-full"></span>
-                    Inscrições Fechadas
-                  </h4>
-                  <div className="space-y-2">
-                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white transition-colors">
-                      <input
-                        type="radio"
-                        name="status"
-                        value="EM_BREVE"
-                        checked={formData.status === "EM_BREVE"}
-                        onChange={handleChange}
-                        className="w-4 h-4 text-[#ed7424] bg-slate-50 border-slate-200 focus:ring-[#ed7424]"
-                      />
-                      <span className="text-slate-600">Em Breve</span>
-                    </label>
-                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white transition-colors">
-                      <input
-                        type="radio"
-                        name="status"
-                        value="INSCRICOES_ESGOTADAS"
-                        checked={formData.status === "INSCRICOES_ESGOTADAS"}
-                        onChange={handleChange}
-                        className="w-4 h-4 text-[#ed7424] bg-slate-50 border-slate-200 focus:ring-[#ed7424]"
-                      />
-                      <span className="text-slate-600">Inscrições Esgotadas</span>
-                    </label>
-                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white transition-colors">
-                      <input
-                        type="radio"
-                        name="status"
-                        value="INSCRICOES_CANCELADAS"
-                        checked={formData.status === "INSCRICOES_CANCELADAS"}
-                        onChange={handleChange}
-                        className="w-4 h-4 text-[#ed7424] bg-slate-50 border-slate-200 focus:ring-[#ed7424]"
-                      />
-                      <span className="text-slate-600">Inscrições Canceladas</span>
-                    </label>
-                  </div>
-                </div>
               </div>
 
             </div>

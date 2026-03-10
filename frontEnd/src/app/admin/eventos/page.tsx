@@ -28,7 +28,9 @@ import {
   Ban,
   Archive,
   Loader2,
-  CheckCircle
+  CheckCircle,
+  Clock,
+  Flame
 } from "lucide-react";
 
 interface Evento {
@@ -59,14 +61,11 @@ interface FaturamentoEvento {
 // ----------------------------------------------------------------------
 // DESIGN SYSTEM: Status Badges mapeados profissionalmente
 // ----------------------------------------------------------------------
-const statusBadgeStyles: Record<string, { label: string; twClass: string; icon?: React.ElementType }> = {
-  RASCUNHO: { label: "Rascunho", twClass: "bg-slate-100 text-slate-600 ring-1 ring-slate-500/10", icon: Archive },
-  PRE_VENDA: { label: "Pré-Venda", twClass: "bg-purple-50 text-purple-700 ring-1 ring-purple-600/20" },
-  INSCRICOES_ABERTAS: { label: "Abertas", twClass: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20" },
-  ULTIMAS_UNIDADES: { label: "Últimas Vagas", twClass: "bg-orange-50 text-orange-700 ring-1 ring-orange-600/20" },
-  EM_BREVE: { label: "Em Breve", twClass: "bg-blue-50 text-blue-700 ring-1 ring-blue-600/20" },
-  INSCRICOES_ESGOTADAS: { label: "Esgotado", twClass: "bg-red-50 text-red-700 ring-1 ring-red-600/20" },
-  INSCRICOES_CANCELADAS: { label: "Cancelado", twClass: "bg-slate-100 text-slate-500 ring-1 ring-slate-500/10", icon: Ban },
+const statusBadgeStyles: Record<string, { label: string; twClass: string; twHoverClass: string; icon?: React.ElementType }> = {
+  RASCUNHO: { label: "Rascunho", twClass: "bg-slate-100 text-slate-600 ring-1 ring-slate-500/10", twHoverClass: "hover:bg-slate-100", icon: Archive },
+  PRE_VENDA: { label: "Pré-Venda", twClass: "bg-purple-50 text-purple-700 ring-1 ring-purple-600/20", twHoverClass: "hover:bg-purple-50", icon: Clock },
+  INSCRICOES_ABERTAS: { label: "Abertas", twClass: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20", twHoverClass: "hover:bg-emerald-50", icon: Ticket },
+  ULTIMAS_UNIDADES: { label: "Últimas Vagas", twClass: "bg-orange-50 text-orange-700 ring-1 ring-orange-600/20", twHoverClass: "hover:bg-orange-50", icon: Flame },
 };
 
 function formatCurrency(valor: number) {
@@ -501,16 +500,29 @@ export default function EventosAdminPage() {
                               <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">Status do Evento</p>
                             </div>
                             <div className="py-1">
-                              {["PRE_VENDA", "INSCRICOES_ABERTAS", "ULTIMAS_UNIDADES", "EM_BREVE", "INSCRICOES_ESGOTADAS", "INSCRICOES_CANCELADAS"].map((status) => (
-                                <button
-                                  key={status}
-                                  onClick={() => handleChangeStatus(evento.id, status)}
-                                  className={`w-full text-left px-4 py-2 text-sm hover:bg-slate-50 transition-colors flex items-center justify-between ${evento.status === status ? "bg-slate-50 font-bold text-slate-900" : "text-slate-600 font-medium"}`}
-                                >
-                                  {statusBadgeStyles[status]?.label}
-                                  {evento.status === status && <CheckCircle className="w-4 h-4 text-emerald-500" />}
-                                </button>
-                              ))}
+                              {["PRE_VENDA", "INSCRICOES_ABERTAS", "ULTIMAS_UNIDADES"].map((status) => {
+                                const styles = statusBadgeStyles[status];
+                                const Icon = styles?.icon || Ticket;
+                                const isSelected = evento.status === status;
+
+                                return (
+                                  <button
+                                    key={status}
+                                    onClick={() => handleChangeStatus(evento.id, status)}
+                                    className={`w-full text-left px-3 py-2 text-sm transition-colors flex items-center justify-between ${isSelected ? "bg-slate-50" : `hover:bg-slate-50`}`}
+                                  >
+                                    <div className="flex items-center gap-2.5">
+                                      <div className={`w-6 h-6 rounded-lg bg-white shadow-sm border border-slate-100 flex items-center justify-center shrink-0 ${isSelected ? styles.twClass.split(" ")[1] : "text-slate-500"}`}>
+                                        <Icon className="w-3.5 h-3.5" />
+                                      </div>
+                                      <span className={`font-medium ${isSelected ? 'text-slate-900 font-bold' : 'text-slate-600'}`}>
+                                        {styles?.label}
+                                      </span>
+                                    </div>
+                                    {isSelected && <div className="w-2 h-2 rounded-full bg-[#ed7424] mr-1" />}
+                                  </button>
+                                );
+                              })}
                             </div>
                             <div className="border-t border-slate-100 p-1">
                               <button

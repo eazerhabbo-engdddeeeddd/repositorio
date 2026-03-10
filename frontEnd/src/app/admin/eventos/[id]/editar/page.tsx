@@ -119,9 +119,6 @@ function statusLabel(s: string) {
     PRE_VENDA: { label: "Pré-Venda", color: "bg-purple-50 text-purple-700 ring-1 ring-purple-300" },
     INSCRICOES_ABERTAS: { label: "Inscrições Abertas", color: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-300" },
     ULTIMAS_UNIDADES: { label: "Últimas Vagas", color: "bg-orange-50 text-orange-700 ring-1 ring-orange-300" },
-    EM_BREVE: { label: "Em Breve", color: "bg-blue-50 text-blue-700 ring-1 ring-blue-300" },
-    INSCRICOES_ESGOTADAS: { label: "Esgotado", color: "bg-red-50 text-red-700 ring-1 ring-red-300" },
-    INSCRICOES_CANCELADAS: { label: "Cancelado", color: "bg-gray-100 text-gray-600 ring-1 ring-gray-300" },
   };
   return map[s] ?? { label: s, color: "bg-slate-100 text-slate-600 ring-1 ring-slate-300" };
 }
@@ -597,19 +594,6 @@ export default function EditarEventoPage() {
                     { value: "PRE_VENDA", label: "Pré-Venda", color: "bg-purple-400" },
                     { value: "INSCRICOES_ABERTAS", label: "Inscrições Abertas", color: "bg-emerald-400" },
                     { value: "ULTIMAS_UNIDADES", label: "Últimas Vagas", color: "bg-orange-400" },
-                  ].map(s => (
-                    <button key={s.value} onClick={() => setStatusSelecionado(s.value)} type="button"
-                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all ${statusSelecionado === s.value ? "border-[#ed7424] bg-orange-50" : "border-slate-200 hover:bg-slate-50"}`}>
-                      <span className={`w-2.5 h-2.5 rounded-full ${s.color}`} />
-                      <span className="text-sm font-medium text-slate-700">{s.label}</span>
-                      {statusSelecionado === s.value && <CheckCircle2 className="w-4 h-4 text-[#ed7424] ml-auto" />}
-                    </button>
-                  ))}
-                  <p className="text-[10px] font-bold text-red-500 uppercase tracking-widest mt-4 mb-2">Inscrições Fechadas</p>
-                  {[
-                    { value: "EM_BREVE", label: "Em Breve", color: "bg-blue-400" },
-                    { value: "INSCRICOES_ESGOTADAS", label: "Inscrições Esgotadas", color: "bg-red-400" },
-                    { value: "INSCRICOES_CANCELADAS", label: "Inscrições Canceladas", color: "bg-slate-400" },
                   ].map(s => (
                     <button key={s.value} onClick={() => setStatusSelecionado(s.value)} type="button"
                       className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all ${statusSelecionado === s.value ? "border-[#ed7424] bg-orange-50" : "border-slate-200 hover:bg-slate-50"}`}>

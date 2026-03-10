@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { memo } from "react";
 import { useRouter } from "next/navigation";
-import { Calendar, MapPin, ArrowRight, Tag } from "lucide-react";
+import { Calendar, MapPin, ArrowRight } from "lucide-react";
 
 export interface Categoria {
   id: string;
@@ -59,13 +59,8 @@ function EventCard({ evento }: EventCardProps) {
         return { label: "Inscrições Abertas", bg: "bg-emerald-100", text: "text-emerald-700", ring: "ring-emerald-200" };
       case "ULTIMAS_UNIDADES":
         return { label: "Últimas Vagas", bg: "bg-amber-100", text: "text-amber-700", ring: "ring-amber-200" };
-      case "INSCRICOES_ESGOTADAS":
-        return { label: "Esgotado", bg: "bg-red-50", text: "text-red-700", ring: "ring-red-100" };
-      case "INSCRICOES_CANCELADAS":
-        return { label: "Cancelado", bg: "bg-slate-100", text: "text-slate-600", ring: "ring-slate-200" };
-      case "EM_BREVE":
       default:
-        return { label: "Em Breve", bg: "bg-blue-50", text: "text-blue-700", ring: "ring-blue-100" };
+        return { label: "Inscrições Abertas", bg: "bg-emerald-100", text: "text-emerald-700", ring: "ring-emerald-200" };
     }
   };
 
@@ -91,13 +86,6 @@ function EventCard({ evento }: EventCardProps) {
           className="object-cover transition-transform duration-700 group-hover:scale-105"
         />
 
-        {/* Status Badge flutuando sobre a foto */}
-        <div className="absolute top-3 left-3 flex items-center gap-2">
-          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase shadow-sm ring-1 ${status.bg} ${status.text} ${status.ring}`}>
-            {status.label}
-          </span>
-        </div>
-
         {/* Gradient shadow interior inferior leve só para contraste de info futura se precisar */}
         <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/20 to-transparent opacity-50" />
       </div>
@@ -105,13 +93,12 @@ function EventCard({ evento }: EventCardProps) {
       {/* Conteúdo Body */}
       <div className="flex flex-col flex-1 p-5">
 
-        {/* Categorias compactas */}
-        {evento.categorias?.length > 0 && (
-          <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 mb-3">
-            <Tag className="w-3 h-3" />
-            <span>{evento.categorias.length} Modalidade{eventsLengthPlural(evento.categorias.length)}</span>
-          </div>
-        )}
+        {/* Status badge */}
+        <div className="mb-3">
+          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase ring-1 ${status.bg} ${status.text} ${status.ring}`}>
+            {status.label}
+          </span>
+        </div>
 
         {/* Titulo */}
         <h3 className="text-lg font-bold text-slate-900 leading-tight line-clamp-2 mb-4 group-hover:text-[#ed7424] transition-colors">
@@ -160,7 +147,5 @@ function EventCard({ evento }: EventCardProps) {
     </div>
   );
 }
-
-const eventsLengthPlural = (len: number) => len > 1 ? "s" : "";
 
 export default memo(EventCard);

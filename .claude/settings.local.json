@@ -56,7 +56,8 @@
       "Bash(curl -s \"http://localhost:4000/api/eventos\")",
       "Bash(curl -s \"http://localhost:4000/api/kits/evento/cmma0aboj0001ma2vw6tndoii\")",
       "Bash(python3 -c \":*)",
-      "Bash(npx ts-node -e \":*)"
+      "Bash(npx ts-node -e \":*)",
+      "Bash(cat /c/Users/pedro/Documents/GitHub/ContaPassos/frontEnd/src/app/eventos/[slug]/inscricao/page.tsx)"
     ]
   }
 }

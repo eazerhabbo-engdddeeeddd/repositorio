@@ -30,6 +30,7 @@ import {
   X,
 } from "lucide-react";
 import { CartaoForm } from "@/components/pagamento/CartaoForm";
+import Tds3Modal from "@/components/pagamento/Tds3Modal";
 
 interface Categoria {
   id: string;
@@ -209,6 +210,7 @@ export default function InscricaoPage() {
   const [tempoRestante, setTempoRestante] = useState<string>("");
   const [mostrarFormCartao, setMostrarFormCartao] = useState(false);
   const [pagamentoCartaoErro, setPagamentoCartaoErro] = useState<string | null>(null);
+  const [tds3, setTds3] = useState<{ pagamentoId: string; externalResourceUrl: string; creq: string } | null>(null);
   const [magicLinkEnviado, setMagicLinkEnviado] = useState(false);
   const [aceitouRegulamento, setAceitouRegulamento] = useState(false);
   const [aceitouSaude, setAceitouSaude] = useState(false);
@@ -850,10 +852,15 @@ export default function InscricaoPage() {
       }
 
       if (data.sucesso) {
-        // Pagamento aprovado! Vai para confirmação
         setCurrentStep(stepConfirmado);
+      } else if (data.pendingChallenge) {
+        // 3DS requerido pelo banco — abre o modal de autenticação
+        setTds3({
+          pagamentoId: data.pagamentoId,
+          externalResourceUrl: data.externalResourceUrl,
+          creq: data.creq,
+        });
       } else {
-        // Pagamento recusado
         setPagamentoCartaoErro(data.mensagem || "Pagamento não aprovado. Tente novamente.");
       }
     } catch (error) {
@@ -862,6 +869,33 @@ export default function InscricaoPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function aguardarConfirmacao3DS(pagamentoId: string) {
+    // Polling a cada 3s por até 5 minutos
+    const MAX_TENTATIVAS = 100;
+    for (let i = 0; i < MAX_TENTATIVAS; i++) {
+      await new Promise((r) => setTimeout(r, 3000));
+      try {
+        const res = await apiFetch(`/pagamentos/${pagamentoId}`);
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (data.status === "APROVADO") {
+          setTds3(null);
+          setCurrentStep(stepConfirmado);
+          return;
+        }
+        if (["RECUSADO", "CANCELADO", "EXPIRADO"].includes(data.status)) {
+          setTds3(null);
+          setPagamentoCartaoErro("Autenticação não concluída. Tente novamente.");
+          return;
+        }
+      } catch {
+        // continua polling
+      }
+    }
+    setTds3(null);
+    setPagamentoCartaoErro("Tempo de autenticação esgotado. Tente novamente.");
   }
 
   function iniciarPagamentoCartao() {
@@ -941,6 +975,23 @@ export default function InscricaoPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      {/* Modal 3DS */}
+      {tds3 && (
+        <Tds3Modal
+          externalResourceUrl={tds3.externalResourceUrl}
+          creq={tds3.creq}
+          onSuccess={() => aguardarConfirmacao3DS(tds3.pagamentoId)}
+          onFailure={() => {
+            setTds3(null);
+            setPagamentoCartaoErro("Autenticação não concluída. Tente novamente.");
+          }}
+          onClose={() => {
+            setTds3(null);
+            setPagamentoCartaoErro("Autenticação cancelada. Tente novamente.");
+          }}
+        />
+      )}
+
       {/* Modal Regulamento */}
       {modalRegulamento && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">

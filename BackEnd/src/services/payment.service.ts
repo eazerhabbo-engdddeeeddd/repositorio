@@ -56,6 +56,9 @@ interface ResultadoCartao {
   status: string;
   statusDetail: string | null;
   aprovado: boolean;
+  pendingChallenge: boolean;
+  externalResourceUrl: string | null;
+  creq: string | null;
   cartaoUltimosDigitos: string | null;
   cartaoBandeira: string | null;
 }
@@ -167,6 +170,7 @@ export class PaymentService {
           token: params.token,
           description: descricao,
           installments: params.parcelas,
+          three_d_secure_mode: 'optional',
           payer: {
             email: params.email,
             identification: {
@@ -179,13 +183,22 @@ export class PaymentService {
         }
       });
 
+      const pendingChallenge = response.status_detail === 'pending_challenge';
+      const threeDsInfo = (response as any).three_ds_info;
+
       console.log(`[MP Cartao] Status: ${response.status} - ${response.status_detail}`);
+      if (pendingChallenge) {
+        console.log(`[MP Cartao] 🔐 3DS challenge requerido para pagamento ${response.id}`);
+      }
 
       return {
         mercadopagoId: String(response.id),
         status: response.status || 'pending',
         statusDetail: response.status_detail || null,
         aprovado: response.status === 'approved',
+        pendingChallenge,
+        externalResourceUrl: threeDsInfo?.external_resource_url ?? null,
+        creq: threeDsInfo?.creq ?? null,
         cartaoUltimosDigitos: response.card?.last_four_digits || null,
         cartaoBandeira: response.payment_method_id || null,
       };

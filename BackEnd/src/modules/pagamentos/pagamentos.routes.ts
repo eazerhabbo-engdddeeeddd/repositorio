@@ -329,8 +329,20 @@ export async function pagamentosRoutes(app: FastifyInstance) {
           }
         });
 
+      } else if (cartaoResult.pendingChallenge) {
+        // 3DS challenge requerido — manter inscrição RESERVADA e aguardar webhook
+        console.log(`[Pagamento Cartao] 🔐 3DS pendente para inscricao ${inscricao.id}`);
+
+        return reply.send({
+          sucesso: false,
+          pendingChallenge: true,
+          pagamentoId: pagamento.id,
+          externalResourceUrl: cartaoResult.externalResourceUrl,
+          creq: cartaoResult.creq,
+        });
+
       } else {
-        // Pagamento recusado ou pendente
+        // Pagamento recusado
         console.log(`[Pagamento Cartao] ${cartaoResult.status}: ${cartaoResult.statusDetail}`);
 
         // Cancelar inscrição imediatamente ao recusar cartão

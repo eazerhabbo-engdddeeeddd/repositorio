@@ -30,13 +30,13 @@ interface CartaoFormProps {
   disabled?: boolean;
 }
 
-// Ícones das bandeiras
+// Nomes puros das bandeiras para renderizar em UI badge
 const bandeiras: Record<string, string> = {
-  visa: '💳 Visa',
-  master: '💳 Mastercard',
-  amex: '💳 American Express',
-  elo: '💳 Elo',
-  hipercard: '💳 Hipercard',
+  visa: 'VISA',
+  master: 'MASTERCARD',
+  amex: 'AMEX',
+  elo: 'ELO',
+  hipercard: 'HIPERCARD',
 };
 
 export function CartaoForm({
@@ -233,15 +233,15 @@ export function CartaoForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Aviso de segurança */}
-      <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
-        <div className="flex items-start gap-3">
-          <Shield className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="text-emerald-800 font-medium">Pagamento 100% seguro</p>
-            <p className="text-emerald-600 text-sm">
-              Seus dados são criptografados e processados diretamente pelo Mercado Pago.
-            </p>
-          </div>
+      <div className="flex items-start gap-4 p-5 bg-emerald-50/50 rounded-2xl border border-emerald-100/50">
+        <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
+          <Shield className="w-5 h-5 text-emerald-600" />
+        </div>
+        <div>
+          <p className="font-bold text-slate-800 mb-1 leading-snug">Pagamento 100% seguro</p>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Seus dados são criptografados e enviados diretamente para a operadora do cartão.
+          </p>
         </div>
       </div>
 
@@ -255,42 +255,44 @@ export function CartaoForm({
 
       {/* Número do Cartão */}
       <div>
-        <label className="block text-sm font-medium text-slate-700 mb-2">
+        <label className="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-2">
           Número do Cartão
         </label>
         <div className="relative">
-          <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+          <CreditCard strokeWidth={1.5} className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
           <input
             type="text"
             inputMode="numeric"
             value={cardNumber}
             onChange={(e) => handleCardNumberChange(e.target.value)}
             placeholder="0000 0000 0000 0000"
-            className="w-full pl-10 pr-20 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
+            className="w-full pl-12 pr-24 py-3.5 bg-white border border-slate-200 rounded-xl text-slate-900 font-medium placeholder-slate-300 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
             disabled={disabled || submitting}
             autoComplete="cc-number"
           />
           {bandeira && (
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600">
-              {bandeiras[bandeira] || bandeira}
-            </span>
+            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+              <span className="px-2.5 py-1 bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-extrabold tracking-wider uppercase rounded-md shadow-sm">
+                {bandeiras[bandeira] || bandeira}
+              </span>
+            </div>
           )}
         </div>
       </div>
 
       {/* Nome do Titular */}
       <div>
-        <label className="block text-sm font-medium text-slate-700 mb-2">
-          Nome do Titular (como está no cartão)
+        <label className="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-2">
+          Nome do Titular (Como no cartão)
         </label>
         <div className="relative">
-          <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+          <User strokeWidth={1.5} className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
           <input
             type="text"
             value={cardholderName}
             onChange={(e) => setCardholderName(e.target.value.toUpperCase())}
             placeholder="NOME COMPLETO"
-            className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] uppercase"
+            className="w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200 rounded-xl text-slate-900 font-medium placeholder-slate-300 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] uppercase transition-all"
             disabled={disabled || submitting}
             autoComplete="cc-name"
           />
@@ -300,13 +302,13 @@ export function CartaoForm({
       {/* Validade e CVV */}
       <div className="grid grid-cols-3 gap-4">
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-2">
+          <label className="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-2">
             Mês
           </label>
           <select
             value={expirationMonth}
             onChange={(e) => setExpirationMonth(e.target.value)}
-            className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
+            className="w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl text-slate-900 font-medium focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all appearance-none"
             disabled={disabled || submitting}
             autoComplete="cc-exp-month"
           >
@@ -320,13 +322,13 @@ export function CartaoForm({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-2">
+          <label className="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-2">
             Ano
           </label>
           <select
             value={expirationYear}
             onChange={(e) => setExpirationYear(e.target.value)}
-            className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
+            className="w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl text-slate-900 font-medium focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all appearance-none"
             disabled={disabled || submitting}
             autoComplete="cc-exp-year"
           >
@@ -343,7 +345,7 @@ export function CartaoForm({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-2">
+          <label className="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-2">
             CVV
           </label>
           <div className="relative">
@@ -354,30 +356,30 @@ export function CartaoForm({
               onChange={(e) => setSecurityCode(formatCVV(e.target.value))}
               placeholder="000"
               maxLength={4}
-              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
+              className="w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl text-slate-900 font-medium placeholder-slate-300 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
               disabled={disabled || submitting}
               autoComplete="cc-csc"
             />
-            <Lock className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Lock strokeWidth={1.5} className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           </div>
         </div>
       </div>
 
       {/* Parcelas */}
       <div>
-        <label className="block text-sm font-medium text-slate-700 mb-2">
-          Parcelas
+        <label className="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-2">
+          Número de Parcelas
         </label>
         {loadingInstallments ? (
-          <div className="flex items-center gap-2 py-3 text-slate-500">
+          <div className="flex items-center gap-2 py-3.5 px-4 bg-slate-50 border border-slate-200 rounded-xl text-slate-500">
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span className="text-sm">Carregando opções...</span>
+            <span className="text-sm font-medium">Buscando condições...</span>
           </div>
         ) : installments.length > 0 ? (
           <select
             value={parcelas}
             onChange={(e) => setParcelas(Number(e.target.value))}
-            className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424]"
+            className="w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl text-slate-900 font-medium focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
             disabled={disabled || submitting}
           >
             {installments.map((inst) => (
@@ -388,56 +390,43 @@ export function CartaoForm({
             ))}
           </select>
         ) : (
-          <div className="px-4 py-3 bg-slate-100 rounded-xl text-slate-600 text-sm">
+          <div className="px-4 py-3.5 bg-slate-50/50 border border-slate-200 border-dashed rounded-xl text-slate-400 text-sm font-medium text-center">
             {cardNumber.replace(/\D/g, '').length >= 6
-              ? 'Não foi possível carregar as parcelas'
-              : 'Digite o número do cartão para ver as parcelas'}
+              ? 'Não foi possível carregar o parcelamento.'
+              : 'Preencha o número do cartão para ver o parcelamento'}
           </div>
         )}
       </div>
 
-      {/* Resumo */}
-      <div className="p-4 bg-slate-50 rounded-xl">
-        <div className="flex justify-between items-center">
-          <span className="text-slate-600">Total a pagar:</span>
-          <span className="text-2xl font-bold text-[#ed7424]">
-            {formatCurrency(valorReais)}
-          </span>
+      <div className="pt-2">
+        {/* Botões */}
+        <div className="flex flex-col-reverse md:flex-row gap-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={submitting}
+            className="w-full md:w-auto px-6 py-4 border border-slate-200 rounded-xl text-slate-600 font-bold hover:bg-slate-50 transition-colors disabled:opacity-50"
+          >
+            Voltar
+          </button>
+          <button
+            type="submit"
+            disabled={disabled || submitting || !sdkReady}
+            className="flex-1 py-4 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-bold rounded-xl shadow-[0_4px_20px_-4px_rgba(237,116,36,0.5)] hover:shadow-[0_8px_25px_-5px_rgba(237,116,36,0.6)] hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:hover:translate-y-0 flex items-center justify-center gap-2.5 text-lg"
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                Processando...
+              </>
+            ) : (
+              <>
+                <Lock className="w-5 h-5" strokeWidth={2.5} />
+                Pagar {formatCurrency(valorReais)}
+              </>
+            )}
+          </button>
         </div>
-        {parcelas > 1 && installments.length > 0 && (
-          <p className="text-sm text-slate-500 mt-1 text-right">
-            {parcelas}x de {formatCurrency(installments.find(i => i.installments === parcelas)?.installment_amount || valorReais / parcelas)}
-          </p>
-        )}
-      </div>
-
-      {/* Botões */}
-      <div className="flex gap-3">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={submitting}
-          className="flex-1 py-3 border border-slate-200 rounded-xl text-slate-700 font-medium hover:bg-slate-50 transition-colors disabled:opacity-50"
-        >
-          Voltar
-        </button>
-        <button
-          type="submit"
-          disabled={disabled || submitting || !sdkReady}
-          className="flex-1 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-bold rounded-xl shadow-lg shadow-orange-500/30 hover:shadow-orange-500/50 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-        >
-          {submitting ? (
-            <>
-              <Loader2 className="w-5 h-5 animate-spin" />
-              Processando...
-            </>
-          ) : (
-            <>
-              <Lock className="w-5 h-5" />
-              Pagar {formatCurrency(valorReais)}
-            </>
-          )}
-        </button>
       </div>
 
       {/* Logos de segurança */}

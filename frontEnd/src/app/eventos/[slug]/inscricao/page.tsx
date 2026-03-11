@@ -28,6 +28,7 @@ import {
   RefreshCw,
   Mail,
   X,
+  Receipt,
 } from "lucide-react";
 import { CartaoForm } from "@/components/pagamento/CartaoForm";
 import Tds3Modal from "@/components/pagamento/Tds3Modal";
@@ -597,6 +598,15 @@ function InscricaoPageContent() {
 
     return true;
   }
+
+  // Auxiliar para UX de preço riscado (Total pré-cupom + taxa)
+  const calcularValorComTaxa = useCallback(() => {
+    let valor = calcularSubtotal();
+    if (valor > 0) {
+      valor += Math.ceil(valor * 0.10);
+    }
+    return valor;
+  }, [calcularSubtotal]);
 
   async function nextStep() {
     if (!validateStep(currentStep)) return;
@@ -1317,17 +1327,25 @@ function InscricaoPageContent() {
                       const esgotada = categoria.vagasTotal ? categoria.vagasOcupadas >= categoria.vagasTotal : false;
                       const selected = formData.categoriaId === categoria.id;
 
+                      // Formatação requintada para Km e Pcd
+                      const formatText = (text: string) => text.replace(/KM/gi, 'Km').replace(/PCD/gi, 'Pcd');
+
                       return (
                         <label
                           key={categoria.id}
-                          className={`block p-4 rounded-xl border-2 cursor-pointer transition-all ${esgotada
-                            ? "border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed"
+                          className={`block p-5 rounded-2xl border transition-all duration-300 cursor-pointer relative overflow-hidden group ${esgotada
+                            ? "border-slate-100 bg-slate-50/50 opacity-60 cursor-not-allowed"
                             : selected
-                              ? "border-[#ed7424] bg-orange-50"
-                              : "border-slate-200 hover:border-slate-300"
+                              ? "border-[#ed7424] bg-orange-50/30 shadow-sm shadow-orange-900/5 ring-1 ring-orange-200"
+                              : "border-slate-200 hover:border-[#ed7424]/50 hover:shadow-md hover:shadow-slate-200/50 bg-white"
                             }`}
                         >
-                          <div className="flex items-start gap-4">
+                          <div className="flex items-start gap-5">
+                            <div className={`mt-1 flex items-center justify-center w-5 h-5 rounded-full border-2 transition-colors ${selected ? "border-[#ed7424] bg-[#ed7424]" : "border-slate-300 group-hover:border-[#ed7424]/50"
+                              }`}>
+                              {selected && <div className="w-2 h-2 bg-white rounded-full" />}
+                            </div>
+
                             <input
                               type="radio"
                               name="categoriaId"
@@ -1335,41 +1353,30 @@ function InscricaoPageContent() {
                               checked={selected}
                               disabled={esgotada}
                               onChange={handleInputChange}
-                              className="mt-1 w-5 h-5 text-[#ed7424] border-slate-300 focus:ring-[#ed7424]"
+                              className="sr-only"
                             />
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                <span className="font-bold text-slate-900">{categoria.nome}</span>
-                                <span className="px-2 py-0.5 bg-[#ed7424]/10 text-[#ed7424] text-sm font-semibold rounded-full">
-                                  {categoria.distancia}
-                                </span>
-                                <span className={`px-2 py-0.5 text-sm font-semibold rounded-full ${categoria.tipo === "SENIOR"
-                                    ? "bg-blue-100 text-blue-600"
-                                    : categoria.tipo === "PCD"
-                                      ? "bg-green-100 text-green-600"
-                                      : "bg-orange-100 text-orange-600"
-                                  }`}>
-                                  {categoria.tipo === "SENIOR" ? "60+" : categoria.tipo === "PCD" ? "PCD" : "Unissex"}
+
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-3 mb-1.5 flex-wrap">
+                                <span className={`text-lg font-bold tracking-tight ${selected ? "text-[#ed7424]" : "text-slate-900"}`}>
+                                  {formatText(categoria.nome)}
                                 </span>
                                 {esgotada && (
-                                  <span className="px-2 py-0.5 bg-red-100 text-red-600 text-sm font-semibold rounded-full">
+                                  <span className="px-2.5 py-0.5 bg-red-50 text-red-600 text-[11px] font-bold uppercase tracking-wider rounded-md border border-red-100">
                                     Esgotado
                                   </span>
                                 )}
                               </div>
+
                               {categoria.descricao && (
-                                <p className="text-sm text-slate-500 mb-2">{categoria.descricao}</p>
+                                <p className="text-sm text-slate-500 mb-0 leading-relaxed border-l-2 border-slate-100 pl-3">
+                                  {formatText(categoria.descricao)}
+                                </p>
                               )}
-                              <div className="flex flex-wrap gap-3 text-sm text-slate-500">
-                                {vagasRestantes !== null && (
-                                  <span className={vagasRestantes < 10 ? "text-orange-600 font-medium" : ""}>
-                                    {vagasRestantes} vagas restantes
-                                  </span>
-                                )}
-                              </div>
                             </div>
-                            <div className="text-right shrink-0">
-                              <span className="text-lg font-bold text-slate-900">
+
+                            <div className="text-right shrink-0 flex flex-col items-end">
+                              <span className={`text-xl font-extrabold ${selected ? "text-[#ed7424]" : "text-slate-900"}`}>
                                 {formatCurrency(categoria.valor)}
                               </span>
                             </div>
@@ -1406,36 +1413,40 @@ function InscricaoPageContent() {
                   )}
 
                   {(evento.localRetirada || evento.dataRetiradaInicio || evento.horarioRetirada || evento.informacoesEntregaKit) && (
-                    <div className="rounded-2xl bg-orange-50 border border-orange-100 p-5 space-y-3">
-                      <p className="text-sm font-bold text-orange-800 uppercase tracking-wide">Retirada do Kit</p>
-                      {evento.localRetirada && (
-                        <div className="flex items-start gap-2 text-sm text-slate-700">
-                          <MapPin className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
-                          <span>{evento.localRetirada}</span>
-                        </div>
-                      )}
-                      {(evento.dataRetiradaInicio || evento.dataRetiradaFim) && (
-                        <div className="flex items-start gap-2 text-sm text-slate-700">
-                          <Calendar className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
-                          <span>
-                            {evento.dataRetiradaInicio && new Date(evento.dataRetiradaInicio).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" })}
-                            {evento.dataRetiradaInicio && evento.dataRetiradaFim && " até "}
-                            {evento.dataRetiradaFim && new Date(evento.dataRetiradaFim).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" })}
-                          </span>
-                        </div>
-                      )}
-                      {evento.horarioRetirada && (
-                        <div className="flex items-start gap-2 text-sm text-slate-700">
-                          <Clock className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
-                          <span>{evento.horarioRetirada}</span>
-                        </div>
-                      )}
-                      {evento.informacoesEntregaKit && (
-                        <div className="flex items-start gap-2 text-sm text-slate-700">
-                          <AlertCircle className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
-                          <span className="whitespace-pre-line">{evento.informacoesEntregaKit}</span>
-                        </div>
-                      )}
+                    <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
+                      <p className="text-xs font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-slate-300" />
+                        Retirada do Kit
+                      </p>
+                      <div className="space-y-3">
+                        {evento.localRetirada && (
+                          <div className="flex items-start gap-3 text-slate-700">
+                            <span className="font-medium">{evento.localRetirada}</span>
+                          </div>
+                        )}
+                        {(evento.dataRetiradaInicio || evento.dataRetiradaFim) && (
+                          <div className="flex items-start gap-2 text-sm text-slate-600">
+                            <Calendar className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                            <span>
+                              {evento.dataRetiradaInicio && new Date(evento.dataRetiradaInicio).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" })}
+                              {evento.dataRetiradaInicio && evento.dataRetiradaFim && " até "}
+                              {evento.dataRetiradaFim && new Date(evento.dataRetiradaFim).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" })}
+                            </span>
+                          </div>
+                        )}
+                        {evento.horarioRetirada && (
+                          <div className="flex items-start gap-2 text-sm text-slate-600">
+                            <Clock className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                            <span>{evento.horarioRetirada}</span>
+                          </div>
+                        )}
+                        {evento.informacoesEntregaKit && (
+                          <div className="flex items-start gap-2 text-sm text-slate-600 mt-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <Info className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                            <span className="whitespace-pre-line leading-relaxed">{evento.informacoesEntregaKit}</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
 
@@ -1446,36 +1457,38 @@ function InscricaoPageContent() {
                       {(() => {
                         const itensInclusos = kitsData.flatMap(k => k.itens).filter(i => i.preco === null);
                         return itensInclusos.length > 0 ? (
-                          <div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Itens do Kit</p>
-                            <div className="divide-y divide-slate-100">
-                              {itensInclusos.map(item => (
-                                <div key={item.id} className="py-4 first:pt-0">
+                          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                            <p className="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-4">Itens do Kit Base</p>
+                            <div className="space-y-5">
+                              {itensInclusos.map((item, idx) => (
+                                <div key={item.id} className={idx !== 0 ? "pt-5 border-t border-slate-100" : ""}>
                                   <div className="flex items-start gap-3 mb-3">
-                                    <div className="w-2 h-2 rounded-full bg-[#ed7424] mt-1.5 shrink-0" />
+                                    <div className="w-1.5 h-1.5 rounded-full bg-slate-300/80 mt-2 shrink-0" />
                                     <div>
-                                      <p className="font-semibold text-slate-900">{item.nome}</p>
+                                      <p className="font-bold text-slate-900 leading-snug">{item.nome}</p>
                                       {item.descricao && (
-                                        <p className="text-sm text-slate-500 mt-0.5">{item.descricao}</p>
+                                        <p className="text-sm text-slate-500 mt-1 leading-relaxed">{item.descricao}</p>
                                       )}
                                     </div>
                                   </div>
                                   {item.temTamanhos && item.tamanhos.length > 0 ? (
-                                    <div className="ml-5">
-                                      <p className="text-sm font-medium text-slate-600 mb-2">Selecione o tamanho</p>
+                                    <div className="ml-5 mt-4">
+                                      <p className="text-xs font-semibold text-slate-500 mb-2.5 uppercase tracking-wide">Selecione o tamanho</p>
                                       <div className="flex flex-wrap gap-2">
                                         {item.tamanhos.slice().sort((a, b) => a.ordem - b.ordem).map(t => (
                                           <button
                                             key={t.id}
                                             type="button"
                                             onClick={() => setKitSelecoes(prev => ({ ...prev, [item.id]: t.nome }))}
-                                            className={`w-12 h-12 rounded-xl border-2 font-bold text-sm transition-all ${kitSelecoes[item.id] === t.nome ? "border-[#ed7424] bg-orange-50 text-[#ed7424]" : "border-slate-200 hover:border-slate-300 text-slate-700"}`}
+                                            className={`min-w-[48px] h-10 px-3 rounded-lg border font-bold text-sm transition-all focus:outline-none ${kitSelecoes[item.id] === t.nome ? "border-[#ed7424] bg-orange-50 text-[#ed7424] ring-1 ring-orange-200" : "border-slate-200 hover:border-slate-300 text-slate-700 bg-white"}`}
                                           >{t.nome}</button>
                                         ))}
                                       </div>
                                     </div>
                                   ) : (
-                                    <p className="ml-5 text-sm text-emerald-600 font-medium">✓ Incluso automaticamente</p>
+                                    <p className="ml-5 text-[11px] uppercase tracking-wide font-bold text-emerald-600/90 flex items-center gap-1.5 mt-2">
+                                      <Check className="w-3.5 h-3.5" /> Incluso
+                                    </p>
                                   )}
                                 </div>
                               ))}
@@ -1488,44 +1501,48 @@ function InscricaoPageContent() {
                       {(() => {
                         const itensExtras = kitsData.flatMap(k => k.itens).filter(i => i.preco !== null);
                         return itensExtras.length > 0 ? (
-                          <div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Extras Opcionais</p>
-                            <div className="space-y-3">
+                          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                            <p className="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-4">Turbine sua Experiência (Opcionais)</p>
+                            <div className="space-y-4">
                               {itensExtras.map(item => {
                                 const selecionado = extrasSelecao[item.id] ?? false;
                                 return (
                                   <div
                                     key={item.id}
-                                    className={`rounded-xl border-2 p-4 transition-all cursor-pointer ${selecionado ? "border-[#ed7424] bg-orange-50" : "border-slate-200 hover:border-slate-300"}`}
+                                    className={`rounded-xl border p-5 transition-all duration-300 cursor-pointer relative overflow-hidden group ${selecionado
+                                      ? "border-[#ed7424] bg-orange-50/30 ring-1 ring-[#ed7424]/20 shadow-sm"
+                                      : "border-slate-200 hover:border-[#ed7424]/40 hover:shadow-md bg-white"
+                                      }`}
                                     onClick={() => setExtrasSelecao(prev => ({ ...prev, [item.id]: !selecionado }))}
                                   >
-                                    <div className="flex items-start justify-between gap-3">
-                                      <div className="flex items-start gap-3">
-                                        <div className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors ${selecionado ? "border-[#ed7424] bg-[#ed7424]" : "border-slate-300"}`}>
-                                          {selecionado && <Check className="w-3 h-3 text-white" />}
+                                    <div className="flex items-start justify-between gap-4">
+                                      <div className="flex items-start gap-4">
+                                        <div className={`mt-1 flex items-center justify-center w-5 h-5 rounded border transition-colors ${selecionado ? "border-[#ed7424] bg-[#ed7424]" : "border-slate-300 group-hover:border-[#ed7424]/50"
+                                          }`}>
+                                          {selecionado && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />}
                                         </div>
                                         <div>
-                                          <p className="font-semibold text-slate-900">{item.nome}</p>
+                                          <p className={`font-bold transition-colors ${selecionado ? "text-[#ed7424]" : "text-slate-900"}`}>{item.nome}</p>
                                           {item.descricao && (
-                                            <p className="text-sm text-slate-500 mt-0.5">{item.descricao}</p>
+                                            <p className="text-sm text-slate-500 mt-1 leading-relaxed">{item.descricao}</p>
                                           )}
                                         </div>
                                       </div>
-                                      <span className={`text-sm font-bold shrink-0 ${selecionado ? "text-[#ed7424]" : "text-slate-700"}`}>
-                                        {formatCurrency(item.preco ?? 0)}
+                                      <span className={`text-lg font-extrabold shrink-0 mix-blend-multiply ${selecionado ? "text-[#ed7424]" : "text-slate-900"}`}>
+                                        + {formatCurrency(item.preco ?? 0)}
                                       </span>
                                     </div>
 
                                     {selecionado && item.temTamanhos && item.tamanhos.length > 0 && (
-                                      <div className="mt-3 ml-8" onClick={e => e.stopPropagation()}>
-                                        <p className="text-sm font-medium text-slate-600 mb-2">Selecione o tamanho</p>
+                                      <div className="mt-5 ml-9 pt-4 border-t border-slate-200/60" onClick={e => e.stopPropagation()}>
+                                        <p className="text-xs font-semibold text-slate-500 mb-2.5 uppercase tracking-wide">Selecione o tamanho</p>
                                         <div className="flex flex-wrap gap-2">
                                           {item.tamanhos.slice().sort((a, b) => a.ordem - b.ordem).map(t => (
                                             <button
                                               key={t.id}
                                               type="button"
                                               onClick={() => setKitSelecoes(prev => ({ ...prev, [item.id]: t.nome }))}
-                                              className={`w-12 h-12 rounded-xl border-2 font-bold text-sm transition-all ${kitSelecoes[item.id] === t.nome ? "border-[#ed7424] bg-orange-50 text-[#ed7424]" : "border-slate-200 hover:border-slate-300 text-slate-700"}`}
+                                              className={`min-w-[48px] h-10 px-3 rounded-lg border font-bold text-sm transition-all focus:outline-none ${kitSelecoes[item.id] === t.nome ? "border-[#ed7424] bg-[#ed7424] text-white shadow-md shadow-orange-500/20" : "border-slate-200 hover:border-slate-300 text-slate-700 bg-white"}`}
                                             >{t.nome}</button>
                                           ))}
                                         </div>
@@ -1591,68 +1608,89 @@ function InscricaoPageContent() {
                   {!inscricao && (
                     <>
                       {/* Seleção de método */}
-                      <div className="flex gap-3">
-                        <button
-                          onClick={() => setMetodoPagamento("PIX")}
-                          className={`flex-1 p-4 rounded-xl border-2 transition-all ${metodoPagamento === "PIX"
-                            ? "border-[#ed7424] bg-orange-50"
-                            : "border-slate-200 hover:border-slate-300"
+                      <div className="grid grid-cols-2 gap-4">
+                        <label
+                          className={`relative flex flex-col p-5 rounded-2xl border transition-all duration-300 cursor-pointer overflow-hidden group ${metodoPagamento === "PIX"
+                            ? "border-[#ed7424] bg-orange-50/30 ring-1 ring-[#ed7424]/20 shadow-sm"
+                            : "border-slate-200 hover:border-[#ed7424]/40 hover:shadow-md bg-white"
                             }`}
                         >
-                          <QrCode className={`w-8 h-8 mx-auto mb-2 ${metodoPagamento === "PIX" ? "text-[#ed7424]" : "text-slate-400"}`} />
-                          <p className="font-semibold text-slate-900">PIX</p>
-                          <p className="text-xs text-slate-500">Aprovação imediata</p>
-                        </button>
-                        <button
-                          onClick={() => setMetodoPagamento("CARTAO")}
-                          className={`flex-1 p-4 rounded-xl border-2 transition-all ${metodoPagamento === "CARTAO"
-                            ? "border-[#ed7424] bg-orange-50"
-                            : "border-slate-200 hover:border-slate-300"
+                          <input
+                            type="radio"
+                            name="metodoPagamento"
+                            value="PIX"
+                            checked={metodoPagamento === "PIX"}
+                            onChange={() => setMetodoPagamento("PIX")}
+                            className="sr-only"
+                          />
+                          <div className="absolute top-4 right-4">
+                            <div className={`w-5 h-5 rounded-full border-2 transition-colors flex items-center justify-center ${metodoPagamento === "PIX" ? "border-[#ed7424] bg-[#ed7424]" : "border-slate-300 group-hover:border-[#ed7424]/50"
+                              }`}>
+                              {metodoPagamento === "PIX" && <div className="w-2 h-2 bg-white rounded-full" />}
+                            </div>
+                          </div>
+                          <QrCode strokeWidth={1.5} className={`w-8 h-8 mb-4 transition-colors ${metodoPagamento === "PIX" ? "text-[#ed7424]" : "text-slate-400 group-hover:text-slate-600"}`} />
+                          <p className={`font-bold text-lg tracking-tight mb-1 transition-colors ${metodoPagamento === "PIX" ? "text-[#ed7424]" : "text-slate-900"}`}>Pix</p>
+                          <p className="text-sm text-slate-500 font-medium">Aprovação imediata</p>
+                        </label>
+
+                        <label
+                          className={`relative flex flex-col p-5 rounded-2xl border transition-all duration-300 cursor-pointer overflow-hidden group ${metodoPagamento === "CARTAO"
+                            ? "border-[#ed7424] bg-orange-50/30 ring-1 ring-[#ed7424]/20 shadow-sm"
+                            : "border-slate-200 hover:border-[#ed7424]/40 hover:shadow-md bg-white"
                             }`}
                         >
-                          <CreditCard className={`w-8 h-8 mx-auto mb-2 ${metodoPagamento === "CARTAO" ? "text-[#ed7424]" : "text-slate-400"}`} />
-                          <p className="font-semibold text-slate-900">Cartão</p>
-                          <p className="text-xs text-slate-500">Crédito em até 12x</p>
-                        </button>
+                          <input
+                            type="radio"
+                            name="metodoPagamento"
+                            value="CARTAO"
+                            checked={metodoPagamento === "CARTAO"}
+                            onChange={() => setMetodoPagamento("CARTAO")}
+                            className="sr-only"
+                          />
+                          <div className="absolute top-4 right-4">
+                            <div className={`w-5 h-5 rounded-full border-2 transition-colors flex items-center justify-center ${metodoPagamento === "CARTAO" ? "border-[#ed7424] bg-[#ed7424]" : "border-slate-300 group-hover:border-[#ed7424]/50"
+                              }`}>
+                              {metodoPagamento === "CARTAO" && <div className="w-2 h-2 bg-white rounded-full" />}
+                            </div>
+                          </div>
+                          <CreditCard strokeWidth={1.5} className={`w-8 h-8 mb-4 transition-colors ${metodoPagamento === "CARTAO" ? "text-[#ed7424]" : "text-slate-400 group-hover:text-slate-600"}`} />
+                          <p className={`font-bold text-lg tracking-tight mb-1 transition-colors ${metodoPagamento === "CARTAO" ? "text-[#ed7424]" : "text-slate-900"}`}>Cartão de Crédito</p>
+                          <p className="text-sm text-slate-500 font-medium">Até 12x sem juros</p>
+                        </label>
                       </div>
 
                       {/* Resumo antes de confirmar */}
-                      <div className="p-4 bg-slate-50 rounded-xl">
-                        <h3 className="font-semibold text-slate-900 mb-3">Confirme seus dados</h3>
-                        <div className="space-y-2 text-sm">
-                          <div className="flex justify-between">
-                            <span className="text-slate-500">Atleta:</span>
-                            <span className="text-slate-900 font-medium">{formData.nomeAtleta}</span>
+                      <div className="p-6 bg-slate-50/80 rounded-2xl border border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                        <div className="space-y-1.5 flex-1 min-w-0">
+                          <p className="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-2">Confirme sua Vaga</p>
+                          <div className="flex items-center gap-2">
+                            <User className="w-4 h-4 text-slate-400" />
+                            <span className="text-slate-900 font-medium text-sm truncate">{formData.nomeAtleta}</span>
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-slate-500">Categoria:</span>
-                            <span className="text-slate-900 font-medium">
+                          <div className="flex items-center gap-2">
+                            <Trophy className="w-4 h-4 text-slate-400" />
+                            <span className="text-slate-600 font-medium text-sm truncate">
                               {categoriaSelecionada?.nome} - {categoriaSelecionada?.distancia}
                             </span>
                           </div>
-                          {evento.possuiKit && formData.tamanhoKit && (
-                            <div className="flex justify-between">
-                              <span className="text-slate-500">Kit:</span>
-                              <span className="text-slate-900 font-medium">Tamanho {formData.tamanhoKit}</span>
-                            </div>
-                          )}
-                          <div className="flex justify-between pt-2 border-t border-slate-200">
-                            <span className="text-slate-700 font-medium">Total a pagar:</span>
-                            <span className="text-[#ed7424] font-bold text-lg">{formatCurrency(valorFinal)}</span>
-                          </div>
+                        </div>
+                        <div className="pt-4 md:pt-0 md:pl-6 md:border-l border-slate-200/60 text-left md:text-right shrink-0">
+                          <p className="text-sm text-slate-500 mb-0.5">Total a pagar</p>
+                          <p className="text-3xl font-extrabold text-[#ed7424] tracking-tight">{formatCurrency(valorFinal)}</p>
                         </div>
                       </div>
 
                       {/* Aviso de reserva */}
-                      <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl">
-                        <div className="flex items-start gap-3">
-                          <Info className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                          <div>
-                            <p className="text-blue-800 font-medium">Sua vaga será reservada por 15 minutos</p>
-                            <p className="text-blue-600 text-sm">
-                              Ao clicar em "Pagar com PIX", sua vaga será reservada e você terá 15 minutos para concluir o pagamento.
-                            </p>
-                          </div>
+                      <div className="flex items-start gap-4 p-5 bg-orange-50/50 rounded-2xl border border-orange-100/50">
+                        <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
+                          <Clock className="w-5 h-5 text-orange-600" />
+                        </div>
+                        <div>
+                          <p className="font-bold text-slate-800 mb-1 leading-snug">Sua vaga está congelada por 15 minutos</p>
+                          <p className="text-sm text-slate-600 leading-relaxed">
+                            Após clicar no botão de pagamento abaixo, seu lugar e kit estarão garantidos pelo tempo do contador aguardando o processamento do pagamento.
+                          </p>
                         </div>
                       </div>
 
@@ -1916,81 +1954,87 @@ function InscricaoPageContent() {
 
           {/* Sidebar - Resumo */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 sticky top-32">
-              <h3 className="text-lg font-bold text-slate-900 mb-4">Resumo</h3>
+            <div className="bg-slate-50/50 rounded-2xl border border-slate-200 p-6 sticky top-32">
+              <h3 className="text-lg font-extrabold text-slate-900 mb-6 flex items-center gap-2">
+                <Receipt className="w-5 h-5 text-slate-400" />
+                Resumo da Inscrição
+              </h3>
 
-              <div className="space-y-4">
-                <div className="pb-4 border-b border-slate-100">
-                  <p className="text-sm text-slate-500 mb-1">Evento</p>
-                  <p className="font-semibold text-slate-900">{evento.titulo}</p>
-                  <p className="text-sm text-slate-500">{formatDate(evento.dataEvento)}</p>
+              <div className="space-y-5">
+                <div className="pb-5 border-b border-slate-200/60">
+                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Evento</p>
+                  <p className="font-bold text-slate-900">{evento.titulo}</p>
+                  <p className="text-sm font-medium text-slate-500">{formatDate(evento.dataEvento)}</p>
                 </div>
 
                 {categoriaSelecionada && (
-                  <div className="pb-4 border-b border-slate-100">
-                    <p className="text-sm text-slate-500 mb-1">Categoria</p>
-                    <p className="font-semibold text-slate-900">
-                      {categoriaSelecionada.nome} - {categoriaSelecionada.distancia}
+                  <div className="pb-5 border-b border-slate-200/60">
+                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Categoria</p>
+                    <p className="font-bold text-slate-900">
+                      {categoriaSelecionada.nome.replace(/KM/gi, 'Km').replace(/PCD/gi, 'Pcd')} <span className="font-medium text-slate-500 ml-1">• {categoriaSelecionada.distancia.replace(/KM/gi, 'Km').replace(/PCD/gi, 'Pcd')}</span>
                     </p>
                   </div>
                 )}
 
                 {evento.possuiKit && (kitsData.length > 0 ? Object.values(kitSelecoes).some(v => v) : formData.tamanhoKit) && (
-                  <div className="pb-4 border-b border-slate-100">
-                    <p className="text-sm text-slate-500 mb-1">Kit</p>
+                  <div className="pb-5 border-b border-slate-200/60">
+                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Composição do Kit</p>
                     {kitsData.length > 0 ? (
-                      <div className="space-y-0.5">
+                      <div className="space-y-1.5">
                         {kitsData.map(g => g.itens.map(item => (
                           kitSelecoes[item.id] ? (
-                            <p key={item.id} className="text-sm font-semibold text-slate-900">
-                              {item.nome} — <span className="text-[#ed7424]">{kitSelecoes[item.id]}</span>
-                            </p>
+                            <div key={item.id} className="flex items-center justify-between text-sm">
+                              <span className="font-medium text-slate-700">{item.nome}</span>
+                              <span className="font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded">{kitSelecoes[item.id]}</span>
+                            </div>
                           ) : !item.temTamanhos ? (
-                            <p key={item.id} className="text-sm font-semibold text-slate-900">
+                            <div key={item.id} className="flex items-center text-sm font-medium text-slate-700">
+                              <span className="w-1 h-1 rounded-full bg-slate-300 mr-2" />
                               {item.nome}
-                            </p>
+                            </div>
                           ) : null
                         )))}
                       </div>
                     ) : (
-                      <p className="font-semibold text-slate-900">Tamanho {formData.tamanhoKit}</p>
+                      <p className="font-bold text-slate-900">Tamanho {formData.tamanhoKit}</p>
                     )}
                   </div>
                 )}
 
                 {/* Campo de Cupom */}
                 {currentStep >= 2 && currentStep <= stepPagamento && (
-                  <div className="pb-4 border-b border-slate-100">
-                    <p className="text-sm text-slate-500 mb-2">Cupom de Desconto</p>
+                  <div className="pb-5 border-b border-slate-200/60">
+                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Cupom de Desconto</p>
                     {cupomAplicado ? (
-                      <div className="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
-                        <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-between p-3.5 bg-emerald-50 border border-emerald-100/50 rounded-xl relative overflow-hidden group">
+                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-400" />
+                        <div className="flex items-center gap-2.5">
                           <Tag className="w-4 h-4 text-emerald-600" />
-                          <span className="font-semibold text-emerald-700">{cupomAplicado.codigo}</span>
+                          <span className="font-bold text-emerald-700 tracking-tight">{cupomAplicado.codigo}</span>
                         </div>
                         <button
                           type="button"
                           onClick={removerCupom}
-                          className="text-slate-400 hover:text-red-500 transition-colors"
+                          className="text-emerald-600/50 hover:text-emerald-600 transition-colors"
                         >
                           <XCircle className="w-5 h-5" />
                         </button>
                       </div>
                     ) : (
-                      <div className="space-y-2">
+                      <div className="relative">
                         <input
                           type="text"
                           name="cupomCodigo"
                           value={formData.cupomCodigo}
                           onChange={handleInputChange}
-                          placeholder="CODIGO"
-                          className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] text-sm uppercase"
+                          placeholder="CUPOM"
+                          className="w-full pl-4 pr-24 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] text-sm uppercase font-medium transition-all"
                         />
                         <button
                           type="button"
                           onClick={validarCupom}
                           disabled={validandoCupom || !formData.cupomCodigo.trim()}
-                          className="w-full px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg transition-colors disabled:opacity-50 text-sm"
+                          className="absolute right-1 top-1 bottom-1 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition-colors disabled:opacity-50 text-xs tracking-wider uppercase"
                         >
                           {validandoCupom ? (
                             <Loader2 className="w-4 h-4 animate-spin" />
@@ -2003,46 +2047,53 @@ function InscricaoPageContent() {
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">{categoriaSelecionada?.nome ?? "Categoria"}</span>
-                    <span className="text-slate-900">
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-slate-500 font-medium">{categoriaSelecionada?.nome.replace(/KM/gi, 'Km').replace(/PCD/gi, 'Pcd') ?? "Categoria"}</span>
+                    <span className="text-slate-900 font-bold">
                       {formatCurrency(categoriaSelecionada?.valor ?? 0)}
                     </span>
                   </div>
 
                   {extrasAtivos.map(i => (
-                    <div key={i.id} className="flex justify-between text-sm text-[#ed7424]">
-                      <span className="flex items-center gap-1">
-                        <span>+</span>
+                    <div key={i.id} className="flex justify-between items-center text-sm">
+                      <span className="flex items-center gap-2 text-slate-600 font-medium">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424]/40" />
                         <span className="truncate max-w-[140px]">{i.nome}</span>
                       </span>
-                      <span>{formatCurrency(i.preco ?? 0)}</span>
+                      <span className="text-slate-900 font-bold">{formatCurrency(i.preco ?? 0)}</span>
                     </div>
                   ))}
 
                   {cupomAplicado && (
-                    <div className="flex items-center justify-between text-sm text-emerald-600">
-                      <span className="flex items-center gap-1">
-                        <Tag className="w-3 h-3" />
+                    <div className="flex items-center justify-between text-sm text-emerald-600 font-medium">
+                      <span className="flex items-center gap-1.5">
+                        <Tag className="w-3.5 h-3.5" />
                         {cupomAplicado.codigo}
                       </span>
-                      <span>-{formatCurrency(cupomAplicado.desconto)}</span>
+                      <span className="font-bold">-{formatCurrency(cupomAplicado.desconto)}</span>
                     </div>
                   )}
 
                   {calcularSubtotal() > 0 && (
-                    <div className="flex justify-between text-sm text-slate-500">
-                      <span>Taxa de serviço</span>
-                      <span>{formatCurrency(Math.ceil(calcularSubtotal() * 0.10))}</span>
+                    <div className="flex justify-between items-center text-sm font-medium">
+                      <span className="text-slate-500">Taxa de serviço (10%)</span>
+                      <span className="text-slate-900 font-bold">{formatCurrency(Math.ceil(calcularSubtotal() * 0.10))}</span>
                     </div>
                   )}
 
-                  <div className="flex justify-between pt-2 border-t border-slate-100">
-                    <span className="font-bold text-slate-900">Total</span>
-                    <span className="text-2xl font-extrabold text-[#ed7424]">
-                      {formatCurrency(valorFinal)}
-                    </span>
+                  <div className="flex justify-between items-end pt-5 border-t-2 border-dashed border-slate-200 mt-2">
+                    <span className="font-extrabold text-slate-900 uppercase tracking-widest text-sm mb-1">Total</span>
+                    <div className="text-right">
+                      {cupomAplicado && (
+                        <p className="text-xs text-slate-400 line-through mb-0.5">
+                          {formatCurrency(calcularValorComTaxa())}
+                        </p>
+                      )}
+                      <span className="text-3xl font-black text-[#ed7424] tracking-tight">
+                        {formatCurrency(valorFinal)}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>

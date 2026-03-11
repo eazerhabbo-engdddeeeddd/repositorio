@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { apiFetch } from "@/lib/api";
 import Loading from "@/app/loading";
 import { PlusCircle, X, Loader2, MessageCircle, CheckCircle2, Clock, ChevronRight, ChevronDown, XCircle, RotateCcw } from "lucide-react";
@@ -40,10 +40,22 @@ export default function AtletaSuportePage() {
   // Form state nova solicitação
   const [inscricoes, setInscricoes] = useState<Inscricao[]>([]);
   const [eventoIdSelecionado, setEventoIdSelecionado] = useState("");
+  const [eventoSelectAberto, setEventoSelectAberto] = useState(false);
+  const selectRef = useRef<HTMLDivElement>(null);
   const [titulo, setTitulo] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (selectRef.current && !selectRef.current.contains(event.target as Node)) {
+        setEventoSelectAberto(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   // Reabertura
   const [mostraReabertura, setMostraReabertura] = useState(false);
@@ -73,6 +85,7 @@ export default function AtletaSuportePage() {
   async function abrirModal() {
     setErro("");
     setEventoIdSelecionado("");
+    setEventoSelectAberto(false);
     setTitulo("");
     setMensagem("");
     setModalAberto(true);
@@ -238,18 +251,52 @@ export default function AtletaSuportePage() {
               <div className="p-6 space-y-6 overflow-y-auto">
                 <div>
                   <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-2">Sobre qual evento?</label>
-                  <div className="relative">
-                    <select
-                      value={eventoIdSelecionado}
-                      onChange={(e) => setEventoIdSelecionado(e.target.value)}
-                      className="w-full appearance-none px-4 py-3.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 bg-slate-50/50 hover:bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ed7424]/20 focus:border-[#ed7424] transition-all cursor-pointer"
+                  <div className="relative" ref={selectRef}>
+                    <button
+                      type="button"
+                      onClick={() => setEventoSelectAberto(!eventoSelectAberto)}
+                      className={`w-full text-left px-4 py-3.5 rounded-xl border text-sm transition-all flex items-center justify-between group ${
+                        eventoSelectAberto
+                          ? "border-[#ed7424] bg-white ring-2 ring-[#ed7424]/20"
+                          : "border-slate-200 bg-slate-50/50 hover:bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ed7424]/20 focus:border-[#ed7424]"
+                      }`}
                     >
-                      <option value="" disabled className="text-slate-400 font-normal">Selecione o evento em questão...</option>
-                      {inscricoes.map((i) => (
-                        <option key={i.evento.id} value={i.evento.id} className="font-semibold text-slate-800">{i.evento.titulo}</option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
+                      <span className={`font-semibold ${!eventoIdSelecionado ? "text-slate-400 font-normal" : "text-slate-800"}`}>
+                        {eventoIdSelecionado 
+                          ? inscricoes.find(i => i.evento.id === eventoIdSelecionado)?.evento.titulo 
+                          : "Selecione o evento em questão..."}
+                      </span>
+                      <ChevronDown className={`w-5 h-5 text-slate-400 transition-transform duration-200 ${eventoSelectAberto ? "rotate-180" : ""}`} />
+                    </button>
+                    
+                    {eventoSelectAberto && (
+                      <div className="absolute z-10 w-full mt-2 bg-white border border-slate-100 rounded-xl shadow-xl overflow-hidden py-1 animate-in fade-in slide-in-from-top-2 duration-200">
+                        {inscricoes.length === 0 ? (
+                          <div className="px-4 py-3 text-sm text-slate-500 text-center">
+                            Nenhum evento encontrado
+                          </div>
+                        ) : (
+                          inscricoes.map((i) => (
+                            <button
+                              key={i.evento.id}
+                              type="button"
+                              onClick={() => {
+                                setEventoIdSelecionado(i.evento.id);
+                                setEventoSelectAberto(false);
+                                setErro("");
+                              }}
+                              className={`w-full text-left px-4 py-2.5 text-sm transition-colors hover:bg-orange-50 hover:text-[#ed7424] ${
+                                eventoIdSelecionado === i.evento.id 
+                                  ? "bg-orange-50 text-[#ed7424] font-bold" 
+                                  : "text-slate-700 font-medium"
+                              }`}
+                            >
+                              {i.evento.titulo}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 

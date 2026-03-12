@@ -111,7 +111,10 @@ export class PaymentService {
           external_reference: params.inscricaoId,
           date_of_expiration: (params.vencimento ?? addMinutes(new Date(), 30)).toISOString(),
           ...(isLocalhost ? {} : { notification_url: `${env.BACKEND_URL}/api/webhooks/mercadopago` }),
-        }
+        },
+        requestOptions: {
+          idempotencyKey: `pix-${params.inscricaoId}`,
+        },
       });
 
       const qrCode = response.point_of_interaction?.transaction_data?.qr_code || null;
@@ -164,6 +167,9 @@ export class PaymentService {
       console.log(`[MP Cartao] 🔑 Token prefix: ${env.mercadopagoAccessToken.substring(0, 30)}...`);
       console.log('═══════════════════════════════════════');
 
+      // Janela de 5min para permitir retries legítimos, mas bloquear duplicatas na mesma janela
+      const janela = Math.floor(Date.now() / (5 * 60 * 1000));
+
       const response = await payment.create({
         body: {
           transaction_amount: valorReais,
@@ -180,7 +186,10 @@ export class PaymentService {
           },
           external_reference: params.inscricaoId,
           notification_url: `${env.BACKEND_URL}/api/webhooks/mercadopago`,
-        }
+        },
+        requestOptions: {
+          idempotencyKey: `cartao-${params.inscricaoId}-${janela}`,
+        },
       });
 
       const pendingChallenge = response.status_detail === 'pending_challenge';
@@ -316,6 +325,9 @@ export class PaymentService {
       const result = await paymentRefund.create({
         payment_id: Number(params.mercadopagoId),
         body,
+        requestOptions: {
+          idempotencyKey: `refund-${params.mercadopagoId}`,
+        },
       });
 
       console.log(`[MP Refund] Reembolso criado: ${result.id} - Status: ${result.status}`);

@@ -245,8 +245,8 @@ function InscricaoPageContent() {
 
   useEffect(() => {
     if (params.slug) {
-      fetchEvento();
-      loadUserData();
+      // Fetch evento e userData em PARALELO — reduz tempo de carregamento
+      Promise.all([fetchEvento(), loadUserData()]);
     }
   }, [params.slug]);
 
@@ -302,11 +302,50 @@ function InscricaoPageContent() {
   }, [currentStep, stepPagamento, stepConfirmado, pagamentoPix?.id]);
 
   async function fetchEvento() {
+    // Cache sessionStorage: se o user veio da página de detalhe, reutiliza os dados
+    try {
+      const cacheKey = `cp_evento_${params.slug}`;
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) {
+        const { data, expiresAt } = JSON.parse(cached);
+        if (Date.now() < expiresAt) {
+          setEvento(data.evento);
+          if (data.evento?.id && data.evento?.possuiKit) {
+            fetch(`${API_BASE}/kits/evento/${data.evento.id}`)
+              .then(r => r.ok ? r.json() : { kits: [] })
+              .then(d => {
+                const kits: KitGrupo[] = d.kits ?? [];
+                setKitsData(kits);
+                const inicial: Record<string, string> = {};
+                const inicialExtras: Record<string, boolean> = {};
+                kits.forEach(k => k.itens.forEach(item => {
+                  if (item.preco === null) { inicial[item.id] = ""; }
+                  else { inicialExtras[item.id] = false; }
+                }));
+                setKitSelecoes(inicial);
+                setExtrasSelecao(inicialExtras);
+              })
+              .catch(() => { });
+          }
+          setLoading(false);
+          return;
+        }
+      }
+    } catch { }
+
     try {
       const response = await fetch(`${API_BASE}/eventos/${params.slug}`);
       if (response.ok) {
         const data = await response.json();
         setEvento(data.evento);
+
+        // Salva no sessionStorage por 5 minutos para reutilização
+        try {
+          sessionStorage.setItem(`cp_evento_${params.slug}`, JSON.stringify({
+            data,
+            expiresAt: Date.now() + 5 * 60 * 1000,
+          }));
+        } catch { }
 
         // Fetch kit items for this event if it has a kit
         if (data.evento?.id && data.evento?.possuiKit) {

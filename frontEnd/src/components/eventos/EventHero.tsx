@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Calendar, MapPin, Clock, ArrowLeft, Share2, Heart, Check } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiFetch } from "@/lib/api";
@@ -54,9 +55,29 @@ export function EventHero({
     // Carrega status inicial do favorito
     useEffect(() => {
         if (!user || !eventoId) return;
+        // Cache sessionStorage por 5 minutos — evita re-fetch no mesmo evento
+        try {
+            const key = `cp_fav_${eventoId}`;
+            const cached = sessionStorage.getItem(key);
+            if (cached) {
+                const { val, expiresAt } = JSON.parse(cached);
+                if (Date.now() < expiresAt) {
+                    setFavoritado(!!val);
+                    return;
+                }
+            }
+        } catch { }
         apiFetch(`/favoritos/${eventoId}/check`)
             .then((r: any) => r.json())
-            .then((d: any) => setFavoritado(!!d.favoritado))
+            .then((d: any) => {
+                setFavoritado(!!d.favoritado);
+                try {
+                    sessionStorage.setItem(`cp_fav_${eventoId}`, JSON.stringify({
+                        val: !!d.favoritado,
+                        expiresAt: Date.now() + 5 * 60 * 1000,
+                    }));
+                } catch { }
+            })
             .catch(() => {});
     }, [user, eventoId]);
 
@@ -156,10 +177,14 @@ export function EventHero({
                 <div className="w-full max-w-[1280px] mx-auto px-0 sm:px-6 relative z-10">
                     <div className="overflow-hidden shadow-2xl ring-1 ring-white/10 sm:rounded-2xl">
                         {bannerImagemUrl ? (
-                            <img
+                            <Image
                                 src={bannerImagemUrl}
                                 alt="Banner do evento"
+                                width={1280}
+                                height={720}
+                                priority
                                 className="w-full h-auto object-contain"
+                                sizes="100vw"
                             />
                         ) : (
                             <div className="aspect-[16/9] bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center">

@@ -128,7 +128,7 @@ export class ReservationService {
     vagasReservadasAtivas: number;
     vagasDisponiveis: number;
   }> {
-    const categoria = await prisma.categoria.findUnique({
+    const categoria = await (prisma as any).$primary().categoria.findUnique({
       where: { id: categoriaId },
       select: {
         vagasTotal: true,

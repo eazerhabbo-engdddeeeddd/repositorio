@@ -2,6 +2,7 @@ import fastify from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import compress from '@fastify/compress';
 import multipart from '@fastify/multipart';
 import cookie from '@fastify/cookie';
 import { randomUUID } from 'node:crypto';
@@ -69,11 +70,14 @@ app.register(helmet, {
 });
 
 app.register(rateLimit, {
-  max: 100,
-  timeWindow: '15 minutes',
+  max: 200,
+  timeWindow: '1 minute',
   allowList: ['127.0.0.1', '::1'],
   ...(redisClient ? { redis: redisClient } : {}),
 });
+
+// Compressão de resposta (gzip/brotli)
+app.register(compress, { global: true });
 
 app.register(multipart, {
   limits: {
@@ -93,7 +97,7 @@ app.get('/health', async () => {
 // Testar conexao com banco
 app.get('/health/db', async () => {
   try {
-    await prisma.$queryRaw`SELECT 1`;
+    await (prisma as any).$primary().$queryRaw`SELECT 1`;
     return {
       status: 'ok',
       database: 'connected',

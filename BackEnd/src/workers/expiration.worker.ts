@@ -265,9 +265,14 @@ async function expirarOfertasFila(): Promise<number> {
  */
 async function sincronizarPagamentosConfirmados(): Promise<number> {
   try {
-    // 1. Buscar IDs das inscricoes CONFIRMADAS
+    // Apenas inscrições confirmadas nos últimos 7 dias (evita full scan)
+    const seteDiasAtras = new Date(Date.now() - 7 * 86400_000);
+
     const inscricoesConfirmadas = await prisma.inscricao.findMany({
-      where: { status: 'CONFIRMADA' },
+      where: {
+        status: 'CONFIRMADA',
+        confirmadaEm: { gte: seteDiasAtras },
+      },
       select: { id: true },
     });
 

@@ -8,6 +8,7 @@ export interface Tamanho {
   id: string;
   nome: string;
   ordem: number;
+  quantidade: number;
 }
 
 export interface ItemKit {
@@ -132,7 +133,7 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
         ...kit,
         itens: kit.itens.map(item => {
           if (item.id !== itemId) return item;
-          const novo: Tamanho = { id: Date.now().toString(), nome: nome.trim(), ordem: item.tamanhos.length };
+          const novo: Tamanho = { id: Date.now().toString(), nome: nome.trim(), ordem: item.tamanhos.length, quantidade: 0 };
           return { ...item, tamanhos: [...item.tamanhos, novo] };
         }),
       };
@@ -156,6 +157,22 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
     }));
   };
 
+  const atualizarQuantidadeTamanho = (kitId: string, itemId: string, tamanhoId: string, valor: number) => {
+    onChange(kits.map(kit => {
+      if (kit.id !== kitId) return kit;
+      return {
+        ...kit,
+        itens: kit.itens.map(item => {
+          if (item.id !== itemId) return item;
+          return {
+            ...item,
+            tamanhos: item.tamanhos.map(t => t.id === tamanhoId ? { ...t, quantidade: Math.max(0, valor) } : t),
+          };
+        }),
+      };
+    }));
+  };
+
   const adicionarTamanhosPadrao = (kitId: string, itemId: string) => {
     const padrao = ['PP', 'P', 'M', 'G', 'GG', 'XGG'];
     onChange(kits.map(kit => {
@@ -164,7 +181,7 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
         ...kit,
         itens: kit.itens.map(item => {
           if (item.id !== itemId) return item;
-          const tamanhos: Tamanho[] = padrao.map((nome, i) => ({ id: `${Date.now()}-${i}`, nome, ordem: i }));
+          const tamanhos: Tamanho[] = padrao.map((nome, i) => ({ id: `${Date.now()}-${i}`, nome, ordem: i, quantidade: 0 }));
           return { ...item, tamanhos };
         }),
       };
@@ -467,44 +484,80 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
                                   </button>
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-2">
-                                  {item.tamanhos.map(t => (
-                                    <div key={t.id} className="group relative inline-flex items-center">
-                                      <span className="px-3.5 py-1.5 bg-white border border-slate-200 rounded-lg text-sm font-semibold text-slate-700 shadow-sm pr-9">
-                                        {t.nome}
-                                      </span>
-                                      <button
-                                        type="button"
-                                        onClick={() => removerTamanho(kit.id, item.id, t.id)}
-                                        className="absolute right-1 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-rose-500 rounded-md hover:bg-rose-50 transition-colors"
-                                      >
-                                        <Trash2 className="w-3.5 h-3.5" />
-                                      </button>
+                                {/* Distribuição por tamanho */}
+                                {item.tamanhos.length > 0 && (() => {
+                                  const totalDistribuido = item.tamanhos.reduce((s, t) => s + (t.quantidade || 0), 0);
+                                  const totalItem = item.quantidade || 0;
+                                  const excede = totalItem > 0 && totalDistribuido > totalItem;
+                                  return (
+                                    <div className="mb-4 space-y-2">
+                                      <div className="flex items-center justify-between text-xs">
+                                        <span className="font-semibold text-slate-600 uppercase tracking-wide">Distribuição por Tamanho</span>
+                                        <span className={`font-bold ${excede ? 'text-red-500' : 'text-slate-500'}`}>
+                                          {totalDistribuido} / {totalItem || '∞'} un.
+                                        </span>
+                                      </div>
+                                      {totalItem > 0 && (
+                                        <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                          <div
+                                            className={`h-full rounded-full transition-all ${excede ? 'bg-red-400' : 'bg-[#ed7424]'}`}
+                                            style={{ width: `${Math.min((totalDistribuido / totalItem) * 100, 100)}%` }}
+                                          />
+                                        </div>
+                                      )}
+                                      {excede && (
+                                        <p className="text-xs text-red-500 font-medium">
+                                          ⚠ Total distribuído excede a quantidade do item ({totalDistribuido} &gt; {totalItem})
+                                        </p>
+                                      )}
+                                      <div className="space-y-2 pt-1">
+                                        {item.tamanhos.map(t => (
+                                          <div key={t.id} className="flex items-center gap-3">
+                                            <span className="text-sm font-bold text-slate-700 w-10 shrink-0">{t.nome}</span>
+                                            <input
+                                              type="number"
+                                              min={0}
+                                              value={t.quantidade || 0}
+                                              onChange={e => atualizarQuantidadeTamanho(kit.id, item.id, t.id, Number(e.target.value))}
+                                              className="w-24 px-3 py-1.5 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
+                                            />
+                                            <span className="text-xs text-slate-400">un.</span>
+                                            <button
+                                              type="button"
+                                              onClick={() => removerTamanho(kit.id, item.id, t.id)}
+                                              className="ml-auto p-1 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"
+                                            >
+                                              <Trash2 className="w-3.5 h-3.5" />
+                                            </button>
+                                          </div>
+                                        ))}
+                                      </div>
                                     </div>
-                                  ))}
+                                  );
+                                })()}
 
-                                  <div className="flex items-center shrink-0 ml-1">
-                                    <input
-                                      type="text"
-                                      placeholder="Ex: G2..."
-                                      value={novoTamanho[`${kit.id}-${item.id}`] ?? ''}
-                                      onChange={e => setNovoTamanho(prev => ({ ...prev, [`${kit.id}-${item.id}`]: e.target.value }))}
-                                      onKeyDown={e => {
-                                        if (e.key === 'Enter') {
-                                          e.preventDefault();
-                                          adicionarTamanho(kit.id, item.id, novoTamanho[`${kit.id}-${item.id}`] ?? '');
-                                        }
-                                      }}
-                                      className="w-24 px-3 py-1.5 bg-white border border-slate-200 rounded-l-lg text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:z-10 relative"
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={() => adicionarTamanho(kit.id, item.id, novoTamanho[`${kit.id}-${item.id}`] ?? '')}
-                                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 border border-slate-800 text-white text-sm font-semibold rounded-r-lg transition-colors z-0"
-                                    >
-                                      Add
-                                    </button>
-                                  </div>
+                                {/* Input para adicionar novo tamanho */}
+                                <div className="flex items-center shrink-0">
+                                  <input
+                                    type="text"
+                                    placeholder="Ex: G2..."
+                                    value={novoTamanho[`${kit.id}-${item.id}`] ?? ''}
+                                    onChange={e => setNovoTamanho(prev => ({ ...prev, [`${kit.id}-${item.id}`]: e.target.value }))}
+                                    onKeyDown={e => {
+                                      if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        adicionarTamanho(kit.id, item.id, novoTamanho[`${kit.id}-${item.id}`] ?? '');
+                                      }
+                                    }}
+                                    className="w-24 px-3 py-1.5 bg-white border border-slate-200 rounded-l-lg text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:z-10 relative"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => adicionarTamanho(kit.id, item.id, novoTamanho[`${kit.id}-${item.id}`] ?? '')}
+                                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 border border-slate-800 text-white text-sm font-semibold rounded-r-lg transition-colors z-0"
+                                  >
+                                    Add
+                                  </button>
                                 </div>
                               </div>
                             )}

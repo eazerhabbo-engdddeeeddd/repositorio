@@ -1,25 +1,23 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
 import { prisma } from '../config/database.js';
+import { redisClient } from '../config/redis.js';
 
 // ============================================
-// IDEMPOTENCY MIDDLEWARE (Evita duplicacao)
+// IDEMPOTENCY MIDDLEWARE (Redis-backed)
+//
+// Previne que o mesmo usuario crie multiplas reservas
+// em poucos segundos (double-click, refresh, etc).
+//
+// Compartilhado entre todas as replicas do backend
+// via Redis (antes usava cache em memoria, que nao
+// era compartilhado entre droplets).
 // ============================================
 
-interface IdempotencyCache {
-  [key: string]: {
-    response: any;
-    timestamp: number;
-  };
-}
-
-const cache: IdempotencyCache = {};
-const CACHE_TTL = 10 * 60 * 1000; // 10 minutos
+const CACHE_TTL_SECONDS = 600; // 10 minutos
+const REDIS_PREFIX = 'idempotency:reserva:';
 
 /**
  * MIDDLEWARE DE IDEMPOTENCIA
- *
- * Previne que o mesmo usuario crie multiplas reservas
- * em poucos segundos (double-click, refresh, etc).
  *
  * Usa: usuarioId + categoriaId + janela de tempo
  */
@@ -36,23 +34,28 @@ export async function idempotencyMiddleware(
       return; // Nao aplicar se nao tiver os dados necessarios
     }
 
-    // Gerar chave unica
-    const key = `reserva:${usuarioId}:${categoriaId}`;
+    const key = `${REDIS_PREFIX}${usuarioId}:${categoriaId}`;
 
-    // Verificar cache em memoria
-    const cached = cache[key];
-    if (cached && (Date.now() - cached.timestamp) < CACHE_TTL) {
-      console.log(`[Idempotency] Requisicao duplicada detectada: ${key}`);
-      return reply.status(429).send({
-        error: 'Requisicao duplicada. Aguarde alguns segundos antes de tentar novamente.',
-        cached: cached.response
-      });
+    // 1. Verificar cache Redis (compartilhado entre droplets)
+    if (redisClient) {
+      try {
+        const cached = await redisClient.get(key);
+        if (cached) {
+          console.log(`[Idempotency] Requisicao duplicada detectada (Redis): ${key}`);
+          return reply.status(429).send({
+            error: 'Requisicao duplicada. Aguarde alguns segundos antes de tentar novamente.',
+            cached: JSON.parse(cached),
+          });
+        }
+      } catch {
+        // Redis falhou — continua para verificação no banco
+      }
     }
 
-    // Verificar no banco se ja tem inscricao ativa recente (ultimos 5 minutos)
+    // 2. Fallback: verificar no banco se ja tem inscricao ativa recente (ultimos 5 minutos)
     const cincoMinutosAtras = new Date(Date.now() - 5 * 60 * 1000);
 
-    const inscricaoRecente = await prisma.inscricao.findFirst({
+    const inscricaoRecente = await (prisma as any).$primary().inscricao.findFirst({
       where: {
         usuarioId,
         categoriaId,
@@ -85,27 +88,17 @@ export async function idempotencyMiddleware(
 }
 
 /**
- * Salvar no cache apos criar inscricao com sucesso
+ * Salvar no cache apos criar inscricao com sucesso.
+ * Armazena em Redis (compartilhado entre droplets).
  */
-export function salvarNoCache(usuarioId: string, categoriaId: string, response: any) {
-  const key = `reserva:${usuarioId}:${categoriaId}`;
-  cache[key] = {
-    response,
-    timestamp: Date.now(),
-  };
-}
+export async function salvarNoCache(usuarioId: string, categoriaId: string, response: any) {
+  const key = `${REDIS_PREFIX}${usuarioId}:${categoriaId}`;
 
-/**
- * Limpar cache antigo (rodar periodicamente)
- */
-function limparCacheAntigo() {
-  const agora = Date.now();
-  Object.keys(cache).forEach(key => {
-    if (agora - cache[key].timestamp > CACHE_TTL) {
-      delete cache[key];
+  if (redisClient) {
+    try {
+      await redisClient.set(key, JSON.stringify(response), 'EX', CACHE_TTL_SECONDS);
+    } catch {
+      // falha silenciosa — não quebra a requisição
     }
-  });
+  }
 }
-
-// Limpar cache a cada 1 minuto
-setInterval(limparCacheAntigo, 60 * 1000);

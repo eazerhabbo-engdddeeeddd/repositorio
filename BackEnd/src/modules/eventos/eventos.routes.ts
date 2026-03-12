@@ -81,6 +81,9 @@ function gerarSlug(titulo: string): string {
 export async function eventosRoutes(app: FastifyInstance) {
   // GET /api/eventos - Listar eventos publicos
   app.get('/', async (request, reply) => {
+    // Cache-Control: CDN/Vercel cacheia por 60s, browser por 30s, serve stale por 5min durante revalidação
+    reply.header('Cache-Control', 'public, s-maxage=60, max-age=30, stale-while-revalidate=300');
+
     const cached = await cacheService.get<object>(CACHE.PUBLICOS);
     if (cached) return cached;
 
@@ -138,6 +141,9 @@ export async function eventosRoutes(app: FastifyInstance) {
   // GET /api/eventos/:slug - Detalhes do evento
   app.get<{ Params: { slug: string } }>('/:slug', async (request, reply) => {
     const { slug } = request.params;
+
+    // Cache-Control: CDN/Vercel cacheia por 60s, browser por 30s, serve stale por 5min
+    reply.header('Cache-Control', 'public, s-maxage=60, max-age=30, stale-while-revalidate=300');
 
     const cached = await cacheService.get<object>(CACHE.slug(slug));
     if (cached) return cached;

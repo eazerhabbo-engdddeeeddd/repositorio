@@ -2,16 +2,15 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { adminMiddleware } from '../../middlewares/auth.middleware.js';
+import { cacheService } from '../../services/cache.service.js';
 
-// ── Cache do relatório de kits (TTL: 2 minutos) ───────────────────────────────
-const TTL_MS = 2 * 60 * 1000;
-interface CacheEntry { data: unknown; expiresAt: number }
-const relatorioCache = new Map<string, CacheEntry>();
+// ── Cache do relatório de kits (TTL: 2 minutos, via Redis) ──────────────────
+const RELATORIO_TTL = 120; // 2 minutos em segundos
+const RELATORIO_PREFIX = 'kits:relatorio:';
 
 export function invalidarCacheRelatorio(eventoId: string) {
-  for (const key of relatorioCache.keys()) {
-    if (key.startsWith(eventoId)) relatorioCache.delete(key);
-  }
+  // Invalida as chaves possíveis para este evento
+  cacheService.del(`${RELATORIO_PREFIX}${eventoId}`).catch(() => {});
 }
 
 // ============================================
@@ -22,6 +21,7 @@ const tamanhoSchema = z.object({
   id: z.string().optional(),
   nome: z.string().min(1, 'Nome do tamanho é obrigatório'),
   ordem: z.number().default(0),
+  quantidade: z.number().int().min(0).default(0),
 });
 
 const itemKitSchema = z.object({
@@ -144,6 +144,9 @@ export async function kitsRoutes(app: FastifyInstance) {
         const { eventoId } = request.params;
         const minimal = request.query.minimal === 'true';
 
+        // Cache-Control: CDN cacheia por 60s, browser por 30s
+        reply.header('Cache-Control', 'public, s-maxage=60, max-age=30, stale-while-revalidate=300');
+
         // Verificar se evento existe
         const evento = await prisma.evento.findUnique({
           where: { id: eventoId },
@@ -206,11 +209,11 @@ export async function kitsRoutes(app: FastifyInstance) {
         return reply.status(400).send({ error: 'eventoId é obrigatório' });
       }
 
-      // ── Cache hit ────────────────────────────────────────────────────────────
-      const cacheKey = kitId ? `${eventoId}:${kitId}` : eventoId;
-      const cached = relatorioCache.get(cacheKey);
-      if (cached && cached.expiresAt > Date.now()) {
-        return reply.send(cached.data);
+      // ── Cache hit (Redis) ────────────────────────────────────────────────────
+      const cacheKey = `${RELATORIO_PREFIX}${eventoId}${kitId ? `:${kitId}` : ''}`;
+      const cached = await cacheService.get(cacheKey);
+      if (cached) {
+        return reply.send(cached);
       }
 
       const evento = await prisma.evento.findUnique({
@@ -318,8 +321,8 @@ export async function kitsRoutes(app: FastifyInstance) {
 
       const payload = { evento, kits: result, totalGeral };
 
-      // ── Armazenar no cache ────────────────────────────────────────────────────
-      relatorioCache.set(cacheKey, { data: payload, expiresAt: Date.now() + TTL_MS });
+      // ── Armazenar no cache (Redis) ────────────────────────────────────────────
+      await cacheService.set(cacheKey, payload, RELATORIO_TTL);
 
       return reply.send(payload);
     }
@@ -427,7 +430,7 @@ export async function kitsRoutes(app: FastifyInstance) {
                   quantidadeExtra: item.quantidadeExtra ?? 0,
                   ordem: item.ordem,
                   tamanhos: {
-                    create: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem })),
+                    create: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem, quantidade: t.quantidade ?? 0 })),
                   },
                 },
               });
@@ -445,7 +448,7 @@ export async function kitsRoutes(app: FastifyInstance) {
                   quantidadeExtra: item.quantidadeExtra ?? 0,
                   ordem: item.ordem,
                   tamanhos: {
-                    create: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem })),
+                    create: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem, quantidade: t.quantidade ?? 0 })),
                   },
                 },
               });

@@ -23,13 +23,25 @@ export class MetricsCollector {
     if (slotsToRotate > 0) this.lastRotation = now;
   }
 
+  private readonly MAX_SAMPLES_PER_SLOT = 1000;
+
   record(durationMs: number, isError: boolean) {
     this.rotate();
     const slot = this.slots[this.currentSlot];
     slot.requests++;
     slot.durationSum += durationMs;
-    slot.durations.push(durationMs);
     if (isError) slot.errors++;
+
+    // Reservoir sampling: limita memória mantendo acurácia estatística
+    if (slot.durations.length < this.MAX_SAMPLES_PER_SLOT) {
+      slot.durations.push(durationMs);
+    } else {
+      // Substituir aleatoriamente para manter distribuição representativa
+      const idx = Math.floor(Math.random() * slot.requests);
+      if (idx < this.MAX_SAMPLES_PER_SLOT) {
+        slot.durations[idx] = durationMs;
+      }
+    }
   }
 
   getSummary(windowMinutes = 5) {

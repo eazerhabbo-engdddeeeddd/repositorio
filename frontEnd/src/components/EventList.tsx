@@ -6,6 +6,8 @@ import EventCard, { type Evento } from "./EventCard";
 import { AlertTriangle, CalendarX, ChevronDown } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 
+export type { Evento }; // re-exporta para uso no Server Component (page.tsx)
+
 const INITIAL_VISIBLE = 4;
 
 // ── Skeleton do novo EventCard ──────────────────────────────
@@ -48,9 +50,14 @@ function EventCardSkeleton() {
   );
 }
 
-export default function EventList() {
-  const [eventos, setEventos] = useState<Evento[]>([]);
-  const [loading, setLoading] = useState(true);
+interface EventListProps {
+  /** Dados pré-carregados no servidor (SSR/ISR). Quando fornecido, o fetch client-side é ignorado. */
+  initialEventos?: Evento[];
+}
+
+export default function EventList({ initialEventos }: EventListProps = {}) {
+  const [eventos, setEventos] = useState<Evento[]>(initialEventos ?? []);
+  const [loading, setLoading] = useState(!initialEventos); // já carregado = sem loading
   const [error, setError] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const searchParams = useSearchParams();
@@ -73,10 +80,12 @@ export default function EventList() {
 
   const filtroAtivo = busca || dataInicio || dataFim;
   const hasMore = eventosFiltrados.length > INITIAL_VISIBLE;
-  // Na home vamos exibir até INITIAL_VISIBLE na tela principal sem estourar altura
   const eventosVisiveis = showAll ? eventosFiltrados : eventosFiltrados.slice(0, INITIAL_VISIBLE);
 
+  // Faz fetch client-side APENAS se não foram fornecidos dados do servidor
   useEffect(() => {
+    if (initialEventos) return; // dados já vieram do SSR — não duplicar
+
     async function fetchEventos() {
       setLoading(true);
       setError(null);
@@ -96,7 +105,7 @@ export default function EventList() {
     }
 
     fetchEventos();
-  }, []);
+  }, [initialEventos]);
 
   const renderContent = () => {
     if (loading) {

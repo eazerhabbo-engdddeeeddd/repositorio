@@ -436,6 +436,7 @@ model TamanhoItem {
   itemKitId    String   @map("item_kit_id")
   nome         String
   ordem        Int      @default(0)
+  quantidade   Int      @default(0)
   criadoEm     DateTime @default(now()) @map("criado_em")
   atualizadoEm DateTime @updatedAt @map("atualizado_em")
   itemKit      ItemKit  @relation(fields: [itemKitId], references: [id], onDelete: Cascade)

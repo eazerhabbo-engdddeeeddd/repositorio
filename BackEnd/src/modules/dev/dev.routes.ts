@@ -30,10 +30,10 @@ export async function devRoutes(app: FastifyInstance) {
     // Backend
     results.backend = { status: 'ok', detail: process.env.npm_package_version ?? '1.0.0' };
 
-    // PostgreSQL
+    // PostgreSQL (primary) — testa o nó de escrita, não a replica
     try {
       const start = Date.now();
-      await prisma.$queryRaw`SELECT 1`;
+      await (prisma as any).$primary().$queryRaw`SELECT 1`;
       results.postgres = { status: 'ok', latencyMs: Date.now() - start };
     } catch (e: any) {
       results.postgres = { status: 'error', detail: e.message };

@@ -100,7 +100,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       return reply.send({ duplicata: false });
     }
 
-    const inscricaoExistente = await prisma.inscricao.findFirst({
+    const inscricaoExistente = await (prisma as any).$primary().inscricao.findFirst({
       where: {
         usuarioId: usuario.id,
         eventoId,

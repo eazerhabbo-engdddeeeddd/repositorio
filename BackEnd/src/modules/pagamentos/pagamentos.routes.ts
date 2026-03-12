@@ -76,7 +76,8 @@ export async function pagamentosRoutes(app: FastifyInstance) {
       }
 
       // 4. Verificar se ja tem pagamento PIX pendente
-      const pagamentoExistente = await prisma.pagamento.findFirst({
+      // $primary(): leitura consistente — evita criar PIX duplicado logo após o primeiro
+      const pagamentoExistente = await (prisma as any).$primary().pagamento.findFirst({
         where: {
           inscricaoId: inscricao.id,
           metodoPagamento: 'PIX',
@@ -606,7 +607,8 @@ export async function pagamentosRoutes(app: FastifyInstance) {
     try {
       const { id } = request.params;
 
-      let pagamento = await prisma.pagamento.findUnique({
+      // $primary(): polling de status — precisa refletir writes do webhook imediatamente
+      let pagamento = await (prisma as any).$primary().pagamento.findUnique({
         where: { id },
         include: {
           inscricao: {

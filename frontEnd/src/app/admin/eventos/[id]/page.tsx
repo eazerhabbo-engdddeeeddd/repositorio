@@ -171,11 +171,11 @@ export default function EventoDashboardPage() {
       color: "text-purple-600",
     },
     {
-      label: "Kits",
-      description: "Controle e distribuição",
-      icon: Package,
-      disabled: true,
-      color: "text-slate-400",
+      label: "Controle de Vagas",
+      description: "Vagas disponíveis e inscritos confirmados",
+      icon: Users,
+      href: `/admin/eventos/${id}/controle-de-vagas`,
+      color: "text-blue-600",
     },
     {
       label: "Itens de Kit",

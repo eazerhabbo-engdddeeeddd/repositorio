@@ -86,7 +86,7 @@ export default function ItensDeKitPage() {
   }
 
   return (
-    <div className="space-y-8 w-full max-w-5xl">
+    <div className="space-y-8 w-full max-w-5xl mx-auto">
 
         {/* Header */}
         <div>

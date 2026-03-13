@@ -250,9 +250,9 @@ function InscricaoPageContent() {
     }
   }, [params.slug]);
 
-  // Timer de 7 minutos desde o carregamento da página
+  // Timer de 8 minutos desde o carregamento da página
   useEffect(() => {
-    const expiracao = new Date(paginaIniciadaEm.getTime() + 7 * 60 * 1000);
+    const expiracao = new Date(paginaIniciadaEm.getTime() + 8 * 60 * 1000);
     const interval = setInterval(() => {
       const diff = expiracao.getTime() - Date.now();
       if (diff <= 0) {
@@ -656,7 +656,7 @@ function InscricaoPageContent() {
         const res = await fetch(`${API_BASE}/auth/verificar-senha`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: formData.email, senha: formData.senha }),
+          body: JSON.stringify({ email: formData.email, senha: formData.senha, cpf: formData.cpf.replace(/\D/g, "") }),
         });
         if (!res.ok) {
           const data = await res.json();
@@ -664,6 +664,8 @@ function InscricaoPageContent() {
             setError("Senha incorreta para este email. Use a senha da sua conta existente.");
           } else if (data.code === "USE_MAGIC_LINK") {
             setError("Esta conta usa acesso por link. Acesse a página de login e solicite um novo link.");
+          } else if (data.code === "CPF_DUPLICADO") {
+            setError("Este CPF já está cadastrado com outro email. Use o email e senha da sua conta existente.");
           } else {
             setError(data.error || "Não foi possível verificar os dados. Tente novamente.");
           }
@@ -1136,6 +1138,16 @@ function InscricaoPageContent() {
           </div>
         </div>
       </div>
+
+      {/* Badge: Vaga reservada (Mobile) */}
+      {tempoRestante && tempoRestante !== "Expirado" && currentStep < stepConfirmado && (
+        <div className="flex lg:hidden justify-center -mt-3.5 relative z-10 mb-2">
+          <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full shadow-sm flex items-center gap-2">
+            <Clock className="w-4 h-4 shrink-0 text-emerald-600 animate-pulse" />
+            <span>Sua vaga está garantida por: <span className="tabular-nums font-black text-emerald-800">{tempoRestante}</span></span>
+          </div>
+        </div>
+      )}
 
       {/* Form Content */}
       <div className="max-w-4xl mx-auto px-4 py-8">
@@ -2135,6 +2147,17 @@ function InscricaoPageContent() {
                     </div>
                   </div>
                 </div>
+
+                {/* Badge: Vaga reservada (Desktop) */}
+                {tempoRestante && tempoRestante !== "Expirado" && currentStep < stepConfirmado && (
+                  <div className="hidden lg:flex flex-col pt-5 border-t border-slate-200/60 items-center justify-center text-center">
+                    <div className="flex items-center gap-2 text-emerald-600 mb-1">
+                      <Clock className="w-4 h-4 animate-pulse" />
+                      <span className="text-xs font-bold uppercase tracking-widest">Reserva Garantida</span>
+                    </div>
+                    <span className="text-2xl tabular-nums font-black text-emerald-700 tracking-tight">{tempoRestante}</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>

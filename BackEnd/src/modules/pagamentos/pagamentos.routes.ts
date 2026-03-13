@@ -284,6 +284,12 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         await reservationService.confirmarInscricao(inscricao.categoriaId);
         invalidarCacheRelatorio(inscricao.eventoId);
 
+        // Verificar se categoria/evento deve ser fechado por esgotamento
+        reservationService.verificarEFecharCategoria(
+          inscricao.categoriaId,
+          inscricao.eventoId
+        ).catch(err => console.error('[Pagamentos] Erro ao verificar fechamento:', err));
+
         // Gerar numero de peito (com lock para evitar duplicados)
         const proximoNumero = await numeroPeitoService.gerarNumero(
           inscricao.id,

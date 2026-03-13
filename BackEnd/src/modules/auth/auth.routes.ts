@@ -432,6 +432,7 @@ export async function authRoutes(app: FastifyInstance) {
   // ── POST /api/auth/verificar-senha ─────────────────────────────────────────
   // Verifica antecipadamente se email+senha são válidos para contas existentes.
   // Usado pelo formulário de inscrição para detectar senha errada antes do step 2.
+  // Aceita cpf opcional: se email não existe mas CPF já pertence a outra conta, retorna CPF_DUPLICADO.
   app.post('/verificar-senha', {
     config: {
       rateLimit: { max: 20, timeWindow: '15 minutes' },
@@ -440,6 +441,7 @@ export async function authRoutes(app: FastifyInstance) {
     const schema = z.object({
       email: z.string().email(),
       senha: z.string().min(1),
+      cpf: z.string().length(11).optional(),
     });
 
     let body: z.infer<typeof schema>;
@@ -454,8 +456,22 @@ export async function authRoutes(app: FastifyInstance) {
       select: { senha: true, status: true },
     });
 
-    // Email não existe → conta nova será criada, senha é válida
-    if (!usuario) return reply.send({ existe: false });
+    // Email não existe — verificar se CPF já está registrado com outro email
+    if (!usuario) {
+      if (body.cpf) {
+        const cpfExiste = await prisma.usuario.findUnique({
+          where: { cpf: body.cpf },
+          select: { id: true },
+        });
+        if (cpfExiste) {
+          return reply.status(409).send({
+            error: 'Este CPF já está cadastrado com outro email. Use o email e senha da sua conta existente.',
+            code: 'CPF_DUPLICADO',
+          });
+        }
+      }
+      return reply.send({ existe: false });
+    }
 
     if (usuario.status !== 'ATIVO') {
       return reply.status(403).send({ error: 'Conta bloqueada.', code: 'CONTA_BLOQUEADA' });

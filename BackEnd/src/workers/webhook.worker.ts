@@ -131,6 +131,12 @@ async function processarJob(job: {
 
       invalidarCacheRelatorio(pagamento.inscricao.eventoId);
 
+      // Verificar se categoria/evento deve ser fechado por esgotamento
+      reservationService.verificarEFecharCategoria(
+        pagamento.inscricao.categoriaId,
+        pagamento.inscricao.eventoId
+      ).catch(err => console.error('[WebhookWorker] Erro ao verificar fechamento:', err));
+
       // Número de peito — mantém sua própria tx Serializable com FOR UPDATE
       const proximoNumero = await numeroPeitoService.gerarNumero(
         pagamento.inscricao.id,
@@ -204,6 +210,12 @@ async function processarJob(job: {
           });
         });
         await reservationService.cancelarInscricaoConfirmada(pagamento.inscricao.categoriaId);
+
+        // Verificar se categoria/evento pode ser reaberto
+        reservationService.verificarEReaverturaCategoria(
+          pagamento.inscricao.categoriaId,
+          pagamento.inscricao.eventoId
+        ).catch(err => console.error('[WebhookWorker] Erro ao verificar reabertura:', err));
       }
     }
 

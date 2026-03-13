@@ -1,4 +1,5 @@
 import { prisma } from '../config/database.js';
+import { cacheService } from './cache.service.js';
 
 // Tipo compatível com o cliente de transação do Prisma ($transaction callback)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -115,6 +116,99 @@ export class ReservationService {
     } catch (error) {
       console.error('[Cancelar] Erro:', error);
       throw error;
+    }
+  }
+
+  /**
+   * Verifica se a categoria esgotou e, se sim, fecha-a (ativo: false).
+   * Se todas as categorias do evento estiverem fechadas, marca evento como INSCRICOES_ESGOTADAS.
+   * Deve ser chamado após confirmarInscricao.
+   */
+  async verificarEFecharCategoria(categoriaId: string, eventoId: string): Promise<void> {
+    try {
+      const cat = await prisma.categoria.findUnique({
+        where: { id: categoriaId },
+        select: { vagasTotal: true, vagasConfirmadas: true, ativo: true },
+      });
+
+      // Sem limite ou já fechada: nada a fazer
+      if (!cat || !cat.ativo || cat.vagasTotal == null) return;
+      if (cat.vagasConfirmadas < cat.vagasTotal) return;
+
+      // Fechar categoria
+      await prisma.categoria.update({
+        where: { id: categoriaId },
+        data: { ativo: false },
+      });
+      console.log(`[Capacidade] Categoria ${categoriaId} esgotada — fechada automaticamente`);
+
+      // Verificar se todas as categorias do evento estão fechadas
+      const abertasCount = await prisma.categoria.count({
+        where: { eventoId, ativo: true },
+      });
+
+      if (abertasCount === 0) {
+        const evento = await prisma.evento.findUnique({
+          where: { id: eventoId },
+          select: { status: true, slug: true },
+        });
+        const statusQueAceitam = ['INSCRICOES_ABERTAS', 'PRE_VENDA', 'ULTIMAS_UNIDADES'];
+        if (evento && statusQueAceitam.includes(evento.status)) {
+          await prisma.evento.update({
+            where: { id: eventoId },
+            data: { status: 'INSCRICOES_ESGOTADAS' },
+          });
+          await cacheService.del('eventos:publicos').catch(() => {});
+          if (evento.slug) await cacheService.del(`evento:slug:${evento.slug}`).catch(() => {});
+          console.log(`[Capacidade] Evento ${eventoId} — todas categorias esgotadas → INSCRICOES_ESGOTADAS`);
+        }
+      }
+    } catch (error) {
+      console.error('[Capacidade] Erro em verificarEFecharCategoria:', error);
+    }
+  }
+
+  /**
+   * Verifica se a categoria pode ser reaberta após cancelamento de inscrição confirmada.
+   * Se o evento estava INSCRICOES_ESGOTADAS e ao menos uma categoria foi reaberta, volta para INSCRICOES_ABERTAS.
+   * Deve ser chamado após cancelarInscricaoConfirmada.
+   */
+  async verificarEReaverturaCategoria(categoriaId: string, eventoId: string): Promise<void> {
+    try {
+      const cat = await prisma.categoria.findUnique({
+        where: { id: categoriaId },
+        select: { vagasTotal: true, vagasConfirmadas: true, ativo: true },
+      });
+
+      if (!cat) return;
+
+      // Só reabre se estava fechada E agora tem vaga
+      const temVaga = cat.vagasTotal == null || cat.vagasConfirmadas < cat.vagasTotal;
+      if (cat.ativo || !temVaga) return;
+
+      // Reabrir categoria
+      await prisma.categoria.update({
+        where: { id: categoriaId },
+        data: { ativo: true },
+      });
+      console.log(`[Capacidade] Categoria ${categoriaId} reaberta automaticamente`);
+
+      // Se o evento estava esgotado, reabrir
+      const evento = await prisma.evento.findUnique({
+        where: { id: eventoId },
+        select: { status: true, slug: true },
+      });
+      if (evento && evento.status === 'INSCRICOES_ESGOTADAS') {
+        await prisma.evento.update({
+          where: { id: eventoId },
+          data: { status: 'INSCRICOES_ABERTAS' },
+        });
+        await cacheService.del('eventos:publicos').catch(() => {});
+        if (evento.slug) await cacheService.del(`evento:slug:${evento.slug}`).catch(() => {});
+        console.log(`[Capacidade] Evento ${eventoId} reaberto → INSCRICOES_ABERTAS`);
+      }
+    } catch (error) {
+      console.error('[Capacidade] Erro em verificarEReaverturaCategoria:', error);
     }
   }
 

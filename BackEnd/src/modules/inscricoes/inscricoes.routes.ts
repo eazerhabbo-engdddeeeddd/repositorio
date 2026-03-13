@@ -1093,6 +1093,12 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       await reservationService.confirmarInscricao(body.categoriaId);
       invalidarCacheRelatorio(body.eventoId);
 
+      // Verificar se categoria/evento deve ser fechado por esgotamento
+      reservationService.verificarEFecharCategoria(
+        body.categoriaId,
+        body.eventoId
+      ).catch(err => console.error('[Inscricoes] Erro ao verificar fechamento:', err));
+
       // 9b. Registrar itens do kit na inscrição e incrementar contadores
       if (body.kitId) {
         await prisma.kit.update({
@@ -1416,6 +1422,12 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       // 10. Mover vaga de reservada para confirmada
       await reservationService.confirmarInscricao(body.categoriaId);
       invalidarCacheRelatorio(body.eventoId);
+
+      // Verificar se categoria/evento deve ser fechado por esgotamento
+      reservationService.verificarEFecharCategoria(
+        body.categoriaId,
+        body.eventoId
+      ).catch(err => console.error('[Inscricoes] Erro ao verificar fechamento:', err));
 
       // 10b. Registrar itens do kit na inscrição e incrementar contadores
       if (body.kitId) {

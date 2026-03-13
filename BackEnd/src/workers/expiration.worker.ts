@@ -2,8 +2,6 @@ import { prisma } from '../config/database.js';
 import { reservationService } from '../services/reservation.service.js';
 import { cacheService } from '../services/cache.service.js';
 import { env } from '../config/env.js';
-import { expirarReservasJob } from '../jobs/expirar-reservas.job.js';
-import { processarFilaJob } from '../jobs/processar-fila.job.js';
 
 // ============================================
 // WORKER DE EXPIRACAO DE RESERVAS
@@ -49,38 +47,29 @@ async function expirarReservas(): Promise<number> {
 
     for (const inscricao of inscricoesExpiradas) {
       try {
-        // Atualizar status da inscricao
-        await prisma.inscricao.update({
-          where: { id: inscricao.id },
-          data: {
-            status: 'CANCELADA',
-            canceladaEm: new Date(),
+        // C4 — Transação atômica: inscrição + vaga + kit + pagamento em bloco único
+        await prisma.$transaction(async (tx) => {
+          await tx.inscricao.update({
+            where: { id: inscricao.id },
+            data: { status: 'CANCELADA', canceladaEm: new Date() },
+          });
+
+          await reservationService.liberarVagaReservada(inscricao.categoriaId, tx);
+
+          if (inscricao.kitId) {
+            await tx.kit.update({
+              where: { id: inscricao.kitId },
+              data: { quantidadeUsada: { decrement: 1 } },
+            });
           }
+
+          await tx.pagamento.updateMany({
+            where: { inscricaoId: inscricao.id, status: 'PENDENTE' },
+            data: { status: 'EXPIRADO' },
+          });
         });
 
-        // Liberar vaga reservada
-        await reservationService.liberarVagaReservada(inscricao.categoriaId);
-
-        // Liberar kit reservado
-        if (inscricao.kitId) {
-          await prisma.kit.update({
-            where: { id: inscricao.kitId },
-            data: { quantidadeUsada: { decrement: 1 } },
-          }).catch(e => console.error(`[Worker] Erro ao liberar kit ${inscricao.kitId}:`, e));
-        }
-
-        // Cancelar pagamentos pendentes
-        await prisma.pagamento.updateMany({
-          where: {
-            inscricaoId: inscricao.id,
-            status: 'PENDENTE'
-          },
-          data: {
-            status: 'EXPIRADO'
-          }
-        });
-
-        // Invalidar cache do usuário para que o dashboard reflita imediatamente
+        // Invalidar cache após commit (fora da tx — efeito colateral aceitável)
         await cacheService.del(`inscricoes:usuario:${inscricao.usuarioId}`).catch(() => {});
 
         console.log(`[Worker] Reserva expirada: ${inscricao.id} - ${inscricao.nomeAtleta}`);
@@ -120,13 +109,13 @@ async function expirarPagamentosPix(): Promise<number> {
     if (resultado.count > 0) {
       console.log(`[Worker] ${resultado.count} pagamento(s) PIX expirado(s) por pixExpiresEm`);
 
-      // Buscar inscrições a cancelar para invalidar cache depois
+      // Buscar inscrições a cancelar (inclui categoriaId para liberar vagas)
       const inscricoesPixExp = await prisma.inscricao.findMany({
         where: {
           status: { in: ['PENDENTE_PAGAMENTO', 'RESERVADA'] },
           pagamentos: { some: { status: 'EXPIRADO', metodoPagamento: 'PIX' } },
         },
-        select: { id: true, usuarioId: true },
+        select: { id: true, usuarioId: true, categoriaId: true },
       });
 
       if (inscricoesPixExp.length > 0) {
@@ -134,6 +123,12 @@ async function expirarPagamentosPix(): Promise<number> {
           where: { id: { in: inscricoesPixExp.map(i => i.id) } },
           data: { status: 'CANCELADA', canceladaEm: new Date() },
         });
+
+        // A1 — Liberar vagas_reservadas_ativas para cada inscrição cancelada
+        for (const insc of inscricoesPixExp) {
+          await reservationService.liberarVagaReservada(insc.categoriaId)
+            .catch(e => console.error(`[Worker] Erro ao liberar vaga PIX expirado ${insc.categoriaId}:`, e));
+        }
 
         // Invalidar cache de cada usuário afetado
         const userIds = [...new Set(inscricoesPixExp.map(i => i.usuarioId))];

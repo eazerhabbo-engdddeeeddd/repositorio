@@ -9,7 +9,7 @@ import { reservationService } from '../../services/reservation.service.js';
 import { numeroPeitoService } from '../../services/numero-peito.service.js';
 import { addMinutes } from 'date-fns';
 import { criarTokenMagicLink } from '../auth/magic-link.service.js';
-import { invalidarCacheRelatorio } from '../kits/kits.routes.js';
+import { invalidarCacheRelatorio } from '../../services/kits-cache.js';
 
 // ============================================
 // SCHEMAS DE VALIDACAO
@@ -645,70 +645,24 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         return reply.status(403).send({ error: 'Pagamento não pertence a este usuário', code: 'WRONG_USER', statusCode: 403 });
       }
 
-      // Se pagamento está PENDENTE e tem mercadopagoId, consultar MP diretamente
+      // C3 — Este endpoint é somente leitura. Toda confirmação de inscrição passa
+      // exclusivamente pelo webhook.worker.ts (com advisory lock e deduplicação).
+      // Consultar o MP apenas para atualizar o status do pagamento no banco —
+      // sem confirmar inscrição, sem alterar contadores de vaga, sem gerar número de peito.
       if (pagamento.status === 'PENDENTE' && pagamento.mercadopagoId) {
         try {
-          console.log(`[Consultar Pagamento] Verificando status no MP: ${pagamento.mercadopagoId}`);
-
           const mpPayment = await paymentService.consultarPagamento(pagamento.mercadopagoId);
           const statusInterno = paymentService.mapearStatus(mpPayment.status);
 
-          console.log(`[Consultar Pagamento] Status MP: ${mpPayment.status} -> ${statusInterno}`);
-
-          // Se status mudou, atualizar banco
           if (statusInterno !== pagamento.status) {
-            console.log(`[Consultar Pagamento] Atualizando status: ${pagamento.status} -> ${statusInterno}`);
-
-            // Atualizar pagamento
             await prisma.pagamento.update({
               where: { id: pagamento.id },
               data: {
                 status: statusInterno,
                 gatewayStatus: mpPayment.status,
                 pagamentoEm: mpPayment.status === 'approved' ? new Date(mpPayment.dateApproved || Date.now()) : null,
-              }
+              },
             });
-
-            // Se APROVADO, confirmar inscrição
-            if (mpPayment.status === 'approved' && pagamento.inscricao.status !== 'CONFIRMADA') {
-              console.log(`[Consultar Pagamento] Confirmando inscricao ${pagamento.inscricao.id}`);
-
-              // Atualizar inscricao
-              await prisma.inscricao.update({
-                where: { id: pagamento.inscricao.id },
-                data: {
-                  status: 'CONFIRMADA',
-                  confirmadaEm: new Date(),
-                }
-              });
-
-              // Atualizar contadores da categoria
-              await reservationService.confirmarInscricao(pagamento.inscricao.categoriaId);
-              invalidarCacheRelatorio(pagamento.inscricao.eventoId);
-
-              // Gerar numero de peito (com lock para evitar duplicados)
-              const proximoNumero = await numeroPeitoService.gerarNumero(
-                pagamento.inscricao.id,
-                pagamento.inscricao.eventoId
-              );
-
-              console.log(`[Consultar Pagamento] Inscricao confirmada! Numero: #${proximoNumero}`);
-            }
-
-            // Se CANCELADO/RECUSADO, liberar vaga
-            if (['cancelled', 'rejected', 'refunded'].includes(mpPayment.status)) {
-              if (['RESERVADA', 'PENDENTE_PAGAMENTO'].includes(pagamento.inscricao.status)) {
-                await prisma.inscricao.update({
-                  where: { id: pagamento.inscricao.id },
-                  data: {
-                    status: 'CANCELADA',
-                    canceladaEm: new Date(),
-                  }
-                });
-
-                await reservationService.liberarVagaReservada(pagamento.inscricao.categoriaId);
-              }
-            }
 
             // Recarregar pagamento com dados atualizados
             pagamento = await prisma.pagamento.findUnique({
@@ -724,9 +678,9 @@ export async function pagamentosRoutes(app: FastifyInstance) {
                     numero: true,
                     evento: { select: { titulo: true } },
                     categoria: { select: { nome: true } },
-                  }
-                }
-              }
+                  },
+                },
+              },
             });
           }
         } catch (mpError) {

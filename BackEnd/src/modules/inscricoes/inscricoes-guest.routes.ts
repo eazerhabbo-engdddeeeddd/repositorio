@@ -367,53 +367,51 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
               });
             }
 
+            // A3 — Kit obrigatório dentro da tx para garantir atomicidade com a inscrição
+            if (kitParaUsarId) {
+              await tx.kit.update({
+                where: { id: kitParaUsarId },
+                data: { quantidadeUsada: { increment: 1 } },
+              });
+              const itensObrigatorios = await tx.itemKit.findMany({
+                where: { kitId: kitParaUsarId, isOpcional: false },
+                select: { id: true, temTamanhos: true },
+              });
+              for (const item of itensObrigatorios) {
+                await tx.inscricaoItemKit.upsert({
+                  where: { inscricaoId_itemKitId: { inscricaoId: nova.id, itemKitId: item.id } },
+                  create: {
+                    inscricaoId: nova.id,
+                    itemKitId: item.id,
+                    tamanho: item.temTamanhos ? (body.tamanhoKit ?? null) : null,
+                  },
+                  update: {},
+                });
+              }
+            }
+
+            // A3 — Extras opcionais dentro da tx para garantir atomicidade com a inscrição
+            for (const extra of extrasComDetalhes) {
+              await tx.inscricaoItemKit.upsert({
+                where: { inscricaoId_itemKitId: { inscricaoId: nova.id, itemKitId: extra.itemId } },
+                create: {
+                  inscricaoId: nova.id,
+                  itemKitId: extra.itemId,
+                  tamanho: extra.tamanho ?? null,
+                },
+                update: {},
+              });
+              await tx.itemKit.updateMany({
+                where: { id: extra.itemId },
+                data: { quantidadeUsada: { increment: 1 } },
+              });
+            }
+
             return nova;
           });
         } catch (err) {
           await reservationService.liberarVagaReservada(body.categoriaId);
           throw err;
-        }
-
-        // Incrementar uso do kit (após transação bem-sucedida)
-        if (kitParaUsarId) {
-          await prisma.kit.update({
-            where: { id: kitParaUsarId },
-            data: { quantidadeUsada: { increment: 1 } },
-          });
-
-          // Criar InscricaoItemKit para todos os itens obrigatórios do kit
-          const itensObrigatorios = await prisma.itemKit.findMany({
-            where: { kitId: kitParaUsarId, isOpcional: false },
-            select: { id: true, temTamanhos: true },
-          });
-          for (const item of itensObrigatorios) {
-            await prisma.inscricaoItemKit.upsert({
-              where: { inscricaoId_itemKitId: { inscricaoId: inscricao.id, itemKitId: item.id } },
-              create: {
-                inscricaoId: inscricao.id,
-                itemKitId: item.id,
-                tamanho: item.temTamanhos ? (body.tamanhoKit ?? null) : null,
-              },
-              update: {},
-            });
-          }
-        }
-
-        // Criar InscricaoItemKit para os extras opcionais selecionados + incrementar uso
-        for (const extra of extrasComDetalhes) {
-          await prisma.inscricaoItemKit.upsert({
-            where: { inscricaoId_itemKitId: { inscricaoId: inscricao.id, itemKitId: extra.itemId } },
-            create: {
-              inscricaoId: inscricao.id,
-              itemKitId: extra.itemId,
-              tamanho: extra.tamanho ?? null,
-            },
-            update: {},
-          });
-          await prisma.itemKit.updateMany({
-            where: { id: extra.itemId },
-            data: { quantidadeUsada: { increment: 1 } },
-          });
         }
 
         // ── 12. Criar pagamento PIX ───────────────────────────────────────────

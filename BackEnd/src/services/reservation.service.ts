@@ -55,11 +55,13 @@ export class ReservationService {
   }
 
   /**
-   * Liberar vaga reservada (quando reserva expira ou e cancelada)
+   * Liberar vaga reservada (quando reserva expira ou e cancelada).
+   * Aceita um cliente de transação opcional para ser executado dentro de uma tx maior.
    */
-  async liberarVagaReservada(categoriaId: string): Promise<void> {
+  async liberarVagaReservada(categoriaId: string, tx?: TxClient): Promise<void> {
     try {
-      await prisma.$executeRaw`
+      const client = tx ?? prisma;
+      await client.$executeRaw`
         UPDATE categorias
         SET
           "vagas_reservadas_ativas" = GREATEST("vagas_reservadas_ativas" - 1, 0)
@@ -99,11 +101,13 @@ export class ReservationService {
   }
 
   /**
-   * Cancelar inscricao confirmada (libera vaga confirmada)
+   * Cancelar inscricao confirmada (libera vaga confirmada).
+   * Aceita um cliente de transação opcional para ser executado dentro de uma tx maior.
    */
-  async cancelarInscricaoConfirmada(categoriaId: string): Promise<void> {
+  async cancelarInscricaoConfirmada(categoriaId: string, tx?: TxClient): Promise<void> {
     try {
-      await prisma.$executeRaw`
+      const client = tx ?? prisma;
+      await client.$executeRaw`
         UPDATE categorias
         SET
           "vagas_confirmadas" = GREATEST("vagas_confirmadas" - 1, 0),
@@ -222,7 +226,12 @@ export class ReservationService {
     vagasReservadasAtivas: number;
     vagasDisponiveis: number;
   }> {
-    const categoria = await (prisma as any).$primary().categoria.findUnique({
+    // Lê do primário quando disponível, senão usa o cliente padrão.
+    // A reserva atômica (reservarVagaAtomica) é a verdadeira guarda — este check é apenas para UX.
+    const db = typeof (prisma as any).$primary === 'function'
+      ? (prisma as any).$primary()
+      : prisma;
+    const categoria = await db.categoria.findUnique({
       where: { id: categoriaId },
       select: {
         vagasTotal: true,

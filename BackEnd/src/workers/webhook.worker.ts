@@ -25,7 +25,7 @@ import { reservationService } from '../services/reservation.service.js';
 import { numeroPeitoService } from '../services/numero-peito.service.js';
 import { notificarInscricaoConfirmada } from '../modules/notificacoes/notificacoes.service.js';
 import { criarTokenMagicLink } from '../modules/auth/magic-link.service.js';
-import { invalidarCacheRelatorio } from '../modules/kits/kits.routes.js';
+import { invalidarCacheRelatorio } from '../services/kits-cache.js';
 
 const MAX_ATTEMPTS = 5;
 const BATCH_SIZE = 5;
@@ -105,7 +105,9 @@ async function processarJob(job: {
     const startedAt = Date.now();
 
     // ── Aprovação ────────────────────────────────────────────────────────────
-    if (mpStatus === 'approved' && pagamento.inscricao.status !== 'CONFIRMADA') {
+    // C1 — Whitelist: só processa se a inscrição ainda pode ser confirmada.
+    // Evita processar inscrições já CANCELADA (ex: expiradas pelo worker de expiração).
+    if (mpStatus === 'approved' && ['RESERVADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO'].includes(pagamento.inscricao.status)) {
       console.log(`[WebhookWorker] Confirmando inscrição ${pagamento.inscricao.id}`);
 
       // #2 — Transação unificada: update inscrição + vagas atomicamente
@@ -177,6 +179,7 @@ async function processarJob(job: {
     // ── Cancelado / Recusado ──────────────────────────────────────────────────
     else if (['cancelled', 'rejected'].includes(mpStatus)) {
       if (['RESERVADA', 'PENDENTE_PAGAMENTO'].includes(pagamento.inscricao.status)) {
+        // M1 — liberarVagaReservada dentro da transação para garantir atomicidade
         await prisma.$transaction(async (tx) => {
           await tx.pagamento.update({
             where: { id: pagamento.id },
@@ -186,14 +189,15 @@ async function processarJob(job: {
             where: { id: pagamento.inscricao.id },
             data: { status: 'CANCELADA', canceladaEm: new Date() },
           });
+          await reservationService.liberarVagaReservada(pagamento.inscricao.categoriaId, tx);
         });
-        await reservationService.liberarVagaReservada(pagamento.inscricao.categoriaId);
       }
     }
 
     // ── Reembolsado / Chargeback ──────────────────────────────────────────────
     else if (['refunded', 'charged_back'].includes(mpStatus)) {
       if (pagamento.inscricao.status === 'CONFIRMADA') {
+        // M1 — cancelarInscricaoConfirmada dentro da transação para garantir atomicidade
         await prisma.$transaction(async (tx) => {
           await tx.pagamento.update({
             where: { id: pagamento.id },
@@ -208,8 +212,8 @@ async function processarJob(job: {
             where: { id: pagamento.inscricao.id },
             data: { status: 'REEMBOLSADA', canceladaEm: new Date() },
           });
+          await reservationService.cancelarInscricaoConfirmada(pagamento.inscricao.categoriaId, tx);
         });
-        await reservationService.cancelarInscricaoConfirmada(pagamento.inscricao.categoriaId);
 
         // Verificar se categoria/evento pode ser reaberto
         reservationService.verificarEReaverturaCategoria(

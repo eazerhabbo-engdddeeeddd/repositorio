@@ -456,8 +456,12 @@ export async function authRoutes(app: FastifyInstance) {
       select: { senha: true, status: true },
     });
 
-    // Email não existe — verificar se CPF já está registrado com outro email
+    // Email não existe — equalizar timing com bcrypt dummy para prevenir enumeração de usuários
     if (!usuario) {
+      // Hash fixo pré-computado para equalizar o tempo de resposta com o caminho feliz (bcrypt ~100ms)
+      const DUMMY_HASH = '$2b$10$CwTycUXWue0Thq9StjUM0uqmGZH6jFAUFCkfMBKjGAH9H5pqAFEay';
+      await comparePassword(body.senha, DUMMY_HASH);
+
       if (body.cpf) {
         const cpfExiste = await prisma.usuario.findUnique({
           where: { cpf: body.cpf },

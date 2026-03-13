@@ -9,7 +9,7 @@ import { addMinutes } from 'date-fns';
 import { isCpfBanned } from '../../services/cpf-ban.service.js';
 import { calcularTotais } from '../../services/preco.service.js';
 import { cacheService } from '../../services/cache.service.js';
-import { invalidarCacheRelatorio } from '../kits/kits.routes.js';
+import { invalidarCacheRelatorio } from '../../services/kits-cache.js';
 import { uploadsService } from '../uploads/uploads.service.js';
 import { notificarInscricaoConfirmada } from '../notificacoes/notificacoes.service.js';
 

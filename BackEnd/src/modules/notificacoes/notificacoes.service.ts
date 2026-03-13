@@ -152,21 +152,50 @@ export async function notificarInscricaoConfirmada(inscricaoId: string) {
   }, `/eventos/${inscricao.evento.slug}`);
 }
 
+/**
+ * Notifica todos os atletas ativos com mensagem de massa.
+ * M3 — Usa mensagemFallback (sem chamada à API do Claude) para evitar:
+ *   - Sobrecarga de memória (todos os atletas carregados de uma vez)
+ *   - Travamento por chamadas Claude em série (1 call/atleta × milhares de atletas)
+ *   - Rate limit da API Claude em notificações em massa
+ * Processa em lotes de 100 para controlar uso de memória.
+ */
 export async function notificarTodosAtletas(
   tipo: TipoNotificacao,
   getDados: (usuario: { id: string; nome: string; sexo: string | null }) => DadosNotificacao,
   linkUrl?: string,
 ) {
-  const atletas = await prisma.usuario.findMany({
-    where: { tipo: 'ATLETA', status: 'ATIVO' },
-    select: { id: true, nome: true, sexo: true },
-  });
+  const BATCH_SIZE = 100;
+  let skip = 0;
 
-  for (const atleta of atletas) {
-    try {
-      await criarNotificacao(atleta.id, tipo, getDados(atleta), linkUrl);
-    } catch (err) {
-      console.error(`[Notificacoes] Falha ao notificar usuário ${atleta.id}:`, err);
-    }
+  while (true) {
+    const atletas = await prisma.usuario.findMany({
+      where: { tipo: 'ATLETA', status: 'ATIVO' },
+      select: { id: true, nome: true, sexo: true },
+      take: BATCH_SIZE,
+      skip,
+    });
+
+    if (atletas.length === 0) break;
+
+    const titulo = TITULOS[tipo];
+
+    await Promise.all(
+      atletas.map(async (atleta) => {
+        try {
+          const dados = getDados(atleta);
+          // Usa fallback diretamente — sem API do Claude para notificações em massa
+          const mensagem = mensagemFallback(tipo, dados);
+          await prisma.notificacao.create({
+            data: { usuarioId: atleta.id, tipo, titulo, mensagem, linkUrl: linkUrl ?? null },
+          });
+        } catch (err) {
+          console.error(`[Notificacoes] Falha ao notificar usuário ${atleta.id}:`, err);
+        }
+      }),
+    );
+
+    skip += BATCH_SIZE;
+    if (atletas.length < BATCH_SIZE) break;
   }
 }

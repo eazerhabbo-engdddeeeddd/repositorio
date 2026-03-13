@@ -8,10 +8,7 @@ import { cacheService } from '../../services/cache.service.js';
 const RELATORIO_TTL = 120; // 2 minutos em segundos
 const RELATORIO_PREFIX = 'kits:relatorio:';
 
-export function invalidarCacheRelatorio(eventoId: string) {
-  // Invalida as chaves possíveis para este evento
-  cacheService.del(`${RELATORIO_PREFIX}${eventoId}`).catch(() => {});
-}
+export { invalidarCacheRelatorio } from '../../services/kits-cache.js';
 
 // ============================================
 // SCHEMAS DE VALIDAÇÃO

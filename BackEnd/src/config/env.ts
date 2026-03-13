@@ -92,6 +92,12 @@ if (!_env.success) {
   throw new Error('Variaveis de ambiente invalidas');
 }
 
+// Validação extra: MERCADOPAGO_WEBHOOK_SECRET obrigatório em produção
+if (_env.data.NODE_ENV === 'production' && !_env.data.MERCADOPAGO_WEBHOOK_SECRET) {
+  console.error('❌ MERCADOPAGO_WEBHOOK_SECRET é obrigatório em produção');
+  throw new Error('MERCADOPAGO_WEBHOOK_SECRET é obrigatório em produção');
+}
+
 const envData = _env.data;
 
 // Helper para obter credenciais do Mercado Pago

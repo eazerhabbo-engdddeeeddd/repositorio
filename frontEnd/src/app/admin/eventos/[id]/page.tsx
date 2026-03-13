@@ -179,10 +179,10 @@ export default function EventoDashboardPage() {
     },
     {
       label: "Itens de Kit",
-      description: "Detalhamento de camisetas, copos, etc",
+      description: "Estoque e distribuição por tamanho",
       icon: Shirt,
-      disabled: true,
-      color: "text-slate-400",
+      href: `/admin/eventos/${id}/itens-de-kit`,
+      color: "text-orange-500",
     },
     {
       label: "Suporte",

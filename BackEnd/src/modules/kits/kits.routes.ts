@@ -613,4 +613,184 @@ export async function kitsRoutes(app: FastifyInstance) {
     }
   );
 
+  // GET /api/kits/evento/:eventoId/estoque - Controle de estoque por evento (admin)
+  app.get<{ Params: { eventoId: string } }>(
+    '/evento/:eventoId/estoque',
+    { preHandler: [adminMiddleware] },
+    async (request, reply) => {
+      try {
+        const { eventoId } = request.params;
+
+        const kitsRaw = await prisma.kit.findMany({
+          where: { eventoId, ativo: true },
+          include: {
+            itens: {
+              include: {
+                tamanhos: { orderBy: { ordem: 'asc' } },
+              },
+              orderBy: { ordem: 'asc' },
+            },
+          },
+          orderBy: { ordem: 'asc' },
+        });
+
+        if (kitsRaw.length === 0) {
+          return reply.send({ kits: [] });
+        }
+
+        const kitIds = kitsRaw.map((k) => k.id);
+        const inscricoesPorKit = await prisma.inscricao.groupBy({
+          by: ['kitId'],
+          where: { kitId: { in: kitIds }, status: 'CONFIRMADA' },
+          _count: { id: true },
+        });
+
+        const itemIds = kitsRaw.flatMap((k) => k.itens.map((i) => i.id));
+        const vendidosPorItem = await prisma.inscricaoItemKit.groupBy({
+          by: ['itemKitId'],
+          where: { itemKitId: { in: itemIds }, inscricao: { status: 'CONFIRMADA' } },
+          _count: { id: true },
+        });
+
+        const vendidosPorTamanho = await prisma.inscricaoItemKit.groupBy({
+          by: ['itemKitId', 'tamanho'],
+          where: { itemKitId: { in: itemIds }, tamanho: { not: null }, inscricao: { status: 'CONFIRMADA' } },
+          _count: { id: true },
+        });
+
+        const kits = kitsRaw.map((kit) => {
+          const kitVendas = inscricoesPorKit.find((g) => g.kitId === kit.id);
+          return {
+            id: kit.id,
+            nome: kit.nome,
+            quantidade: kit.quantidade,
+            quantidadeVendida: kitVendas?._count.id ?? 0,
+            itens: kit.itens.map((item) => {
+              const itemVendas = vendidosPorItem.find((g) => g.itemKitId === item.id);
+              const quantidadeVendida = itemVendas?._count.id ?? 0;
+              return {
+                id: item.id,
+                nome: item.nome,
+                descricao: item.descricao,
+                isOpcional: item.isOpcional,
+                preco: item.preco,
+                quantidade: item.quantidade,
+                quantidadeExtra: item.quantidadeExtra,
+                quantidadeVendida,
+                valorArrecadado: item.preco ? quantidadeVendida * item.preco : 0,
+                temTamanhos: item.temTamanhos,
+                tamanhos: item.tamanhos.map((t) => {
+                  const tVendas = vendidosPorTamanho.find(
+                    (g) => g.itemKitId === item.id && g.tamanho === t.nome,
+                  );
+                  return {
+                    id: t.id,
+                    nome: t.nome,
+                    ordem: t.ordem,
+                    quantidade: t.quantidade,
+                    quantidadeVendida: tVendas?._count.id ?? 0,
+                  };
+                }),
+              };
+            }),
+          };
+        });
+
+        return reply.send({ kits });
+      } catch (error) {
+        console.error('Erro ao buscar estoque:', error);
+        return reply.status(500).send({ error: 'Erro interno do servidor' });
+      }
+    },
+  );
+
+  // PATCH /api/kits/item/:itemId/estoque - Atualizar estoque de um item (admin)
+  app.patch<{ Params: { itemId: string } }>(
+    '/item/:itemId/estoque',
+    { preHandler: [adminMiddleware] },
+    async (request, reply) => {
+      try {
+        const { itemId } = request.params;
+        const body = z.object({
+          quantidade: z.number().int().min(0).nullable().optional(),
+          quantidadeExtra: z.number().int().min(0).optional(),
+          tamanhos: z.array(z.object({
+            id: z.string(),
+            quantidade: z.number().int().min(0),
+          })).optional().default([]),
+        }).parse(request.body);
+
+        const item = await prisma.itemKit.findUnique({
+          where: { id: itemId },
+          select: { id: true, kit: { select: { eventoId: true } } },
+        });
+        if (!item) {
+          return reply.status(404).send({ error: 'Item não encontrado' });
+        }
+
+        await prisma.$transaction(async (tx) => {
+          await tx.itemKit.update({
+            where: { id: itemId },
+            data: {
+              ...(body.quantidade !== undefined && { quantidade: body.quantidade }),
+              ...(body.quantidadeExtra !== undefined && { quantidadeExtra: body.quantidadeExtra }),
+            },
+          });
+          for (const t of body.tamanhos) {
+            await tx.tamanhoItem.upsert({
+              where: { id: t.id },
+              update: { quantidade: t.quantidade },
+              create: { id: t.id, itemKitId: itemId, nome: '', ordem: 0, quantidade: t.quantidade },
+            });
+          }
+        });
+
+        invalidarCacheRelatorio(item.kit.eventoId);
+        return reply.send({ ok: true });
+      } catch (error) {
+        if (error instanceof z.ZodError) {
+          return reply.status(400).send({ error: 'Dados inválidos', details: error.errors });
+        }
+        console.error('Erro ao atualizar estoque do item:', error);
+        return reply.status(500).send({ error: 'Erro interno do servidor' });
+      }
+    },
+  );
+
+  // PATCH /api/kits/:id/quantidade - Atualizar limite de kits (admin)
+  app.patch<{ Params: { id: string } }>(
+    '/:id/quantidade',
+    { preHandler: [adminMiddleware] },
+    async (request, reply) => {
+      try {
+        const { id } = request.params;
+        const { quantidade } = z.object({
+          quantidade: z.number().int().positive().nullable(),
+        }).parse(request.body);
+
+        const kit = await prisma.kit.findUnique({
+          where: { id },
+          select: { id: true, eventoId: true },
+        });
+        if (!kit) {
+          return reply.status(404).send({ error: 'Kit não encontrado' });
+        }
+
+        await prisma.kit.update({
+          where: { id },
+          data: { quantidade },
+        });
+
+        invalidarCacheRelatorio(kit.eventoId);
+        return reply.send({ ok: true });
+      } catch (error) {
+        if (error instanceof z.ZodError) {
+          return reply.status(400).send({ error: 'Dados inválidos' });
+        }
+        console.error('Erro ao atualizar quantidade do kit:', error);
+        return reply.status(500).send({ error: 'Erro interno do servidor' });
+      }
+    },
+  );
+
 }

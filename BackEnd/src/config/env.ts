@@ -92,10 +92,9 @@ if (!_env.success) {
   throw new Error('Variaveis de ambiente invalidas');
 }
 
-// Validação extra: MERCADOPAGO_WEBHOOK_SECRET obrigatório em produção
+// Validação extra: MERCADOPAGO_WEBHOOK_SECRET recomendado em produção
 if (_env.data.NODE_ENV === 'production' && !_env.data.MERCADOPAGO_WEBHOOK_SECRET) {
-  console.error('❌ MERCADOPAGO_WEBHOOK_SECRET é obrigatório em produção');
-  throw new Error('MERCADOPAGO_WEBHOOK_SECRET é obrigatório em produção');
+  console.warn('⚠️  MERCADOPAGO_WEBHOOK_SECRET não configurado — verificação HMAC de webhooks desativada');
 }
 
 const envData = _env.data;

@@ -236,7 +236,25 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         });
       }
 
-      // 4. Criar pagamento no Mercado Pago
+      // 4. Verificar se já tem pagamento de cartão pendente/aprovado (evitar dupla cobrança)
+      const pagamentoCartaoExistente = await (prisma as any).$primary().pagamento.findFirst({
+        where: {
+          inscricaoId: inscricao.id,
+          metodoPagamento: 'CARTAO_CREDITO',
+          status: { in: ['PENDENTE', 'PROCESSANDO', 'APROVADO'] },
+        },
+        select: { id: true, status: true, mercadopagoId: true },
+      });
+
+      if (pagamentoCartaoExistente) {
+        return reply.status(409).send({
+          error: 'Já existe um pagamento com cartão em andamento para esta inscrição',
+          pagamentoId: pagamentoCartaoExistente.id,
+          status: pagamentoCartaoExistente.status,
+        });
+      }
+
+      // 5. Criar pagamento no Mercado Pago
       const descricao = `${inscricao.evento.titulo} - ${inscricao.categoria.nome} ${inscricao.categoria.distancia}`;
 
       const cartaoResult = await paymentService.criarPagamentoCartao({

@@ -94,7 +94,11 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: 'eventoId e email são obrigatórios', statusCode: 400 });
     }
 
-    const usuario = await prisma.usuario.findUnique({ where: { email }, select: { id: true } });
+    // Tempo mínimo de 20ms para impedir enumeração de emails por timing
+    const [usuario] = await Promise.all([
+      prisma.usuario.findUnique({ where: { email }, select: { id: true } }),
+      new Promise(resolve => setTimeout(resolve, 20)),
+    ]);
 
     if (!usuario) {
       return reply.send({ duplicata: false });

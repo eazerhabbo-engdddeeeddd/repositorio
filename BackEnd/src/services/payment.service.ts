@@ -82,8 +82,6 @@ export class PaymentService {
       console.log('[MP PIX] 🔍 Iniciando criação de pagamento');
       console.log(`[MP PIX] 🎯 Modo: ${env.mercadopagoModo}`);
       console.log(`[MP PIX] 💰 Valor: R$ ${valorReais.toFixed(2)}`);
-      console.log(`[MP PIX] 📧 Email: ${params.email}`);
-      console.log(`[MP PIX] 🆔 CPF: ${params.cpf.substring(0, 3)}***`);
       console.log(`[MP PIX] 🔑 Token prefix: ${env.mercadopagoAccessToken.substring(0, 30)}...`);
       console.log('═══════════════════════════════════════');
 
@@ -163,7 +161,6 @@ export class PaymentService {
       console.log('[MP Cartao] 🔍 Iniciando pagamento com cartão');
       console.log(`[MP Cartao] 🎯 Modo: ${env.mercadopagoModo}`);
       console.log(`[MP Cartao] 💰 Valor: R$ ${valorReais.toFixed(2)} em ${params.parcelas}x`);
-      console.log(`[MP Cartao] 📧 Email: ${params.email}`);
       console.log(`[MP Cartao] 🔑 Token prefix: ${env.mercadopagoAccessToken.substring(0, 30)}...`);
       console.log('═══════════════════════════════════════');
 

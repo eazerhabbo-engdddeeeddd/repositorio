@@ -143,7 +143,7 @@ export async function authRoutes(app: FastifyInstance) {
       }
 
       if (usuario.status !== 'ATIVO') {
-        return reply.status(401).send({ error: 'Usuário inativo ou bloqueado', statusCode: 401 });
+        return reply.status(401).send({ error: 'Email ou senha incorretos', statusCode: 401 });
       }
 
       // Conta sem senha — criada via guest checkout, usar magic link

@@ -105,6 +105,8 @@ export async function webhooksRoutes(app: FastifyInstance) {
           console.warn('[Webhook MP] Assinatura inválida — rejeitado');
           return reply.status(401).send({ error: 'Assinatura inválida' });
         }
+      } else {
+        console.warn('[Webhook MP] ⚠️  AVISO DE SEGURANÇA: webhook recebido sem verificação HMAC (MERCADOPAGO_WEBHOOK_SECRET não configurado)');
       }
 
       if (body?.type !== 'payment' || !body?.data?.id) {

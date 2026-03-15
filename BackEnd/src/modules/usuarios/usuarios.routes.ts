@@ -27,7 +27,7 @@ const atualizarPerfilSchema = z.object({
 
 export async function usuariosRoutes(app: FastifyInstance) {
   // GET /api/usuarios - Listar usuarios (admin)
-  app.get('/', async (request, reply) => {
+  app.get('/', { preHandler: [adminMiddleware] }, async (request, reply) => {
     const usuarios = await prisma.usuario.findMany({
       select: {
         id: true,
@@ -230,7 +230,7 @@ export async function usuariosRoutes(app: FastifyInstance) {
   });
 
   // GET /api/usuarios/:id - Buscar usuario por ID (admin)
-  app.get<{ Params: { id: string } }>('/:id', async (request, reply) => {
+  app.get<{ Params: { id: string } }>('/:id', { preHandler: [adminMiddleware] }, async (request, reply) => {
     const { id } = request.params;
 
     const usuario = await prisma.usuario.findUnique({

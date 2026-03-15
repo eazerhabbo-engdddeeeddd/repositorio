@@ -8,7 +8,8 @@ import { cacheService } from '../../services/cache.service.js';
 const RELATORIO_TTL = 120; // 2 minutos em segundos
 const RELATORIO_PREFIX = 'kits:relatorio:';
 
-export { invalidarCacheRelatorio } from '../../services/kits-cache.js';
+import { invalidarCacheRelatorio } from '../../services/kits-cache.js';
+export { invalidarCacheRelatorio };
 
 // ============================================
 // SCHEMAS DE VALIDAÇÃO

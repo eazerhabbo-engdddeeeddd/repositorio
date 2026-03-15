@@ -128,7 +128,23 @@ export async function uploadsRoutes(app: FastifyInstance) {
         });
       }
 
-      // Gerar key
+      // Comprimir imagens antes do upload
+      if (tipo !== 'percurso' && mimeType.startsWith('image/')) {
+        const sharp = (await import('sharp')).default;
+        const dims: Record<string, [number, number]> = {
+          card:   [800,  800],
+          kit:    [1200, 800],
+          banner: [1400, 500],
+        };
+        const [w, h] = dims[tipo] ?? [1200, 800];
+        fileBuffer = await sharp(fileBuffer)
+          .resize(w, h, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 85 })
+          .toBuffer();
+        mimeType = 'image/webp';
+      }
+
+      // Gerar key (usa mimeType atualizado → extensão .webp)
       const key = uploadsService.gerarKey(
         eventoId,
         tipo as TipoUpload,

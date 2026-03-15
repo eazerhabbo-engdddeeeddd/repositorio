@@ -30,6 +30,7 @@ export interface Evento {
 
 interface EventCardProps {
   evento: Evento;
+  priority?: boolean;
 }
 
 // Formatador de data simplificado
@@ -46,7 +47,7 @@ function formatarData(dataISO: string) {
   }
 }
 
-function EventCard({ evento }: EventCardProps) {
+function EventCard({ evento, priority = false }: EventCardProps) {
   const router = useRouter();
   const { curto, completo } = formatarData(evento.dataEvento);
 
@@ -83,6 +84,7 @@ function EventCard({ evento }: EventCardProps) {
           alt={evento.titulo}
           fill
           sizes="(max-width: 768px) 100vw, 33vw"
+          priority={priority}
           className="object-cover transition-transform duration-700 group-hover:scale-105"
         />
 

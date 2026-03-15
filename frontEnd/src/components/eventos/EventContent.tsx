@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import Image from "next/image";
 import { Info, AlertCircle, MapPin, Users, Trophy, ScrollText, X, Play, Pause, Volume2, VolumeX, Maximize, Minimize } from "lucide-react";
 
 interface TamanhoItem {
@@ -388,9 +389,12 @@ export function EventContent({
 
                                 {kitImagemUrl && (
                                     <div className="rounded-2xl overflow-hidden bg-slate-50 border border-slate-100 mb-6 group">
-                                        <img
+                                        <Image
                                             src={kitImagemUrl}
                                             alt="Kit do evento"
+                                            width={1200}
+                                            height={800}
+                                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 75vw, 800px"
                                             className="w-full object-contain transition-transform duration-700 group-hover:scale-105"
                                         />
                                     </div>

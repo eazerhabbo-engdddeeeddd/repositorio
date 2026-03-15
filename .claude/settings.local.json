@@ -58,7 +58,13 @@
       "Bash(python3 -c \":*)",
       "Bash(npx ts-node -e \":*)",
       "Bash(cat /c/Users/pedro/Documents/GitHub/ContaPassos/frontEnd/src/app/eventos/[slug]/inscricao/page.tsx)",
-      "Bash(grep -n \"replace\\(\" c:/Users/pedro/Documents/GitHub/ContaPassos/frontEnd/src/app/eventos/[slug]/inscricao/page.tsx)"
+      "Bash(grep -n \"replace\\(\" c:/Users/pedro/Documents/GitHub/ContaPassos/frontEnd/src/app/eventos/[slug]/inscricao/page.tsx)",
+      "Bash(curl -s -H \"Authorization: Bearer APP_USR-38b5dfff-4b98-4731-95f0-51fd30657831\" https://api.mercadopago.com/users/me)",
+      "Bash(curl -s -H 'Authorization: Bearer APP_USR-38b5dfff-4b98-4731-95f0-51fd30657831' https://api.mercadopago.com/users/me)",
+      "Bash(curl -s -H \"Authorization: Bearer APP_USR-38b5dfff-4b98-4731-95f0-51fd30657831\" \"https://api.mercadopago.com/v1/account/bank_accounts\")",
+      "Bash(curl -s -H 'Authorization: Bearer APP_USR-38b5dfff-4b98-4731-95f0-51fd30657831' https://api.mercadopago.com/v1/account/bank_accounts)",
+      "Bash(curl -s -H \"Authorization: Bearer APP_USR-38b5dfff-4b98-4731-95f0-51fd30657831\" \"https://api.mercadopago.com/checkout/preferences\")",
+      "Bash(curl -s -H \"Authorization: Bearer APP_USR-1449925715087177-031013-0592f321f7b7268d91ae06d77aa341ae-3257102955\" \"https://api.mercadopago.com/users/me\")"
     ]
   }
 }

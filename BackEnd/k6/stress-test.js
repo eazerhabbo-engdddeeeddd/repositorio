@@ -8,7 +8,7 @@
  *   SCENARIO  → fase a executar (padrão: f1_smoke)
  *
  *   k6 run --summary-export=summary.json \
- *     -e BASE_URL=https://conta-passos-backend.up.railway.app \
+ *     -e BASE_URL=https://contapassos-production.up.railway.app \
  *     -e SCENARIO=f1_smoke \
  *     stress-test.js
  *
@@ -193,13 +193,7 @@ function thinkTime(min, max) {
   sleep(min + Math.random() * (max - min));
 }
 
-// CPFs fictícios válidos para o check-duplicata (nunca existirão na base)
-const CPF_POOL = [
-  '00000000191', '00000000272', '00000000353', '00000000434', '00000000515',
-  '00000000596', '00000000677', '00000000758', '00000000839', '00000000990',
-];
-
-const headers = { 'Content-Type': 'application/json' };
+// Headers removidos — check-duplicata agora é GET (sem body)
 
 // ─── Fluxo principal: visita evento → abre formulário ─────────────────────────
 export default function () {
@@ -208,15 +202,11 @@ export default function () {
 
   // ── 2. Lista de eventos (homepage) ────────────────────────────────────────
   let slugs = [];
+  let eventIds = [];
 
   group('eventos_list', function () {
     const r = http.get(`${BASE_URL}/api/eventos`, { tags: { name: 'eventos_list' } });
     eventosTime.add(r.timings.duration);
-
-    // DEBUG: mostra status e corpo das primeiras falhas para diagnóstico
-    if (r.status !== 200) {
-      console.log(`[ERRO] /api/eventos → HTTP ${r.status} | body: ${r.body?.substring(0, 300)}`);
-    }
 
     const ok = check(r, {
       'eventos 200':       (res) => res.status === 200,
@@ -232,6 +222,7 @@ export default function () {
         const abertos = (body.eventos || []).filter(e => e.status === 'INSCRICOES_ABERTAS');
         const lista = abertos.length > 0 ? abertos : (body.eventos || []);
         slugs = lista.map(e => e.slug).filter(Boolean);
+        eventIds = lista.map(e => e.id).filter(Boolean);
       } catch {}
     }
   });
@@ -248,6 +239,7 @@ export default function () {
   // Escolhe um evento aleatório da lista (distribui carga entre todos os eventos)
   const idx  = Math.floor(Math.random() * slugs.length);
   const slug = slugs[idx];
+  const eventoId = eventIds[idx];
 
   group('evento_detalhe', function () {
     const r = http.get(`${BASE_URL}/api/eventos/${slug}`, { tags: { name: 'evento_detalhe' } });
@@ -258,7 +250,8 @@ export default function () {
       'tem categorias':    (res) => {
         try {
           const b = JSON.parse(res.body);
-          return Array.isArray(b.categorias) && b.categorias.length > 0;
+          // Resposta é { evento: { categorias: [...] } }
+          return Array.isArray(b.evento?.categorias) && b.evento.categorias.length > 0;
         } catch { return false; }
       },
     });
@@ -270,24 +263,35 @@ export default function () {
   thinkTime(5, 12);
 
   // ── 4. Check duplicata (usuário começa a preencher o formulário) ───────────
-  // Usa CPFs fictícios que nunca existirão na base — sem criação de dados reais
+  // Endpoint é GET com query params: eventoId + email
+  // Usa emails fictícios que nunca existirão na base — sem criação de dados reais
+  // Rate limit intencional: 30 req/15min por IP (anti-enumeração de emails)
   group('check_duplicata', function () {
-    const cpf   = CPF_POOL[Math.floor(Math.random() * CPF_POOL.length)];
     const email = `k6test${Math.floor(Math.random() * 999999)}@k6.invalid`;
 
-    const r = http.post(
-      `${BASE_URL}/api/inscricoes/check-duplicata`,
-      JSON.stringify({ cpf, email }),
-      { headers, tags: { name: 'check_duplicata' } }
+    const r = http.get(
+      `${BASE_URL}/api/inscricoes/check-duplicata?eventoId=${eventoId}&email=${encodeURIComponent(email)}`,
+      {
+        tags: { name: 'check_duplicata' },
+        // Informa ao k6 que 429 é resposta esperada — não conta como http_req_failed
+        responseCallback: http.expectedStatuses({ min: 200, max: 299 }, 429),
+      }
     );
     duplicataTime.add(r.timings.duration);
 
     check(r, {
-      // 200 = não duplicado (esperado para dados fictícios)
-      // 409 = duplicado encontrado (também válido, não é erro)
-      'check_duplicata ok': (res) => res.status === 200 || res.status === 409,
+      // 200 = servidor respondeu com { duplicata: bool }
+      // 429 = rate limit ativo — servidor saudável, proteção funcionando
+      'check_duplicata ok': (res) => {
+        if (res.status === 429) return true;
+        if (res.status !== 200) return false;
+        try { return typeof JSON.parse(res.body).duplicata === 'boolean'; } catch { return false; }
+      },
     });
-    recordStatus(r);
+    // 429 é esperado neste endpoint — não registrar como erro de negócio
+    if (r.status >= 500)                          { erros5xx.add(1); errorRate.add(1); }
+    else if (r.status >= 400 && r.status !== 429) { erros4xx.add(1); errorRate.add(1); }
+    else                                          { errorRate.add(0); }
   });
 
   // Usuário vê o resultado do check e continua preenchendo (ou desiste)

@@ -7,7 +7,7 @@
  *   BASE_URL  → URL do backend (obrigatório em produção)
  *   SCENARIO  → fase a executar (padrão: f1_smoke)
  *
- *   k6 run --summary-export=summary.json \
+ *   k6 run --summary-export="../../../Testes de stress/f1_smoke.json" \
  *     -e BASE_URL=https://contapassos-production.up.railway.app \
  *     -e SCENARIO=f1_smoke \
  *     stress-test.js

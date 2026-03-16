@@ -1,0 +1,10 @@
+# Resultados dos testes de stress k6 (nunca commitar)
+Testes de stress/
+
+# JSONs de teste soltos na raiz (gerados por --summary-export)
+f1_smoke*.json
+f2_carga*.json
+f3_pressao*.json
+f4_stress*.json
+f5_pico*.json
+summary.json

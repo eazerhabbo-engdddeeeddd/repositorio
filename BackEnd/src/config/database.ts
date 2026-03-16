@@ -6,7 +6,7 @@ import { env } from './env.js';
 // SLOW QUERY THRESHOLD
 // ============================================================
 
-const DB_SLOW_THRESHOLD_MS = 200;
+const DB_SLOW_THRESHOLD_MS = 2000;
 
 // ============================================================
 // FACTORY: cria o PrismaClient com as extensões corretas

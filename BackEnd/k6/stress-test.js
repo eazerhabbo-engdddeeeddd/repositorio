@@ -213,6 +213,11 @@ export default function () {
     const r = http.get(`${BASE_URL}/api/eventos`, { tags: { name: 'eventos_list' } });
     eventosTime.add(r.timings.duration);
 
+    // DEBUG: mostra status e corpo das primeiras falhas para diagnóstico
+    if (r.status !== 200) {
+      console.log(`[ERRO] /api/eventos → HTTP ${r.status} | body: ${r.body?.substring(0, 300)}`);
+    }
+
     const ok = check(r, {
       'eventos 200':       (res) => res.status === 200,
       'retornou eventos':  (res) => {

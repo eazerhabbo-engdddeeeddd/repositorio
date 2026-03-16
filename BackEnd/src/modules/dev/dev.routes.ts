@@ -461,4 +461,73 @@ export async function devRoutes(app: FastifyInstance) {
 
     return reply.send({ active, recent, alertStates: alertStatesData, diagnosis });
   });
+
+  // POST /api/dev/testes - Salvar resultado de teste k6
+  app.post('/testes', { preHandler: devMiddleware }, async (request, reply) => {
+    const { summary, label, scenario, baseUrl } = request.body as {
+      summary: Record<string, any>;
+      label?: string;
+      scenario?: string;
+      baseUrl?: string;
+    };
+
+    if (!summary || typeof summary !== 'object') {
+      return reply.status(400).send({ error: 'summary é obrigatório' });
+    }
+
+    if (!redisClient) {
+      return reply.status(503).send({ error: 'Redis indisponível — não é possível salvar testes sem Redis' });
+    }
+
+    const entry = JSON.stringify({
+      id: Date.now().toString(),
+      savedAt: new Date().toISOString(),
+      label: label ?? null,
+      scenario: scenario ?? null,
+      baseUrl: baseUrl ?? null,
+      summary,
+    });
+
+    const KEY = 'cp:test_runs';
+    await redisClient.lpush(KEY, entry);
+    await redisClient.ltrim(KEY, 0, 19); // mantém no máximo 20 runs
+
+    return reply.status(201).send({ ok: true });
+  });
+
+  // GET /api/dev/testes - Listar resultados de testes k6
+  app.get('/testes', { preHandler: devMiddleware }, async (_request, reply) => {
+    if (!redisClient) {
+      return reply.send({ runs: [] });
+    }
+
+    const KEY = 'cp:test_runs';
+    const raw = await redisClient.lrange(KEY, 0, -1);
+    const runs = raw.map(r => {
+      try { return JSON.parse(r); } catch { return null; }
+    }).filter(Boolean);
+
+    return reply.send({ runs });
+  });
+
+  // DELETE /api/dev/testes/:id - Apagar um resultado de teste
+  app.delete('/testes/:id', { preHandler: devMiddleware }, async (request, reply) => {
+    if (!redisClient) return reply.status(503).send({ error: 'Redis indisponível' });
+
+    const { id } = request.params as { id: string };
+    const KEY = 'cp:test_runs';
+    const raw = await redisClient.lrange(KEY, 0, -1);
+
+    for (const item of raw) {
+      try {
+        const parsed = JSON.parse(item);
+        if (parsed.id === id) {
+          await redisClient.lrem(KEY, 1, item);
+          return reply.send({ ok: true });
+        }
+      } catch {}
+    }
+
+    return reply.status(404).send({ error: 'Não encontrado' });
+  });
 }

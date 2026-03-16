@@ -7,4 +7,13 @@ f2_carga*.json
 f3_pressao*.json
 f4_stress*.json
 f5_pico*.json
+f6_abertura*.json
+fw1_smoke*.json
+fw2_carga*.json
+fw3_stress*.json
+fw4_pico*.json
+fw5_abertura*.json
 summary.json
+
+# Dados de teste de escrita (gerado pelo seed — contém tokens JWT)
+BackEnd/k6/test-data.json

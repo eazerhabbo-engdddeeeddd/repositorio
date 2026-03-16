@@ -14,14 +14,16 @@
  *   k6 run --summary-export="testes_stress/f3_pressao.json" -e BASE_URL=https://contapassos-production.up.railway.app -e SCENARIO=f3_pressao BackEnd/k6/stress-test.js
  *   k6 run --summary-export="testes_stress/f4_stress.json"  -e BASE_URL=https://contapassos-production.up.railway.app -e SCENARIO=f4_stress  BackEnd/k6/stress-test.js
  *   k6 run --summary-export="testes_stress/f5_pico.json"    -e BASE_URL=https://contapassos-production.up.railway.app -e SCENARIO=f5_pico    BackEnd/k6/stress-test.js
+ *   k6 run --summary-export="testes_stress/f6_abertura.json" -e BASE_URL=https://contapassos-production.up.railway.app -e SCENARIO=f6_abertura BackEnd/k6/stress-test.js
  *
  * ─── Plano de fases ───────────────────────────────────────────────────────────
  *
- *   f1_smoke   →  10 VUs  /  3 min   — verifica fluxo, estabelece baseline
- *   f2_carga   →  50→150  / 12 min   — carga normal (inscrições abertas)
- *   f3_pressao → 150→500  / 20 min   — encontra onde o DB começa a enfileirar
- *   f4_stress  → 500→1000 / 20 min   — ponto de degradação
- *   f5_pico    → 1000→3k  / 25 min   — pico de lançamento
+ *   f1_smoke    →  10 VUs  /  3 min   — verifica fluxo, estabelece baseline
+ *   f2_carga    →  50→150  / 12 min   — carga normal (inscrições abertas)
+ *   f3_pressao  → 150→500  / 20 min   — encontra onde o DB começa a enfileirar
+ *   f4_stress   → 500→1000 / 20 min   — ponto de degradação
+ *   f5_pico     → 1000→3k  / 25 min   — pico de lançamento (closed model)
+ *   f6_abertura → 50 arr/s /  5 min   — open model: abertura real de evento (arrival-rate)
  *
  *   NÃO avance para a próxima fase se: erro > 5% OU p95 > 3000ms
  *
@@ -103,6 +105,19 @@ const scenarios = {
       { duration: '2m',  target: 0    },
     ],
     gracefulRampDown: '30s',
+  },
+
+  // FASE 6 — Abertura de evento (open model): arrival-rate real
+  // Simula 3.000 novos usuários chegando por minuto (50/s), independente do tempo de resposta.
+  // Se o servidor ficar lento, k6 spawna mais VUs para manter a taxa — revelando esgotamento real
+  // de pool de conexões, queue buildup e limites de concorrência que o closed model (ramping-vus) esconde.
+  f6_abertura: {
+    executor: 'constant-arrival-rate',
+    rate: 50,               // 50 novas iterações por segundo = 3.000 usuários/min chegando
+    timeUnit: '1s',
+    duration: '5m',
+    preAllocatedVUs: 600,   // pool inicial — cobre ~50/s × tempo médio por iteração
+    maxVUs: 3000,           // teto: se o servidor ficar lento, k6 escala até aqui
   },
 
   // FASE 5 — Pico 3k: teste de lançamento de evento popular

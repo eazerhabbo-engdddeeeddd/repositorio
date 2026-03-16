@@ -71,10 +71,14 @@ app.register(helmet, {
   frameguard: { action: 'deny' },
 });
 
+const rateLimitBypassIps = process.env.RATE_LIMIT_BYPASS_IPS
+  ? process.env.RATE_LIMIT_BYPASS_IPS.split(',').map(ip => ip.trim()).filter(Boolean)
+  : [];
+
 app.register(rateLimit, {
   max: 600,
   timeWindow: '1 minute',
-  allowList: ['127.0.0.1', '::1'],
+  allowList: ['127.0.0.1', '::1', ...rateLimitBypassIps],
   ...(redisClient ? { redis: redisClient } : {}),
 });
 

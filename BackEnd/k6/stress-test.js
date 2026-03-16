@@ -7,10 +7,13 @@
  *   BASE_URL  → URL do backend (obrigatório em produção)
  *   SCENARIO  → fase a executar (padrão: f1_smoke)
  *
- *   k6 run --summary-export="../../../Testes de stress/f1_smoke.json" \
- *     -e BASE_URL=https://contapassos-production.up.railway.app \
- *     -e SCENARIO=f1_smoke \
- *     stress-test.js
+ *   (rodar sempre da raiz do projeto)
+ *
+ *   k6 run --summary-export="testes_stress/f1_smoke.json"   -e BASE_URL=https://contapassos-production.up.railway.app -e SCENARIO=f1_smoke   BackEnd/k6/stress-test.js
+ *   k6 run --summary-export="testes_stress/f2_carga.json"   -e BASE_URL=https://contapassos-production.up.railway.app -e SCENARIO=f2_carga   BackEnd/k6/stress-test.js
+ *   k6 run --summary-export="testes_stress/f3_pressao.json" -e BASE_URL=https://contapassos-production.up.railway.app -e SCENARIO=f3_pressao BackEnd/k6/stress-test.js
+ *   k6 run --summary-export="testes_stress/f4_stress.json"  -e BASE_URL=https://contapassos-production.up.railway.app -e SCENARIO=f4_stress  BackEnd/k6/stress-test.js
+ *   k6 run --summary-export="testes_stress/f5_pico.json"    -e BASE_URL=https://contapassos-production.up.railway.app -e SCENARIO=f5_pico    BackEnd/k6/stress-test.js
  *
  * ─── Plano de fases ───────────────────────────────────────────────────────────
  *

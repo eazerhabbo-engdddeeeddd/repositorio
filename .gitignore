@@ -1,5 +1,5 @@
 # Resultados dos testes de stress k6 (nunca commitar)
-Testes de stress/
+testes_stress/
 
 # JSONs de teste soltos na raiz (gerados por --summary-export)
 f1_smoke*.json

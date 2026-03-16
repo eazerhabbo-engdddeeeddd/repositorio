@@ -8,6 +8,10 @@ import { env } from '../../config/env.js';
 import { addMinutes } from 'date-fns';
 import { isCpfBanned } from '../../services/cpf-ban.service.js';
 import { calcularTotais } from '../../services/preco.service.js';
+import { cacheService } from '../../services/cache.service.js';
+
+const CACHE_TTL_EVENTO    = 30; // segundos — dados de evento mudam raramente durante burst
+const CACHE_TTL_CATEGORIA = 30; // segundos — valor/limites mudam raramente durante burst
 
 // ─── Helpers (copiados de inscricoes.routes.ts) ───────────────────────────────
 
@@ -99,8 +103,13 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
           });
         }
 
-        // ── 3. Verificar evento ───────────────────────────────────────────────
-        const evento = await prisma.evento.findUnique({ where: { id: body.eventoId } });
+        // ── 3. Verificar evento (com cache 30s) ───────────────────────────────
+        const cacheKeyEvento = `evento:${body.eventoId}`;
+        let evento = await cacheService.get<Awaited<ReturnType<typeof prisma.evento.findUnique>>>(cacheKeyEvento);
+        if (!evento) {
+          evento = await prisma.evento.findUnique({ where: { id: body.eventoId } });
+          if (evento) await cacheService.set(cacheKeyEvento, evento, CACHE_TTL_EVENTO);
+        }
         if (!evento) {
           return reply.status(404).send({ error: 'Evento não encontrado', statusCode: 404 });
         }
@@ -115,10 +124,15 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
           });
         }
 
-        // ── 4. Verificar categoria ────────────────────────────────────────────
-        const categoria = await prisma.categoria.findFirst({
-          where: { id: body.categoriaId, eventoId: body.eventoId, ativo: true },
-        });
+        // ── 4. Verificar categoria (com cache 30s) ────────────────────────────
+        const cacheKeyCategoria = `categoria:${body.categoriaId}:${body.eventoId}`;
+        let categoria = await cacheService.get<Awaited<ReturnType<typeof prisma.categoria.findFirst>>>(cacheKeyCategoria);
+        if (!categoria) {
+          categoria = await prisma.categoria.findFirst({
+            where: { id: body.categoriaId, eventoId: body.eventoId, ativo: true },
+          });
+          if (categoria) await cacheService.set(cacheKeyCategoria, categoria, CACHE_TTL_CATEGORIA);
+        }
         if (!categoria) {
           return reply.status(404).send({ error: 'Categoria não encontrada ou inativa', statusCode: 404 });
         }

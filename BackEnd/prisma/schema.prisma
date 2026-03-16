@@ -136,6 +136,7 @@ model Evento {
   @@index([slug])
   @@index([status])
   @@index([dataEvento])
+  @@index([status, destaque, dataEvento])
   @@map("eventos")
 }
 
@@ -252,6 +253,7 @@ model Inscricao {
   @@index([numero])
   @@index([status, reservaExpiraEm])
   @@index([categoriaId, status])
+  @@index([usuarioId, eventoId, status])
   @@index([colaboradorPdvId])
   @@index([kitId])
   @@map("inscricoes")

@@ -207,6 +207,10 @@ function InscricaoPageContent() {
   const [pagamentoPix, setPagamentoPix] = useState<PagamentoPix | null>(null);
   const [metodoPagamento, setMetodoPagamento] = useState<"PIX" | "CARTAO">("PIX");
   const [gerandoPix, setGerandoPix] = useState(false);
+  const [pixFalhou, setPixFalhou] = useState(false);
+  const [pixRetryEmail, setPixRetryEmail] = useState<string | null>(null);
+  const [inscricaoIdParaRetry, setInscricaoIdParaRetry] = useState<string | null>(null);
+  const [retryandoPix, setRetryandoPix] = useState(false);
   const [verificandoPagamento, setVerificandoPagamento] = useState(false);
   const [pixCopiado, setPixCopiado] = useState(false);
   const [paginaIniciadaEm] = useState<Date>(() => new Date());
@@ -766,6 +770,22 @@ function InscricaoPageContent() {
       const guestData = await guestResponse.json();
 
       if (!guestResponse.ok) {
+        if (guestData.code === "PIX_FALHOU") {
+          // Inscrição criada mas PIX falhou após 3 tentativas no backend
+          // Avançar para tela de pagamento e mostrar botão de retry
+          setInscricao({
+            id: guestData.inscricaoId,
+            status: "PENDENTE_PAGAMENTO",
+            valorFinal: 0,
+            reservaExpiraEm: guestData.reservaExpiraEm,
+          });
+          setInscricaoIdParaRetry(guestData.inscricaoId);
+          setPixRetryEmail(formData.email);
+          setPixFalhou(true);
+          setCurrentStep(stepPagamento);
+          setSubmitting(false);
+          return;
+        }
         if (guestData.code === "SENHA_INCORRETA") {
           setError("Senha incorreta para este email. Caso tenha esquecido, acesse a página de login para redefinir.");
         } else if (guestData.code === "USE_MAGIC_LINK") {
@@ -810,6 +830,41 @@ function InscricaoPageContent() {
       await navigator.clipboard.writeText(pagamentoPix.pixCopiaECola);
       setPixCopiado(true);
       setTimeout(() => setPixCopiado(false), 3000);
+    }
+  }
+
+  async function retryGerarPix() {
+    if (!inscricaoIdParaRetry || !pixRetryEmail) return;
+    setRetryandoPix(true);
+
+    try {
+      const res = await fetch(`${API_BASE}/inscricoes/guest/retry-pix`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ inscricaoId: inscricaoIdParaRetry, email: pixRetryEmail }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError("Não foi possível gerar o PIX. Aguarde alguns instantes e tente novamente.");
+        return;
+      }
+
+      setPagamentoPix({
+        id: data.pix.id,
+        status: "PENDENTE",
+        pixQrCode: data.pix.qrCode,
+        pixQrCodeBase64: data.pix.qrCodeBase64,
+        pixCopiaECola: data.pix.copiaECola,
+        vencimento: data.pix.vencimento,
+        valorCentavos: data.pix.valorCentavos,
+      });
+      setPixFalhou(false);
+      setError(null);
+    } catch {
+      setError("Erro de conexão. Verifique sua internet e tente novamente.");
+    } finally {
+      setRetryandoPix(false);
     }
   }
 
@@ -1796,6 +1851,48 @@ function InscricaoPageContent() {
                         />
                       )}
                     </>
+                  )}
+
+                  {/* PIX falhou - botão de retry */}
+                  {inscricao && pixFalhou && !pagamentoPix && (
+                    <div className="space-y-4">
+                      <div className="flex items-start gap-4 p-5 bg-amber-50 rounded-2xl border border-amber-200">
+                        <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+                          <AlertCircle className="w-5 h-5 text-amber-600" />
+                        </div>
+                        <div>
+                          <p className="font-bold text-slate-800 mb-1">Sua inscrição foi reservada!</p>
+                          <p className="text-sm text-slate-600 leading-relaxed">
+                            Houve uma instabilidade ao gerar o PIX. Sua vaga está garantida — clique abaixo para gerar o código de pagamento.
+                          </p>
+                        </div>
+                      </div>
+
+                      {error && (
+                        <div className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3">
+                          <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+                          <p className="text-red-700 text-sm">{error}</p>
+                        </div>
+                      )}
+
+                      <button
+                        onClick={retryGerarPix}
+                        disabled={retryandoPix}
+                        className="w-full py-4 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-bold rounded-xl shadow-lg shadow-orange-500/30 hover:shadow-orange-500/50 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                      >
+                        {retryandoPix ? (
+                          <>
+                            <Loader2 className="w-5 h-5 animate-spin" />
+                            Gerando PIX...
+                          </>
+                        ) : (
+                          <>
+                            <QrCode className="w-5 h-5" />
+                            Gerar código PIX
+                          </>
+                        )}
+                      </button>
+                    </div>
                   )}
 
                   {/* PIX gerado - aguardando pagamento */}

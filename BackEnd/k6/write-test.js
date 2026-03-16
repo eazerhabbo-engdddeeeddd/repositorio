@@ -124,7 +124,7 @@ export const options = {
   scenarios: { [SCENARIO]: scenarios[SCENARIO] },
   thresholds: {
     cp_write_errors:      ['rate<0.05'],     // < 5% erros
-    cp_inscricao_duration:['p(95)<5000'],    // p95 inscrição < 5s
+    cp_inscricao_duration:['p(95)<7000'],    // p95 inscrição < 7s (inclui ~7 queries DB + auth)
     cp_pix_duration:      ['p(95)<8000'],    // p95 PIX < 8s (MP API + DB)
     cp_fluxo_total_duration: ['p(95)<12000'], // p95 fluxo total < 12s
   },

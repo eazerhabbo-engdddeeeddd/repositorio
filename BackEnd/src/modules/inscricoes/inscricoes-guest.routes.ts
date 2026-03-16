@@ -414,9 +414,9 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
           throw err;
         }
 
-        // ── 12. Criar pagamento PIX ───────────────────────────────────────────
+        // ── 12. Criar pagamento PIX (com retry em caso de rate limit) ────────
         const descricao = `${inscricao.evento.titulo} - ${inscricao.categoria.nome} ${inscricao.categoria.distancia}`;
-        const pixResult = await paymentService.criarPagamentoPix({
+        const pixArgs = {
           inscricaoId: inscricao.id,
           valorCentavos: inscricao.valorFinal,
           email: inscricao.email,
@@ -424,7 +424,34 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
           nomeCompleto: inscricao.nomeAtleta,
           descricao,
           vencimento: reservaExpiraEm,
-        });
+        };
+
+        let pixResult;
+        let pixFalhou = false;
+        for (let tentativa = 1; tentativa <= 3; tentativa++) {
+          try {
+            pixResult = await paymentService.criarPagamentoPix(pixArgs);
+            break;
+          } catch (err) {
+            if (tentativa < 3) {
+              await new Promise(r => setTimeout(r, 2000));
+            } else {
+              pixFalhou = true;
+            }
+          }
+        }
+
+        if (pixFalhou || !pixResult) {
+          // Inscrição permanece RESERVADA — worker a expirará se não houver retry
+          console.error(`[GuestInscricao] PIX falhou após 3 tentativas: inscricaoId=${inscricao.id}`);
+          return reply.status(500).send({
+            error: 'Não foi possível gerar o PIX no momento. Tente novamente.',
+            code: 'PIX_FALHOU',
+            inscricaoId: inscricao.id,
+            reservaExpiraEm,
+            statusCode: 500,
+          });
+        }
 
         const pagamento = await prisma.pagamento.create({
           data: {
@@ -478,4 +505,123 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
       }
     }
   );
+
+  /**
+   * POST /api/inscricoes/guest/retry-pix
+   * Tenta gerar PIX para uma inscrição RESERVADA que não tem pagamento ativo.
+   * Usado como fallback quando a geração de PIX falha no fluxo principal.
+   */
+  app.post('/guest/retry-pix', async (request, reply) => {
+    try {
+      const { inscricaoId, email } = z.object({
+        inscricaoId: z.string().min(1),
+        email: z.string().email(),
+      }).parse(request.body);
+
+      // Buscar inscrição com evento e categoria
+      const inscricao = await prisma.inscricao.findFirst({
+        where: {
+          id: inscricaoId,
+          email: email.toLowerCase(),
+          status: 'RESERVADA',
+        },
+        include: {
+          evento: { select: { titulo: true } },
+          categoria: { select: { nome: true, distancia: true } },
+        },
+      });
+
+      if (!inscricao) {
+        return reply.status(404).send({
+          error: 'Inscrição não encontrada ou não elegível para retry de PIX.',
+          statusCode: 404,
+        });
+      }
+
+      // Verificar se já não existe um pagamento ativo para esta inscrição
+      const pagamentoExistente = await prisma.pagamento.findFirst({
+        where: {
+          inscricaoId,
+          status: { in: ['PENDENTE', 'APROVADO'] },
+        },
+      });
+
+      if (pagamentoExistente) {
+        return reply.status(409).send({
+          error: 'Já existe um pagamento ativo para esta inscrição.',
+          code: 'PAGAMENTO_JA_EXISTE',
+          statusCode: 409,
+        });
+      }
+
+      // Gerar PIX com retry
+      const descricao = `${inscricao.evento.titulo} - ${inscricao.categoria.nome} ${inscricao.categoria.distancia}`;
+      const pixArgs = {
+        inscricaoId: inscricao.id,
+        valorCentavos: inscricao.valorFinal,
+        email: inscricao.email,
+        cpf: inscricao.cpf,
+        nomeCompleto: inscricao.nomeAtleta,
+        descricao,
+        vencimento: inscricao.reservaExpiraEm ?? addMinutes(new Date(), 15),
+      };
+
+      let pixResult;
+      for (let tentativa = 1; tentativa <= 3; tentativa++) {
+        try {
+          pixResult = await paymentService.criarPagamentoPix(pixArgs);
+          break;
+        } catch (err) {
+          if (tentativa < 3) {
+            await new Promise(r => setTimeout(r, 2000));
+          } else {
+            throw err;
+          }
+        }
+      }
+
+      if (!pixResult) throw new Error('PIX não gerado');
+
+      const pagamento = await prisma.pagamento.create({
+        data: {
+          inscricaoId: inscricao.id,
+          mercadopagoId: pixResult.mercadopagoId,
+          valor: inscricao.valorFinal,
+          valorLiquido: inscricao.valorFinal,
+          metodoPagamento: 'PIX',
+          status: 'PENDENTE',
+          pixQrCode: pixResult.qrCode,
+          pixQrCodeBase64: pixResult.qrCodeBase64,
+          pixCopiaECola: pixResult.copiaECola,
+          pixExpiresEm: pixResult.vencimento,
+          expiresEm: pixResult.vencimento,
+        },
+      });
+
+      await prisma.inscricao.update({
+        where: { id: inscricao.id },
+        data: { status: 'PENDENTE_PAGAMENTO' },
+      });
+
+      console.log(`[GuestRetryPix] PIX gerado: inscricaoId=${inscricao.id}`);
+
+      return reply.status(201).send({
+        pix: {
+          id: pagamento.id,
+          qrCode: pagamento.pixQrCode,
+          qrCodeBase64: pagamento.pixQrCodeBase64,
+          copiaECola: pagamento.pixCopiaECola,
+          vencimento: pagamento.pixExpiresEm,
+          valorCentavos: pagamento.valor,
+        },
+      });
+
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return reply.status(400).send({ error: 'Dados inválidos', statusCode: 400 });
+      }
+      console.error('[GuestRetryPix] Erro:', error);
+      return reply.status(500).send({ error: 'Não foi possível gerar o PIX. Tente novamente em alguns instantes.', statusCode: 500 });
+    }
+  });
 }

@@ -16,7 +16,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const EVENTO_SLUG = 'k6-write-stress-test';
-const USER_EMAIL_DOMAIN = '@k6test.com.br';
 const BATCH_SIZE = 500;
 
 async function main() {
@@ -75,7 +74,7 @@ async function main() {
   let deletedUsers = 0;
   while (true) {
     const batch = await prisma.usuario.findMany({
-      where: { email: { contains: USER_EMAIL_DOMAIN } },
+      where: { email: { startsWith: 'k6test' } },
       select: { id: true },
       take: BATCH_SIZE,
     });

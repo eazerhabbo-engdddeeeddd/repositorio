@@ -83,20 +83,17 @@ async function main() {
     console.log(`  ✓ Evento anterior removido`);
   }
 
-  // Limpar usuários de teste anteriores em batches
+  // Limpar usuários de teste anteriores em batches (por prefixo — independente do domínio)
   let deletedUsers = 0;
-  let skip = 0;
   while (true) {
     const batch = await prisma.usuario.findMany({
-      where: { email: { contains: USER_EMAIL_DOMAIN } },
+      where: { email: { startsWith: USER_EMAIL_PREFIX } },
       select: { id: true },
       take: BATCH_SIZE,
-      skip,
     });
     if (batch.length === 0) break;
     await prisma.usuario.deleteMany({ where: { id: { in: batch.map(u => u.id) } } });
     deletedUsers += batch.length;
-    skip += BATCH_SIZE;
   }
   if (deletedUsers > 0) console.log(`  ✓ ${deletedUsers} usuários anteriores removidos`);
 

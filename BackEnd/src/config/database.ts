@@ -26,7 +26,7 @@ function createPrismaClient() {
           const result = await query(args);
           const duration = Date.now() - start;
 
-          if (duration > DB_SLOW_THRESHOLD_MS) {
+          if (duration > DB_SLOW_THRESHOLD_MS && model !== 'SlowRequestLog') {
             // fire-and-forget para não bloquear
             base.slowRequestLog.create({
               data: {

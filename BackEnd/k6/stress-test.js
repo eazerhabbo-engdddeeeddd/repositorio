@@ -204,14 +204,6 @@ const headers = { 'Content-Type': 'application/json' };
 // ─── Fluxo principal: visita evento → abre formulário ─────────────────────────
 export default function () {
 
-  // ── 1. Health (rápido, só em smoke / fases iniciais) ──────────────────────
-  // Comentar este grupo nas fases F4/F5 para não poluir as métricas de latência
-  group('health', function () {
-    const r = http.get(`${BASE_URL}/health`, { tags: { name: 'health' } });
-    check(r, { 'health ok': (res) => res.status === 200 });
-    recordStatus(r);
-  });
-
   thinkTime(0.5, 1); // usuário "chega" na página
 
   // ── 2. Lista de eventos (homepage) ────────────────────────────────────────

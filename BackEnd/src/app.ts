@@ -72,7 +72,7 @@ app.register(helmet, {
 });
 
 app.register(rateLimit, {
-  max: 200,
+  max: 600,
   timeWindow: '1 minute',
   allowList: ['127.0.0.1', '::1'],
   ...(redisClient ? { redis: redisClient } : {}),

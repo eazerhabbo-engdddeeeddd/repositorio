@@ -3,22 +3,29 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
+// k6 v1.x summary-export usa formato flat (sem wrapper type/contains/values)
 
 type K6Metric = {
-  type: string;
-  contains: string;
-  values: Record<string, number>;
-  thresholds?: Record<string, { ok: boolean }>;
+  // Trend (http_req_duration, cp_eventos_duration...)
+  avg?: number; min?: number; med?: number; max?: number;
+  "p(90)"?: number; "p(95)"?: number; "p(99)"?: number;
+  // Rate (http_req_failed, cp_errors...)
+  passes?: number; fails?: number; value?: number;
+  // Counter (http_reqs, cp_erros_4xx...)
+  count?: number; rate?: number;
+  // Thresholds: true = violado (FAIL), false = ok (PASS)
+  thresholds?: Record<string, boolean>;
 };
+
+type K6Check = { name: string; passes: number; fails: number; [k: string]: any };
+type K6Group = { name: string; checks: Record<string, K6Check> | K6Check[]; groups: Record<string, K6Group> | K6Group[] };
 
 type K6Summary = {
   metrics: Record<string, K6Metric>;
   root_group?: {
-    groups: Array<{
-      name: string;
-      checks: Array<{ name: string; passes: number; fails: number }>;
-    }>;
-    checks: Array<{ name: string; passes: number; fails: number }>;
+    // k6 v1.x: objetos (map), não arrays; k6 antigo: arrays
+    groups: Record<string, K6Group> | K6Group[];
+    checks: Record<string, K6Check> | K6Check[];
   };
 };
 
@@ -35,24 +42,30 @@ type TestRun = {
 
 function extractMetrics(summary: K6Summary) {
   const m = summary.metrics;
-  const dur = m["http_req_duration"]?.values ?? {};
-  const failed = m["http_req_failed"]?.values ?? {};
-  const reqs = m["http_reqs"]?.values ?? {};
-  const cpErrors = m["cp_errors"]?.values ?? {};
-  const cpEventosDur = m["cp_eventos_duration"]?.values ?? {};
-  const vusMax = m["vus_max"]?.values ?? {};
+  // k6 v1.x: métricas são objetos flat (sem wrapper .values)
+  const dur    = m["http_req_duration"] ?? {};
+  const failed = m["http_req_failed"]   ?? {};
+  const reqs   = m["http_reqs"]         ?? {};
+  const cpErr  = m["cp_errors"]         ?? {};
+  const cpEvt  = m["cp_eventos_duration"] ?? {};
+  const vusMax = m["vus_max"]           ?? {};
+
+  // Rate metrics usam `value` (0-1) no k6 v1.x
+  const failRate = failed.value ?? (failed.fails != null && (failed.passes ?? 0) + (failed.fails ?? 0) > 0
+    ? (failed.fails ?? 0) / ((failed.passes ?? 0) + (failed.fails ?? 0))
+    : 0);
 
   return {
     totalRequests: Math.round(reqs.count ?? 0),
     reqRate: (reqs.rate ?? 0).toFixed(2),
-    errorRate: ((failed.rate ?? 0) * 100).toFixed(2),
+    errorRate: (failRate * 100).toFixed(2),
     avgMs: Math.round(dur.avg ?? 0),
-    p90Ms: Math.round(dur["p(90)"] ?? 0),
-    p95Ms: Math.round(dur["p(95)"] ?? 0),
-    p99Ms: Math.round(dur["p(99)"] ?? 0),
+    p90Ms: Math.round((dur as any)["p(90)"] ?? 0),
+    p95Ms: Math.round((dur as any)["p(95)"] ?? 0),
+    p99Ms: Math.round((dur as any)["p(99)"] ?? 0),
     maxMs: Math.round(dur.max ?? 0),
-    cpErrorRate: ((cpErrors.rate ?? 0) * 100).toFixed(2),
-    cpEventosP95: Math.round(cpEventosDur["p(95)"] ?? 0),
+    cpErrorRate: ((cpErr.value ?? 0) * 100).toFixed(2),
+    cpEventosP95: Math.round((cpEvt as any)["p(95)"] ?? 0),
     maxVUs: Math.round(vusMax.max ?? 0),
   };
 }
@@ -61,12 +74,19 @@ function getThresholds(summary: K6Summary) {
   const results: Array<{ metric: string; threshold: string; ok: boolean }> = [];
   for (const [metric, data] of Object.entries(summary.metrics)) {
     if (data.thresholds) {
-      for (const [threshold, result] of Object.entries(data.thresholds)) {
-        results.push({ metric, threshold, ok: result.ok });
+      for (const [threshold, violated] of Object.entries(data.thresholds)) {
+        // k6 v1.x: true = violado (FAIL), false = não violado (PASS)
+        results.push({ metric, threshold, ok: violated === false });
       }
     }
   }
   return results;
+}
+
+// Converte objeto ou array para array (compatível com k6 v1.x e anteriores)
+function toArr<T>(val: Record<string, T> | T[] | undefined | null): T[] {
+  if (!val) return [];
+  return Array.isArray(val) ? val : Object.values(val);
 }
 
 function getAllChecks(summary: K6Summary) {
@@ -74,11 +94,11 @@ function getAllChecks(summary: K6Summary) {
   const rg = summary.root_group;
   if (!rg) return checks;
 
-  for (const c of rg.checks ?? []) {
+  for (const c of toArr(rg.checks)) {
     checks.push({ group: "root", name: c.name, passes: c.passes, fails: c.fails });
   }
-  for (const g of rg.groups ?? []) {
-    for (const c of g.checks ?? []) {
+  for (const g of toArr<K6Group>(rg.groups as any)) {
+    for (const c of toArr(g.checks)) {
       checks.push({ group: g.name, name: c.name, passes: c.passes, fails: c.fails });
     }
   }

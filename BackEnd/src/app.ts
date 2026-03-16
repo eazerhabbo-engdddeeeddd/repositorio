@@ -12,6 +12,8 @@ import { redisClient } from './config/redis.js';
 import { originMiddleware } from './middlewares/origin.middleware.js';
 import { ipBanMiddleware } from './middlewares/ip-ban.middleware.js';
 import { metricsCollector } from './services/metrics.service.js';
+import { recordActiveUser } from './services/active-users.service.js';
+import { startInstanceMetricsSync } from './services/instance.service.js';
 
 // Modulos
 import { authRoutes } from './modules/auth/auth.routes.js';
@@ -97,7 +99,8 @@ app.get('/health', async () => {
 // Testar conexao com banco
 app.get('/health/db', async () => {
   try {
-    await (prisma as any).$primary().$queryRaw`SELECT 1`;
+    const db = typeof (prisma as any).$primary === 'function' ? (prisma as any).$primary() : prisma;
+    await db.$queryRaw`SELECT 1`;
     return {
       status: 'ok',
       database: 'connected',
@@ -147,6 +150,9 @@ app.addHook('onResponse', async (request, reply) => {
   const isError = reply.statusCode >= 500;
 
   metricsCollector.record(durationMs, isError);
+
+  // Registrar IP ativo para contagem em tempo real
+  recordActiveUser(request.ip);
 
   // Gravar slow requests no banco (>500ms)
   if (durationMs > 500) {
@@ -226,3 +232,6 @@ app.setNotFoundHandler((request, reply) => {
     statusCode: 404,
   });
 });
+
+// Iniciar sync de métricas entre réplicas via Redis
+startInstanceMetricsSync();

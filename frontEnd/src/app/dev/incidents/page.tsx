@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 type Incident = { id: string; startedAt: string; resolvedAt: string | null; severity: string; alert: string; message: string; service: string | null };
 type AlertState = { name: string; active: boolean; message: string; service?: string };
@@ -10,21 +11,33 @@ type IncidentsData = { active: Incident[]; recent: Incident[]; alertStates: Aler
 export default function DevIncidentsPage() {
   const [data, setData] = useState<IncidentsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [autoRefresh, setAutoRefresh] = useState(true);
 
-  const load = () => {
-    setLoading(true);
+  const load = useCallback(() => {
     apiFetch("/dev/incidents").then((r: any) => r.json()).then(setData).finally(() => setLoading(false));
-  };
+  }, []);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [load]);
+  useAutoRefresh(load, 10_000, autoRefresh);
 
   if (loading) return <div className="flex items-center justify-center h-64"><div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" /></div>;
 
   return (
     <div className="p-8 space-y-8">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-100">Incidentes</h1>
-        <button onClick={load} className="text-xs text-slate-500 hover:text-slate-300 transition-colors">↻ Refresh</button>
+        <div className="flex items-center gap-4">
+          <h1 className="text-xl font-bold text-slate-100">Incidentes</h1>
+          {autoRefresh && <span className="flex items-center gap-1.5 text-xs text-emerald-500"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />LIVE</span>}
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setAutoRefresh(!autoRefresh)}
+            className={`text-xs px-2 py-1 rounded border transition-colors ${autoRefresh ? "border-emerald-500/30 text-emerald-400 bg-emerald-500/10" : "border-slate-700 text-slate-500"}`}
+          >
+            {autoRefresh ? "Auto ●" : "Auto ○"}
+          </button>
+          <button onClick={load} className="text-xs text-slate-500 hover:text-slate-300 transition-colors">↻ Refresh</button>
+        </div>
       </div>
 
       {data && (

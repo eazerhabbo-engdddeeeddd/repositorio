@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 type ErrorEntry = { id: string; timestamp: string; errorType: string; message: string; route: string | null; method: string | null; statusCode: number; severity: string; stack: string | null; userId: string | null };
 type ErrorsData = { errors: ErrorEntry[]; total: number; page: number; limit: number; grouped: Array<{ errorType: string; _count: { id: number } }> };
@@ -11,13 +12,14 @@ export default function DevErrorsPage() {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<ErrorEntry | null>(null);
   const [loading, setLoading] = useState(true);
+  const [autoRefresh, setAutoRefresh] = useState(true);
 
-  const load = (p = page) => {
-    setLoading(true);
+  const load = useCallback((p = page) => {
     apiFetch(`/dev/errors?page=${p}&limit=20`).then((r: any) => r.json()).then(setData).catch(() => {}).finally(() => setLoading(false));
-  };
+  }, [page]);
 
-  useEffect(() => { load(); }, [page]);
+  useEffect(() => { load(); }, [load]);
+  useAutoRefresh(load, 10_000, autoRefresh);
 
   const severityColor = (s: string) =>
     s === 'FATAL' ? 'bg-red-500/20 text-red-300' : s === 'ERROR' ? 'bg-orange-500/20 text-orange-300' : 'bg-yellow-500/20 text-yellow-300';
@@ -25,8 +27,19 @@ export default function DevErrorsPage() {
   return (
     <div className="p-8 space-y-8">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-100">Erros</h1>
-        <button onClick={() => load(page)} className="text-xs text-slate-500 hover:text-slate-300 transition-colors">↻ Refresh</button>
+        <div className="flex items-center gap-4">
+          <h1 className="text-xl font-bold text-slate-100">Erros</h1>
+          {autoRefresh && <span className="flex items-center gap-1.5 text-xs text-emerald-500"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />LIVE</span>}
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setAutoRefresh(!autoRefresh)}
+            className={`text-xs px-2 py-1 rounded border transition-colors ${autoRefresh ? "border-emerald-500/30 text-emerald-400 bg-emerald-500/10" : "border-slate-700 text-slate-500"}`}
+          >
+            {autoRefresh ? "Auto ●" : "Auto ○"}
+          </button>
+          <button onClick={() => load(page)} className="text-xs text-slate-500 hover:text-slate-300 transition-colors">↻ Refresh</button>
+        </div>
       </div>
 
       {/* Agrupamento */}

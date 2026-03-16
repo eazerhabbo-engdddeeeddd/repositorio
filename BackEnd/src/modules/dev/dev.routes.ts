@@ -6,6 +6,8 @@ import { redisClient } from '../../config/redis.js';
 import { getAlertStates, getDiagnosis } from '../../services/alert.service.js';
 import { getRedisStats } from '../../services/cache-stats.service.js';
 import { getPaymentTimingStats } from '../../services/payment-timing.service.js';
+import { getActiveUsersCount } from '../../services/active-users.service.js';
+import { getAllInstancesMetrics, aggregateMetrics, INSTANCE_ID } from '../../services/instance.service.js';
 
 // Retorna lista de IPs confiáveis para excluí-los dos logs/eventos
 async function getTrustedIps(): Promise<string[]> {
@@ -30,10 +32,11 @@ export async function devRoutes(app: FastifyInstance) {
     // Backend
     results.backend = { status: 'ok', detail: process.env.npm_package_version ?? '1.0.0' };
 
-    // PostgreSQL (primary) — testa o nó de escrita, não a replica
+    // PostgreSQL — testa conexão (usa $primary se replica configurada, senão direto)
     try {
       const start = Date.now();
-      await (prisma as any).$primary().$queryRaw`SELECT 1`;
+      const db = typeof (prisma as any).$primary === 'function' ? (prisma as any).$primary() : prisma;
+      await db.$queryRaw`SELECT 1`;
       results.postgres = { status: 'ok', latencyMs: Date.now() - start };
     } catch (e: any) {
       results.postgres = { status: 'error', detail: e.message };
@@ -56,29 +59,52 @@ export async function devRoutes(app: FastifyInstance) {
     return reply.send({ status: allOk ? 'SAUDAVEL' : 'CRITICO', services: results, timestamp: new Date().toISOString() });
   });
 
-  // GET /api/dev/dashboard - KPIs + semáforo
+  // GET /api/dev/dashboard - KPIs + semáforo + active users + multi-instance
   app.get('/dashboard', { preHandler: devMiddleware }, async (request, reply) => {
-    const summary = metricsCollector.getSummary(5);
     const trustedIps = await getTrustedIps();
     const since24h = new Date(Date.now() - 86400000);
 
-    const [totalInscricoes, totalEventos, totalPagamentos, errorCount, slowCount] = await Promise.all([
+    const [totalInscricoes, totalEventos, totalPagamentos, errorCount, slowCount, activeUsers, instances, httpTrending] = await Promise.all([
       prisma.inscricao.count(),
       prisma.evento.count({ where: { status: 'INSCRICOES_ABERTAS' } }),
       prisma.pagamento.count({ where: { status: 'APROVADO' } }),
       prisma.errorLog.count({ where: { timestamp: { gte: since24h } } }),
       prisma.slowRequestLog.count({ where: { timestamp: { gte: since24h }, ...excludeTrustedIps(trustedIps) } }),
+      getActiveUsersCount(),
+      getAllInstancesMetrics(),
+      // HTTP 4xx/5xx trending (últimas 24h)
+      prisma.errorLog.groupBy({
+        by: ['statusCode'],
+        where: { timestamp: { gte: since24h } },
+        _count: { id: true },
+        orderBy: { _count: { id: 'desc' } },
+        take: 10,
+      }),
     ]);
 
-    // Semáforo simples
+    // Métricas agregadas de todas as instâncias
+    const aggregated = aggregateMetrics(instances);
+
+    // Semáforo baseado nas métricas agregadas
     let semaforo = 'SAUDAVEL';
-    if (summary.errorRate > 0.1) semaforo = 'CRITICO';
-    else if (summary.errorRate > 0.05 || summary.p95 > 1000) semaforo = 'ATENCAO';
+    if (aggregated) {
+      if (aggregated.errorRate > 0.1) semaforo = 'CRITICO';
+      else if (aggregated.errorRate > 0.05 || aggregated.p95 > 1000) semaforo = 'ATENCAO';
+    }
 
     return reply.send({
       semaforo,
-      metrics: summary,
+      metrics: aggregated,
       kpis: { totalInscricoes, eventosAtivos: totalEventos, pagamentosAprovados: totalPagamentos, erros24h: errorCount, slow24h: slowCount },
+      activeUsers,
+      instances: instances.map(i => ({
+        instanceId: i.instanceId,
+        uptime: i.uptime,
+        startedAt: i.startedAt,
+        metrics: i.metrics,
+      })),
+      currentInstance: INSTANCE_ID,
+      httpTrending: httpTrending.map(h => ({ statusCode: h.statusCode, count: h._count.id })),
       timestamp: new Date().toISOString(),
     });
   });
@@ -176,6 +202,21 @@ export async function devRoutes(app: FastifyInstance) {
       select: { id: true, status: true, metodoPagamento: true, valor: true, criadoEm: true, inscricao: { select: { nomeAtleta: true } } },
     });
 
+    // Card rejection breakdown por gatewayStatus
+    const recusadosPorMotivo = await prisma.pagamento.groupBy({
+      by: ['gatewayStatus'],
+      where: { status: 'RECUSADO', metodoPagamento: 'CARTAO_CREDITO', criadoEm: { gte: since24h } },
+      _count: { id: true },
+      orderBy: { _count: { id: 'desc' } },
+    });
+
+    // Métodos de pagamento breakdown
+    const metodoBreakdown = await prisma.pagamento.groupBy({
+      by: ['metodoPagamento'],
+      where: { criadoEm: { gte: since24h } },
+      _count: { id: true },
+    });
+
     const timing = await getPaymentTimingStats();
 
     return reply.send({
@@ -183,6 +224,8 @@ export async function devRoutes(app: FastifyInstance) {
       inconsistencias: { aprovadoSemConfirmacao, confirmadaSemAprovado },
       recentes,
       timing,
+      cardRejections: recusadosPorMotivo.map(r => ({ motivo: r.gatewayStatus ?? 'unknown', count: r._count.id })),
+      metodoBreakdown: metodoBreakdown.map(m => ({ metodo: m.metodoPagamento, count: m._count.id })),
     });
   });
 
@@ -193,7 +236,7 @@ export async function devRoutes(app: FastifyInstance) {
     const limit = parseInt(query.limit ?? '20');
     const since24h = new Date(Date.now() - 86400000);
 
-    const [logs, total, kpis] = await Promise.all([
+    const [logs, total, kpis, duplicados24h] = await Promise.all([
       prisma.webhookLog.findMany({ orderBy: { timestamp: 'desc' }, skip: (page - 1) * limit, take: limit }),
       prisma.webhookLog.count(),
       Promise.all([
@@ -202,11 +245,15 @@ export async function devRoutes(app: FastifyInstance) {
         prisma.webhookLog.count({ where: { result: 'ignored', timestamp: { gte: since24h } } }),
         prisma.webhookLog.count({ where: { result: 'error', timestamp: { gte: since24h } } }),
       ]),
+      prisma.webhookLog.count({ where: { isDuplicate: true, timestamp: { gte: since24h } } }),
     ]);
+
+    const total24h = kpis[0];
+    const dedupRate = total24h > 0 ? (duplicados24h / total24h * 100).toFixed(1) : '0.0';
 
     return reply.send({
       logs, total, page, limit,
-      kpis: { total24h: kpis[0], processados: kpis[1], ignorados: kpis[2], erros: kpis[3] },
+      kpis: { total24h, processados: kpis[1], ignorados: kpis[2], erros: kpis[3], duplicados: duplicados24h, dedupRate },
     });
   });
 

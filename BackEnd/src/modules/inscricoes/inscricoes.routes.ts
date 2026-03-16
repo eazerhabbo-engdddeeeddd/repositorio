@@ -466,7 +466,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           }
 
           return novaInscricao;
-        });
+        }, { maxWait: 30000, timeout: 30000 });
       } catch (error) {
         // Se falhou ao criar inscricao, liberar a vaga reservada
         await reservationService.liberarVagaReservada(body.categoriaId);
@@ -1087,7 +1087,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               reservaExpiraEm: null,
             },
           });
-        });
+        }, { maxWait: 30000, timeout: 30000 });
       } catch (err) {
         await reservationService.liberarVagaReservada(body.categoriaId);
         throw err;
@@ -1417,7 +1417,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
               reservaExpiraEm: null,
             },
           });
-        });
+        }, { maxWait: 30000, timeout: 30000 });
       } catch (err) {
         await reservationService.liberarVagaReservada(body.categoriaId);
         throw err;

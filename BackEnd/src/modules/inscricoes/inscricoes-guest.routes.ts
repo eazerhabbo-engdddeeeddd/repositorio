@@ -422,7 +422,7 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
             }
 
             return nova;
-          });
+          }, { maxWait: 30000, timeout: 30000 });
         } catch (err) {
           await reservationService.liberarVagaReservada(body.categoriaId);
           throw err;

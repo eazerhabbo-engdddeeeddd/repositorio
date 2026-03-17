@@ -50,20 +50,22 @@ async function testar(descricao: string, headers: Record<string, string>, espera
   }
 }
 
-const paymentId = String(body.data.id);
-const xRequestId = crypto.randomUUID();
-const assinaturaValida = gerarAssinatura(paymentId, xRequestId, SECRET);
+void (async () => {
+  const paymentId = String(body.data.id);
+  const xRequestId = crypto.randomUUID();
+  const assinaturaValida = gerarAssinatura(paymentId, xRequestId, SECRET!);
 
-await testar('Assinatura válida       → 200', {
-  'x-signature': assinaturaValida,
-  'x-request-id': xRequestId,
-}, 200);
+  await testar('Assinatura válida       → 200', {
+    'x-signature': assinaturaValida,
+    'x-request-id': xRequestId,
+  }, 200);
 
-await testar('Sem assinatura          → 401', {}, 401);
+  await testar('Sem assinatura          → 401', {}, 401);
 
-await testar('Assinatura inválida     → 401', {
-  'x-signature': 'ts=0,v1=0000000000000000000000000000000000000000000000000000000000000000',
-  'x-request-id': crypto.randomUUID(),
-}, 401);
+  await testar('Assinatura inválida     → 401', {
+    'x-signature': 'ts=0,v1=0000000000000000000000000000000000000000000000000000000000000000',
+    'x-request-id': crypto.randomUUID(),
+  }, 401);
 
-console.log('\nSe todos ✅ — verificação HMAC funcionando corretamente.');
+  console.log('\nSe todos ✅ — verificação HMAC funcionando corretamente.');
+})();

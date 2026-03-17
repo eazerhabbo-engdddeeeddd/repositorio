@@ -98,11 +98,21 @@ export async function webhooksRoutes(app: FastifyInstance) {
       if (env.MERCADOPAGO_WEBHOOK_SECRET) {
         const paymentId = String(body?.data?.id ?? '');
         if (!xSignature || !xRequestId) {
-          console.warn('[Webhook MP] Assinatura ausente — rejeitado');
+          console.warn('[Webhook MP] Assinatura ausente — rejeitado', {
+            xRequestId,
+            paymentId,
+            ip: request.ip,
+            ts: new Date().toISOString(),
+          });
           return reply.status(401).send({ error: 'Assinatura ausente' });
         }
         if (!verificarAssinaturaMP(xSignature, xRequestId, paymentId, env.MERCADOPAGO_WEBHOOK_SECRET)) {
-          console.warn('[Webhook MP] Assinatura inválida — rejeitado');
+          console.warn('[Webhook MP] Assinatura inválida — rejeitado', {
+            xRequestId,
+            paymentId,
+            ip: request.ip,
+            ts: new Date().toISOString(),
+          });
           return reply.status(401).send({ error: 'Assinatura inválida' });
         }
       } else {

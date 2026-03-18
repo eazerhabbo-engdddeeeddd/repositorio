@@ -685,8 +685,8 @@ export default function EditarEventoPage() {
                 kits={kits}
                 setKits={setKits}
                 totalVagas={
-                  modalidades.some(m => m.ativo && m.vagasTotal !== null)
-                    ? modalidades.filter(m => m.ativo && m.vagasTotal !== null).reduce((a, m) => a + (m.vagasTotal ?? 0), 0)
+                  modalidades.some(m => m.vagasTotal !== null)
+                    ? modalidades.filter(m => m.vagasTotal !== null).reduce((a, m) => a + (m.vagasTotal ?? 0), 0)
                     : null
                 }
               />

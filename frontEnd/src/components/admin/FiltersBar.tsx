@@ -57,7 +57,7 @@ export function FiltersBar({
             </div>
 
             {/* Select Evento */}
-            <div className="flex items-center gap-3 w-full md:w-auto">
+            <div className="flex items-center gap-2 sm:gap-3 w-full md:w-auto">
                 <div ref={ref} className="relative w-full md:min-w-[220px]">
                     <button
                         onClick={() => setAberto(!aberto)}

@@ -149,7 +149,7 @@ export default function CpfBansPage() {
           </div>
         )}
 
-        <div className="flex flex-col md:flex-row gap-3">
+        <div className="flex flex-col md:flex-row gap-2 sm:gap-3">
           <input
             type="text"
             value={cpfInput}

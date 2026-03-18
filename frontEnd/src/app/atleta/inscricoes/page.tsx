@@ -164,7 +164,7 @@ export default function MinhasInscricoesPage() {
   function InscricaoSkeleton() {
     return (
       <div className="bg-white border border-slate-200 rounded-2xl p-6 animate-pulse shadow-sm">
-        <div className="flex flex-col sm:flex-row gap-5 items-start sm:items-center">
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-5 items-start sm:items-center">
           <div className="w-16 h-16 bg-slate-100 rounded-xl flex-shrink-0" />
           <div className="flex-1 space-y-3 w-full">
             <div className="h-5 w-3/4 sm:w-1/2 bg-slate-200 rounded" />
@@ -305,7 +305,7 @@ export default function MinhasInscricoesPage() {
 
                 {/* Conteúdo Central */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-3 mb-2">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-2">
                     <h3 className="font-bold text-slate-900 text-lg group-hover:text-[#ed7424] transition-colors truncate">
                       {inscricao.evento.titulo}
                     </h3>
@@ -322,7 +322,7 @@ export default function MinhasInscricoesPage() {
                     </div>
                     <div className="flex items-center gap-1.5">
                       <MapPin className="w-4 h-4 text-slate-400" />
-                      <span className="truncate max-w-[200px] sm:max-w-none">{inscricao.evento.cidade} - {inscricao.evento.estado}</span>
+                      <span className="truncate max-w-[150px] sm:max-w-[200px] md:max-w-none">{inscricao.evento.cidade} - {inscricao.evento.estado}</span>
                     </div>
                     <div className="flex items-center gap-1.5 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-100">
                       <Ticket className="w-3.5 h-3.5 text-slate-400" />

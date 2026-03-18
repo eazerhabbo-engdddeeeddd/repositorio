@@ -840,14 +840,18 @@ export default function InscritosEventoPage() {
                 </span>
               </div>
               {evento ? (
-                <p className="text-slate-500 mt-1 flex items-center gap-1.5 text-sm">
-                  <span className="font-medium text-slate-700">{evento.titulo}</span>
-                  <span className="w-1 h-1 rounded-full bg-slate-300" />
-                  <Calendar className="w-3.5 h-3.5" />
-                  {formatDate(evento.dataEvento)}
-                  <span className="w-1 h-1 rounded-full bg-slate-300" />
-                  <MapPin className="w-3.5 h-3.5" />
-                  {evento.cidade}/{evento.estado}
+                <p className="text-slate-500 mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+                  <span className="font-medium text-slate-700 truncate max-w-[180px] sm:max-w-none">{evento.titulo}</span>
+                  <span className="w-1 h-1 rounded-full bg-slate-300 hidden sm:inline-block" />
+                  <span className="flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5" />
+                    {formatDate(evento.dataEvento)}
+                  </span>
+                  <span className="w-1 h-1 rounded-full bg-slate-300 hidden sm:inline-block" />
+                  <span className="flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5" />
+                    {evento.cidade}/{evento.estado}
+                  </span>
                 </p>
               ) : (
                 <div className="h-5 w-64 bg-slate-200 rounded animate-pulse mt-1" />
@@ -855,7 +859,7 @@ export default function InscritosEventoPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <button
               onClick={exportarCSV}
               className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 font-semibold rounded-xl hover:bg-slate-50 hover:text-slate-900 transition-all shadow-sm text-sm"
@@ -936,10 +940,10 @@ export default function InscritosEventoPage() {
             </div>
 
             {/* Agrupamento de Dropdowns */}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
 
               {/* Dropdown Status */}
-              <div ref={statusRef} className="relative w-full sm:w-auto min-w-[160px]">
+              <div ref={statusRef} className="relative w-full sm:w-auto sm:min-w-[160px]">
                 <button
                   onClick={() => { setStatusAberto(!statusAberto); setCategoriaAberta(false); }}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all shadow-sm ${statusAberto ? "border-[#ed7424] ring-1 ring-[#ed7424]" :
@@ -971,7 +975,7 @@ export default function InscritosEventoPage() {
               </div>
 
               {/* Dropdown Categoria */}
-              <div ref={categoriaRef} className="relative w-full sm:w-auto min-w-[200px]">
+              <div ref={categoriaRef} className="relative w-full sm:w-auto sm:min-w-[200px]">
                 <button
                   onClick={() => { setCategoriaAberta(!categoriaAberta); setStatusAberto(false); }}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all shadow-sm ${categoriaAberta ? "border-[#ed7424] ring-1 ring-[#ed7424]" :
@@ -1064,7 +1068,7 @@ export default function InscritosEventoPage() {
                             <div className="hidden sm:flex w-9 h-9 rounded-full bg-indigo-50 border border-indigo-100 items-center justify-center text-indigo-700 font-bold text-sm shrink-0">
                               {initial}
                             </div>
-                            <div className="flex flex-col min-w-[200px]">
+                            <div className="flex flex-col min-w-0 sm:min-w-[200px]">
                               <p className="font-semibold text-slate-900 truncate group-hover:text-[#ed7424] transition-colors">{inscricao.nomeAtleta}</p>
                               <p className="text-[13px] text-slate-500 truncate">{inscricao.email}</p>
                             </div>

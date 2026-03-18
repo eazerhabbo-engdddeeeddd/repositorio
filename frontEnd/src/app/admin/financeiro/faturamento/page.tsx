@@ -389,7 +389,7 @@ export default function FaturamentoRelatorioPage() {
       {/* Filtros */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <h3 className="text-sm font-semibold text-slate-700">Filtros</h3>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-2 sm:gap-3">
 
           {/* Data início */}
           <div className="flex flex-col gap-1">
@@ -426,13 +426,13 @@ export default function FaturamentoRelatorioPage() {
           </div>
 
           {/* Evento */}
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 w-full sm:w-auto">
             <label className="text-xs text-slate-500 font-medium">Evento</label>
             <div ref={eventoRef} className="relative">
               <button
                 type="button"
                 onClick={() => setEventoAberto(v => !v)}
-                className={`flex items-center gap-2 pl-3 pr-3 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all min-w-[200px] ${eventoAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]" : "border-slate-200 text-slate-700 hover:border-slate-300"
+                className={`flex items-center gap-2 pl-3 pr-3 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all min-w-0 w-full sm:min-w-[200px] ${eventoAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]" : "border-slate-200 text-slate-700 hover:border-slate-300"
                   }`}
               >
                 <span className="flex-1 text-left truncate">{eventoSelecionado?.titulo ?? "Todos os eventos"}</span>

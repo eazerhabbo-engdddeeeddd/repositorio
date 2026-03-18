@@ -478,16 +478,16 @@ export default function KitsRelatorioPage() {
       {/* Filtros */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <h3 className="text-sm font-semibold text-slate-700">Filtros</h3>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-2 sm:gap-3">
 
           {/* Evento */}
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 w-full sm:w-auto">
             <label className="text-xs text-slate-500 font-medium">Evento <span className="text-[#ed7424]">*</span></label>
             <div ref={eventoRef} className="relative">
               <button
                 type="button"
                 onClick={() => setEventoAberto(v => !v)}
-                className={`flex items-center gap-2 pl-3 pr-3 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all min-w-[240px] ${eventoAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]" : "border-slate-200 text-slate-700 hover:border-slate-300"}`}
+                className={`flex items-center gap-2 pl-3 pr-3 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all min-w-0 w-full sm:min-w-[240px] ${eventoAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]" : "border-slate-200 text-slate-700 hover:border-slate-300"}`}
               >
                 <span className="flex-1 text-left truncate">{eventoSelecionado?.titulo ?? "Selecione um evento"}</span>
                 <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${eventoAberto ? "rotate-180" : ""}`} />
@@ -515,13 +515,13 @@ export default function KitsRelatorioPage() {
 
           {/* Kit */}
           {eventoId && kitsOpcoes.length > 0 && (
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1 w-full sm:w-auto">
               <label className="text-xs text-slate-500 font-medium">Kit</label>
               <div ref={kitRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setKitAberto(v => !v)}
-                  className={`flex items-center gap-2 pl-3 pr-3 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all min-w-[200px] ${kitAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]" : "border-slate-200 text-slate-700 hover:border-slate-300"}`}
+                  className={`flex items-center gap-2 pl-3 pr-3 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all min-w-0 w-full sm:min-w-[200px] ${kitAberto ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]" : "border-slate-200 text-slate-700 hover:border-slate-300"}`}
                 >
                   <span className="flex-1 text-left truncate">{kitSelecionado?.nome ?? "Todos os kits"}</span>
                   <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${kitAberto ? "rotate-180" : ""}`} />
@@ -637,7 +637,7 @@ export default function KitsRelatorioPage() {
                         <td className="px-4 py-3.5 text-center">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${kit.restantes === 0 ? "bg-red-50 text-red-600" : "bg-slate-50 text-slate-600"}`}>{kit.restantes ?? "∞"}</span>
                         </td>
-                        <td className="px-4 py-3.5 min-w-[160px]">
+                        <td className="px-4 py-3.5 min-w-0 sm:min-w-[160px]">
                           <div className="flex items-center gap-2">
                             <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
                               <div className={`h-full rounded-full transition-all ${pct >= 90 ? "bg-red-500" : pct >= 70 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${pct}%` }} />

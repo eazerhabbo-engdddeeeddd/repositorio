@@ -834,7 +834,7 @@ export default function DetalhesInscricaoPage() {
 
       {/* Ações */}
       <div className="space-y-3 pt-4">
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
           <Link
             href="/atleta/inscricoes"
             className="flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-4 bg-white border border-slate-200 text-slate-700 text-base font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm order-2 sm:order-1"

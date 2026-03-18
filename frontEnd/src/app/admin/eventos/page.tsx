@@ -461,7 +461,7 @@ export default function EventosAdminPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4 text-right border-l border-slate-50" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1.5 relative">
+                      <div className="flex items-center justify-end gap-1.5 relative flex-wrap">
                         <Link
                           href={`/admin/eventos/${evento.id}/inscritos`}
                           className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-600 hover:text-slate-900 text-xs font-bold rounded-lg transition-all shadow-sm"

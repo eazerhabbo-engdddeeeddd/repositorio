@@ -404,7 +404,7 @@ export default function KitDetalhePage() {
 
                 {/* Item header */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5 mb-5">
-                  <div className="flex items-center gap-3 flex-wrap">
+                  <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
                     <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center shrink-0 group-hover:bg-[#ed7424]/10 transition-colors">
                       <Package className="w-5 h-5 text-orange-600" />
                     </div>

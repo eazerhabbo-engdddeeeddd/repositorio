@@ -87,9 +87,9 @@ export function Dashboard() {
     }
 
     return (
-        <div className="max-w-5xl mx-auto space-y-10 pb-12">
+        <div className="max-w-5xl mx-auto space-y-6 sm:space-y-10 pb-12">
             {/* 1. Header & Greeting */}
-            <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <header className="flex flex-col md:flex-row md:items-end justify-between gap-2 sm:gap-4">
                 <div>
                     {authLoading ? (
                         // Estado (a): skeleton enquanto auth carrega — sem "Olá, undefined"

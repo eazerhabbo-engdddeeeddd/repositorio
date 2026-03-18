@@ -572,27 +572,29 @@ export default function AtletaPdvEventoPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start gap-4">
-        <Link
-          href="/atleta/pdv"
-          className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors mt-0.5"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div className="flex-1">
-          <h2 className="text-xl font-bold text-slate-900 line-clamp-2">{evento.titulo}</h2>
-          <div className="flex flex-wrap gap-3 mt-1 text-sm text-slate-400">
-            <span className="flex items-center gap-1.5">
-              <CalendarDays className="w-3.5 h-3.5" />
-              {new Date(evento.dataEvento).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" })}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5" />
-              {evento.cidade} - {evento.estado}
-            </span>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+        <div className="flex items-start gap-4 flex-1 min-w-0">
+          <Link
+            href="/atleta/pdv"
+            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors mt-0.5 shrink-0"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Link>
+          <div className="flex-1 min-w-0">
+            <h2 className="text-xl font-bold text-slate-900 line-clamp-2">{evento.titulo}</h2>
+            <div className="flex flex-wrap gap-2 sm:gap-3 mt-1 text-sm text-slate-400">
+              <span className="flex items-center gap-1.5">
+                <CalendarDays className="w-3.5 h-3.5" />
+                {new Date(evento.dataEvento).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" })}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5" />
+                {evento.cidade} - {evento.estado}
+              </span>
+            </div>
           </div>
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 shrink-0 pl-11 sm:pl-0">
           <button
             onClick={gerarRelatorioPdf}
             disabled={gerandoPdf || inscricoes.length === 0}

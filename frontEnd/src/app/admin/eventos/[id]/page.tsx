@@ -204,7 +204,7 @@ export default function EventoDashboardPage() {
               Voltar para Eventos
             </Link>
           </div>
-          <div className="flex items-center gap-3 shrink-0 flex-wrap justify-end">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0 flex-wrap justify-end">
             <Link
               href={`/admin/eventos/${id}/editar`}
               className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-bold bg-[#ed7424] hover:bg-[#de5a1a] text-white rounded-xl transition-all shadow-sm"
@@ -241,7 +241,7 @@ export default function EventoDashboardPage() {
         {/* Evento Info */}
         <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm p-5 lg:p-6 mb-4 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-64 h-64 bg-slate-50 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none" />
-          <div className="flex items-start justify-between gap-4 flex-wrap relative z-10">
+          <div className="flex items-start justify-between gap-2 sm:gap-4 flex-wrap relative z-10">
             <div>
               <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase tracking-widest mb-4 border shadow-sm ${statusInfo.bg} ${statusInfo.text} ${statusInfo.ring}`}>
                 {statusInfo.label}

@@ -63,14 +63,14 @@ export function BasicInfoStep({ formData, handleChange }: Props) {
 
                 <Field label="URL Personalizada" hint={`${typeof window !== "undefined" ? window.location.origin : ""}/eventos/[slug]`}>
                     <div className="flex items-center">
-                        <span className="px-3.5 py-2.5 bg-slate-100 border border-r-0 border-slate-200 rounded-l-xl text-xs text-slate-500 whitespace-nowrap">
+                        <span className="px-3.5 py-2.5 bg-slate-100 border border-r-0 border-slate-200 rounded-l-xl text-xs text-slate-500 whitespace-nowrap hidden sm:inline-flex">
                             /eventos/
                         </span>
                         <input
                             type="text" name="slug" value={formData.slug}
                             onChange={handleChange}
                             placeholder="corrida-das-flores-2025"
-                            className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-r-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ed7424]/20 focus:border-[#ed7424] transition-all"
+                            className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl sm:rounded-l-none sm:rounded-r-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ed7424]/20 focus:border-[#ed7424] transition-all"
                         />
                     </div>
                 </Field>

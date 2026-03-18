@@ -277,7 +277,7 @@ export default function AtletaLayout({ children }: { children: React.ReactNode }
         </header>
 
         {/* Page content */}
-        <main className="flex-1 w-full max-w-[1600px] mx-auto">
+        <main className="flex-1 w-full max-w-[1600px] mx-auto overflow-x-hidden">
           {children}
         </main>
       </div>

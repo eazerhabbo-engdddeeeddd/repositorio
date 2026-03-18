@@ -9,32 +9,32 @@ datasource db {
 }
 
 model Usuario {
-  id               String        @id @default(cuid())
-  email            String        @unique
-  senha            String?
-  emailVerificado  Boolean       @default(false) @map("email_verificado")
-  nome             String
-  cpf              String        @unique
-  telefone         String?
-  tipo             TipoUsuario   @default(ATLETA)
-  status           StatusUsuario @default(ATIVO)
-  dataNascimento   DateTime?     @map("data_nascimento")
-  sexo             String?
-  cep              String?
-  logradouro       String?
-  numero           String?
-  complemento      String?
-  bairro           String?
-  cidade           String?
-  estado           String?
-  equipe           String?
-  pcd              Boolean       @default(false)
-  tipoPcd          String?       @map("tipo_pcd")
-  avatar           String?
-  newsletter       Boolean       @default(true)
-  criadoEm         DateTime      @default(now()) @map("criado_em")
-  atualizadoEm     DateTime      @updatedAt @map("atualizado_em")
-  ultimoAcesso     DateTime?     @map("ultimo_acesso")
+  id                  String               @id @default(cuid())
+  email               String               @unique
+  senha               String?
+  emailVerificado     Boolean              @default(false) @map("email_verificado")
+  nome                String
+  cpf                 String               @unique
+  telefone            String?
+  tipo                TipoUsuario          @default(ATLETA)
+  status              StatusUsuario        @default(ATIVO)
+  dataNascimento      DateTime?            @map("data_nascimento")
+  sexo                String?
+  cep                 String?
+  logradouro          String?
+  numero              String?
+  complemento         String?
+  bairro              String?
+  cidade              String?
+  estado              String?
+  equipe              String?
+  pcd                 Boolean              @default(false)
+  tipoPcd             String?              @map("tipo_pcd")
+  avatar              String?
+  newsletter          Boolean              @default(true)
+  criadoEm            DateTime             @default(now()) @map("criado_em")
+  atualizadoEm        DateTime             @updatedAt @map("atualizado_em")
+  ultimoAcesso        DateTime?            @map("ultimo_acesso")
   eventosEditados     Evento[]             @relation("EventoEditor")
   inscricoes          Inscricao[]
   sessoes             Sessao[]
@@ -42,10 +42,10 @@ model Usuario {
   passwordResetTokens PasswordResetToken[]
   magicLinkTokens     MagicLinkToken[]
   cpfBans             CpfBan[]
-  colaboradorPdv        ColaboradorPdv?
-  eventosFavoritos      EventoFavorito[]
-  notificacoes          Notificacao[]
-  solicitacoesSuporte   SolicitacaoSuporte[]
+  colaboradorPdv      ColaboradorPdv?
+  eventosFavoritos    EventoFavorito[]
+  notificacoes        Notificacao[]
+  solicitacoesSuporte SolicitacaoSuporte[]
 
   @@map("usuarios")
 }
@@ -53,13 +53,13 @@ model Usuario {
 model Sessao {
   id          String    @id @default(cuid())
   usuarioId   String    @map("usuario_id")
-  tokenHash   String    @unique @map("token_hash")   // SHA-256 do refresh token
-  jti         String    @unique                       // ID único embutido no payload
+  tokenHash   String    @unique @map("token_hash") // SHA-256 do refresh token
+  jti         String    @unique // ID único embutido no payload
   dispositivo String?
   ipAddress   String?   @map("ip_address")
   userAgent   String?   @map("user_agent")
   expiresEm   DateTime  @map("expires_em")
-  revokedAt   DateTime? @map("revoked_at")            // null = ativa
+  revokedAt   DateTime? @map("revoked_at") // null = ativa
   lastUsedAt  DateTime  @default(now()) @map("last_used_at")
   criadoEm    DateTime  @default(now()) @map("criado_em")
   usuario     Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
@@ -72,66 +72,66 @@ model Sessao {
 }
 
 model Evento {
-  id                  String       @id @default(cuid())
-  criadoPorId         String       @map("criado_por_id")
-  titulo              String
-  slug                String       @unique
-  descricao           String
-  regulamento         String
-  dataEvento          DateTime     @map("data_evento")
-  horarioLargada      String?      @map("horario_largada")
-  localNome           String       @map("local_nome")
-  endereco            String
-  cidade              String
-  estado              String
-  cep                 String?
-  coordenadas         String?
-  imagemCapa          String?      @map("imagem_capa")
-  imagemBanner        String?      @map("imagem_banner")
-  galeria             String[]
+  id                         String                 @id @default(cuid())
+  criadoPorId                String                 @map("criado_por_id")
+  titulo                     String
+  slug                       String                 @unique
+  descricao                  String
+  regulamento                String
+  dataEvento                 DateTime               @map("data_evento")
+  horarioLargada             String?                @map("horario_largada")
+  localNome                  String                 @map("local_nome")
+  endereco                   String
+  cidade                     String
+  estado                     String
+  cep                        String?
+  coordenadas                String?
+  imagemCapa                 String?                @map("imagem_capa")
+  imagemBanner               String?                @map("imagem_banner")
+  galeria                    String[]
   // Keys de imagem do R2
-  bannerImagemKey     String?      @map("banner_imagem_key")   // 1200x420
-  kitImagemKey        String?      @map("kit_imagem_key")      // 600x400
-  cardImagemKey       String?      @map("card_imagem_key")     // 1080x1080
-  percursoVideoKey    String?      @map("percurso_video_key")  // 1920x1080 16:9
-  limiteInscricoes    Int?         @map("limite_inscricoes")
+  bannerImagemKey            String?                @map("banner_imagem_key") // 1200x420
+  kitImagemKey               String?                @map("kit_imagem_key") // 600x400
+  cardImagemKey              String?                @map("card_imagem_key") // 1080x1080
+  percursoVideoKey           String?                @map("percurso_video_key") // 1920x1080 16:9
+  limiteInscricoes           Int?                   @map("limite_inscricoes")
   // Período de inscrições
-  dataAberturaInscricoes      DateTime?  @map("data_abertura_inscricoes")
-  dataEncerramentoInscricoes  DateTime?  @map("data_encerramento_inscricoes")
-  permitePcd          Boolean      @default(true) @map("permite_pcd")
-  permiteIdoso        Boolean      @default(true) @map("permite_idoso")
-  idadeMinima         Int          @default(16) @map("idade_minima")
-  idadeMaxima         Int?         @map("idade_maxima")
-  possuiKit           Boolean      @default(true) @map("possui_kit")
-  descricaoKit        String?      @map("descricao_kit")
-  tamanhosDisponiveis String[]     @map("tamanhos_disponiveis")
-  localRetirada       String?      @map("local_retirada")
-  dataRetiradaInicio  DateTime?    @map("data_retirada_inicio")
-  dataRetiradaFim     DateTime?    @map("data_retirada_fim")
-  horarioRetirada     String?      @map("horario_retirada")
-  informacoesEntregaKit String?    @map("informacoes_entrega_kit")
-  mapaPercurso        String?      @map("mapa_percurso")
-  altimetria          String?
-  observacoes         String?
-  contatoEvento       String?      @map("contato_evento")
-  status              StatusEvento @default(RASCUNHO)
-  destaque            Boolean      @default(false)
-  ordem               Int          @default(0)
-  metaTitle           String?      @map("meta_title")
-  metaDescription     String?      @map("meta_description")
-  metaKeywords        String?      @map("meta_keywords")
-  criadoEm            DateTime     @default(now()) @map("criado_em")
-  atualizadoEm        DateTime     @updatedAt @map("atualizado_em")
-  publicadoEm         DateTime?    @map("publicado_em")
-  categorias          Categoria[]
-  cupons              Cupom[]
-  criadoPor           Usuario      @relation("EventoEditor", fields: [criadoPorId], references: [id])
-  inscricoes          Inscricao[]
-  kits                Kit[]
-  filas               Fila[]
-  colaboradoresPdv      ColaboradorPdvEvento[]
-  favoritos             EventoFavorito[]
-  solicitacoesSuporte   SolicitacaoSuporte[]
+  dataAberturaInscricoes     DateTime?              @map("data_abertura_inscricoes")
+  dataEncerramentoInscricoes DateTime?              @map("data_encerramento_inscricoes")
+  permitePcd                 Boolean                @default(true) @map("permite_pcd")
+  permiteIdoso               Boolean                @default(true) @map("permite_idoso")
+  idadeMinima                Int                    @default(16) @map("idade_minima")
+  idadeMaxima                Int?                   @map("idade_maxima")
+  possuiKit                  Boolean                @default(true) @map("possui_kit")
+  descricaoKit               String?                @map("descricao_kit")
+  tamanhosDisponiveis        String[]               @map("tamanhos_disponiveis")
+  localRetirada              String?                @map("local_retirada")
+  dataRetiradaInicio         DateTime?              @map("data_retirada_inicio")
+  dataRetiradaFim            DateTime?              @map("data_retirada_fim")
+  horarioRetirada            String?                @map("horario_retirada")
+  informacoesEntregaKit      String?                @map("informacoes_entrega_kit")
+  mapaPercurso               String?                @map("mapa_percurso")
+  altimetria                 String?
+  observacoes                String?
+  contatoEvento              String?                @map("contato_evento")
+  status                     StatusEvento           @default(RASCUNHO)
+  destaque                   Boolean                @default(false)
+  ordem                      Int                    @default(0)
+  metaTitle                  String?                @map("meta_title")
+  metaDescription            String?                @map("meta_description")
+  metaKeywords               String?                @map("meta_keywords")
+  criadoEm                   DateTime               @default(now()) @map("criado_em")
+  atualizadoEm               DateTime               @updatedAt @map("atualizado_em")
+  publicadoEm                DateTime?              @map("publicado_em")
+  categorias                 Categoria[]
+  cupons                     Cupom[]
+  criadoPor                  Usuario                @relation("EventoEditor", fields: [criadoPorId], references: [id])
+  inscricoes                 Inscricao[]
+  kits                       Kit[]
+  filas                      Fila[]
+  colaboradoresPdv           ColaboradorPdvEvento[]
+  favoritos                  EventoFavorito[]
+  solicitacoesSuporte        SolicitacaoSuporte[]
 
   @@index([slug])
   @@index([status])
@@ -141,25 +141,25 @@ model Evento {
 }
 
 model Categoria {
-  id                    String          @id @default(cuid())
-  eventoId              String          @map("evento_id")
+  id                    String         @id @default(cuid())
+  eventoId              String         @map("evento_id")
   nome                  String
   descricao             String?
   distancia             String
-  tipo                  TipoModalidade  @default(UNISSEX)
-  valor                 Int             @default(0)
-  genero                String          @default("MISTO")
-  idadeMinima           Int?            @map("idade_minima")
-  idadeMaxima           Int?            @map("idade_maxima")
-  vagasTotal            Int?            @map("vagas_total")
-  vagasOcupadas         Int             @default(0) @map("vagas_ocupadas")
+  tipo                  TipoModalidade @default(UNISSEX)
+  valor                 Int            @default(0)
+  genero                String         @default("MISTO")
+  idadeMinima           Int?           @map("idade_minima")
+  idadeMaxima           Int?           @map("idade_maxima")
+  vagasTotal            Int?           @map("vagas_total")
+  vagasOcupadas         Int            @default(0) @map("vagas_ocupadas")
   // Contadores atômicos para controle de concorrência
-  vagasConfirmadas      Int             @default(0) @map("vagas_confirmadas")
-  vagasReservadasAtivas Int             @default(0) @map("vagas_reservadas_ativas")
-  ordem                 Int             @default(0)
-  ativo                 Boolean         @default(true)
-  criadoEm              DateTime        @default(now()) @map("criado_em")
-  evento                Evento          @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  vagasConfirmadas      Int            @default(0) @map("vagas_confirmadas")
+  vagasReservadasAtivas Int            @default(0) @map("vagas_reservadas_ativas")
+  ordem                 Int            @default(0)
+  ativo                 Boolean        @default(true)
+  criadoEm              DateTime       @default(now()) @map("criado_em")
+  evento                Evento         @relation(fields: [eventoId], references: [id], onDelete: Cascade)
   inscricoes            Inscricao[]
   filas                 Fila[]
 
@@ -192,58 +192,58 @@ model Cupom {
 }
 
 model Inscricao {
-  id                   String          @id @default(cuid())
-  numero               Int?
-  usuarioId            String          @map("usuario_id")
-  eventoId             String          @map("evento_id")
-  categoriaId          String          @map("categoria_id")
-  cupomId              String?         @map("cupom_id")
-  nomeAtleta           String          @map("nome_atleta")
-  cpf                  String
-  email                String
-  telefone             String
-  dataNascimento       DateTime        @map("data_nascimento")
-  sexo                 String
-  cidade               String
-  estado               String
-  equipe               String?
-  pcd                  Boolean         @default(false)
-  tipoPcd              String?         @map("tipo_pcd")
-  tempoEstimado        String?         @map("tempo_estimado")
-  tamanhoKit           String?         @map("tamanho_kit")
-  kitRetirado          Boolean         @default(false) @map("kit_retirado")
-  dataRetiradaKit      DateTime?       @map("data_retirada_kit")
-  retiradoPor          String?         @map("retirado_por")
-  valorInscricao       Int             @map("valor_inscricao")
-  valorDesconto        Int             @default(0) @map("valor_desconto")
-  valorExtras          Int             @default(0) @map("valor_extras")
-  extrasJson           Json?           @map("extras_json")
-  valorFinal           Int             @map("valor_final")
-  valorTaxaServico     Int             @default(0) @map("valor_taxa_servico")
-  status               StatusInscricao @default(PENDENTE_PAGAMENTO)
+  id                  String             @id @default(cuid())
+  numero              Int?
+  usuarioId           String             @map("usuario_id")
+  eventoId            String             @map("evento_id")
+  categoriaId         String             @map("categoria_id")
+  cupomId             String?            @map("cupom_id")
+  nomeAtleta          String             @map("nome_atleta")
+  cpf                 String
+  email               String
+  telefone            String
+  dataNascimento      DateTime           @map("data_nascimento")
+  sexo                String
+  cidade              String
+  estado              String
+  equipe              String?
+  pcd                 Boolean            @default(false)
+  tipoPcd             String?            @map("tipo_pcd")
+  tempoEstimado       String?            @map("tempo_estimado")
+  tamanhoKit          String?            @map("tamanho_kit")
+  kitRetirado         Boolean            @default(false) @map("kit_retirado")
+  dataRetiradaKit     DateTime?          @map("data_retirada_kit")
+  retiradoPor         String?            @map("retirado_por")
+  valorInscricao      Int                @map("valor_inscricao")
+  valorDesconto       Int                @default(0) @map("valor_desconto")
+  valorExtras         Int                @default(0) @map("valor_extras")
+  extrasJson          Json?              @map("extras_json")
+  valorFinal          Int                @map("valor_final")
+  valorTaxaServico    Int                @default(0) @map("valor_taxa_servico")
+  status              StatusInscricao    @default(PENDENTE_PAGAMENTO)
   // Controle de reserva atômica
-  reservaExpiraEm      DateTime?       @map("reserva_expira_em")
-  tempoOficial         String?         @map("tempo_oficial")
-  colocacaoGeral       Int?            @map("colocacao_geral")
-  colocacaoCategoria   Int?            @map("colocacao_categoria")
-  pace                 String?
-  observacoes          String?
-  criadoEm             DateTime        @default(now()) @map("criado_em")
-  atualizadoEm         DateTime        @updatedAt @map("atualizado_em")
-  confirmadaEm         DateTime?       @map("confirmada_em")
-  canceladaEm          DateTime?       @map("cancelada_em")
-  concluidaPeloAtleta  Boolean         @default(false) @map("concluida_pelo_atleta")
-  concluidaEm          DateTime?       @map("concluida_em")
-  colaboradorPdvId     String?         @map("colaborador_pdv_id")
-  kitId                String?         @map("kit_id")
-  categoria            Categoria       @relation(fields: [categoriaId], references: [id])
-  cupom                Cupom?          @relation(fields: [cupomId], references: [id])
-  evento               Evento          @relation(fields: [eventoId], references: [id])
-  usuario              Usuario         @relation(fields: [usuarioId], references: [id])
-  colaboradorPdv       ColaboradorPdv? @relation(fields: [colaboradorPdvId], references: [id])
-  kit                  Kit?            @relation(fields: [kitId], references: [id])
-  pagamentos           Pagamento[]
-  itensKit             InscricaoItemKit[]
+  reservaExpiraEm     DateTime?          @map("reserva_expira_em")
+  tempoOficial        String?            @map("tempo_oficial")
+  colocacaoGeral      Int?               @map("colocacao_geral")
+  colocacaoCategoria  Int?               @map("colocacao_categoria")
+  pace                String?
+  observacoes         String?
+  criadoEm            DateTime           @default(now()) @map("criado_em")
+  atualizadoEm        DateTime           @updatedAt @map("atualizado_em")
+  confirmadaEm        DateTime?          @map("confirmada_em")
+  canceladaEm         DateTime?          @map("cancelada_em")
+  concluidaPeloAtleta Boolean            @default(false) @map("concluida_pelo_atleta")
+  concluidaEm         DateTime?          @map("concluida_em")
+  colaboradorPdvId    String?            @map("colaborador_pdv_id")
+  kitId               String?            @map("kit_id")
+  categoria           Categoria          @relation(fields: [categoriaId], references: [id])
+  cupom               Cupom?             @relation(fields: [cupomId], references: [id])
+  evento              Evento             @relation(fields: [eventoId], references: [id])
+  usuario             Usuario            @relation(fields: [usuarioId], references: [id])
+  colaboradorPdv      ColaboradorPdv?    @relation(fields: [colaboradorPdvId], references: [id])
+  kit                 Kit?               @relation(fields: [kitId], references: [id])
+  pagamentos          Pagamento[]
+  itensKit            InscricaoItemKit[]
 
   @@unique([eventoId, numero])
   @@unique([eventoId, categoriaId, usuarioId])
@@ -305,22 +305,22 @@ model Pagamento {
 
 // Sistema de Fila de Espera
 model Fila {
-  id              String      @id @default(cuid())
-  eventoId        String      @map("evento_id")
-  categoriaId     String      @map("categoria_id")
-  usuarioId       String      @map("usuario_id")
-  posicao         Int         @default(0)
-  status          StatusFila  @default(AGUARDANDO)
-  vagaOferecidaEm DateTime?   @map("vaga_oferecida_em")
-  ofertaExpiraEm  DateTime?   @map("oferta_expira_em")
-  aceitoEm        DateTime?   @map("aceito_em")
-  notificadoEm    DateTime?   @map("notificado_em")
-  criadoEm        DateTime    @default(now()) @map("criado_em")
-  atualizadoEm    DateTime    @updatedAt @map("atualizado_em")
+  id              String     @id @default(cuid())
+  eventoId        String     @map("evento_id")
+  categoriaId     String     @map("categoria_id")
+  usuarioId       String     @map("usuario_id")
+  posicao         Int        @default(0)
+  status          StatusFila @default(AGUARDANDO)
+  vagaOferecidaEm DateTime?  @map("vaga_oferecida_em")
+  ofertaExpiraEm  DateTime?  @map("oferta_expira_em")
+  aceitoEm        DateTime?  @map("aceito_em")
+  notificadoEm    DateTime?  @map("notificado_em")
+  criadoEm        DateTime   @default(now()) @map("criado_em")
+  atualizadoEm    DateTime   @updatedAt @map("atualizado_em")
 
-  evento          Evento      @relation(fields: [eventoId], references: [id], onDelete: Cascade)
-  categoria       Categoria   @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
-  usuario         Usuario     @relation(fields: [usuarioId], references: [id])
+  evento    Evento    @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  categoria Categoria @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
+  usuario   Usuario   @relation(fields: [usuarioId], references: [id])
 
   @@unique([eventoId, categoriaId, usuarioId])
   @@index([eventoId, categoriaId, status])
@@ -396,19 +396,19 @@ model Kit {
 }
 
 model ItemKit {
-  id              String        @id @default(cuid())
-  kitId           String        @map("kit_id")
+  id              String             @id @default(cuid())
+  kitId           String             @map("kit_id")
   nome            String
   descricao       String?
-  temTamanhos     Boolean       @default(false) @map("tem_tamanhos")
-  isOpcional      Boolean       @default(false) @map("is_opcional") // false = incluso no kit; true = atleta seleciona durante inscrição
-  preco           Int?          // null = incluso no kit; valor em centavos = item opcional pago
-  quantidade      Int?          @map("quantidade")        // base: espelha kit.quantidade
-  quantidadeExtra Int           @default(0) @map("quantidade_extra") // unidades extras produzidas individualmente
-  quantidadeUsada Int           @default(0) @map("quantidade_usada")
-  ordem           Int           @default(0)
-  criadoEm        DateTime      @default(now()) @map("criado_em")
-  atualizadoEm    DateTime      @updatedAt @map("atualizado_em")
+  temTamanhos     Boolean            @default(false) @map("tem_tamanhos")
+  isOpcional      Boolean            @default(false) @map("is_opcional") // false = incluso no kit; true = atleta seleciona durante inscrição
+  preco           Int? // null = incluso no kit; valor em centavos = item opcional pago
+  quantidade      Int?               @map("quantidade") // base: espelha kit.quantidade
+  quantidadeExtra Int                @default(0) @map("quantidade_extra") // unidades extras produzidas individualmente
+  quantidadeUsada Int                @default(0) @map("quantidade_usada")
+  ordem           Int                @default(0)
+  criadoEm        DateTime           @default(now()) @map("criado_em")
+  atualizadoEm    DateTime           @updatedAt @map("atualizado_em")
   kit             Kit                @relation(fields: [kitId], references: [id], onDelete: Cascade)
   tamanhos        TamanhoItem[]
   inscricoes      InscricaoItemKit[]
@@ -421,8 +421,8 @@ model InscricaoItemKit {
   id          String   @id @default(cuid())
   inscricaoId String   @map("inscricao_id")
   itemKitId   String   @map("item_kit_id")
-  tamanho     String?  // tamanho escolhido (se o item tiver tamanhos)
-  criadoEm   DateTime @default(now()) @map("criado_em")
+  tamanho     String? // tamanho escolhido (se o item tiver tamanhos)
+  criadoEm    DateTime @default(now()) @map("criado_em")
 
   inscricao Inscricao @relation(fields: [inscricaoId], references: [id], onDelete: Cascade)
   itemKit   ItemKit   @relation(fields: [itemKitId], references: [id], onDelete: Cascade)
@@ -559,9 +559,9 @@ enum StatusFila {
 model PasswordResetToken {
   id        String    @id @default(cuid())
   usuarioId String    @map("usuario_id")
-  tokenHash String    @map("token_hash")   // SHA-256 — sem @unique (múltiplos pedidos possíveis)
+  tokenHash String    @map("token_hash") // SHA-256 — sem @unique (múltiplos pedidos possíveis)
   expiresAt DateTime  @map("expires_at")
-  usedAt    DateTime? @map("used_at")      // null = ainda válido
+  usedAt    DateTime? @map("used_at") // null = ainda válido
   createdAt DateTime  @default(now()) @map("created_at")
   ip        String?
   userAgent String?   @map("user_agent")
@@ -585,10 +585,10 @@ enum EmailJobStatus {
 model MagicLinkToken {
   id        String    @id @default(cuid())
   usuarioId String    @map("usuario_id")
-  tokenHash String    @map("token_hash")   // SHA-256 — sem @unique (reemissões possíveis)
-  redirect  String?                         // URL pós-autenticação
+  tokenHash String    @map("token_hash") // SHA-256 — sem @unique (reemissões possíveis)
+  redirect  String? // URL pós-autenticação
   expiresAt DateTime  @map("expires_at")
-  usedAt    DateTime? @map("used_at")      // null = ainda válido
+  usedAt    DateTime? @map("used_at") // null = ainda válido
   ip        String?
   userAgent String?   @map("user_agent")
   criadoEm  DateTime  @default(now()) @map("criado_em")
@@ -603,6 +603,7 @@ enum EmailJobType {
   RESET_PASSWORD
   MAGIC_LINK
   INSCRICAO_CONFIRMADA
+  INSCRICAO_CONFIRMADA_NOVA_CONTA
   PIX_GERADO
   REEMBOLSO_PROCESSADO
 }
@@ -615,8 +616,8 @@ model EmailJob {
   status      EmailJobStatus @default(PENDING)
   attempts    Int            @default(0)
   lastError   String?        @map("last_error")
-  providerId  String?        @map("provider_id")   // ID retornado pelo Resend
-  dedupeKey   String?        @unique @map("dedupe_key")  // Evitar emails duplicados
+  providerId  String?        @map("provider_id") // ID retornado pelo Resend
+  dedupeKey   String?        @unique @map("dedupe_key") // Evitar emails duplicados
   scheduledAt DateTime       @default(now()) @map("scheduled_at")
   sentAt      DateTime?      @map("sent_at")
   createdAt   DateTime       @default(now()) @map("created_at")
@@ -799,38 +800,38 @@ model SecurityEvent {
 }
 
 model IpBan {
-  id        String    @id @default(cuid())
-  ip        String    @unique
-  motivo    String?   @db.Text
-  banidoEm  DateTime  @default(now()) @map("banido_em")
-  expiresAt DateTime? @map("expires_at")
-  banidoPorId String? @map("banido_por_id")
-  ativo     Boolean   @default(true)
+  id          String    @id @default(cuid())
+  ip          String    @unique
+  motivo      String?   @db.Text
+  banidoEm    DateTime  @default(now()) @map("banido_em")
+  expiresAt   DateTime? @map("expires_at")
+  banidoPorId String?   @map("banido_por_id")
+  ativo       Boolean   @default(true)
 
   @@index([ip, ativo])
   @@map("ip_bans")
 }
 
 model TrustedIp {
-  id       String   @id @default(cuid())
-  ip       String   @unique
-  label    String?
-  addedAt  DateTime @default(now()) @map("added_at")
+  id      String   @id @default(cuid())
+  ip      String   @unique
+  label   String?
+  addedAt DateTime @default(now()) @map("added_at")
 
   @@map("trusted_ips")
 }
 
 model Notificacao {
-  id         String          @id @default(cuid())
-  usuarioId  String          @map("usuario_id")
-  tipo       TipoNotificacao
-  titulo     String
-  mensagem   String
-  linkUrl    String?         @map("link_url")
-  lida       Boolean         @default(false)
-  criadoEm   DateTime        @default(now()) @map("criado_em")
+  id        String          @id @default(cuid())
+  usuarioId String          @map("usuario_id")
+  tipo      TipoNotificacao
+  titulo    String
+  mensagem  String
+  linkUrl   String?         @map("link_url")
+  lida      Boolean         @default(false)
+  criadoEm  DateTime        @default(now()) @map("criado_em")
 
-  usuario    Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@index([usuarioId])
   @@index([usuarioId, lida])
@@ -849,10 +850,10 @@ model EventoFavorito {
   id        String   @id @default(cuid())
   usuarioId String   @map("usuario_id")
   eventoId  String   @map("evento_id")
-  criadoEm DateTime  @default(now()) @map("criado_em")
+  criadoEm  DateTime @default(now()) @map("criado_em")
 
-  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  evento    Evento   @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  evento  Evento  @relation(fields: [eventoId], references: [id], onDelete: Cascade)
 
   @@unique([usuarioId, eventoId])
   @@index([usuarioId])
@@ -868,18 +869,18 @@ enum StatusSuporte {
 }
 
 model SolicitacaoSuporte {
-  id           String        @id @default(cuid())
-  usuarioId    String        @map("usuario_id")
-  eventoId     String        @map("evento_id")
-  titulo       String
-  mensagem     String        @db.Text
-  resposta            String?       @db.Text
-  respondidoEm        DateTime?     @map("respondido_em")
-  reaberturaMensagem  String?       @db.Text @map("reabertura_mensagem")
-  reaberturaEm        DateTime?     @map("reabertura_em")
-  status       StatusSuporte @default(ABERTA)
-  criadoEm     DateTime      @default(now()) @map("criado_em")
-  atualizadoEm DateTime      @updatedAt @map("atualizado_em")
+  id                 String        @id @default(cuid())
+  usuarioId          String        @map("usuario_id")
+  eventoId           String        @map("evento_id")
+  titulo             String
+  mensagem           String        @db.Text
+  resposta           String?       @db.Text
+  respondidoEm       DateTime?     @map("respondido_em")
+  reaberturaMensagem String?       @map("reabertura_mensagem") @db.Text
+  reaberturaEm       DateTime?     @map("reabertura_em")
+  status             StatusSuporte @default(ABERTA)
+  criadoEm           DateTime      @default(now()) @map("criado_em")
+  atualizadoEm       DateTime      @updatedAt @map("atualizado_em")
 
   usuario Usuario @relation(fields: [usuarioId], references: [id])
   evento  Evento  @relation(fields: [eventoId], references: [id])

@@ -12,6 +12,8 @@ import { cacheService } from '../../services/cache.service.js';
 import { invalidarCacheRelatorio } from '../../services/kits-cache.js';
 import { uploadsService } from '../uploads/uploads.service.js';
 import { notificarInscricaoConfirmada } from '../notificacoes/notificacoes.service.js';
+import { criarTokenMagicLink } from '../auth/magic-link.service.js';
+import { passwordResetService } from '../auth/password-reset.service.js';
 
 const minhasKey = (userId: string) => `inscricoes:usuario:${userId}`;
 
@@ -966,9 +968,10 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       }
 
       // 4. Resolver usuário (encontrar ou criar)
+      let usuarioNovo = false;
       let usuario = await prisma.usuario.findUnique({
         where: { email: body.email },
-        select: { id: true, status: true },
+        select: { id: true, status: true, senha: true },
       });
 
       if (!usuario) {
@@ -980,6 +983,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
             statusCode: 409,
           });
         }
+        usuarioNovo = true;
         usuario = await prisma.usuario.create({
           data: {
             email: body.email,
@@ -995,11 +999,12 @@ export async function inscricoesRoutes(app: FastifyInstance) {
             status: 'ATIVO',
             tipo: 'ATLETA',
           },
-          select: { id: true, status: true },
+          select: { id: true, status: true, senha: true },
         });
       }
 
       const usuarioId = usuario.id;
+      const semSenha = usuarioNovo || !usuario.senha;
 
       // 5. Verificar inscrição duplicada ativa
       const inscricaoExistente = await prisma.inscricao.findFirst({
@@ -1139,6 +1144,38 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       if (inscricao.usuarioId) {
         notificarInscricaoConfirmada(inscricao.id)
           .catch(err => console.error('[Notificacoes] Falha ao notificar admin-create:', err));
+      }
+
+      // E-mail de confirmação (deduplicado)
+      const dedupeKeyAdmin = `INSCRICAO_CONFIRMADA:${inscricao.id}`;
+      const jobExisteAdmin = await prisma.emailJob.findUnique({ where: { dedupeKey: dedupeKeyAdmin } });
+      if (!jobExisteAdmin) {
+        if (semSenha) {
+          await passwordResetService.gerarTokenParaNovoUsuario({
+            usuarioId,
+            email: body.email,
+            nome: body.nomeAtleta,
+            inscricaoId: inscricao.id,
+            nomeEvento: evento.titulo,
+            numeroPeito: inscricaoFinal?.numero ?? null,
+            dedupeKey: dedupeKeyAdmin,
+          });
+        } else {
+          const linkAcesso = await criarTokenMagicLink(usuarioId, `/atleta/inscricoes/${inscricao.id}`);
+          await prisma.emailJob.create({
+            data: {
+              type: 'INSCRICAO_CONFIRMADA',
+              to: body.email,
+              dedupeKey: dedupeKeyAdmin,
+              payloadJson: {
+                nome: body.nomeAtleta,
+                nomeEvento: evento.titulo,
+                numeroPeito: inscricaoFinal?.numero ?? null,
+                linkAcesso,
+              },
+            },
+          });
+        }
       }
 
       return reply.status(201).send({
@@ -1296,9 +1333,10 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       }
 
       // 5. Resolver usuário (encontrar ou criar)
+      let usuarioNovoPdv = false;
       let usuario = await prisma.usuario.findUnique({
         where: { email: body.email },
-        select: { id: true, status: true },
+        select: { id: true, status: true, senha: true },
       });
 
       if (!usuario) {
@@ -1310,6 +1348,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
             statusCode: 409,
           });
         }
+        usuarioNovoPdv = true;
         usuario = await prisma.usuario.create({
           data: {
             email: body.email,
@@ -1325,11 +1364,12 @@ export async function inscricoesRoutes(app: FastifyInstance) {
             status: 'ATIVO',
             tipo: 'ATLETA',
           },
-          select: { id: true, status: true },
+          select: { id: true, status: true, senha: true },
         });
       }
 
       const usuarioId = usuario.id;
+      const semSenhaPdv = usuarioNovoPdv || !usuario.senha;
 
       // 6. Verificar inscrição duplicada ativa
       const inscricaoExistente = await prisma.inscricao.findFirst({
@@ -1468,6 +1508,38 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           categoria: { select: { nome: true, distancia: true } },
         },
       });
+
+      // E-mail de confirmação (deduplicado)
+      const dedupeKeyPdv = `INSCRICAO_CONFIRMADA:${inscricao.id}`;
+      const jobExistePdv = await prisma.emailJob.findUnique({ where: { dedupeKey: dedupeKeyPdv } });
+      if (!jobExistePdv) {
+        if (semSenhaPdv) {
+          await passwordResetService.gerarTokenParaNovoUsuario({
+            usuarioId,
+            email: body.email,
+            nome: body.nomeAtleta,
+            inscricaoId: inscricao.id,
+            nomeEvento: evento.titulo,
+            numeroPeito: inscricaoFinal?.numero ?? null,
+            dedupeKey: dedupeKeyPdv,
+          });
+        } else {
+          const linkAcesso = await criarTokenMagicLink(usuarioId, `/atleta/inscricoes/${inscricao.id}`);
+          await prisma.emailJob.create({
+            data: {
+              type: 'INSCRICAO_CONFIRMADA',
+              to: body.email,
+              dedupeKey: dedupeKeyPdv,
+              payloadJson: {
+                nome: body.nomeAtleta,
+                nomeEvento: evento.titulo,
+                numeroPeito: inscricaoFinal?.numero ?? null,
+                linkAcesso,
+              },
+            },
+          });
+        }
+      }
 
       return reply.status(201).send({
         message: 'Inscrição criada com sucesso',

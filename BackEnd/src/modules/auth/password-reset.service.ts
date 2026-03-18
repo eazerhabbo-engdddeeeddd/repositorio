@@ -54,6 +54,57 @@ export const passwordResetService = {
   },
 
   /**
+   * Gera token de "definir senha" para usuário criado via PDV/Admin (sem senha).
+   * Cria emailJob INSCRICAO_CONFIRMADA_NOVA_CONTA com link para /definir-senha.
+   */
+  async gerarTokenParaNovoUsuario(params: {
+    usuarioId: string;
+    email: string;
+    nome: string;
+    inscricaoId: string;
+    nomeEvento: string;
+    numeroPeito: number | null;
+    dedupeKey: string;
+  }): Promise<void> {
+    // Invalidar tokens anteriores não usados
+    await prisma.passwordResetToken.updateMany({
+      where: { usuarioId: params.usuarioId, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+
+    const token = generateOpaqueToken();
+    const tokenHash = hashToken(token);
+    const expiresAt = new Date(Date.now() + env.RESET_TOKEN_TTL_MIN * 60 * 1000);
+
+    await prisma.passwordResetToken.create({
+      data: {
+        usuarioId: params.usuarioId,
+        tokenHash,
+        expiresAt,
+        ip: null,
+        userAgent: null,
+      },
+    });
+
+    const redirect = encodeURIComponent(`/atleta/inscricoes/${params.inscricaoId}`);
+    const link = `${env.FRONTEND_URL}/definir-senha?token=${token}&redirect=${redirect}`;
+
+    await prisma.emailJob.create({
+      data: {
+        type: 'INSCRICAO_CONFIRMADA_NOVA_CONTA',
+        to: params.email,
+        dedupeKey: params.dedupeKey,
+        payloadJson: {
+          nome: params.nome,
+          nomeEvento: params.nomeEvento,
+          numeroPeito: params.numeroPeito,
+          link,
+        },
+      },
+    });
+  },
+
+  /**
    * Redefinir senha com token válido.
    * - Valida existência, não uso e expiração.
    * - Atualiza senha com bcrypt.

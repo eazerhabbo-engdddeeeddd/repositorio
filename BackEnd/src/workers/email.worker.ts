@@ -18,6 +18,7 @@ import {
   sendResetPasswordEmail,
   sendMagicLinkEmail,
   sendInscricaoConfirmadaEmail,
+  sendInscricaoConfirmadaNovaConta,
   sendPixGeradoEmail,
   sendReembolsoEmail,
 } from '../services/email.service.js';
@@ -84,6 +85,9 @@ async function processarLote() {
       } else if (job.type === 'INSCRICAO_CONFIRMADA') {
         const p = job.payloadJson as { nome: string; nomeEvento: string; numeroPeito: number | null; linkAcesso: string };
         providerId = await comTimeout(sendInscricaoConfirmadaEmail(job.to, p.nome, p.nomeEvento, p.numeroPeito, p.linkAcesso), SEND_TIMEOUT_MS);
+      } else if (job.type === 'INSCRICAO_CONFIRMADA_NOVA_CONTA') {
+        const p = job.payloadJson as { nome: string; nomeEvento: string; numeroPeito: number | null; link: string };
+        providerId = await comTimeout(sendInscricaoConfirmadaNovaConta(job.to, p.nome, p.nomeEvento, p.numeroPeito, p.link), SEND_TIMEOUT_MS);
       } else if (job.type === 'PIX_GERADO') {
         const p = job.payloadJson as { nome: string; nomeEvento: string; valor: number; pixCopiaECola: string; pixQrCodeBase64: string; pixExpiresEm: string | null };
         providerId = await comTimeout(sendPixGeradoEmail(job.to, p.nome, p.nomeEvento, p.valor, p.pixCopiaECola, p.pixQrCodeBase64, p.pixExpiresEm), SEND_TIMEOUT_MS);

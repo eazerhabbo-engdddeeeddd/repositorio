@@ -23,7 +23,7 @@ import {
   HeadphonesIcon,
   Lock,
 } from "lucide-react";
-import { KPIGrid } from "@/components/admin/KPIGrid";
+import { KPIGrid, KPIItem } from "@/components/admin/KPIGrid";
 
 interface EventoStats {
   evento: {
@@ -106,42 +106,38 @@ export default function EventoDashboardPage() {
   const { evento, inscricoes, faturamento, suporte } = stats;
   const statusInfo = statusLabels[evento.status] ?? { label: evento.status, bg: "bg-slate-50", text: "text-slate-600", ring: "ring-slate-500/20" };
 
-  const kpis = [
+  const kpis: KPIItem[] = [
     {
       label: "Faturamento",
       value: formatCurrency(faturamento.totalConfirmado),
       subtext: `${faturamento.quantidadeTransacoes} transações aprovadas`,
       icon: <DollarSign className="w-5 h-5" />,
-      iconBgColor: "bg-blue-50",
-      iconTextColor: "text-blue-600",
-      valueColor: "text-blue-700",
+      color: "blue",
+      colorValue: true,
     },
     {
       label: "Inscrições",
       value: inscricoes.confirmadas.toLocaleString("pt-BR"),
       subtext: `de ${inscricoes.total.toLocaleString("pt-BR")} no total`,
       icon: <CheckCircle className="w-5 h-5" />,
-      iconBgColor: "bg-emerald-50",
-      iconTextColor: "text-emerald-600",
-      valueColor: "text-emerald-700",
+      color: "emerald",
+      colorValue: true,
     },
     {
       label: "Cancelamentos",
       value: inscricoes.canceladas.toLocaleString("pt-BR"),
       subtext: "canceladas, expiradas e reembolsadas",
       icon: <XCircle className="w-5 h-5" />,
-      iconBgColor: "bg-red-50",
-      iconTextColor: "text-red-500",
-      valueColor: "text-red-600",
+      color: "red",
+      colorValue: true,
     },
     {
       label: "Suporte",
       value: suporte.abertas.toLocaleString("pt-BR"),
       subtext: "solicitações abertas",
       icon: <HeadphonesIcon className="w-5 h-5" />,
-      iconBgColor: "bg-orange-50",
-      iconTextColor: "text-orange-500",
-      valueColor: "text-orange-600",
+      color: "orange",
+      colorValue: true,
       highlight: suporte.abertas > 0,
     },
   ];

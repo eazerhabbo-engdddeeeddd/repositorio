@@ -106,10 +106,10 @@ export default function FaturamentoAdminPage() {
     : 0;
 
   const kpis: KPIItem[] = [
-    { label: "Receita Confirmada", value: formatCurrency(totais?.confirmadas.valor ?? 0), icon: <DollarSign className="w-5 h-5" />, iconBgColor: "bg-emerald-50", iconTextColor: "text-emerald-600", valueColor: "text-emerald-600", subtext: `${totais?.confirmadas.quantidade ?? 0} transações` },
-    { label: "Ticket Médio", value: formatCurrency(tktMedio), icon: <TrendingUp className="w-5 h-5" />, iconBgColor: "bg-blue-50", iconTextColor: "text-blue-600", subtext: "Por transação aprovada" },
-    { label: "Não Finalizadas", value: formatCurrency(totais?.naoFinalizadas.valor ?? 0), icon: <XCircle className="w-5 h-5" />, iconBgColor: "bg-amber-50", iconTextColor: "text-amber-600", valueColor: "text-amber-600", subtext: `${totais?.naoFinalizadas.quantidade ?? 0} em processo/falha` },
-    { label: "Reembolsadas", value: formatCurrency(totais?.reembolsadas.valor ?? 0), icon: <TrendingDown className="w-5 h-5" />, iconBgColor: "bg-purple-50", iconTextColor: "text-purple-600", subtext: `${totais?.reembolsadas.quantidade ?? 0} chargebacks/estornos` }
+    { label: "Receita Confirmada", value: formatCurrency(totais?.confirmadas.valor ?? 0), icon: <DollarSign className="w-5 h-5" />, color: "emerald", colorValue: true, subtext: `${totais?.confirmadas.quantidade ?? 0} transações` },
+    { label: "Ticket Médio", value: formatCurrency(tktMedio), icon: <TrendingUp className="w-5 h-5" />, color: "blue", subtext: "Por transação aprovada" },
+    { label: "Não Finalizadas", value: formatCurrency(totais?.naoFinalizadas.valor ?? 0), icon: <XCircle className="w-5 h-5" />, color: "amber", colorValue: true, subtext: `${totais?.naoFinalizadas.quantidade ?? 0} em processo/falha` },
+    { label: "Reembolsadas", value: formatCurrency(totais?.reembolsadas.valor ?? 0), icon: <TrendingDown className="w-5 h-5" />, color: "purple", subtext: `${totais?.reembolsadas.quantidade ?? 0} chargebacks/estornos` }
   ];
 
   return (

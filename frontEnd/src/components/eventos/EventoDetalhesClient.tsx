@@ -55,12 +55,7 @@ export function EventoDetalhesClient({ evento, kits }: EventoDetalhesClientProps
     completa: date.toLocaleDateString("pt-BR", { ...opts, day: "2-digit", month: "long", year: "numeric" }),
   };
 
-  const statusMap: Record<string, { label: string; color: string; canRegister: boolean }> = {
-    PRE_VENDA: { label: "Pré-Venda", color: "bg-purple-500", canRegister: true },
-    INSCRICOES_ABERTAS: { label: "Inscrições Abertas", color: "bg-emerald-500", canRegister: true },
-    ULTIMAS_UNIDADES: { label: "Últimas Vagas", color: "bg-orange-500", canRegister: true },
-  };
-  const statusEvento = statusMap[evento.status] || { label: evento.status, color: "bg-gray-500", canRegister: false };
+  const eventoStatus = evento.status;
 
   const total = evento.categorias.reduce((acc, cat) => acc + (cat.vagasTotal || 0), 0);
   const ocupadas = evento.categorias.reduce((acc, cat) => acc + cat.vagasOcupadas, 0);
@@ -115,7 +110,7 @@ export function EventoDetalhesClient({ evento, kits }: EventoDetalhesClientProps
             <EventSidebar
               eventoSlug={evento.slug}
               tituloEvento={evento.titulo}
-              statusEvento={statusEvento}
+              eventoStatus={eventoStatus}
               vagas={vagas}
               possuiKit={evento.possuiKit}
             />

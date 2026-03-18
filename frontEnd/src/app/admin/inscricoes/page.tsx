@@ -83,10 +83,10 @@ export default function InscricoesAdminPage() {
   const conversionRate = totalInscricoes ? Math.round((totalConfirmadas / totalInscricoes) * 100) : 0;
 
   const kpis: KPIItem[] = [
-    { label: "Total de Leads", value: totalInscricoes, icon: <Users className="w-5 h-5" />, iconBgColor: "bg-blue-50", iconTextColor: "text-blue-600" },
-    { label: "Visitas Convertidas", value: totalConfirmadas, icon: <CheckCircle className="w-5 h-5" />, iconBgColor: "bg-emerald-50", iconTextColor: "text-emerald-600", valueColor: "text-emerald-600" },
-    { label: "Canceladas/Falhas", value: totalCanceladas, icon: <XCircle className="w-5 h-5" />, iconBgColor: "bg-red-50", iconTextColor: "text-red-600", valueColor: "text-red-600" },
-    { label: "Taxa de Conversão", value: `${conversionRate}%`, icon: <BarChart className="w-5 h-5" />, iconBgColor: "bg-indigo-50", iconTextColor: "text-indigo-600", subtext: "Confirmadas vs Total" }
+    { label: "Total de Leads", value: totalInscricoes, icon: <Users className="w-5 h-5" />, color: "blue" },
+    { label: "Visitas Convertidas", value: totalConfirmadas, icon: <CheckCircle className="w-5 h-5" />, color: "emerald", colorValue: true },
+    { label: "Canceladas/Falhas", value: totalCanceladas, icon: <XCircle className="w-5 h-5" />, color: "red", colorValue: true },
+    { label: "Taxa de Conversão", value: `${conversionRate}%`, icon: <BarChart className="w-5 h-5" />, color: "indigo", subtext: "Confirmadas vs Total" }
   ];
 
   if (loading) {

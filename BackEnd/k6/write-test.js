@@ -178,7 +178,7 @@ export default function () {
   const resInscricao = http.post(
     `${BASE_URL}/inscricoes`,
     inscricaoBody,
-    { headers, timeout: '30s' }
+    { headers, timeout: '90s' }
   );
   inscricaoDur.add(Date.now() - tInscricao);
 

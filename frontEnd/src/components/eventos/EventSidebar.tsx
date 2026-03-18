@@ -1,10 +1,18 @@
 import Link from "next/link";
 import { Ticket } from "lucide-react";
 
+const statusStyles: Record<string, { label: string; bg: string; canRegister: boolean }> = {
+    PRE_VENDA: { label: "Pré-Venda", bg: "bg-purple-500", canRegister: true },
+    INSCRICOES_ABERTAS: { label: "Inscrições Abertas", bg: "bg-emerald-500", canRegister: true },
+    ULTIMAS_UNIDADES: { label: "Últimas Vagas", bg: "bg-orange-500", canRegister: true },
+};
+
+const defaultStatus = { label: "Indisponível", bg: "bg-gray-500", canRegister: false };
+
 interface EventSidebarProps {
     eventoSlug: string;
     tituloEvento: string;
-    statusEvento: { label: string; color: string; canRegister: boolean } | null;
+    eventoStatus: string;
     vagas: { total: number; ocupadas: number };
     possuiKit: boolean;
 }
@@ -12,11 +20,12 @@ interface EventSidebarProps {
 export function EventSidebar({
     eventoSlug,
     tituloEvento,
-    statusEvento,
+    eventoStatus,
     vagas,
     possuiKit,
 }: EventSidebarProps) {
 
+    const status = statusStyles[eventoStatus] ?? defaultStatus;
     const whatsappUrl = `https://wa.me/556182007257?text=${encodeURIComponent(`Olá, Gostaria de entender melhor sobre a ${tituloEvento}`)}`;
 
     return (
@@ -25,23 +34,21 @@ export function EventSidebar({
             <div className="bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden sticky top-6">
 
                 {/* Header - Status */}
-                {statusEvento && (
-                    <div className={`px-6 py-3 ${statusEvento.canRegister ? 'bg-slate-900' : statusEvento.color} flex items-center justify-between`}>
-                        <div className="flex items-center gap-2">
-                            {statusEvento.canRegister && (
-                                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.6)]" />
-                            )}
-                            <span className="text-white font-semibold text-sm tracking-wide">
-                                {statusEvento.label}
-                            </span>
-                        </div>
-                        </div>
-                )}
+                <div className={`px-6 py-3 ${status.canRegister ? 'bg-slate-900' : status.bg} flex items-center justify-between`}>
+                    <div className="flex items-center gap-2">
+                        {status.canRegister && (
+                            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.6)]" />
+                        )}
+                        <span className="text-white font-semibold text-sm tracking-wide">
+                            {status.label}
+                        </span>
+                    </div>
+                    </div>
 
                 <div className="p-6 md:p-8">
                     {/* CTA Button */}
                     <div>
-                        {statusEvento?.canRegister ? (
+                        {status.canRegister ? (
                             <Link
                                 href={`/eventos/${eventoSlug}/inscricao`}
                                 className="group w-full flex items-center justify-center gap-3 px-6 py-4 bg-[#ed7424] hover:bg-[#d66215] text-white font-bold text-lg rounded-xl shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 transition-all transform hover:-translate-y-0.5 active:translate-y-0"
@@ -54,7 +61,7 @@ export function EventSidebar({
                                 disabled
                                 className="w-full flex items-center justify-center gap-2 px-6 py-4 bg-slate-100 text-slate-400 font-bold text-lg rounded-xl cursor-not-allowed border border-slate-200"
                             >
-                                {statusEvento?.label || "Indisponível"}
+                                {status.label}
                             </button>
                         )}
                     </div>

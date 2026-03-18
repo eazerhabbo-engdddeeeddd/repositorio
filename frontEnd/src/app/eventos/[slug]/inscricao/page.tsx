@@ -606,7 +606,7 @@ function InscricaoPageContent() {
           return false;
         }
         if (categoria.tipo === 'SENIOR' && !isIdoso(formData.dataNascimento)) {
-          setError("Você não pode se inscrever nessa modalidade");
+          setError("Você não pode se inscrever nessa categoria");
           return false;
         }
       }

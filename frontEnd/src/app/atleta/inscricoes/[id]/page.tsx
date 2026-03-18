@@ -617,12 +617,12 @@ export default function DetalhesInscricaoPage() {
             </div>
             <div>
               <h2 className="font-bold text-slate-900 text-base">Categoria</h2>
-              <p className="text-sm text-slate-500">Modalidade escolhida</p>
+              <p className="text-sm text-slate-500">Categoria escolhida</p>
             </div>
           </div>
           <div className="p-6 space-y-4 text-base">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">Modalidade</span>
+              <span className="text-slate-500">Categoria</span>
               <span className="font-semibold text-slate-900 text-right">{inscricao.categoria.nome}</span>
             </div>
             <div className="flex items-center justify-between">

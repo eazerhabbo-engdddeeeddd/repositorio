@@ -92,7 +92,7 @@ export function CategoriesStep({ modalidades, setModalidades, categoriasParaDele
                 <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                     <div>
                         <h2 className="text-sm font-semibold text-slate-800">Percursos e Categorias</h2>
-                        <p className="text-xs text-slate-500 mt-0.5">Adicione as modalidades do evento com preço e limite de vagas</p>
+                        <p className="text-xs text-slate-500 mt-0.5">Adicione as categorias do evento com preço e limite de vagas</p>
                     </div>
                     <button
                         type="button"

@@ -433,7 +433,7 @@ export default function EventosAdminPage() {
                               </span>
                             )}
                           </p>
-                          <p className="text-xs text-slate-500 mt-0.5 font-medium">{evento._count.categorias} modalidades ativas</p>
+                          <p className="text-xs text-slate-500 mt-0.5 font-medium">{evento._count.categorias} categorias ativas</p>
                         </div>
                       </div>
                     </td>

@@ -1673,7 +1673,7 @@ export default function InscritosEventoPage() {
                               <div className="mx-3 border-t border-slate-100" />
                               <button
                                 type="button"
-                                onClick={() => { setKitSelecionadoId(kit.id); setKitSelecoes({}); setExtrasSelecao({}); setKitAberto(false); }}
+                                onClick={() => { setKitSelecionadoId(kit.id); setKitSelecoes({}); setExtrasSelecao(Object.fromEntries(kit.itens.map(i => [i.id, true]))); setKitAberto(false); }}
                                 className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${kitSelecionadoId === kit.id ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
                                   }`}
                               >
@@ -1695,7 +1695,8 @@ export default function InscritosEventoPage() {
                     return (
                       <div className="mt-2 rounded-xl border border-slate-200 overflow-hidden">
                         {kit.itens.map((item, idx) => {
-                          const checked = extrasSelecao[item.id] ?? false;
+                          const checked = extrasSelecao[item.id] ?? true;
+                          const obrigatorio = !item.isOpcional;
                           return (
                             <div
                               key={item.id}
@@ -1706,8 +1707,9 @@ export default function InscritosEventoPage() {
                                 <div className="flex items-center gap-2.5 min-w-0">
                                   <button
                                     type="button"
-                                    onClick={() => setExtrasSelecao((s) => ({ ...s, [item.id]: !checked }))}
-                                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${checked ? "bg-[#ed7424]" : "bg-slate-300"}`}
+                                    disabled={obrigatorio}
+                                    onClick={() => { if (!obrigatorio) setExtrasSelecao((s) => ({ ...s, [item.id]: !checked })); }}
+                                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${obrigatorio ? "cursor-not-allowed opacity-70" : "cursor-pointer"} ${checked ? "bg-[#ed7424]" : "bg-slate-300"}`}
                                   >
                                     <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-4" : "translate-x-0.5"
                                       }`} />
@@ -1715,7 +1717,17 @@ export default function InscritosEventoPage() {
                                   <span className={`text-sm font-medium truncate transition-colors ${checked ? "text-slate-800" : "text-slate-400"
                                     }`}>{item.nome}</span>
                                 </div>
-                                <span className="text-xs px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-full font-medium shrink-0">opcional</span>
+                                {obrigatorio && (
+                                  <span className="text-xs px-2 py-0.5 bg-blue-50 text-blue-600 rounded-full font-medium shrink-0">incluído</span>
+                                )}
+                                {item.isOpcional && (!item.preco || item.preco === 0) && (
+                                  <span className="text-xs px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-full font-medium shrink-0">gratuito</span>
+                                )}
+                                {item.isOpcional && item.preco != null && item.preco > 0 && (
+                                  <span className="text-xs px-2 py-0.5 bg-amber-50 text-amber-700 rounded-full font-medium shrink-0">
+                                    {(item.preco / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                                  </span>
+                                )}
                               </div>
                               {checked && item.temTamanhos && (
                                 <div className="flex flex-wrap gap-1.5 mt-2.5 ml-11">

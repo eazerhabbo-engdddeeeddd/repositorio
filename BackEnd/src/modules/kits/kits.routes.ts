@@ -243,6 +243,9 @@ export async function kitsRoutes(app: FastifyInstance) {
         inscricoesPendentes,
         itensVendidos,
         itensPendentes,
+        itensVendidosPagos,
+        vendidosPorTamanho,
+        pendentesPorTamanho,
       ] = await Promise.all([
         prisma.inscricao.groupBy({
           by: ['kitId'],
@@ -254,6 +257,7 @@ export async function kitsRoutes(app: FastifyInstance) {
           where: { kitId: { in: kitIds }, status: { in: [...STATUS_PENDENTES] } },
           _count: { kitId: true },
         }),
+        // Todos os itens confirmados (para contagem de estoque/uso)
         prisma.inscricaoItemKit.groupBy({
           by: ['itemKitId'],
           where: { itemKitId: { in: todosItemIds }, inscricao: { status: 'CONFIRMADA' } },
@@ -264,12 +268,29 @@ export async function kitsRoutes(app: FastifyInstance) {
           where: { itemKitId: { in: todosItemIds }, inscricao: { status: { in: [...STATUS_PENDENTES] } } },
           _count: { itemKitId: true },
         }),
+        // Somente itens de inscrições com valorFinal > 0 (pagas online) — para subtotal de faturamento
+        prisma.inscricaoItemKit.groupBy({
+          by: ['itemKitId'],
+          where: { itemKitId: { in: todosItemIds }, inscricao: { status: 'CONFIRMADA', valorFinal: { gt: 0 } } },
+          _count: { itemKitId: true },
+        }),
+        prisma.inscricaoItemKit.groupBy({
+          by: ['itemKitId', 'tamanho'],
+          where: { itemKitId: { in: todosItemIds }, tamanho: { not: null }, inscricao: { status: 'CONFIRMADA' } },
+          _count: { itemKitId: true },
+        }),
+        prisma.inscricaoItemKit.groupBy({
+          by: ['itemKitId', 'tamanho'],
+          where: { itemKitId: { in: todosItemIds }, tamanho: { not: null }, inscricao: { status: { in: [...STATUS_PENDENTES] } } },
+          _count: { itemKitId: true },
+        }),
       ]);
 
       const kitVendidasMap = new Map(inscricoesVendidas.map(c => [c.kitId as string, c._count.kitId]));
       const kitPendentesMap = new Map(inscricoesPendentes.map(c => [c.kitId as string, c._count.kitId]));
       const itemVendidasMap = new Map(itensVendidos.map(c => [c.itemKitId, c._count.itemKitId]));
       const itemPendentesMap = new Map(itensPendentes.map(c => [c.itemKitId, c._count.itemKitId]));
+      const itemVendidasPagosMap = new Map(itensVendidosPagos.map(c => [c.itemKitId, c._count.itemKitId]));
 
       // ── Montar resultado em memória ───────────────────────────────────────────
       const result = kits.map((kit) => {
@@ -284,11 +305,24 @@ export async function kitsRoutes(app: FastifyInstance) {
           const preco = item.preco ?? 0;
           const quantidadeUsada = itemVendidasMap.get(item.id) ?? 0;
           const quantidadePendente = itemPendentesMap.get(item.id) ?? 0;
+          // Apenas inscrições pagas via sistema (valorFinal > 0) contam para faturamento
+          const quantidadeUsadaPaga = itemVendidasPagosMap.get(item.id) ?? 0;
           const quantidadeBase = item.quantidade ?? null;
           const quantidadeExtra = item.quantidadeExtra;
           const quantidadeTotalItem = quantidadeBase !== null
             ? quantidadeBase + quantidadeExtra
             : null;
+
+          // Breakdown por tamanho
+          const tamanhoNomes = new Set<string>();
+          vendidosPorTamanho.filter(r => r.itemKitId === item.id).forEach(r => r.tamanho && tamanhoNomes.add(r.tamanho));
+          pendentesPorTamanho.filter(r => r.itemKitId === item.id).forEach(r => r.tamanho && tamanhoNomes.add(r.tamanho));
+          const tamanhoBreakdown = [...tamanhoNomes].map(tamanho => ({
+            tamanho,
+            vendidos: vendidosPorTamanho.find(r => r.itemKitId === item.id && r.tamanho === tamanho)?._count.itemKitId ?? 0,
+            pendentes: pendentesPorTamanho.find(r => r.itemKitId === item.id && r.tamanho === tamanho)?._count.itemKitId ?? 0,
+          }));
+
           return {
             id: item.id,
             nome: item.nome,
@@ -300,7 +334,8 @@ export async function kitsRoutes(app: FastifyInstance) {
             quantidadeTotal: quantidadeTotalItem,
             quantidadeUsada,
             quantidadePendente,
-            subtotal: preco * quantidadeUsada,
+            subtotal: preco * quantidadeUsadaPaga,
+            tamanhoBreakdown,
           };
         });
 

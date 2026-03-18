@@ -10,6 +10,12 @@ import { ArrowLeft, ChevronDown, Loader2, FileDown, Package, List } from "lucide
 interface Evento { id: string; titulo: string; }
 interface KitOpcao { id: string; nome: string; }
 
+interface TamanhoBreakdown {
+  tamanho: string;
+  vendidos: number;
+  pendentes: number;
+}
+
 interface ItemKit {
   id: string;
   nome: string;
@@ -22,6 +28,7 @@ interface ItemKit {
   quantidadeUsada: number;
   quantidadePendente: number;
   subtotal: number;
+  tamanhoBreakdown: TamanhoBreakdown[];
 }
 
 interface KitRelatorio {
@@ -90,6 +97,17 @@ function TabelaItensDetalhada({ kitNome, itens, mostrarColunaKit }: {
                   )}
                   {item.pago && (
                     <span className="ml-2 text-[10px] font-semibold px-1.5 py-0.5 bg-orange-50 text-[#ed7424] rounded-full">PAGO</span>
+                  )}
+                  {item.tamanhoBreakdown?.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {item.tamanhoBreakdown.map(t => (
+                        <span key={t.tamanho} className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded font-mono">
+                          {t.tamanho}
+                          <span className="text-emerald-600 font-semibold">{t.vendidos}</span>
+                          {t.pendentes > 0 && <span className="text-amber-600 font-semibold">+{t.pendentes}p</span>}
+                        </span>
+                      ))}
+                    </div>
                   )}
                 </td>
                 <td className="px-4 py-3 text-center text-slate-600">

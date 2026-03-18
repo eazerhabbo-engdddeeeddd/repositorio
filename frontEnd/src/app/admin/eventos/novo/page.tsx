@@ -29,6 +29,7 @@ import {
   Upload,
 } from "lucide-react";
 import type { Kit } from "@/components/eventos/GerenciadorKits";
+import { CategoriesStep } from "../[id]/editar/_components/steps/CategoriesStep";
 import { apiFetch, API_BASE } from "@/lib/api";
 import Loading from "@/app/loading";
 
@@ -71,9 +72,9 @@ export default function NovoEventoPage() {
     nome: string;
     distancia: string;
     tipo: "UNISSEX" | "SENIOR" | "PCD";
-    ativo: boolean;
     valor: number;          // em centavos
     vagasTotal: number | null; // null = sem limite
+    isNew?: boolean;
   }
 
   // Interface para cupons
@@ -90,18 +91,7 @@ export default function NovoEventoPage() {
     ativo: boolean;
   }
 
-  // 9 modalidades fixas
-  const [modalidades, setModalidades] = useState<Modalidade[]>([
-    { id: "2_5_UNISSEX", nome: "2,5KM Unissex", distancia: "2.5KM", tipo: "UNISSEX", ativo: false, valor: 0, vagasTotal: null },
-    { id: "2_5_SENIOR", nome: "2,5KM 60+", distancia: "2.5KM", tipo: "SENIOR", ativo: false, valor: 0, vagasTotal: null },
-    { id: "2_5_PCD", nome: "2,5KM PCD", distancia: "2.5KM", tipo: "PCD", ativo: false, valor: 0, vagasTotal: null },
-    { id: "5_UNISSEX", nome: "5KM Unissex", distancia: "5KM", tipo: "UNISSEX", ativo: false, valor: 0, vagasTotal: null },
-    { id: "5_SENIOR", nome: "5KM 60+", distancia: "5KM", tipo: "SENIOR", ativo: false, valor: 0, vagasTotal: null },
-    { id: "5_PCD", nome: "5KM PCD", distancia: "5KM", tipo: "PCD", ativo: false, valor: 0, vagasTotal: null },
-    { id: "10_UNISSEX", nome: "10KM Unissex", distancia: "10KM", tipo: "UNISSEX", ativo: false, valor: 0, vagasTotal: null },
-    { id: "10_SENIOR", nome: "10KM 60+", distancia: "10KM", tipo: "SENIOR", ativo: false, valor: 0, vagasTotal: null },
-    { id: "10_PCD", nome: "10KM PCD", distancia: "10KM", tipo: "PCD", ativo: false, valor: 0, vagasTotal: null },
-  ]);
+  const [modalidades, setModalidades] = useState<Modalidade[]>([]);
 
   // Estado para cupons
   const [cupons, setCupons] = useState<Cupom[]>([]);
@@ -176,25 +166,6 @@ export default function NovoEventoPage() {
     percursoVideoFile: null as File | null,
     percursoVideoUrl: "",
   });
-
-  // Funções para gerenciar modalidades
-  function toggleModalidade(id: string) {
-    setModalidades((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, ativo: !m.ativo } : m))
-    );
-  }
-
-  function atualizarValorModalidade(id: string, valor: number) {
-    setModalidades((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, valor } : m))
-    );
-  }
-
-  function atualizarVagasModalidade(id: string, vagas: number | null) {
-    setModalidades((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, vagasTotal: vagas } : m))
-    );
-  }
 
   // Funções para gerenciar cupons
   function abrirModalCupom(cupom?: Cupom) {
@@ -495,9 +466,8 @@ export default function NovoEventoPage() {
           await uploadVideo(formData.percursoVideoFile, eventoId);
         }
 
-        // Criar categorias (modalidades selecionadas)
-        const modalidadesSelecionadas = modalidades.filter((m) => m.ativo);
-        for (const modalidade of modalidadesSelecionadas) {
+        // Criar categorias
+        for (const modalidade of modalidades) {
           try {
             await apiFetch(`/eventos/${eventoId}/categorias`, {
               method: "POST",
@@ -1158,138 +1128,10 @@ export default function NovoEventoPage() {
 
             {/* Conteúdo: Modalidades / Percursos */}
             {subEtapaInscricoes === "modalidades" && (
-              <div className="bg-white rounded-2xl p-6 space-y-6">
-                <div className="border-b border-slate-200 pb-4">
-                  <h3 className="text-md font-medium text-slate-600 flex items-center gap-2">
-                    <Route className="w-4 h-4 text-[#ed7424]" />
-                    Percursos / Distâncias
-                  </h3>
-                  <p className="text-sm text-slate-400 mt-1">
-                    Ative as modalidades disponíveis e defina o valor de cada uma.
-                  </p>
-                </div>
-
-                {/* Selecionar todas + Total de vagas */}
-                {(() => {
-                  const todasAtivas = modalidades.every((m) => m.ativo);
-                  const totalVagas = modalidades
-                    .filter((m) => m.ativo && m.vagasTotal !== null)
-                    .reduce((acc, m) => acc + (m.vagasTotal ?? 0), 0);
-                  const temLimite = modalidades.some((m) => m.ativo && m.vagasTotal !== null);
-                  return (
-                    <div className="flex items-center gap-3">
-                      <div className="flex-1 flex items-center justify-between px-4 py-3 bg-slate-50 rounded-xl border border-slate-200">
-                        <span className="text-sm font-medium text-slate-600">Total de vagas</span>
-                        <span className="text-sm font-bold text-slate-900">
-                          {temLimite ? totalVagas.toLocaleString("pt-BR") : "Sem limite definido"}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setModalidades((prev) => prev.map((m) => ({ ...m, ativo: !todasAtivas })))}
-                        className="px-6 py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-slate-900 font-semibold rounded-xl hover:opacity-90 transition-opacity whitespace-nowrap"
-                      >
-                        {todasAtivas ? "Desmarcar todas" : "Selecionar todas"}
-                      </button>
-                    </div>
-                  );
-                })()}
-
-                <div className="space-y-3">
-                  {modalidades.map((modalidade) => (
-                    <div
-                      key={modalidade.id}
-                      onClick={() => toggleModalidade(modalidade.id)}
-                      className={`p-4 rounded-xl border transition-colors cursor-pointer select-none ${modalidade.ativo
-                        ? "bg-slate-50 border-[#ed7424]"
-                        : "bg-slate-50/50 border-slate-200 hover:border-slate-300"
-                        }`}
-                    >
-                      <div className="flex flex-wrap items-start sm:items-center gap-3 sm:gap-4">
-                        {/* Toggle (visual only) */}
-                        <div
-                          className={`w-6 h-6 flex-shrink-0 mt-0.5 sm:mt-0 rounded-lg border-2 flex items-center justify-center transition-colors ${modalidade.ativo
-                            ? "bg-[#ed7424] border-[#ed7424]"
-                            : "border-slate-200"
-                            }`}
-                        >
-                          {modalidade.ativo && <Check className="w-4 h-4 text-slate-900" />}
-                        </div>
-
-                        {/* Info */}
-                        <div className="flex-1 flex items-center gap-3 min-w-0">
-                          <p className={`font-medium text-sm ${modalidade.ativo ? "text-slate-900" : "text-slate-500"}`}>
-                            {modalidade.nome}
-                          </p>
-                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${modalidade.tipo === "UNISSEX" ? "bg-orange-100 text-orange-600" :
-                            modalidade.tipo === "SENIOR" ? "bg-blue-100 text-blue-600" :
-                              "bg-green-100 text-green-600"
-                            }`}>
-                            {modalidade.tipo === "UNISSEX" ? "Unissex" : modalidade.tipo === "SENIOR" ? "60+" : "PCD"}
-                          </span>
-                        </div>
-
-                        {/* Valor + Vagas */}
-                        {modalidade.ativo && (
-                          <div className="w-full sm:w-auto flex items-center gap-3 pl-9 sm:pl-0" onClick={(e) => e.stopPropagation()}>
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm text-slate-500">R$</span>
-                              <input
-                                type="number"
-                                value={modalidade.valor ? modalidade.valor / 100 : ""}
-                                onChange={(e) =>
-                                  atualizarValorModalidade(
-                                    modalidade.id,
-                                    Math.round(parseFloat(e.target.value || "0") * 100)
-                                  )
-                                }
-                                placeholder="0.00"
-                                step="0.01"
-                                min="0"
-                                className="w-24 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                              />
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm text-slate-500">Vagas</span>
-                              <input
-                                type="number"
-                                value={modalidade.vagasTotal ?? ""}
-                                onChange={(e) =>
-                                  atualizarVagasModalidade(
-                                    modalidade.id,
-                                    e.target.value ? parseInt(e.target.value) : null
-                                  )
-                                }
-                                placeholder="∞"
-                                min="1"
-                                className="w-20 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                              />
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Resumo */}
-                {modalidades.filter((m) => m.ativo).length > 0 && (
-                  <div className="p-4 bg-slate-50 rounded-xl">
-                    <p className="text-sm text-slate-500">
-                      <span className="text-slate-900 font-medium">
-                        {modalidades.filter((m) => m.ativo).length}
-                      </span>{" "}
-                      modalidade(s) ativa(s):{" "}
-                      <span className="text-[#ed7424]">
-                        {modalidades
-                          .filter((m) => m.ativo)
-                          .map((m) => m.nome)
-                          .join(", ")}
-                      </span>
-                    </p>
-                  </div>
-                )}
-              </div>
+              <CategoriesStep
+                modalidades={modalidades as any}
+                setModalidades={setModalidades as any}
+              />
             )}
 
             {/* Conteúdo: Kits */}
@@ -1311,8 +1153,8 @@ export default function NovoEventoPage() {
                   kits={kits}
                   onChange={setKits}
                   totalVagas={
-                    modalidades.some((m) => m.ativo && m.vagasTotal !== null)
-                      ? modalidades.filter((m) => m.ativo && m.vagasTotal !== null).reduce((acc, m) => acc + (m.vagasTotal ?? 0), 0)
+                    modalidades.some((m) => m.vagasTotal !== null)
+                      ? modalidades.filter((m) => m.vagasTotal !== null).reduce((acc, m) => acc + (m.vagasTotal ?? 0), 0)
                       : null
                   }
                 />

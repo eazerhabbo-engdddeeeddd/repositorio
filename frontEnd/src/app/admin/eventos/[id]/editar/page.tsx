@@ -29,9 +29,9 @@ export interface Modalidade {
   nome: string;
   distancia: string;
   tipo: "UNISSEX" | "SENIOR" | "PCD";
-  ativo: boolean;
   valor: number;
   vagasTotal: number | null;
+  isNew?: boolean;
 }
 
 export interface Cupom {
@@ -142,18 +142,8 @@ export default function EditarEventoPage() {
   const [statusSelecionado, setStatusSelecionado] = useState("");
 
   // ── Modalidades
-  const [modalidades, setModalidades] = useState<Modalidade[]>([
-    { id: "2_5_UNISSEX", nome: "2,5KM Unissex", distancia: "2.5KM", tipo: "UNISSEX", ativo: false, valor: 0, vagasTotal: null },
-    { id: "2_5_SENIOR", nome: "2,5KM 60+", distancia: "2.5KM", tipo: "SENIOR", ativo: false, valor: 0, vagasTotal: null },
-    { id: "2_5_PCD", nome: "2,5KM PCD", distancia: "2.5KM", tipo: "PCD", ativo: false, valor: 0, vagasTotal: null },
-    { id: "5_UNISSEX", nome: "5KM Unissex", distancia: "5KM", tipo: "UNISSEX", ativo: false, valor: 0, vagasTotal: null },
-    { id: "5_SENIOR", nome: "5KM 60+", distancia: "5KM", tipo: "SENIOR", ativo: false, valor: 0, vagasTotal: null },
-    { id: "5_PCD", nome: "5KM PCD", distancia: "5KM", tipo: "PCD", ativo: false, valor: 0, vagasTotal: null },
-    { id: "10_UNISSEX", nome: "10KM Unissex", distancia: "10KM", tipo: "UNISSEX", ativo: false, valor: 0, vagasTotal: null },
-    { id: "10_SENIOR", nome: "10KM 60+", distancia: "10KM", tipo: "SENIOR", ativo: false, valor: 0, vagasTotal: null },
-    { id: "10_PCD", nome: "10KM PCD", distancia: "10KM", tipo: "PCD", ativo: false, valor: 0, vagasTotal: null },
-  ]);
-  const [categoriasExistentes, setCategoriasExistentes] = useState<Record<string, string>>({});
+  const [modalidades, setModalidades] = useState<Modalidade[]>([]);
+  const [categoriasParaDeletar, setCategoriasParaDeletar] = useState<string[]>([]);
 
   // ── Cupons
   const [cupons, setCupons] = useState<Cupom[]>([]);
@@ -250,25 +240,15 @@ export default function EditarEventoPage() {
         }
 
         if (evento.categorias?.length > 0) {
-          const categoriasMap: Record<string, string> = {};
-          evento.categorias.forEach((cat: any) => {
-            const found = [
-              { id: "2_5_UNISSEX", nome: "2,5KM Unissex" }, { id: "2_5_SENIOR", nome: "2,5KM 60+" },
-              { id: "2_5_PCD", nome: "2,5KM PCD" }, { id: "5_UNISSEX", nome: "5KM Unissex" },
-              { id: "5_SENIOR", nome: "5KM 60+" }, { id: "5_PCD", nome: "5KM PCD" },
-              { id: "10_UNISSEX", nome: "10KM Unissex" }, { id: "10_SENIOR", nome: "10KM 60+" },
-              { id: "10_PCD", nome: "10KM PCD" },
-            ].find(m => m.nome === cat.nome);
-            if (found) categoriasMap[found.id] = cat.id;
-          });
-          setCategoriasExistentes(categoriasMap);
-          setModalidades(prev => prev.map(m => {
-            if (categoriasMap[m.id]) {
-              const cat = evento.categorias.find((c: any) => c.id === categoriasMap[m.id]);
-              return { ...m, ativo: true, valor: cat?.valor ?? 0, vagasTotal: cat?.vagasTotal ?? null };
-            }
-            return m;
-          }));
+          setModalidades(evento.categorias.map((cat: any) => ({
+            id: cat.id,
+            nome: cat.nome,
+            distancia: cat.distancia,
+            tipo: cat.tipo ?? "UNISSEX",
+            valor: cat.valor ?? 0,
+            vagasTotal: cat.vagasTotal ?? null,
+            isNew: false,
+          })));
         }
 
         try {
@@ -459,17 +439,15 @@ export default function EditarEventoPage() {
       const data = await res.json();
       if (res.ok) {
         // Gerenciar categorias
-        for (const m of modalidades) {
-          if (!m.ativo && categoriasExistentes[m.id]) {
-            try { await apiFetch(`/categorias/${categoriasExistentes[m.id]}`, { method: "DELETE" }); } catch { }
-          }
+        for (const catId of categoriasParaDeletar) {
+          try { await apiFetch(`/categorias/${catId}`, { method: "DELETE" }); } catch { }
         }
-        for (const m of modalidades.filter(m => m.ativo)) {
+        for (const m of modalidades) {
           const idx = modalidades.findIndex(x => x.id === m.id);
-          if (!categoriasExistentes[m.id]) {
+          if (m.isNew) {
             try { await apiFetch(`/eventos/${eventoId}/categorias`, { method: "POST", body: JSON.stringify({ nome: m.nome, distancia: m.distancia, tipo: m.tipo, valor: m.valor, vagasTotal: m.vagasTotal ?? undefined, genero: "MISTO", ativo: true, ordem: idx }) }); } catch { }
           } else {
-            try { await apiFetch(`/categorias/${categoriasExistentes[m.id]}`, { method: "PUT", body: JSON.stringify({ valor: m.valor, vagasTotal: m.vagasTotal ?? null, ordem: idx }) }); } catch { }
+            try { await apiFetch(`/categorias/${m.id}`, { method: "PUT", body: JSON.stringify({ nome: m.nome, distancia: m.distancia, tipo: m.tipo, valor: m.valor, vagasTotal: m.vagasTotal ?? null, ordem: idx }) }); } catch { }
           }
         }
         // Cupons
@@ -695,6 +673,8 @@ export default function EditarEventoPage() {
               <CategoriesStep
                 modalidades={modalidades}
                 setModalidades={setModalidades}
+                categoriasParaDeletar={categoriasParaDeletar}
+                setCategoriasParaDeletar={setCategoriasParaDeletar}
               />
             )}
             {step === 5 && (

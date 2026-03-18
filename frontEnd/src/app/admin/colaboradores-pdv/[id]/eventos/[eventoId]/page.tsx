@@ -217,14 +217,14 @@ export default function ColaboradorEventoInscricoes() {
       {/* Tabela */}
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h3 className="font-bold text-slate-900">Inscrições realizadas</h3>
-          <span className="text-sm text-slate-400">{inscricoes.length} {inscricoes.length === 1 ? "inscrição" : "inscrições"}</span>
+          <h3 className="font-bold text-slate-900">Atletas registrados</h3>
+          <span className="text-sm text-slate-400">{inscricoes.length} {inscricoes.length === 1 ? "atleta" : "atletas"}</span>
         </div>
 
         {inscricoes.length === 0 ? (
           <div className="text-center py-20 text-slate-400">
             <FileText className="w-12 h-12 mx-auto mb-3 text-slate-200" />
-            <p className="text-sm">Nenhuma inscrição realizada por este colaborador neste evento.</p>
+            <p className="text-sm">Nenhum atleta registrado por este colaborador neste evento.</p>
           </div>
         ) : (
           <>

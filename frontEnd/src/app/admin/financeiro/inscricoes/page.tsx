@@ -251,7 +251,7 @@ export default function InscricoesRelatorioPage() {
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
       doc.setTextColor(...TEXT_DARK);
-      doc.text("Relação de Inscritos (Filtros Aplicados)", marginLeft, nextY);
+      doc.text("Relação de Atletas (Filtros Aplicados)", marginLeft, nextY);
 
       const rows = inscricoesFiltradas.map(i => [
         formatDate(i.criadoEm),

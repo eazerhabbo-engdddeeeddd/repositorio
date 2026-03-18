@@ -286,9 +286,9 @@ export default function PdvRelatorioPage() {
           <div className="flex items-center gap-2 text-xs text-slate-400 mb-0.5">
             <Link href="/admin/financeiro" className="hover:text-slate-600 transition-colors">Relatórios</Link>
             <span>/</span>
-            <span className="text-slate-600">Inscrições PDV</span>
+            <span className="text-slate-600">Atletas PDV</span>
           </div>
-          <h2 className="text-2xl font-bold text-slate-900">Relatório de Inscrições PDV</h2>
+          <h2 className="text-2xl font-bold text-slate-900">Relatório de Atletas PDV</h2>
         </div>
       </div>
 

@@ -216,7 +216,7 @@ function ColaboradoresPdvContent() {
               )}
 
               <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                <span className="text-xs text-slate-400">Eventos · Inscrições</span>
+                <span className="text-xs text-slate-400">Eventos · Atletas</span>
                 <span className="text-sm font-bold text-[#ed7424]">
                   {c.eventos.length} · {c._count.inscricoes}
                 </span>

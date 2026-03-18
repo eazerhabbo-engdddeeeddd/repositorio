@@ -258,7 +258,7 @@ export default function EventosAdminPage() {
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Painel de Eventos</h1>
-          <p className="text-slate-500 mt-1 text-base">Gerencie competições, status e inscrições da plataforma</p>
+          <p className="text-slate-500 mt-1 text-base">Gerencie competições, status e atletas da plataforma</p>
         </div>
         <button
           onClick={handleNovoEvento}
@@ -402,7 +402,7 @@ export default function EventosAdminPage() {
                   <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider rounded-tl-2xl">Identificação do Evento</th>
                   <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Local & Data</th>
                   <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Status Operacional</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Inscritos</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Atletas</th>
                   <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right rounded-tr-2xl">Ações Rápidas</th>
                 </tr>
               </thead>
@@ -465,7 +465,7 @@ export default function EventosAdminPage() {
                         <Link
                           href={`/admin/eventos/${evento.id}/inscritos`}
                           className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-600 hover:text-slate-900 text-xs font-bold rounded-lg transition-all shadow-sm"
-                          title="Gerenciar lista de inscritos"
+                          title="Gerenciar lista de atletas"
                         >
                           <Users className="w-3.5 h-3.5" /> Atletas
                         </Link>

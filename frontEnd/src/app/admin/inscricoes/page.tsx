@@ -109,13 +109,13 @@ export default function InscricoesAdminPage() {
       {/* Top Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-2 text-sm text-slate-500 font-medium mb-1">
-          <LayoutGrid className="w-4 h-4" /> ContaPassos <ChevronRight className="w-3.5 h-3.5" /> Inscrições
+          <LayoutGrid className="w-4 h-4" /> ContaPassos <ChevronRight className="w-3.5 h-3.5" /> Atletas
         </div>
         <div className="flex items-center gap-3">
         </div>
       </div>
       <div>
-        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Monitor de Inscrições</h1>
+        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Monitor de Atletas</h1>
         <p className="text-sm text-slate-500 mt-1">Visão geral, métricas de conversão e check-outs em tempo real.</p>
       </div>
 

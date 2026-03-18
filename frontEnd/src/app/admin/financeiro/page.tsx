@@ -17,9 +17,9 @@ const RELATORIOS = [
   {
     href: "/admin/financeiro/inscricoes",
     icon: Users,
-    titulo: "Inscrições",
-    descricao: "Relatório de inscrições totais, confirmadas e reembolsadas com filtros de data e evento.",
-    badge: "Inscrições",
+    titulo: "Atletas",
+    descricao: "Relatório de atletas totais, confirmados e reembolsados com filtros de data e evento.",
+    badge: "Atletas",
     exportLabel: "Exportar PDF e CSV",
   },
   {
@@ -33,9 +33,9 @@ const RELATORIOS = [
   {
     href: "/admin/financeiro/pdv",
     icon: MonitorSmartphone,
-    titulo: "Inscrições PDV",
-    descricao: "Relatório de inscrições realizadas por colaboradores PDV, filtrado por colaborador e evento.",
-    badge: "Inscrições",
+    titulo: "Atletas PDV",
+    descricao: "Relatório de atletas registrados por colaboradores PDV, filtrado por colaborador e evento.",
+    badge: "Atletas",
     exportLabel: "Exportar PDF",
   },
 ];

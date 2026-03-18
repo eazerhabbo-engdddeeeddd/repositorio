@@ -833,7 +833,7 @@ export default function InscritosEventoPage() {
             </Link>
             <div>
               <div className="flex items-center gap-3">
-                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Inscritos</h1>
+                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Atletas</h1>
                 <span className="px-2.5 py-1 bg-emerald-100 text-emerald-700 text-xs font-semibold rounded-full items-center inline-flex gap-1 border border-emerald-200/50">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-sm animate-pulse" />
                   Ativo
@@ -1021,7 +1021,7 @@ export default function InscritosEventoPage() {
               <p className="text-sm text-slate-500 max-w-sm mx-auto mb-6">
                 {(busca || filtroStatus !== "TODOS" || filtroCategoria !== "TODAS")
                   ? "Não encontramos inscrições com os filtros atuais. Tente limpar a busca ou mudar os filtros."
-                  : "Ainda não existem inscritos registrados para esse evento."}
+                  : "Ainda não existem atletas registrados para esse evento."}
               </p>
               {(busca || filtroStatus !== "TODOS" || filtroCategoria !== "TODAS") && (
                 <button
@@ -1194,7 +1194,7 @@ export default function InscritosEventoPage() {
           {inscricoesFiltradas.length > 0 && (
             <div className="px-5 py-4 bg-slate-50/50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
               <span className="text-slate-500">
-                Mostrando <strong className="font-semibold text-slate-800">{inscricoes.length}</strong> inscritos
+                Mostrando <strong className="font-semibold text-slate-800">{inscricoes.length}</strong> atletas
                 {hasNextPage && <span className="ml-1 text-slate-400">(há mais resultados)</span>}
               </span>
               {hasNextPage && (

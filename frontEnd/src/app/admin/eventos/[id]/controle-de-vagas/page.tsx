@@ -132,7 +132,7 @@ export default function ControleDeVagasPage() {
               <CheckCircle className="w-5 h-5 text-emerald-600" />
             </div>
             <div>
-              <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Inscritos Confirmados</p>
+              <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Atletas Confirmados</p>
               <p className="text-2xl font-black text-emerald-700 leading-none">
                 {totais.confirmadas.toLocaleString('pt-BR')}
               </p>

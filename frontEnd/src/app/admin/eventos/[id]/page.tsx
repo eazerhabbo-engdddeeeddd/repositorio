@@ -116,7 +116,7 @@ export default function EventoDashboardPage() {
       colorValue: true,
     },
     {
-      label: "Inscrições",
+      label: "Atletas",
       value: inscricoes.confirmadas.toLocaleString("pt-BR"),
       subtext: `de ${inscricoes.total.toLocaleString("pt-BR")} no total`,
       icon: <CheckCircle className="w-5 h-5" />,
@@ -146,7 +146,7 @@ export default function EventoDashboardPage() {
 
   const navCards: NavCard[] = [
     {
-      label: "Inscrições",
+      label: "Atletas",
       description: "Lista de atletas, confirmados e gestão",
       icon: Users,
       href: `/admin/eventos/${id}/inscritos`,
@@ -168,7 +168,7 @@ export default function EventoDashboardPage() {
     },
     {
       label: "Controle de Vagas",
-      description: "Vagas disponíveis e inscritos confirmados",
+      description: "Vagas disponíveis e atletas confirmados",
       icon: Users,
       href: `/admin/eventos/${id}/controle-de-vagas`,
       color: "text-blue-600",

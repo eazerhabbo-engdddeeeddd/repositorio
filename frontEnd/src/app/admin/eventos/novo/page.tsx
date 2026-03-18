@@ -560,7 +560,7 @@ export default function NovoEventoPage() {
 
   const etapas = [
     { numero: 1, titulo: "Informações Básicas", icon: FileText },
-    { numero: 2, titulo: "Inscrições", icon: Users },
+    { numero: 2, titulo: "Atletas", icon: Users },
     { numero: 3, titulo: "Configurações", icon: Settings },
     { numero: 4, titulo: "Cupons", icon: Ticket },
   ];

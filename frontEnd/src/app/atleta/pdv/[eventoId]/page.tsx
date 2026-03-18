@@ -9,6 +9,7 @@ import {
   Mail, Phone, User, FileDown, Hash,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { useCpfLookup } from "@/hooks/useCpfLookup";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -288,6 +289,18 @@ export default function AtletaPdvEventoPage() {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
+  const { buscarPorCpf, cpfStatus, resetCpfStatus } = useCpfLookup();
+  const CPF_STATUS_BADGE: Record<string, string> = {
+    buscando: "text-slate-500 bg-slate-50 border border-slate-200",
+    encontrado: "text-emerald-700 bg-emerald-50 border border-emerald-200",
+    nao_encontrado: "text-slate-500 bg-slate-50 border border-slate-200",
+  };
+  const CPF_STATUS_TEXT: Record<string, string> = {
+    buscando: "Buscando dados...",
+    encontrado: "Preenchido automaticamente",
+    nao_encontrado: "CPF não encontrado — preencha manualmente",
+  };
+
   // Kit
   const [kitSelecionadoId, setKitSelecionadoId] = useState("");
   const [kitSelecoes, setKitSelecoes] = useState<Record<string, string>>({});
@@ -468,6 +481,7 @@ export default function AtletaPdvEventoPage() {
 
   function fecharModal() {
     setShowModal(false);
+    resetCpfStatus();
     setKitSelecionadoId("");
     setKitSelecoes({});
     setExtrasSelecao({});
@@ -905,10 +919,31 @@ export default function AtletaPdvEventoPage() {
                   <input
                     type="text"
                     value={form.cpf}
-                    onChange={(e) => setForm((f) => ({ ...f, cpf: mascaraCpf(e.target.value) }))}
+                    onChange={(e) => {
+                      const masked = mascaraCpf(e.target.value);
+                      setForm((f) => ({ ...f, cpf: masked }));
+                      const digits = masked.replace(/\D/g, "");
+                      if (digits.length < 11) { resetCpfStatus(); }
+                      if (digits.length === 11) {
+                        buscarPorCpf(digits).then((dados) => {
+                          if (dados) setForm((f) => ({
+                            ...f,
+                            nomeAtleta: dados.nome ?? f.nomeAtleta,
+                            dataNascimento: dados.dataNascimento ?? f.dataNascimento,
+                            sexo: dados.sexo ?? f.sexo,
+                          }));
+                        });
+                      }
+                    }}
                     placeholder="000.000.000-00"
                     className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
+                  {cpfStatus !== "idle" && (
+                    <div className={`mt-2 flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg ${CPF_STATUS_BADGE[cpfStatus] ?? ""}`}>
+                      {cpfStatus === "buscando" && <Loader2 className="w-3 h-3 animate-spin shrink-0" />}
+                      <span>{CPF_STATUS_TEXT[cpfStatus]}</span>
+                    </div>
+                  )}
                 </div>
               </div>
 

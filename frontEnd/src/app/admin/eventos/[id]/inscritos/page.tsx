@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { KPIGrid, KPIItem } from "@/components/admin/KPIGrid";
 import { Drawer } from "@/components/admin/Drawer";
+import { useCpfLookup } from "@/hooks/useCpfLookup";
 
 interface Inscricao {
   id: string;
@@ -269,6 +270,18 @@ export default function InscritosEventoPage() {
   const [contaVinculada, setContaVinculada] = useState<any | null>(null);
   const buscaTimeout = useRef<NodeJS.Timeout | null>(null);
 
+  const { buscarPorCpf, cpfStatus, resetCpfStatus } = useCpfLookup();
+  const CPF_STATUS_BADGE: Record<string, string> = {
+    buscando: "text-slate-500 bg-slate-50 border border-slate-200",
+    encontrado: "text-emerald-700 bg-emerald-50 border border-emerald-200",
+    nao_encontrado: "text-slate-500 bg-slate-50 border border-slate-200",
+  };
+  const CPF_STATUS_TEXT: Record<string, string> = {
+    buscando: "Buscando dados...",
+    encontrado: "Preenchido automaticamente",
+    nao_encontrado: "CPF não encontrado — preencha manualmente",
+  };
+
   function handleBuscaChange(q: string) {
     setBuscaQuery(q);
     if (buscaTimeout.current) clearTimeout(buscaTimeout.current);
@@ -310,6 +323,7 @@ export default function InscritosEventoPage() {
 
   function desvincularConta() {
     setContaVinculada(null);
+    resetCpfStatus();
     setFormCriar(prev => ({
       ...prev,
       nomeAtleta: "", cpf: "", email: "", telefone: "",
@@ -593,6 +607,7 @@ export default function InscritosEventoPage() {
       }
       setModalCriar(false);
       setFormCriar({ categoriaId: "", nomeAtleta: "", cpf: "", email: "", telefone: "", dataNascimento: "", sexo: "", cidade: "", estado: "" });
+      resetCpfStatus();
       setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({});
       setContaVinculada(null); setBuscarContaAberto(false); setBuscaQuery(""); setBuscaResultados([]);
       alert(`Inscrição criada! Número de peito: #${data.inscricao.numero}`);
@@ -1750,10 +1765,27 @@ export default function InscritosEventoPage() {
                         .replace(/(\d{3})(\d{3})/, "$1.$2")
                         .replace(/(\d{3})/, "$1");
                       setFormCriar(f => ({ ...f, cpf: mask }));
+                      if (v.length < 11) { resetCpfStatus(); }
+                      if (v.length === 11) {
+                        buscarPorCpf(v).then((dados) => {
+                          if (dados) setFormCriar(f => ({
+                            ...f,
+                            nomeAtleta: dados.nome ?? f.nomeAtleta,
+                            dataNascimento: dados.dataNascimento ?? f.dataNascimento,
+                            sexo: dados.sexo ?? f.sexo,
+                          }));
+                        });
+                      }
                     }}
                     placeholder="000.000.000-00"
                     className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
+                  {cpfStatus !== "idle" && (
+                    <div className={`mt-2 flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg ${CPF_STATUS_BADGE[cpfStatus] ?? ""}`}>
+                      {cpfStatus === "buscando" && <Loader2 className="w-3 h-3 animate-spin shrink-0" />}
+                      <span>{CPF_STATUS_TEXT[cpfStatus]}</span>
+                    </div>
+                  )}
                 </div>
               </div>
 

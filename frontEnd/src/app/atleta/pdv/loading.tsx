@@ -14,8 +14,8 @@ export default function LoadingPdv() {
                     />
                 </div>
                 <div className="absolute inset-0 mask-logo z-10 w-full h-full flex items-end justify-center overflow-hidden">
-                    <div className="w-full absolute bottom-0 bg-gradient-to-t from-[#ed7424] via-[#f59e0b] to-[#ed7424] animate-wave-fill" />
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/50 to-transparent animate-shimmer-fast" />
+                    <div className="w-full absolute bottom-0 bg-gradient-to-t from-[#ed7424] via-[#f59e0b] to-[#ed7424] loading-wave" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/50 to-transparent loading-shimmer" />
                 </div>
             </div>
             <div className="flex flex-col items-center gap-3">
@@ -23,7 +23,7 @@ export default function LoadingPdv() {
                     Aguarde
                 </p>
                 <div className="w-32 h-[3px] bg-slate-200/50 rounded-full overflow-hidden relative">
-                    <div className="absolute h-full bg-gradient-to-r from-[#ed7424] to-[#f59e0b] rounded-full animate-progress-bar" />
+                    <div className="absolute h-full bg-gradient-to-r from-[#ed7424] to-[#f59e0b] rounded-full loading-progress" />
                 </div>
             </div>
         </div>

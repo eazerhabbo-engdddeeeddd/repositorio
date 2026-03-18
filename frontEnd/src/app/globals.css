@@ -202,61 +202,53 @@
   animation: float 3s ease-in-out infinite;
 }
 
-@keyframes shimmer-fast {
+@keyframes loading-shimmer {
   0% {
     transform: translateX(-150%) skewX(-20deg);
   }
-
   100% {
     transform: translateX(200%) skewX(-20deg);
   }
 }
 
-.animate-shimmer-fast {
-  animation: shimmer-fast 2s infinite;
+.loading-shimmer {
+  animation: loading-shimmer 2s linear infinite;
 }
 
-@keyframes progress-bar {
+@keyframes loading-progress {
   0% {
     transform: translateX(-100%);
   }
-
   50% {
     transform: translateX(150%);
   }
-
   100% {
     transform: translateX(400%);
   }
 }
 
-.animate-progress-bar {
-  animation: progress-bar 1.5s infinite ease-in-out;
+.loading-progress {
+  animation: loading-progress 1.5s ease-in-out infinite;
   position: absolute;
   width: 30%;
   height: 100%;
-  will-change: transform;
 }
 
-@keyframes wave-fill {
-
-  0%,
-  100% {
+@keyframes loading-wave {
+  0%, 100% {
     transform: scaleY(0.1);
     opacity: 0.4;
   }
-
   50% {
     transform: scaleY(1);
     opacity: 1;
   }
 }
 
-.animate-wave-fill {
-  animation: wave-fill 3s ease-in-out infinite;
+.loading-wave {
+  animation: loading-wave 3s ease-in-out infinite;
   transform-origin: bottom;
   height: 100%;
-  will-change: transform, opacity;
 }
 
 .mask-logo {

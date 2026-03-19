@@ -89,6 +89,18 @@ async function processarJob(job: {
             evento: { select: { titulo: true } },
           },
         },
+        pedido: {
+          include: {
+            inscricoes: {
+              where: { status: { in: ['RESERVADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO'] } },
+              select: {
+                id: true, categoriaId: true, eventoId: true,
+                email: true, nomeAtleta: true, usuarioId: true,
+              },
+            },
+            evento: { select: { id: true, titulo: true } },
+          },
+        },
       },
     });
 
@@ -104,122 +116,216 @@ async function processarJob(job: {
     const mpStatus = job.mpStatus;
     const startedAt = Date.now();
 
-    // ── Aprovação ────────────────────────────────────────────────────────────
-    // C1 — Whitelist: só processa se a inscrição ainda pode ser confirmada.
-    // Evita processar inscrições já CANCELADA (ex: expiradas pelo worker de expiração).
-    if (mpStatus === 'approved' && ['RESERVADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO'].includes(pagamento.inscricao.status)) {
-      console.log(`[WebhookWorker] Confirmando inscrição ${pagamento.inscricao.id}`);
+    // ── NOVO FLUXO: Pedido com múltiplas inscrições ────────────────────────────
+    if (pagamento.pedidoId && pagamento.pedido) {
+      const pedido = pagamento.pedido;
+      if (mpStatus === 'approved') {
+        console.log(`[WebhookWorker] Confirmando Pedido ${pedido.id} com ${pedido.inscricoes.length} inscrição(ões)`);
 
-      // #2 — Transação unificada: update inscrição + vagas atomicamente
-      await prisma.$transaction(async (tx) => {
-        await tx.pagamento.update({
-          where: { id: pagamento.id },
-          data: {
-            status: 'APROVADO',
-            gatewayStatus: mpStatus,
-            pagamentoEm: job.payload?.dateApproved ? new Date(job.payload.dateApproved) : new Date(),
-            webhookRecebido: job.payload,
-            webhookProcessadoEm: new Date(),
-          },
-        });
-
-        await tx.inscricao.update({
-          where: { id: pagamento.inscricao.id },
-          data: { status: 'CONFIRMADA', confirmadaEm: new Date() },
-        });
-
-        await reservationService.confirmarInscricao(pagamento.inscricao.categoriaId, tx);
-      });
-
-      invalidarCacheRelatorio(pagamento.inscricao.eventoId);
-
-      // Verificar se categoria/evento deve ser fechado por esgotamento
-      reservationService.verificarEFecharCategoria(
-        pagamento.inscricao.categoriaId,
-        pagamento.inscricao.eventoId
-      ).catch(err => console.error('[WebhookWorker] Erro ao verificar fechamento:', err));
-
-      // Número de peito — mantém sua própria tx Serializable com FOR UPDATE
-      const proximoNumero = await numeroPeitoService.gerarNumero(
-        pagamento.inscricao.id,
-        pagamento.inscricao.eventoId
-      );
-      console.log(`[WebhookWorker] Número de peito: #${proximoNumero}`);
-
-      // Notificação in-app (fire-and-forget)
-      notificarInscricaoConfirmada(pagamento.inscricao.id)
-        .catch(err => console.error('[WebhookWorker] Falha ao notificar:', err));
-
-      // E-mail de confirmação (deduplicado)
-      const dedupeKey = `INSCRICAO_CONFIRMADA:${pagamento.inscricao.id}`;
-      const jobExiste = await prisma.emailJob.findUnique({ where: { dedupeKey } });
-      if (!jobExiste) {
-        const linkAcesso = await criarTokenMagicLink(
-          pagamento.inscricao.usuarioId,
-          `/atleta/inscricoes/${pagamento.inscricao.id}`
-        );
-        await prisma.emailJob.create({
-          data: {
-            type: 'INSCRICAO_CONFIRMADA',
-            to: pagamento.inscricao.email,
-            dedupeKey,
-            payloadJson: {
-              nome: pagamento.inscricao.nomeAtleta,
-              nomeEvento: pagamento.inscricao.evento.titulo,
-              numeroPeito: proximoNumero,
-              linkAcesso,
-            },
-          },
-        });
-      }
-
-      console.log(`[WebhookWorker] Confirmação concluída para ${pagamento.inscricao.id} em ${Date.now() - startedAt}ms`);
-    }
-
-    // ── Cancelado / Recusado ──────────────────────────────────────────────────
-    else if (['cancelled', 'rejected'].includes(mpStatus)) {
-      if (['RESERVADA', 'PENDENTE_PAGAMENTO'].includes(pagamento.inscricao.status)) {
-        // M1 — liberarVagaReservada dentro da transação para garantir atomicidade
         await prisma.$transaction(async (tx) => {
           await tx.pagamento.update({
             where: { id: pagamento.id },
-            data: { status: mpStatus === 'cancelled' ? 'CANCELADO' : 'RECUSADO', gatewayStatus: mpStatus, webhookProcessadoEm: new Date() },
+            data: { status: 'APROVADO', gatewayStatus: mpStatus, pagamentoEm: job.payload?.dateApproved ? new Date(job.payload.dateApproved) : new Date(), webhookProcessadoEm: new Date() },
           });
-          await tx.inscricao.update({
-            where: { id: pagamento.inscricao.id },
-            data: { status: 'CANCELADA', canceladaEm: new Date() },
+
+          for (const inscricao of pedido.inscricoes) {
+            await tx.inscricao.update({
+              where: { id: inscricao.id },
+              data: { status: 'CONFIRMADA', confirmadaEm: new Date() },
+            });
+            await reservationService.confirmarInscricao(inscricao.categoriaId, tx);
+          }
+
+          await tx.pedido.update({ where: { id: pedido.id }, data: { status: 'CONFIRMADO' } });
+        });
+
+        invalidarCacheRelatorio(pedido.evento.id);
+
+        // Verificar fechamento de categorias/evento por esgotamento (best-effort, como no fluxo legado)
+        for (const inscricao of pedido.inscricoes) {
+          reservationService.verificarEFecharCategoria(inscricao.categoriaId, pedido.evento.id)
+            .catch(err => console.error('[WebhookWorker] Erro ao verificar fechamento:', err));
+        }
+
+        // Número de peito e emails por inscrição
+        for (const inscricao of pedido.inscricoes) {
+          const numeroPeito = await numeroPeitoService.gerarNumero(inscricao.id, pedido.evento.id).catch(() => null);
+
+          // Verificar se conta nova (sem senha)
+          const usuario = await prisma.usuario.findUnique({
+            where: { id: inscricao.usuarioId },
+            select: { senha: true },
           });
-          await reservationService.liberarVagaReservada(pagamento.inscricao.categoriaId, tx);
+          const contaNova = !usuario?.senha;
+
+          const dedupeKey = `${contaNova ? 'INSCRICAO_CONFIRMADA_NOVA_CONTA' : 'INSCRICAO_CONFIRMADA'}:${inscricao.id}`;
+          const jobExiste = await prisma.emailJob.findUnique({ where: { dedupeKey } });
+          if (!jobExiste) {
+            if (contaNova) {
+              const linkDefinirSenha = await criarTokenMagicLink(
+                inscricao.usuarioId,
+                `/atleta/inscricoes/${inscricao.id}`
+              );
+              await prisma.emailJob.create({
+                data: {
+                  type: 'INSCRICAO_CONFIRMADA_NOVA_CONTA',
+                  to: inscricao.email,
+                  dedupeKey,
+                  payloadJson: {
+                    nome: inscricao.nomeAtleta,
+                    nomeEvento: pedido.evento.titulo,
+                    numeroPeito,
+                    linkDefinirSenha,
+                  },
+                },
+              });
+            } else {
+              const linkAcesso = await criarTokenMagicLink(inscricao.usuarioId, `/atleta/inscricoes/${inscricao.id}`);
+              await prisma.emailJob.create({
+                data: {
+                  type: 'INSCRICAO_CONFIRMADA',
+                  to: inscricao.email,
+                  dedupeKey,
+                  payloadJson: {
+                    nome: inscricao.nomeAtleta,
+                    nomeEvento: pedido.evento.titulo,
+                    numeroPeito,
+                    linkAcesso,
+                  },
+                },
+              });
+            }
+          }
+        }
+      } else if (['cancelled', 'rejected'].includes(mpStatus)) {
+        await prisma.$transaction(async (tx) => {
+          await tx.pagamento.update({ where: { id: pagamento.id }, data: { status: mpStatus === 'cancelled' ? 'CANCELADO' : 'RECUSADO', gatewayStatus: mpStatus, webhookProcessadoEm: new Date() } });
+          for (const inscricao of pedido.inscricoes) {
+            await tx.inscricao.update({ where: { id: inscricao.id }, data: { status: 'CANCELADA', canceladaEm: new Date() } });
+            await reservationService.liberarVagaReservada(inscricao.categoriaId, tx);
+          }
+          await tx.pedido.update({ where: { id: pedido.id }, data: { status: 'CANCELADO' } });
         });
       }
     }
+    // ── FLUXO LEGADO: inscrição individual ────────────────────────────────────
+    else if (pagamento.inscricaoId && pagamento.inscricao) {
+      // ── Aprovação ────────────────────────────────────────────────────────────────
+      // C1 — Whitelist: só processa se a inscrição ainda pode ser confirmada.
+      if (mpStatus === 'approved' && ['RESERVADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO'].includes(pagamento.inscricao.status)) {
+        console.log(`[WebhookWorker] Confirmando inscrição ${pagamento.inscricao.id}`);
 
-    // ── Reembolsado / Chargeback ──────────────────────────────────────────────
-    else if (['refunded', 'charged_back'].includes(mpStatus)) {
-      if (pagamento.inscricao.status === 'CONFIRMADA') {
-        // M1 — cancelarInscricaoConfirmada dentro da transação para garantir atomicidade
+        // #2 — Transação unificada: update inscrição + vagas atomicamente
         await prisma.$transaction(async (tx) => {
           await tx.pagamento.update({
             where: { id: pagamento.id },
             data: {
-              status: 'REEMBOLSADO',
+              status: 'APROVADO',
               gatewayStatus: mpStatus,
-              reembolsoEm: new Date(),
+              pagamentoEm: job.payload?.dateApproved ? new Date(job.payload.dateApproved) : new Date(),
+              webhookRecebido: job.payload,
               webhookProcessadoEm: new Date(),
             },
           });
+
           await tx.inscricao.update({
-            where: { id: pagamento.inscricao.id },
-            data: { status: 'REEMBOLSADA', canceladaEm: new Date() },
+            where: { id: pagamento.inscricao!.id },
+            data: { status: 'CONFIRMADA', confirmadaEm: new Date() },
           });
-          await reservationService.cancelarInscricaoConfirmada(pagamento.inscricao.categoriaId, tx);
+
+          await reservationService.confirmarInscricao(pagamento.inscricao!.categoriaId, tx);
         });
 
-        // Verificar se categoria/evento pode ser reaberto
-        reservationService.verificarEReaverturaCategoria(
+        invalidarCacheRelatorio(pagamento.inscricao.eventoId);
+
+        // Verificar se categoria/evento deve ser fechado por esgotamento
+        reservationService.verificarEFecharCategoria(
           pagamento.inscricao.categoriaId,
           pagamento.inscricao.eventoId
-        ).catch(err => console.error('[WebhookWorker] Erro ao verificar reabertura:', err));
+        ).catch(err => console.error('[WebhookWorker] Erro ao verificar fechamento:', err));
+
+        // Número de peito — mantém sua própria tx Serializable com FOR UPDATE
+        const proximoNumero = await numeroPeitoService.gerarNumero(
+          pagamento.inscricao.id,
+          pagamento.inscricao.eventoId
+        );
+        console.log(`[WebhookWorker] Número de peito: #${proximoNumero}`);
+
+        // Notificação in-app (fire-and-forget)
+        notificarInscricaoConfirmada(pagamento.inscricao.id)
+          .catch(err => console.error('[WebhookWorker] Falha ao notificar:', err));
+
+        // E-mail de confirmação (deduplicado)
+        const dedupeKey = `INSCRICAO_CONFIRMADA:${pagamento.inscricao.id}`;
+        const jobExiste = await prisma.emailJob.findUnique({ where: { dedupeKey } });
+        if (!jobExiste) {
+          const linkAcesso = await criarTokenMagicLink(
+            pagamento.inscricao.usuarioId,
+            `/atleta/inscricoes/${pagamento.inscricao.id}`
+          );
+          await prisma.emailJob.create({
+            data: {
+              type: 'INSCRICAO_CONFIRMADA',
+              to: pagamento.inscricao.email,
+              dedupeKey,
+              payloadJson: {
+                nome: pagamento.inscricao.nomeAtleta,
+                nomeEvento: pagamento.inscricao.evento!.titulo,
+                numeroPeito: proximoNumero,
+                linkAcesso,
+              },
+            },
+          });
+        }
+
+        console.log(`[WebhookWorker] Confirmação concluída para ${pagamento.inscricao.id} em ${Date.now() - startedAt}ms`);
+      }
+
+      // ── Cancelado / Recusado ──────────────────────────────────────────────────────
+      else if (['cancelled', 'rejected'].includes(mpStatus)) {
+        if (['RESERVADA', 'PENDENTE_PAGAMENTO'].includes(pagamento.inscricao.status)) {
+          // M1 — liberarVagaReservada dentro da transação para garantir atomicidade
+          await prisma.$transaction(async (tx) => {
+            await tx.pagamento.update({
+              where: { id: pagamento.id },
+              data: { status: mpStatus === 'cancelled' ? 'CANCELADO' : 'RECUSADO', gatewayStatus: mpStatus, webhookProcessadoEm: new Date() },
+            });
+            await tx.inscricao.update({
+              where: { id: pagamento.inscricao!.id },
+              data: { status: 'CANCELADA', canceladaEm: new Date() },
+            });
+            await reservationService.liberarVagaReservada(pagamento.inscricao!.categoriaId, tx);
+          });
+        }
+      }
+
+      // ── Reembolsado / Chargeback ──────────────────────────────────────────────────
+      else if (['refunded', 'charged_back'].includes(mpStatus)) {
+        if (pagamento.inscricao.status === 'CONFIRMADA') {
+          // M1 — cancelarInscricaoConfirmada dentro da transação para garantir atomicidade
+          await prisma.$transaction(async (tx) => {
+            await tx.pagamento.update({
+              where: { id: pagamento.id },
+              data: {
+                status: 'REEMBOLSADO',
+                gatewayStatus: mpStatus,
+                reembolsoEm: new Date(),
+                webhookProcessadoEm: new Date(),
+              },
+            });
+            await tx.inscricao.update({
+              where: { id: pagamento.inscricao!.id },
+              data: { status: 'REEMBOLSADA', canceladaEm: new Date() },
+            });
+            await reservationService.cancelarInscricaoConfirmada(pagamento.inscricao!.categoriaId, tx);
+          });
+
+          // Verificar se categoria/evento pode ser reaberto
+          reservationService.verificarEReaverturaCategoria(
+            pagamento.inscricao.categoriaId,
+            pagamento.inscricao.eventoId
+          ).catch(err => console.error('[WebhookWorker] Erro ao verificar reabertura:', err));
+        }
       }
     }
 
@@ -238,7 +344,7 @@ async function processarJob(job: {
         isDuplicate: false,
         result: 'processed',
         pagamentoId: pagamento.id,
-        inscricaoId: pagamento.inscricao.id,
+        inscricaoId: pagamento.inscricaoId ?? null,
       },
     }).catch(() => {});
 

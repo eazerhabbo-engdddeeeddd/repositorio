@@ -25,9 +25,7 @@ async function expirarReservas(): Promise<number> {
         status: {
           in: ['RESERVADA', 'PENDENTE_PAGAMENTO']
         },
-        reservaExpiraEm: {
-          lt: new Date()
-        }
+        reservaExpiraEm: { not: null, lt: new Date() },  // ignora inscrições de Pedido (reservaExpiraEm = null)
       },
       select: {
         id: true,
@@ -253,6 +251,82 @@ async function expirarOfertasFila(): Promise<number> {
 }
 
 /**
+ * Expirar Pedidos em RASCUNHO ou AGUARDANDO_PAGAMENTO com expiraEm < now().
+ * Cancela todas as inscrições ativas do pedido e libera vagas.
+ */
+async function expirarPedidos(): Promise<number> {
+  try {
+    const pedidosExpirados = await prisma.pedido.findMany({
+      where: {
+        status: { in: ['RASCUNHO', 'AGUARDANDO_PAGAMENTO'] },
+        expiraEm: { lt: new Date() },
+      },
+      include: {
+        inscricoes: {
+          where: { status: { in: ['RESERVADA', 'PENDENTE_PAGAMENTO'] } },
+          select: { id: true, categoriaId: true, kitId: true },
+        },
+        pagamento: { select: { id: true, status: true } },
+      },
+    });
+
+    if (pedidosExpirados.length === 0) return 0;
+
+    console.log(`[Worker] Expirando ${pedidosExpirados.length} pedido(s)`);
+
+    for (const pedido of pedidosExpirados) {
+      try {
+        await prisma.$transaction(async (tx) => {
+          // Expirar inscrições ativas do pedido
+          if (pedido.inscricoes.length > 0) {
+            await tx.inscricao.updateMany({
+              where: { pedidoId: pedido.id, status: { in: ['RESERVADA', 'PENDENTE_PAGAMENTO'] } },
+              data: { status: 'EXPIRADA' },
+            });
+
+            // Liberar vagas por categoria (uma atualização por categoria única)
+            const categorias = [...new Set(pedido.inscricoes.map(i => i.categoriaId))];
+            for (const categoriaId of categorias) {
+              const count = pedido.inscricoes.filter(i => i.categoriaId === categoriaId).length;
+              await tx.categoria.update({
+                where: { id: categoriaId },
+                data: { vagasReservadasAtivas: { decrement: count } },
+              });
+            }
+
+            // Reverter kits
+            const kitsUsados = pedido.inscricoes.filter(i => i.kitId).map(i => i.kitId!);
+            for (const kitId of kitsUsados) {
+              await tx.kit.update({ where: { id: kitId }, data: { quantidadeUsada: { decrement: 1 } } });
+            }
+          }
+
+          // Expirar pagamento pendente (se houver)
+          if (pedido.pagamento && ['PENDENTE', 'PROCESSANDO'].includes(pedido.pagamento.status)) {
+            await tx.pagamento.update({
+              where: { id: pedido.pagamento.id },
+              data: { status: 'EXPIRADO' },
+            });
+          }
+
+          // Marcar pedido como EXPIRADO
+          await tx.pedido.update({ where: { id: pedido.id }, data: { status: 'EXPIRADO' } });
+        });
+
+        console.log(`[Worker] Pedido expirado: ${pedido.id} (${pedido.inscricoes.length} inscrições canceladas)`);
+      } catch (error) {
+        console.error(`[Worker] Erro ao expirar pedido ${pedido.id}:`, error);
+      }
+    }
+
+    return pedidosExpirados.length;
+  } catch (error) {
+    console.error('[Worker] Erro ao expirar pedidos:', error);
+    return 0;
+  }
+}
+
+/**
  * Sincronizar pagamentos de inscricoes CONFIRMADAS.
  * Se a inscricao esta CONFIRMADA mas o pagamento nao esta APROVADO
  * (pode ter sido expirado pelo worker antes da confirmacao manual),
@@ -348,13 +422,14 @@ async function executarCiclo(): Promise<void> {
     const pixExpirados = await expirarPagamentosPix();
     const pagamentosSincronizados = await sincronizarPagamentosConfirmados();
     const ofertasExpiradas = await expirarOfertasFila();
+    const pedidosExpirados = await expirarPedidos();
     const logsRemovidos = await limparLogsAntigos();
 
-    if (reservasExpiradas > 0 || pixExpirados > 0 || pagamentosSincronizados > 0 || ofertasExpiradas > 0) {
-      console.log(`[Worker] Ciclo concluido: ${reservasExpiradas} reservas, ${pixExpirados} PIX expirados, ${pagamentosSincronizados} pagamentos sincronizados, ${ofertasExpiradas} ofertas expiradas`);
+    if (reservasExpiradas > 0 || pixExpirados > 0 || pagamentosSincronizados > 0 || ofertasExpiradas > 0 || pedidosExpirados > 0) {
+      console.log(`[Worker] Ciclo concluido: ${reservasExpiradas} reservas, ${pixExpirados} PIX, ${pagamentosSincronizados} pagamentos, ${ofertasExpiradas} ofertas, ${pedidosExpirados} pedidos expirados`);
     }
 
-    const totalItems = reservasExpiradas + pixExpirados + pagamentosSincronizados + ofertasExpiradas + logsRemovidos;
+    const totalItems = reservasExpiradas + pixExpirados + pagamentosSincronizados + ofertasExpiradas + pedidosExpirados + logsRemovidos;
     prisma.workerLog.create({
       data: {
         jobName: 'expiration_worker',
@@ -418,17 +493,20 @@ export async function executarWorkerUmaVez(): Promise<{
   pixExpirados: number;
   pagamentosSincronizados: number;
   ofertasExpiradas: number;
+  pedidosExpirados: number;
 }> {
   const reservasExpiradas = await expirarReservas();
   const pixExpirados = await expirarPagamentosPix();
   const pagamentosSincronizados = await sincronizarPagamentosConfirmados();
   const ofertasExpiradas = await expirarOfertasFila();
+  const pedidosExpirados = await expirarPedidos();
 
   return {
     reservasExpiradas,
     pixExpirados,
     pagamentosSincronizados,
     ofertasExpiradas,
+    pedidosExpirados,
   };
 }
 

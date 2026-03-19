@@ -530,7 +530,10 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         }),
         prisma.pagamento.findMany({
           where: {
-            inscricao: { eventoId },
+            OR: [
+              { inscricao: { eventoId } },
+              { pedido: { eventoId } },
+            ],
           },
           orderBy: { criadoEm: 'desc' },
           take: 50,
@@ -813,7 +816,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
       // Monta filtro base (data + evento)
       const whereBase: Record<string, any> = {};
       if (Object.keys(filtroCriadoEm).length > 0) whereBase.criadoEm = filtroCriadoEm;
-      if (eventoId) whereBase.inscricao = { eventoId };
+      if (eventoId) whereBase.OR = [{ inscricao: { eventoId } }, { pedido: { eventoId } }];
 
       // Filtro de status
       const statusConfirmadas:    StatusPagamento[] = ['APROVADO'];

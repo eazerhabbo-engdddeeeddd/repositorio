@@ -29,7 +29,7 @@ interface UserData {
   id: string;
   nome: string;
   email: string;
-  cpf: string;
+  cpf: string | null;
   telefone: string | null;
   dataNascimento: string | null;
   sexo: string | null;
@@ -481,7 +481,7 @@ export default function PerfilPage() {
               </label>
               <input
                 type="text"
-                value={formatCPF(user.cpf)}
+                value={user.cpf ? formatCPF(user.cpf) : 'Não cadastrado'}
                 readOnly
                 className="w-full px-4 py-3 text-base bg-slate-50 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed shadow-sm"
               />

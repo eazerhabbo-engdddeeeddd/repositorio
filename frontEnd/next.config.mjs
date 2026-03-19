@@ -63,6 +63,10 @@ const nextConfig = {
         protocol: "https",
         hostname: "pub-f82f16f6ede440929600be014d00acc2.r2.dev",
       },
+      {
+        protocol: "https",
+        hostname: "*.googleusercontent.com",
+      },
     ],
   },
 };

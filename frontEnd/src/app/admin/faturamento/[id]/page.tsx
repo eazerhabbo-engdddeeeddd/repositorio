@@ -58,7 +58,7 @@ interface Transacao {
     cidade: string;
     estado: string;
     categoria: { nome: string; distancia: string };
-  };
+  } | null;
 }
 
 interface EventoDetalhe {
@@ -170,7 +170,7 @@ export default function FaturamentoEventoPage() {
     setReembolsando(true);
     setErroReembolso(null);
     try {
-      const res = await apiFetch(`/admin/inscricoes/${modalTransacao.inscricao.id}/reembolso`, {
+      const res = await apiFetch(`/admin/inscricoes/${modalTransacao.inscricao?.id}/reembolso`, {
         method: "POST",
         body: JSON.stringify({ motivo: motivoReembolso }),
       });
@@ -489,11 +489,11 @@ export default function FaturamentoEventoPage() {
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center font-bold text-sm shrink-0 border border-orange-100">
-                            {t.inscricao.nomeAtleta.charAt(0).toUpperCase()}
+                            {t.inscricao?.nomeAtleta?.charAt(0)?.toUpperCase() ?? '—'}
                           </div>
                           <div>
-                            <p className="font-semibold text-slate-900 group-hover:text-[#ed7424] transition-colors">{t.inscricao.nomeAtleta}</p>
-                            <p className="text-xs text-slate-500 mt-0.5">{t.inscricao.email}</p>
+                            <p className="font-semibold text-slate-900 group-hover:text-[#ed7424] transition-colors">{t.inscricao?.nomeAtleta ?? 'Inscrição removida'}</p>
+                            <p className="text-xs text-slate-500 mt-0.5">{t.inscricao?.email ?? '—'}</p>
                           </div>
                         </div>
                       </td>
@@ -563,22 +563,22 @@ export default function FaturamentoEventoPage() {
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-gradient-to-br from-[#ed7424] to-[#de5a1a] rounded-xl flex items-center justify-center shrink-0">
                     <span className="text-white font-bold text-sm">
-                      {modalTransacao.inscricao.nomeAtleta.charAt(0).toUpperCase()}
+                      {modalTransacao.inscricao?.nomeAtleta?.charAt(0)?.toUpperCase() ?? '?'}
                     </span>
                   </div>
                   <div>
-                    <p className="font-semibold text-slate-900">{modalTransacao.inscricao.nomeAtleta}</p>
-                    <p className="text-xs text-slate-500">{formatCpf(modalTransacao.inscricao.cpf)}</p>
+                    <p className="font-semibold text-slate-900">{modalTransacao.inscricao?.nomeAtleta ?? '—'}</p>
+                    <p className="text-xs text-slate-500">{modalTransacao.inscricao?.cpf ? formatCpf(modalTransacao.inscricao.cpf) : '—'}</p>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 gap-2 pt-1">
                   <div className="flex items-center gap-2 text-sm text-slate-600">
                     <Mail className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span className="truncate">{modalTransacao.inscricao.email}</span>
+                    <span className="truncate">{modalTransacao.inscricao?.email ?? '—'}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm text-slate-600">
                     <Phone className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span>{formatTelefone(modalTransacao.inscricao.telefone)}</span>
+                    <span>{modalTransacao.inscricao?.telefone ? formatTelefone(modalTransacao.inscricao.telefone) : '—'}</span>
                   </div>
                 </div>
               </div>
@@ -590,7 +590,7 @@ export default function FaturamentoEventoPage() {
               <div className="space-y-3">
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-500">Inscrição</span>
-                  <span className="font-medium text-slate-900 border-b border-transparent">{modalTransacao.inscricao.categoria.nome}</span>
+                  <span className="font-medium text-slate-900 border-b border-transparent">{modalTransacao.inscricao?.categoria?.nome ?? '—'}</span>
                 </div>
 
                 <div className="flex justify-between text-sm">
@@ -634,13 +634,13 @@ export default function FaturamentoEventoPage() {
               {/* Contato Direto */}
               <div className="flex gap-3">
                 <a
-                  href={`mailto:${modalTransacao.inscricao.email}`}
+                  href={`mailto:${modalTransacao.inscricao?.email ?? ''}`}
                   className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition-colors"
                 >
                   <Mail className="w-4 h-4" /> E-mail
                 </a>
                 <a
-                  href={`https://wa.me/55${modalTransacao.inscricao.telefone.replace(/\D/g, "")}`}
+                  href={`https://wa.me/55${(modalTransacao.inscricao?.telefone ?? '').replace(/\D/g, "")}`}
                   target="_blank"
                   className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl text-sm font-semibold transition-colors"
                 >

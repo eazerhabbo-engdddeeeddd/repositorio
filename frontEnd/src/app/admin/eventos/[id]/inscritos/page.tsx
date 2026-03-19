@@ -730,6 +730,7 @@ export default function InscritosEventoPage() {
   const inscricoesFiltradas = getInscricoesFiltradas();
   const totalConfirmadas = getEstatistica("CONFIRMADA");
   const totalCanceladas = getEstatistica("CANCELADA") + getEstatistica("EXPIRADA") + getEstatistica("REEMBOLSADA");
+  const totalPendentes = getEstatistica("RESERVADA") + getEstatistica("PENDENTE_PAGAMENTO") + getEstatistica("AGUARDANDO_CONFIRMACAO");
 
   function handlePrint(insc: Inscricao) {
     const statusLabel = getStatusConfig(insc).label.toUpperCase();
@@ -905,27 +906,28 @@ export default function InscritosEventoPage() {
           <KPIGrid
             kpis={[
               {
-                label: "Canceladas",
-                value: totalCanceladas,
-                icon: <XCircle className="w-5 h-5" />,
-                color: "red",
-                colorValue: true,
-                subtext: "Pendências ou estornos",
-              },
-              {
-                label: "Total",
-                value: inscricoes.length,
-                icon: <Users className="w-5 h-5" />,
-                color: "blue",
-                subtext: "Todas as intenções",
-              },
-              {
                 label: "Confirmadas",
                 value: totalConfirmadas,
                 icon: <CheckCircle className="w-5 h-5" />,
                 color: "emerald",
                 colorValue: true,
                 subtext: "Pagamento aprovado",
+              },
+              {
+                label: "Pendentes",
+                value: totalPendentes,
+                icon: <Clock className="w-5 h-5" />,
+                color: "amber",
+                colorValue: true,
+                subtext: "Aguardando pagamento",
+              },
+              {
+                label: "Canceladas",
+                value: totalCanceladas,
+                icon: <XCircle className="w-5 h-5" />,
+                color: "red",
+                colorValue: true,
+                subtext: "Pendências ou estornos",
               },
             ]}
           />

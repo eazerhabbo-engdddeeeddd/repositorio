@@ -22,6 +22,7 @@ import {
   Mail,
   Phone,
   Tag,
+  Clock,
 } from "lucide-react";
 import { Drawer } from "@/components/admin/Drawer";
 
@@ -70,6 +71,7 @@ interface EventoDetalhe {
   };
   resumo: {
     confirmadas: VendasResumo;
+    pendentes: VendasResumo;
     naoFinalizadas: VendasResumo;
     reembolsadas: VendasResumo;
   };
@@ -227,6 +229,7 @@ export default function FaturamentoEventoPage() {
 
   const totalGeral =
     resumo.confirmadas.valor +
+    resumo.pendentes.valor +
     resumo.naoFinalizadas.valor +
     resumo.reembolsadas.valor;
 
@@ -274,103 +277,74 @@ export default function FaturamentoEventoPage() {
         </button>
       </div>
 
-      {/* Linha 1: Receita Líquida + Vendas por Categoria */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Receita Líquida (Hero Card) */}
-        <div className="bg-white rounded-2xl p-6 border border-emerald-100 shadow-sm relative overflow-hidden flex flex-col justify-between">
-          <div className="absolute top-0 right-0 p-4 opacity-[0.03] pointer-events-none">
-            <DollarSign className="w-40 h-40 text-emerald-900" />
-          </div>
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center shrink-0">
-                <CheckCircle className="w-5 h-5 text-emerald-600" />
-              </div>
-              <div>
-                <span className="text-emerald-700 text-xs font-bold uppercase tracking-wider">Receita Líquida Estimada</span>
-                <p className="text-slate-500 text-[10px] font-medium uppercase tracking-wider mt-0.5">Faturamento limpo de reembolsos</p>
-              </div>
+      {/* Faturamento (Receita Líquida Hero Card) */}
+      <div className="bg-white rounded-2xl p-6 border border-emerald-100 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div className="absolute top-0 right-0 p-4 opacity-[0.03] pointer-events-none">
+          <DollarSign className="w-40 h-40 text-emerald-900" />
+        </div>
+        <div>
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center shrink-0">
+              <CheckCircle className="w-5 h-5 text-emerald-600" />
             </div>
-
-            <div className="mt-4 flex items-end gap-3 z-10 relative">
-              <p className="text-4xl md:text-5xl font-extrabold text-emerald-600 tracking-tight">{formatCurrency(resumo.confirmadas.valor)}</p>
+            <div>
+              <span className="text-emerald-700 text-xs font-bold uppercase tracking-wider">Receita Líquida Estimada</span>
+              <p className="text-slate-500 text-[10px] font-medium uppercase tracking-wider mt-0.5">Faturamento limpo de reembolsos</p>
             </div>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 pt-4 border-t border-slate-100 relative z-10">
-            <div>
-              <p className="text-xs text-slate-500 font-medium uppercase tracking-wider mb-0.5">Volume Bruto</p>
-              <p className="font-semibold text-slate-700">{formatCurrency(totalGeral)}</p>
-            </div>
-            <div className="hidden sm:block w-px h-8 bg-slate-200" />
-            <div>
-              <p className="text-xs text-slate-500 font-medium uppercase tracking-wider mb-0.5">TKT Médio</p>
-              <p className="font-semibold text-slate-700">
-                {resumo.confirmadas.quantidade > 0 ? formatCurrency(resumo.confirmadas.valor / resumo.confirmadas.quantidade) : "R$ 0,00"}
-              </p>
-            </div>
-            <div className="hidden sm:block w-px h-8 bg-slate-200" />
-            <div>
-              <p className="text-xs text-slate-500 font-medium uppercase tracking-wider mb-0.5">Saúde / Conversão</p>
-              <div className="flex items-center gap-2">
-                <p className="font-semibold text-slate-700">
-                  {totalGeral > 0 ? ((resumo.confirmadas.valor / totalGeral) * 100).toFixed(1) : "0"}%
-                </p>
-                {totalGeral > 0 && (
-                  <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden flex justify-start">
-                    <div className="bg-emerald-500 h-full" style={{ width: `${(resumo.confirmadas.valor / totalGeral) * 100}%` }} />
-                  </div>
-                )}
-              </div>
-            </div>
+          <div className="mt-4 flex items-end gap-3 z-10 relative">
+            <p className="text-4xl md:text-5xl font-extrabold text-emerald-600 tracking-tight">{formatCurrency(resumo.confirmadas.valor)}</p>
           </div>
         </div>
 
-        {/* Vendas por Categoria */}
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm flex flex-col overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-[#ed7424]/10 rounded-lg flex items-center justify-center shrink-0">
-              <Tag className="w-4 h-4 text-[#ed7424]" />
-            </div>
-            <span className="text-slate-700 text-xs font-bold uppercase tracking-wider">Vendas por Categoria</span>
-            {vendasPorCategoria.length > 0 && (
-              <span className="ml-auto text-xs font-bold text-slate-400">{vendasPorCategoria.reduce((s, c) => s + c.quantidade, 0)} total</span>
-            )}
+        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 pt-4 border-t border-slate-100 relative z-10">
+          <div>
+            <p className="text-xs text-slate-500 font-medium uppercase tracking-wider mb-0.5">Volume Bruto</p>
+            <p className="font-semibold text-slate-700">{formatCurrency(totalGeral)}</p>
           </div>
-
-          {vendasPorCategoria.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center p-8">
-              <p className="text-sm text-slate-400 text-center">Nenhuma venda confirmada</p>
+          <div className="hidden sm:block w-px h-8 bg-slate-200" />
+          <div>
+            <p className="text-xs text-slate-500 font-medium uppercase tracking-wider mb-0.5">TKT Médio</p>
+            <p className="font-semibold text-slate-700">
+              {resumo.confirmadas.quantidade > 0 ? formatCurrency(resumo.confirmadas.valor / resumo.confirmadas.quantidade) : "R$ 0,00"}
+            </p>
+          </div>
+          <div className="hidden sm:block w-px h-8 bg-slate-200" />
+          <div>
+            <p className="text-xs text-slate-500 font-medium uppercase tracking-wider mb-0.5">Saúde / Conversão</p>
+            <div className="flex items-center gap-2">
+              <p className="font-semibold text-slate-700">
+                {totalGeral > 0 ? ((resumo.confirmadas.valor / totalGeral) * 100).toFixed(1) : "0"}%
+              </p>
+              {totalGeral > 0 && (
+                <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden flex justify-start">
+                  <div className="bg-emerald-500 h-full" style={{ width: `${(resumo.confirmadas.valor / totalGeral) * 100}%` }} />
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="divide-y divide-slate-50 flex-1">
-              {(() => {
-                const totalVendas = vendasPorCategoria.reduce((s, c) => s + c.valorTotal, 0);
-                return vendasPorCategoria.map((cat) => {
-                  const pct = totalVendas > 0 ? (cat.valorTotal / totalVendas) * 100 : 0;
-                  return (
-                    <div key={cat.categoriaId} className="px-5 py-3.5 flex items-center justify-between gap-4">
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-slate-800 text-sm truncate">{cat.nome}</p>
-                        <div className="flex items-center gap-2 mt-1.5">
-                          <div className="h-1.5 bg-slate-100 rounded-full w-24 overflow-hidden">
-                            <div className="h-full bg-[#ed7424] rounded-full transition-all" style={{ width: `${pct}%` }} />
-                          </div>
-                          <span className="text-xs text-slate-400 font-medium">{cat.quantidade} venda{cat.quantidade !== 1 ? "s" : ""}</span>
-                        </div>
-                      </div>
-                      <span className="font-bold text-slate-900 text-sm shrink-0">{formatCurrency(cat.valorTotal)}</span>
-                    </div>
-                  );
-                });
-              })()}
-            </div>
-          )}
+          </div>
         </div>
       </div>
 
-      {/* Linha 2: Pagamentos Suspensos + Estornos & Reembolsos */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* Pendentes + Pagamentos Suspensos + Reembolsos */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white rounded-2xl p-5 border border-amber-100 shadow-sm flex items-center justify-between group">
+          <div>
+            <div className="flex items-center gap-2.5 mb-1.5">
+              <div className="w-8 h-8 bg-amber-50 rounded-lg flex items-center justify-center">
+                <Clock className="w-4 h-4 text-amber-500" />
+              </div>
+              <span className="text-slate-500 text-xs font-bold uppercase tracking-wider">Pendentes</span>
+            </div>
+            <p className="text-2xl font-bold text-amber-500">{formatCurrency(resumo.pendentes.valor)}</p>
+            <p className="text-xs text-slate-400 mt-0.5 font-medium">{resumo.pendentes.quantidade} aguardando pagamento</p>
+          </div>
+          <div className="hidden sm:flex text-slate-300 group-hover:text-amber-200 transition-colors">
+            <Clock className="w-12 h-12 stroke-[1.5]" />
+          </div>
+        </div>
+
         <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between group">
           <div>
             <div className="flex items-center gap-2.5 mb-1.5">
@@ -402,6 +376,48 @@ export default function FaturamentoEventoPage() {
             <TrendingDown className="w-12 h-12 stroke-[1.5]" />
           </div>
         </div>
+      </div>
+
+      {/* Vendas por Categoria */}
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm flex flex-col overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2.5">
+          <div className="w-8 h-8 bg-[#ed7424]/10 rounded-lg flex items-center justify-center shrink-0">
+            <Tag className="w-4 h-4 text-[#ed7424]" />
+          </div>
+          <span className="text-slate-700 text-xs font-bold uppercase tracking-wider">Vendas por Categoria</span>
+          {vendasPorCategoria.length > 0 && (
+            <span className="ml-auto text-xs font-bold text-slate-400">{vendasPorCategoria.reduce((s, c) => s + c.quantidade, 0)} total</span>
+          )}
+        </div>
+
+        {vendasPorCategoria.length === 0 ? (
+          <div className="flex-1 flex items-center justify-center p-8">
+            <p className="text-sm text-slate-400 text-center">Nenhuma venda confirmada</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-50 flex-1">
+            {(() => {
+              const totalVendas = vendasPorCategoria.reduce((s, c) => s + c.valorTotal, 0);
+              return vendasPorCategoria.map((cat) => {
+                const pct = totalVendas > 0 ? (cat.valorTotal / totalVendas) * 100 : 0;
+                return (
+                  <div key={cat.categoriaId} className="px-5 py-3.5 flex items-center justify-between gap-4">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-slate-800 text-sm truncate">{cat.nome}</p>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <div className="h-1.5 bg-slate-100 rounded-full w-24 overflow-hidden">
+                          <div className="h-full bg-[#ed7424] rounded-full transition-all" style={{ width: `${pct}%` }} />
+                        </div>
+                        <span className="text-xs text-slate-400 font-medium">{cat.quantidade} venda{cat.quantidade !== 1 ? "s" : ""}</span>
+                      </div>
+                    </div>
+                    <span className="font-bold text-slate-900 text-sm shrink-0">{formatCurrency(cat.valorTotal)}</span>
+                  </div>
+                );
+              });
+            })()}
+          </div>
+        )}
       </div>
 
       {/* Tabela de Transações SaaS */}

@@ -608,6 +608,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         },
         resumo: {
           confirmadas: sumarizar(todos.filter((p) => p.status === 'APROVADO')),
+          pendentes: sumarizar(todos.filter((p) => ['PENDENTE', 'PROCESSANDO'].includes(p.status))),
           naoFinalizadas: sumarizar(todos.filter((p) => ['EXPIRADO', 'RECUSADO', 'CANCELADO'].includes(p.status))),
           reembolsadas: sumarizar(todos.filter((p) => ['REEMBOLSADO', 'ESTORNADO'].includes(p.status))),
         },

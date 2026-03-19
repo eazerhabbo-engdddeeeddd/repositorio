@@ -184,7 +184,7 @@ function InscricaoContent() {
   // ── Carregar evento e restaurar pedido ────────────────────────────────────
   const carregarEvento = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/eventos/slug/${slug}`);
+      const res = await fetch(`${API_BASE}/eventos/${slug}`);
       if (!res.ok) throw new Error('Evento não encontrado');
       const data = await res.json();
       setEvento(data.evento ?? data);
@@ -639,10 +639,10 @@ function InscricaoContent() {
               if (!tipoDestino) { setErroForm('Selecione para quem é o ingresso'); return; }
               setErroForm(null);
               try {
-                const res = await apiFetch(`/kits?categoriaId=${categoriaSelec?.id}`);
+                const res = await apiFetch(`/kits/evento/${evento?.id}`);
                 if (res.ok) {
-                  const kits = await res.json();
-                  setKitsDisponiveis(kits);
+                  const data = await res.json();
+                  setKitsDisponiveis(data.kits ?? data);
                 }
               } catch {}
               setStep('kit');
@@ -665,6 +665,10 @@ function InscricaoContent() {
     </div>
   );
 
+  const kitAtual = kitsDisponiveis.find((k: any) => k.id === kitSelecionado) ?? null;
+  const itensObrigatorios: any[] = kitAtual?.itens?.filter((i: any) => !i.isOpcional) ?? [];
+  const itensOpcionais: any[] = kitAtual?.itens?.filter((i: any) => i.isOpcional) ?? [];
+
   const renderFase1Kit = () => (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
@@ -678,16 +682,91 @@ function InscricaoContent() {
         <p className="text-slate-500 text-sm">Nenhum kit disponível para esta categoria.</p>
       )}
 
+      {/* Seleção do kit */}
       {kitsDisponiveis.map((kit: any) => (
         <button
           key={kit.id}
-          onClick={() => setKitSelecionado(kit.id === kitSelecionado ? null : kit.id)}
-          className={`w-full text-left rounded-2xl border-2 p-4 transition-all ${kitSelecionado === kit.id ? 'border-[#ed7424] bg-orange-50' : 'border-slate-200'}`}
+          onClick={() => { setKitSelecionado(kit.id === kitSelecionado ? null : kit.id); setKitSelecoes({}); setExtrasSelecao([]); }}
+          className={`w-full text-left rounded-2xl border-2 p-4 transition-all ${kitSelecionado === kit.id ? 'border-[#ed7424] bg-orange-50' : 'border-slate-200 hover:border-slate-300'}`}
         >
           <p className="font-bold text-slate-900">{kit.nome}</p>
-          {kit.descricao && <p className="text-sm text-slate-500">{kit.descricao}</p>}
+          {kit.descricao && <p className="text-sm text-slate-500 mt-0.5">{kit.descricao}</p>}
+          {kit.quantidade !== null && (
+            <p className="text-xs text-slate-400 mt-1">{kit.quantidade - kit.quantidadeUsada} disponíveis</p>
+          )}
         </button>
       ))}
+
+      {/* Itens obrigatórios com tamanho */}
+      {kitAtual && itensObrigatorios.filter((i: any) => i.temTamanhos).length > 0 && (
+        <div className="bg-slate-50 rounded-2xl p-4 space-y-3">
+          <p className="text-sm font-bold text-slate-700">Itens inclusos:</p>
+          {itensObrigatorios.filter((i: any) => i.temTamanhos).map((item: any) => (
+            <div key={item.id}>
+              <label className="block text-xs font-bold text-slate-500 mb-1">{item.nome}</label>
+              <select
+                value={kitSelecoes[item.id] ?? ''}
+                onChange={e => setKitSelecoes(prev => ({ ...prev, [item.id]: e.target.value }))}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
+              >
+                <option value="">Selecionar tamanho</option>
+                {item.tamanhos.map((t: any) => (
+                  <option key={t.id} value={t.nome}>{t.nome}</option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Itens opcionais */}
+      {kitAtual && itensOpcionais.length > 0 && (
+        <div className="bg-slate-50 rounded-2xl p-4 space-y-3">
+          <p className="text-sm font-bold text-slate-700">Itens opcionais:</p>
+          {itensOpcionais.map((item: any) => {
+            const selecionado = extrasSelecao.some(e => e.itemId === item.id);
+            const esgotado = item.quantidade !== null && item.quantidadeUsada >= item.quantidade + item.quantidadeExtra;
+            return (
+              <div key={item.id} className={`rounded-xl border-2 p-3 transition-all ${selecionado ? 'border-[#ed7424] bg-orange-50' : 'border-slate-200'} ${esgotado ? 'opacity-50' : ''}`}>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-bold text-sm text-slate-900">{item.nome}</p>
+                    {item.preco ? <p className="text-xs text-[#ed7424] font-bold">+{(item.preco / 100).toFixed(2).replace('.', ',')}</p> : <p className="text-xs text-green-600">Incluso</p>}
+                  </div>
+                  <button
+                    disabled={esgotado}
+                    onClick={() => {
+                      if (selecionado) {
+                        setExtrasSelecao(prev => prev.filter(e => e.itemId !== item.id));
+                      } else {
+                        setExtrasSelecao(prev => [...prev, { itemId: item.id }]);
+                      }
+                    }}
+                    className={`text-xs font-bold px-3 py-1.5 rounded-lg transition-colors ${selecionado ? 'bg-[#ed7424] text-white' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'}`}
+                  >
+                    {selecionado ? 'Remover' : 'Adicionar'}
+                  </button>
+                </div>
+                {/* Tamanho do extra opcional */}
+                {selecionado && item.temTamanhos && (
+                  <div className="mt-2">
+                    <select
+                      value={extrasSelecao.find(e => e.itemId === item.id)?.tamanho ?? ''}
+                      onChange={e => setExtrasSelecao(prev => prev.map(ex => ex.itemId === item.id ? { ...ex, tamanho: e.target.value } : ex))}
+                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
+                    >
+                      <option value="">Selecionar tamanho</option>
+                      {item.tamanhos.map((t: any) => (
+                        <option key={t.id} value={t.nome}>{t.nome}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {erroForm && (
         <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-xl p-3 text-sm text-red-700">

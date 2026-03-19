@@ -14,7 +14,7 @@ model Usuario {
   senha               String?
   emailVerificado     Boolean              @default(false) @map("email_verificado")
   nome                String
-  cpf                 String               @unique
+  cpf                 String?              @unique
   telefone            String?
   tipo                TipoUsuario          @default(ATLETA)
   status              StatusUsuario        @default(ATIVO)
@@ -31,6 +31,7 @@ model Usuario {
   pcd                 Boolean              @default(false)
   tipoPcd             String?              @map("tipo_pcd")
   avatar              String?
+  googleId            String?              @unique @map("google_id")
   newsletter          Boolean              @default(true)
   criadoEm            DateTime             @default(now()) @map("criado_em")
   atualizadoEm        DateTime             @updatedAt @map("atualizado_em")

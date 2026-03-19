@@ -120,6 +120,7 @@ const adicionarInscricaoSchema = z.object({
   kitId: z.string().optional(),
   kitSelecoes: z.record(z.string()).optional(), // itemKitId → tamanho
   extrasSelecao: z.array(z.object({ itemId: z.string(), tamanho: z.string().optional() })).optional().default([]),
+  vincularCpfAoCadastro: z.boolean().optional(),
 });
 
 const checkoutSchema = z.object({
@@ -477,6 +478,26 @@ export async function pedidosRoutes(app: FastifyInstance) {
 
           // Recalcular totais dentro da transação para garantir consistência
           await recalcularTotaisPedido(pedidoId, tx);
+
+          // Vincular CPF ao cadastro do usuário Google (sem CPF ainda)
+          if (usuarioId && body.vincularCpfAoCadastro === true) {
+            const usuarioAtual = await tx.usuario.findUnique({
+              where: { id: usuarioId },
+              select: { cpf: true },
+            });
+            if (!usuarioAtual?.cpf) {
+              // Verificar se CPF já pertence a outra conta
+              const cpfEmUso = await tx.usuario.findFirst({
+                where: { cpf: cpfLimpo, NOT: { id: usuarioId } },
+              });
+              if (!cpfEmUso) {
+                await tx.usuario.update({
+                  where: { id: usuarioId },
+                  data: { cpf: cpfLimpo },
+                });
+              }
+            }
+          }
         }, { maxWait: 30000, timeout: 30000 });
       } catch (err: any) {
         // Best-effort: liberar vaga reservada; ignora falha para não esconder o erro original

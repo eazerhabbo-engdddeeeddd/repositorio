@@ -82,6 +82,11 @@ const envSchema = z.object({
 
   // Anthropic (Claude AI)
   ANTHROPIC_API_KEY: z.string().optional(),
+
+  // Google OAuth
+  GOOGLE_CLIENT_ID: z.string().optional().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
+  GOOGLE_CALLBACK_URL: z.string().default('http://localhost:4000/api/auth/google/callback'),
 });
 
 const _env = envSchema.safeParse(process.env);

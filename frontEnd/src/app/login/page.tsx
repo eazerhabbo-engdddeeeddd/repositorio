@@ -9,6 +9,15 @@ import { API_BASE } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { AlertCircle, ArrowLeft, ShieldCheck, Zap, Trophy, CheckCircle } from "lucide-react";
 
+const erroMsgs: Record<string, string> = {
+  google_cancelado: "Login com Google cancelado.",
+  state_invalido: "Link de autenticação inválido ou expirado. Tente novamente.",
+  google_falhou: "Não foi possível autenticar com o Google. Tente novamente.",
+  email_nao_verificado: "Seu email Google não está verificado.",
+  conta_bloqueada: "Sua conta está bloqueada. Entre em contato com o suporte.",
+  interno: "Erro interno. Tente novamente em instantes.",
+};
+
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -16,6 +25,8 @@ function LoginContent() {
   const [loginError, setLoginError] = useState<string | null>(null);
 
   const redirect = searchParams.get("redirect");
+  const erroParam = searchParams.get("erro");
+  const erroGoogle = erroParam ? (erroMsgs[erroParam] ?? "Erro ao autenticar com Google.") : null;
 
   // Se já está logado e chegou aqui com redirect, avisa e redireciona
   useEffect(() => {
@@ -146,13 +157,41 @@ function LoginContent() {
               </div>
             )}
 
-            {/* Error State */}
+            {/* Error State — Google OAuth */}
+            {erroGoogle && (
+              <div className="mb-6 p-4 bg-red-50/80 border border-red-200/60 rounded-xl flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
+                <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+                <span className="text-sm text-red-700 leading-snug">{erroGoogle}</span>
+              </div>
+            )}
+
+            {/* Error State — Email/Senha */}
             {loginError && (
               <div className="mb-6 p-4 bg-red-50/80 border border-red-200/60 rounded-xl flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
                 <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
                 <span className="text-sm text-red-700 leading-snug">{loginError}</span>
               </div>
             )}
+
+            {/* Google OAuth button */}
+            <a
+              href={`${API_BASE}/auth/google?mode=login${redirect ? `&redirect=${encodeURIComponent(redirect)}` : ''}`}
+              className="flex items-center justify-center gap-3 w-full border border-slate-200 rounded-xl py-3 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors mb-2"
+            >
+              <svg width="18" height="18" viewBox="0 0 18 18">
+                <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/>
+                <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/>
+                <path fill="#FBBC05" d="M3.964 10.707A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/>
+                <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 6.293C4.672 4.166 6.656 3.58 9 3.58z"/>
+              </svg>
+              Continuar com Google
+            </a>
+
+            <div className="flex items-center gap-3 my-4">
+              <div className="flex-1 h-px bg-slate-200" />
+              <span className="text-xs text-slate-400 font-medium">ou</span>
+              <div className="flex-1 h-px bg-slate-200" />
+            </div>
 
             {/* Formulário */}
             <LoginForm onSubmit={handleLogin} />

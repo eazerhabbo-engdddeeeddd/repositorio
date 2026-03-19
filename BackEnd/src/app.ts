@@ -18,6 +18,7 @@ import { startInstanceMetricsSync } from './services/instance.service.js';
 // Modulos
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { magicLinkRoutes } from './modules/auth/magic-link.routes.js';
+import { googleRoutes } from './modules/auth/google.routes.js';
 import { usuariosRoutes } from './modules/usuarios/usuarios.routes.js';
 import { eventosRoutes } from './modules/eventos/eventos.routes.js';
 import { inscricoesRoutes } from './modules/inscricoes/inscricoes.routes.js';
@@ -124,6 +125,7 @@ app.get('/health/db', async () => {
 // Rotas da API
 app.register(authRoutes, { prefix: '/api/auth' });
 app.register(magicLinkRoutes, { prefix: '/api/auth' });
+app.register(googleRoutes, { prefix: '/api/auth' });
 app.register(usuariosRoutes, { prefix: '/api/usuarios' });
 app.register(eventosRoutes, { prefix: '/api/eventos' });
 app.register(inscricoesRoutes, { prefix: '/api/inscricoes' });

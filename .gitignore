@@ -1,3 +1,6 @@
+# Worktrees isolados (nunca commitar)
+.worktrees/
+
 # Resultados dos testes de stress k6 (nunca commitar)
 testes_stress/
 

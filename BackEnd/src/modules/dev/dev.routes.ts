@@ -349,6 +349,7 @@ export async function devRoutes(app: FastifyInstance) {
 
     const eventoMap = new Map<string, { id: string; titulo: string; faturado: number; inscricoes: number }>();
     for (const p of pagamentosPorEvento) {
+      if (!p.inscricao) continue;
       const ev = p.inscricao.evento;
       if (!eventoMap.has(ev.id)) eventoMap.set(ev.id, { id: ev.id, titulo: ev.titulo, faturado: 0, inscricoes: 0 });
       const entry = eventoMap.get(ev.id)!;

@@ -268,7 +268,7 @@ export async function webhooksRoutes(app: FastifyInstance) {
           result: 'queued',
           isDuplicate: false,
           pagamentoId: pagamento.id,
-          inscricaoId: pagamento.inscricao.id,
+          inscricaoId: pagamento.inscricao?.id ?? null,
         },
       }).catch(() => {});
 

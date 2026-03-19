@@ -40,6 +40,8 @@ export async function getPaymentTimingStats(): Promise<PaymentTimingStats> {
     let countConfirmacao = 0;
 
     for (const p of pagamentos) {
+      if (!p.inscricao) continue;
+
       // Inscrição → Pagamento
       sumInscricaoToPagamento += p.criadoEm.getTime() - p.inscricao.criadoEm.getTime();
 

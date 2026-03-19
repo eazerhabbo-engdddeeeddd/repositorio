@@ -3,34 +3,47 @@ import Image from "next/image";
 export default function Loading() {
     return (
         <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-slate-50">
-            <div className="relative w-40 h-16 sm:w-48 sm:h-20 flex items-center justify-center mb-8">
-                {/* Camada 1: Logo base (acinzentada, com opacidade baixa) */}
-                <div className="absolute inset-0 flex items-center justify-center opacity-10 grayscale">
-                    <Image
-                        src="/logoading.png"
-                        alt="Carregando"
-                        fill
-                        className="object-contain"
-                        priority
-                    />
-                </div>
-
-                {/* Camada 2: Preenchimento laranja animado (CSS Mask) */}
-                <div className="absolute inset-0 mask-logo z-10 w-full h-full flex items-end justify-center overflow-hidden">
-                    <div className="w-full absolute bottom-0 bg-gradient-to-t from-[#ed7424] via-[#f59e0b] to-[#ed7424] loading-wave" />
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/50 to-transparent loading-shimmer" />
-                </div>
+            {/* Logo */}
+            <div className="relative w-40 h-16 sm:w-48 sm:h-20 mb-8">
+                <Image
+                    src="/CP_Horizontal.png"
+                    alt="Conta Passos"
+                    fill
+                    className="object-contain"
+                    priority
+                    style={{ filter: 'brightness(0) saturate(100%) invert(47%) sepia(98%) saturate(451%) hue-rotate(353deg) brightness(97%) contrast(94%)' }}
+                />
             </div>
 
-            {/* Texto e barra de progresso */}
-            <div className="flex flex-col items-center gap-3">
-                <p className="text-slate-600 font-bold text-xs tracking-[0.25em] max-sm:tracking-widest uppercase animate-pulse">
-                    Aguarde
-                </p>
-                <div className="w-32 h-[3px] bg-slate-200/50 rounded-full overflow-hidden relative">
-                    <div className="absolute h-full bg-gradient-to-r from-[#ed7424] to-[#f59e0b] rounded-full loading-progress" />
-                </div>
-            </div>
+            {/* Spinner simples e compatível com Chrome antigo */}
+            <svg
+                className="w-8 h-8 text-[#ed7424] mb-4"
+                style={{ animation: 'spin 1s linear infinite' }}
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+            >
+                <circle
+                    className="opacity-25"
+                    cx="12" cy="12" r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                />
+                <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                />
+            </svg>
+
+            {/* Texto */}
+            <p className="text-slate-500 font-bold text-xs tracking-[0.25em] uppercase">
+                Aguarde
+            </p>
+
+            <style>{`
+                @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+            `}</style>
         </div>
     );
 }

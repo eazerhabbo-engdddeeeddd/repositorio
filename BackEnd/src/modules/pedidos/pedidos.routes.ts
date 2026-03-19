@@ -91,7 +91,9 @@ async function recalcularTotaisPedido(pedidoId: string, tx?: any): Promise<void>
       : pedido.cupom.valor;
   }
 
-  const valorFinal = Math.max(0, valorBruto - valorDesconto);
+  const subtotalComDesconto = Math.max(0, valorBruto - valorDesconto);
+  const valorTaxaServico = Math.ceil(subtotalComDesconto * 0.10);
+  const valorFinal = subtotalComDesconto + valorTaxaServico;
 
   await db.pedido.update({
     where: { id: pedidoId },
@@ -208,8 +210,12 @@ export async function pedidosRoutes(app: FastifyInstance) {
 
       // Validar propriedade: cookie para guests, compradorId para logados
       if (usuarioId) {
-        if (pedido.compradorId && pedido.compradorId !== usuarioId) {
+        if (pedido.compradorId !== null && pedido.compradorId !== usuarioId) {
           return reply.status(403).send({ error: 'Acesso negado', statusCode: 403 });
+        }
+        // Cart not yet claimed by any user: still require cookie
+        if (pedido.compradorId === null) {
+          if (!await validarCookiePedido(request, reply, pedidoId)) return;
         }
       } else {
         // Guest: exigir cookie cp_pedido_{slug}
@@ -296,22 +302,39 @@ export async function pedidosRoutes(app: FastifyInstance) {
             statusCode: 409,
           });
         }
-        benefUsuario = await prisma.usuario.create({
-          data: {
-            email: body.beneficiario.email,
-            nome: body.beneficiario.nome,
-            cpf: cpfLimpo,
-            telefone: body.beneficiario.telefone,
-            dataNascimento: body.beneficiario.dataNascimento,
-            sexo: body.beneficiario.sexo === 'NAO_INFORMAR' ? null : body.beneficiario.sexo,
-            cidade: body.beneficiario.cidade,
-            estado: body.beneficiario.estado.toUpperCase(),
-            status: 'ATIVO',
-            tipo: 'ATLETA',
-          },
-          select: { id: true, cpf: true, status: true, senha: true },
-        });
-        contaNova = true;
+        try {
+          benefUsuario = await prisma.usuario.create({
+            data: {
+              email: body.beneficiario.email,
+              nome: body.beneficiario.nome,
+              cpf: cpfLimpo,
+              telefone: body.beneficiario.telefone,
+              dataNascimento: body.beneficiario.dataNascimento,
+              sexo: body.beneficiario.sexo === 'NAO_INFORMAR' ? null : body.beneficiario.sexo,
+              cidade: body.beneficiario.cidade,
+              estado: body.beneficiario.estado.toUpperCase(),
+              status: 'ATIVO',
+              tipo: 'ATLETA',
+            },
+            select: { id: true, cpf: true, status: true, senha: true },
+          });
+          contaNova = true;
+        } catch (err: any) {
+          if (err?.code !== 'P2002') throw err;
+          // Race condition: another request created the user first
+          benefUsuario = await prisma.usuario.findUnique({
+            where: { email: body.beneficiario.email },
+            select: { id: true, cpf: true, status: true, senha: true },
+          });
+          if (!benefUsuario) throw err; // Unexpected
+          if (benefUsuario.cpf !== cpfLimpo) {
+            return reply.status(409).send({ error: 'CPF não corresponde ao cadastrado para este email.', code: 'CPF_DIVERGENTE', statusCode: 409 });
+          }
+          if (benefUsuario.status !== 'ATIVO') {
+            return reply.status(403).send({ error: 'Conta bloqueada. Entre em contato com o suporte.', statusCode: 403 });
+          }
+          contaNova = false; // User already existed
+        }
       } else {
         if (benefUsuario.cpf !== cpfLimpo) {
           return reply.status(409).send({ error: 'CPF não corresponde ao cadastrado para este email.', code: 'CPF_DIVERGENTE', statusCode: 409 });
@@ -664,21 +687,33 @@ export async function pedidosRoutes(app: FastifyInstance) {
       const primeiroBenef = pedido.inscricoes[0];
 
       // Transação atômica: status → AGUARDANDO_PAGAMENTO + cupom++
-      await prisma.$transaction(async (tx) => {
-        await tx.pedido.update({
-          where: { id: pedidoId },
-          data: {
-            status: 'AGUARDANDO_PAGAMENTO',
-            expiraEm: body.metodoPagamento === 'PIX' ? pixExpiraEm : pedido.expiraEm,
-          },
-        });
-        if (pedido.cupom) {
-          await tx.cupom.update({
-            where: { id: pedido.cupom.id },
-            data: { quantidadeUsada: { increment: 1 } },
+      try {
+        await prisma.$transaction(async (tx) => {
+          await tx.pedido.update({
+            where: { id: pedidoId },
+            data: {
+              status: 'AGUARDANDO_PAGAMENTO',
+              expiraEm: body.metodoPagamento === 'PIX' ? pixExpiraEm : pedido.expiraEm,
+            },
           });
+          if (pedido.cupom) {
+            const rowsUpdated = await tx.$executeRaw`
+              UPDATE cupons
+              SET quantidade_usada = quantidade_usada + 1
+              WHERE id = ${pedido.cupom.id}
+                AND (quantidade_total IS NULL OR quantidade_usada < quantidade_total)
+            `;
+            if (rowsUpdated === 0) {
+              throw new Error('CUPOM_ESGOTADO');
+            }
+          }
+        });
+      } catch (err: any) {
+        if (err?.message === 'CUPOM_ESGOTADO') {
+          return reply.status(409).send({ error: 'Cupom esgotado. Remova o cupom e tente novamente.', code: 'CUPOM_ESGOTADO', statusCode: 409 });
         }
-      });
+        throw err;
+      }
 
       const descricao = `${pedido.evento.titulo} — ${pedido.inscricoes.length} ingresso(s)`;
 
@@ -751,16 +786,30 @@ export async function pedidosRoutes(app: FastifyInstance) {
           return reply.status(400).send({ error: 'tokenCartao é obrigatório para cartão de crédito', statusCode: 400 });
         }
 
-        const cartaoResult = await paymentService.criarPagamentoCartao({
-          inscricaoId: pedidoId,
-          valorCentavos: pedido.valorFinal,
-          email: primeiroBenef.email,
-          cpf: primeiroBenef.cpf,
-          nomeCompleto: primeiroBenef.nomeAtleta,
-          token: body.tokenCartao,
-          parcelas: body.parcelas,
-          descricao,
-        });
+        let cartaoResult;
+        try {
+          cartaoResult = await paymentService.criarPagamentoCartao({
+            inscricaoId: pedidoId,
+            valorCentavos: pedido.valorFinal,
+            email: primeiroBenef.email,
+            cpf: primeiroBenef.cpf,
+            nomeCompleto: primeiroBenef.nomeAtleta,
+            token: body.tokenCartao,
+            parcelas: body.parcelas,
+            descricao,
+          });
+        } catch {
+          // Reverter status e cupom
+          await prisma.$transaction(async (tx) => {
+            await tx.pedido.update({ where: { id: pedidoId }, data: { status: 'RASCUNHO', expiraEm: pedido.expiraEm } });
+            if (pedido.cupom) {
+              await tx.$executeRaw`
+                UPDATE cupons SET quantidade_usada = GREATEST(quantidade_usada - 1, 0) WHERE id = ${pedido.cupom.id}
+              `;
+            }
+          }).catch(() => {});
+          return reply.status(500).send({ error: 'Não foi possível processar o pagamento. Tente novamente.', code: 'CARTAO_FALHOU', statusCode: 500 });
+        }
 
         const pagamento = await prisma.pagamento.create({
           data: {

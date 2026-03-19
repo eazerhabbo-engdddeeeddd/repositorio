@@ -141,6 +141,12 @@ async function processarJob(job: {
 
         invalidarCacheRelatorio(pedido.evento.id);
 
+        // Verificar fechamento de categorias/evento por esgotamento (best-effort, como no fluxo legado)
+        for (const inscricao of pedido.inscricoes) {
+          reservationService.verificarEFecharCategoria(inscricao.categoriaId, pedido.evento.id)
+            .catch(err => console.error('[WebhookWorker] Erro ao verificar fechamento:', err));
+        }
+
         // Número de peito e emails por inscrição
         for (const inscricao of pedido.inscricoes) {
           const numeroPeito = await numeroPeitoService.gerarNumero(inscricao.id, pedido.evento.id).catch(() => null);

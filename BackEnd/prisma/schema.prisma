@@ -46,6 +46,7 @@ model Usuario {
   eventosFavoritos    EventoFavorito[]
   notificacoes        Notificacao[]
   solicitacoesSuporte SolicitacaoSuporte[]
+  pedidos             Pedido[]
 
   @@map("usuarios")
 }
@@ -132,6 +133,7 @@ model Evento {
   colaboradoresPdv           ColaboradorPdvEvento[]
   favoritos                  EventoFavorito[]
   solicitacoesSuporte        SolicitacaoSuporte[]
+  pedidos                    Pedido[]
 
   @@index([slug])
   @@index([status])
@@ -185,6 +187,7 @@ model Cupom {
   criadoEm        DateTime    @default(now()) @map("criado_em")
   evento          Evento?     @relation(fields: [eventoId], references: [id], onDelete: Cascade)
   inscricoes      Inscricao[]
+  pedidos         Pedido[]
 
   @@index([codigo])
   @@index([eventoId])
@@ -236,12 +239,14 @@ model Inscricao {
   concluidaEm         DateTime?          @map("concluida_em")
   colaboradorPdvId    String?            @map("colaborador_pdv_id")
   kitId               String?            @map("kit_id")
+  pedidoId            String?            @map("pedido_id")
   categoria           Categoria          @relation(fields: [categoriaId], references: [id])
   cupom               Cupom?             @relation(fields: [cupomId], references: [id])
   evento              Evento             @relation(fields: [eventoId], references: [id])
   usuario             Usuario            @relation(fields: [usuarioId], references: [id])
   colaboradorPdv      ColaboradorPdv?    @relation(fields: [colaboradorPdvId], references: [id])
   kit                 Kit?               @relation(fields: [kitId], references: [id])
+  pedido              Pedido?            @relation(fields: [pedidoId], references: [id])
   pagamentos          Pagamento[]
   itensKit            InscricaoItemKit[]
 
@@ -256,12 +261,14 @@ model Inscricao {
   @@index([usuarioId, eventoId, status])
   @@index([colaboradorPdvId])
   @@index([kitId])
+  @@index([pedidoId])
   @@map("inscricoes")
 }
 
 model Pagamento {
   id                   String          @id @default(cuid())
-  inscricaoId          String          @map("inscricao_id")
+  inscricaoId          String?         @map("inscricao_id")
+  pedidoId             String?         @unique @map("pedido_id")
   // Mercado Pago - UNIQUE para garantir idempotência do webhook
   mercadopagoId        String?         @unique @map("mercadopago_id")
   preferenceId         String?         @map("preference_id")
@@ -293,7 +300,8 @@ model Pagamento {
   webhookProcessadoEm  DateTime?       @map("webhook_processado_em")
   criadoEm             DateTime        @default(now()) @map("criado_em")
   atualizadoEm         DateTime        @updatedAt @map("atualizado_em")
-  inscricao            Inscricao       @relation(fields: [inscricaoId], references: [id], onDelete: Cascade)
+  inscricao            Inscricao?      @relation(fields: [inscricaoId], references: [id], onDelete: Cascade)
+  pedido               Pedido?         @relation(fields: [pedidoId], references: [id])
 
   @@index([inscricaoId])
   @@index([mercadopagoId])
@@ -492,6 +500,36 @@ enum StatusInscricao {
   EXPIRADA
   CANCELADA
   REEMBOLSADA
+}
+
+enum StatusPedido {
+  RASCUNHO
+  AGUARDANDO_PAGAMENTO
+  CONFIRMADO
+  EXPIRADO
+  CANCELADO
+}
+
+model Pedido {
+  id            String       @id @default(cuid())
+  eventoId      String       @map("evento_id")
+  compradorId   String?      @map("comprador_id")
+  status        StatusPedido @default(RASCUNHO)
+  expiraEm      DateTime?    @map("expira_em")
+  cupomId       String?      @map("cupom_id")
+  valorBruto    Int          @default(0) @map("valor_bruto")
+  valorDesconto Int          @default(0) @map("valor_desconto")
+  valorFinal    Int          @default(0) @map("valor_final")
+  criadoEm      DateTime     @default(now()) @map("criado_em")
+
+  evento     Evento      @relation(fields: [eventoId], references: [id])
+  comprador  Usuario?    @relation(fields: [compradorId], references: [id])
+  cupom      Cupom?      @relation(fields: [cupomId], references: [id])
+  inscricoes Inscricao[]
+  pagamento  Pagamento?
+
+  @@index([status, expiraEm])
+  @@map("pedidos")
 }
 
 enum StatusPagamento {

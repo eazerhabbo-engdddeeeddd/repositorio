@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState, useCallback, useRef, Suspense } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { apiFetch, API_BASE } from "@/lib/api";
 import {
@@ -205,6 +205,20 @@ function InscricaoContent() {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
+  const searchParams = useSearchParams();
+
+  // Restaurar estado pós-login: ?categoria=<id> pula direto para step de terceiro
+  useEffect(() => {
+    const categoriaId = searchParams.get('categoria');
+    if (!categoriaId || !evento || !usuario) return;
+    const cat = evento.categorias.find(c => c.id === categoriaId);
+    if (cat) {
+      setCategoriaSelec(cat);
+      setStep('beneficiario');
+      setTipoDestino('outro');
+    }
+  }, [evento, usuario, searchParams]);
+
   // ── Carregar evento e restaurar pedido ────────────────────────────────────
   const carregarEvento = useCallback(async () => {
     try {
@@ -377,7 +391,8 @@ function InscricaoContent() {
 
       const vincularCpf = tipoDestino === 'eu' && usuario && !usuario.cpf;
 
-      const res = await apiFetch(`/pedidos/${pedidoAtual.id}/adicionar-inscricao`, {
+      const rota = tipoDestino === 'outro' ? 'adicionar-inscricao-terceiro' : 'adicionar-inscricao';
+      const res = await apiFetch(`/pedidos/${pedidoAtual.id}/${rota}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -593,7 +608,13 @@ function InscricaoContent() {
 
         {/* Para outra pessoa */}
         <button
-          onClick={() => setTipoDestino('outro')}
+          onClick={() => {
+            if (!usuario) {
+              window.location.href = `/login?redirect=/eventos/${slug}/inscricao?categoria=${categoriaSelec!.id}`;
+              return;
+            }
+            setTipoDestino('outro');
+          }}
           className={`rounded-2xl border-2 p-6 text-left transition-all cursor-pointer ${tipoDestino === 'outro' ? 'border-[#ed7424] bg-orange-50/50 ring-4 ring-orange-500/10' : 'border-slate-100 hover:border-slate-200 shadow-sm'}`}
         >
           <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-4 ${tipoDestino === 'outro' ? 'bg-[#ed7424] text-white' : 'bg-slate-100 text-slate-400'}`}>
@@ -1287,5 +1308,9 @@ function InscricaoContent() {
 }
 
 export default function InscricaoPage() {
-  return <InscricaoContent />;
+  return (
+    <Suspense fallback={<LoadingScreen />}>
+      <InscricaoContent />
+    </Suspense>
+  );
 }

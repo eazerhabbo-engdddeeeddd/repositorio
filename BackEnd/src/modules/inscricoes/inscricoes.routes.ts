@@ -804,6 +804,47 @@ export async function inscricoesRoutes(app: FastifyInstance) {
     }
   );
 
+  // GET /api/inscricoes/evento/:eventoId/terceiros/:usuarioId — inscrições feitas como terceiro (admin)
+  app.get<{ Params: { eventoId: string; usuarioId: string } }>(
+    '/evento/:eventoId/terceiros/:usuarioId',
+    { preHandler: [adminMiddleware] },
+    async (request, reply) => {
+      try {
+        const { eventoId, usuarioId } = request.params;
+
+        const inscricoes = await prisma.inscricao.findMany({
+          where: {
+            eventoId,
+            pedido: { compradorId: usuarioId },
+            usuarioId: { not: usuarioId },
+          },
+          include: {
+            categoria: { select: { id: true, nome: true, distancia: true } },
+            kit: { select: { id: true, nome: true } },
+            itensKit: {
+              select: {
+                itemKitId: true,
+                tamanho: true,
+                itemKit: { select: { id: true, nome: true, isOpcional: true } },
+              },
+            },
+            pagamentos: {
+              select: { id: true, status: true, metodoPagamento: true },
+              orderBy: { criadoEm: 'desc' },
+              take: 1,
+            },
+          },
+          orderBy: { criadoEm: 'desc' },
+        });
+
+        return reply.send({ inscricoes });
+      } catch (error) {
+        console.error('Erro ao listar inscrições de terceiros:', error);
+        return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
+      }
+    }
+  );
+
   // PATCH /api/inscricoes/:id/concluir - Atleta marca corrida como concluída
   app.patch<{ Params: { id: string } }>('/:id/concluir', { preHandler: [authMiddleware] }, async (request, reply) => {
     try {

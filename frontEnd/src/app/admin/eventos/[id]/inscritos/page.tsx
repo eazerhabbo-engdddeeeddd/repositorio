@@ -41,6 +41,7 @@ import { useCpfLookup } from "@/hooks/useCpfLookup";
 
 interface Inscricao {
   id: string;
+  usuarioId: string;
   numero: number;
   status: string;
   nomeAtleta: string;
@@ -217,6 +218,13 @@ export default function InscritosEventoPage() {
   const [busca, setBusca] = useState(() => searchParams.get("search") ?? "");
   const [menuAberto, setMenuAberto] = useState<string | null>(null);
   const [modalDetalhes, setModalDetalhes] = useState<Inscricao | null>(null);
+
+  // Terceiros
+  const [terceirosInscricoes, setTerceirosInscricoes] = useState<Inscricao[]>([]);
+  const [loadingTerceiros, setLoadingTerceiros] = useState(false);
+  const [erroTerceiros, setErroTerceiros] = useState<string | null>(null);
+  const [painelTerceiros, setPainelTerceiros] = useState<"fechado" | "lista" | "detalhe">("fechado");
+  const [terceiroDetalhe, setTerceiroDetalhe] = useState<Inscricao | null>(null);
 
   // Banimento de CPF
   const [banindoCpf, setBanindoCpf] = useState<string | null>(null);
@@ -556,6 +564,27 @@ export default function InscritosEventoPage() {
       setErroDesbanir("Erro de conexão ao tentar desbanir.");
     } finally {
       setDesbanindo(false);
+    }
+  }
+
+  async function abrirTerceiros(inscricao: Inscricao) {
+    setTerceirosInscricoes([]);
+    setErroTerceiros(null);
+    setTerceiroDetalhe(null);
+    setPainelTerceiros("lista");
+    setLoadingTerceiros(true);
+    try {
+      const res = await apiFetch(`/inscricoes/evento/${params.id}/terceiros/${inscricao.usuarioId}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErroTerceiros("Erro ao carregar inscrições de terceiros.");
+        return;
+      }
+      setTerceirosInscricoes(data.inscricoes ?? []);
+    } catch {
+      setErroTerceiros("Erro ao carregar inscrições de terceiros.");
+    } finally {
+      setLoadingTerceiros(false);
     }
   }
 
@@ -1241,6 +1270,20 @@ export default function InscritosEventoPage() {
       >
         {modalDetalhes && (
           <div className="space-y-8 pb-8">
+            {/* Visualizar inscrições de terceiros */}
+            <button
+              onClick={() => abrirTerceiros(modalDetalhes)}
+              disabled={loadingTerceiros}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-50 text-slate-700 border border-slate-200 font-semibold rounded-xl hover:bg-slate-100 transition-all text-sm disabled:opacity-60"
+            >
+              {loadingTerceiros ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Users className="w-4 h-4" />
+              )}
+              Visualizar inscrições
+            </button>
+
             {/* Status */}
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-slate-500">Status Atual</span>
@@ -1475,6 +1518,223 @@ export default function InscritosEventoPage() {
           </div>
         )}
       </Drawer>
+
+      {/* Painel terceiros — desktop: painel esquerdo fixo; mobile: modal full-screen */}
+      {painelTerceiros !== "fechado" && (
+        <>
+          {/* Overlay (mobile only) */}
+          <div
+            className="fixed inset-0 z-[90] lg:hidden bg-slate-900/40"
+            onClick={() => { setPainelTerceiros("fechado"); setTerceiroDetalhe(null); }}
+          />
+
+          {/* Painel */}
+          <div className="fixed z-[110] inset-y-0 left-0 w-full lg:w-[420px] bg-white shadow-2xl flex flex-col animate-in slide-in-from-left-8 duration-300">
+            {/* Header */}
+            <div className="flex items-center gap-3 p-5 border-b border-slate-100 shrink-0">
+              {painelTerceiros === "detalhe" ? (
+                <button
+                  onClick={() => { setPainelTerceiros("lista"); setTerceiroDetalhe(null); }}
+                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+              ) : (
+                <button
+                  onClick={() => { setPainelTerceiros("fechado"); setTerceiroDetalhe(null); }}
+                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+              )}
+              <div className="flex-1 min-w-0">
+                <h2 className="text-base font-bold text-slate-900 truncate">
+                  {painelTerceiros === "detalhe" ? "Detalhe da Inscrição" : "Inscrições de Terceiros"}
+                </h2>
+                {painelTerceiros === "lista" && (
+                  <p className="text-xs text-slate-500 truncate mt-0.5">
+                    Inscrições feitas por {modalDetalhes?.nomeAtleta ?? "este atleta"}
+                  </p>
+                )}
+              </div>
+              <button
+                onClick={() => { setPainelTerceiros("fechado"); setTerceiroDetalhe(null); }}
+                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Conteúdo */}
+            <div className="flex-1 overflow-y-auto p-5">
+              {painelTerceiros === "lista" && (
+                <>
+                  {loadingTerceiros && (
+                    <div className="flex items-center justify-center py-12">
+                      <Loader2 className="w-6 h-6 animate-spin text-slate-400" />
+                    </div>
+                  )}
+
+                  {erroTerceiros && !loadingTerceiros && (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 px-4 py-3 bg-red-50 text-red-700 rounded-xl text-sm border border-red-100">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        {erroTerceiros}
+                      </div>
+                      <button
+                        onClick={() => modalDetalhes && abrirTerceiros(modalDetalhes)}
+                        className="w-full px-4 py-2.5 bg-slate-100 text-slate-700 font-semibold rounded-xl hover:bg-slate-200 transition-colors text-sm"
+                      >
+                        Tentar novamente
+                      </button>
+                    </div>
+                  )}
+
+                  {!loadingTerceiros && !erroTerceiros && terceirosInscricoes.length === 0 && (
+                    <div className="flex flex-col items-center justify-center py-12 text-center gap-3">
+                      <Users className="w-10 h-10 text-slate-300" />
+                      <p className="text-sm text-slate-500">Nenhuma inscrição de terceiros encontrada para este atleta neste evento.</p>
+                    </div>
+                  )}
+
+                  {!loadingTerceiros && terceirosInscricoes.length > 0 && (
+                    <div className="space-y-2">
+                      {terceirosInscricoes.map((insc) => {
+                        const cfg = getStatusConfig(insc);
+                        return (
+                          <button
+                            key={insc.id}
+                            onClick={() => { setTerceiroDetalhe(insc); setPainelTerceiros("detalhe"); }}
+                            className="w-full text-left p-4 bg-white rounded-xl border border-slate-200 hover:border-slate-300 hover:shadow-sm transition-all"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-slate-900 text-sm truncate">{insc.nomeAtleta}</span>
+                              <span className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md border ${cfg.borderColor} ${cfg.bgColor} ${cfg.color}`}>
+                                {cfg.label}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-3 mt-1.5 text-xs text-slate-500">
+                              <span>{insc.categoria.nome} — {insc.categoria.distancia}</span>
+                              {insc.numero && <span className="font-mono font-bold text-slate-600">#{String(insc.numero).padStart(4, "0")}</span>}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+
+              {painelTerceiros === "detalhe" && terceiroDetalhe && (
+                <div className="space-y-8 pb-8">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-slate-500">Status Atual</span>
+                    <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider rounded-md border ${getStatusConfig(terceiroDetalhe).borderColor} ${getStatusConfig(terceiroDetalhe).bgColor} ${getStatusConfig(terceiroDetalhe).color}`}>
+                      {getStatusConfig(terceiroDetalhe).label}
+                    </span>
+                  </div>
+
+                  <div className="space-y-4 relative">
+                    <div className="absolute -left-6 w-1 h-full bg-blue-500 rounded-r-md opacity-20" />
+                    <h3 className="text-sm font-bold tracking-tight text-slate-900 uppercase">Atleta</h3>
+                    <div className="grid grid-cols-2 gap-y-4 gap-x-2 text-sm">
+                      <div className="col-span-2 sm:col-span-1">
+                        <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Nome</span>
+                        <span className="text-slate-900 font-semibold">{terceiroDetalhe.nomeAtleta}</span>
+                      </div>
+                      <div className="col-span-2 sm:col-span-1">
+                        <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">CPF</span>
+                        <span className="text-slate-900 font-medium font-mono">{formatCPF(terceiroDetalhe.cpf)}</span>
+                      </div>
+                      <div className="col-span-2">
+                        <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Email</span>
+                        <span className="text-slate-900 font-medium">{terceiroDetalhe.email}</span>
+                      </div>
+                      <div className="col-span-2 sm:col-span-1">
+                        <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Categoria</span>
+                        <span className="text-slate-900 font-medium">{terceiroDetalhe.categoria.nome} — {terceiroDetalhe.categoria.distancia}</span>
+                      </div>
+                      <div className="col-span-2 sm:col-span-1">
+                        <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-0.5">Nº Inscrição</span>
+                        <span className="text-slate-900 font-bold font-mono">#{terceiroDetalhe.numero || "—"}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="h-px w-full bg-slate-200/60" />
+
+                  <div className="space-y-4">
+                    <h3 className="text-sm font-bold tracking-tight text-slate-900 uppercase">Resumo Financeiro</h3>
+                    <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm p-4 space-y-3 font-mono text-sm">
+                      <div className="flex justify-between items-center text-slate-500">
+                        <span>Inscrição base</span>
+                        <span className="text-slate-900">{formatCurrency(terceiroDetalhe.valorInscricao)}</span>
+                      </div>
+                      {terceiroDetalhe.valorDesconto > 0 && (
+                        <div className="flex justify-between items-center text-emerald-600">
+                          <span>Desconto aplicado</span>
+                          <span>-{formatCurrency(terceiroDetalhe.valorDesconto)}</span>
+                        </div>
+                      )}
+                      {terceiroDetalhe.valorTaxaServico > 0 && (
+                        <div className="flex justify-between items-center text-slate-500">
+                          <span>Taxa de serviço</span>
+                          <span className="text-slate-700">{formatCurrency(terceiroDetalhe.valorTaxaServico)}</span>
+                        </div>
+                      )}
+                      <div className="border-t border-dashed border-slate-300 my-2 pt-3 flex justify-between items-center bg-slate-50 -mx-4 px-4 pb-2 rounded-b-lg">
+                        <span className="text-slate-900 font-bold uppercase tracking-tight">Valor Final</span>
+                        <span className="text-lg font-black text-[#ed7424]">{formatCurrency(terceiroDetalhe.valorFinal)}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Ações */}
+                  <div className="pt-2 space-y-2">
+                    <button
+                      onClick={() => handlePrint(terceiroDetalhe)}
+                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-slate-100 text-slate-700 border border-slate-200 font-semibold rounded-xl hover:bg-slate-200 transition-all font-sans"
+                    >
+                      <Printer className="w-4 h-4" />
+                      Imprimir Comprovante
+                    </button>
+                    {terceiroDetalhe.status !== "CONFIRMADA" && terceiroDetalhe.status !== "CANCELADA" && (
+                      <button
+                        onClick={() => {
+                          setModalConfirmar(terceiroDetalhe);
+                          setPainelTerceiros("fechado");
+                          setTerceiroDetalhe(null);
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 bg-emerald-500 text-white shadow-sm shadow-emerald-500/20 font-bold rounded-xl hover:bg-emerald-600 transition-all font-sans"
+                      >
+                        <UserCheck className="w-5 h-5" />
+                        Confirmar Manualmente
+                      </button>
+                    )}
+                    {terceiroDetalhe.status !== "CANCELADA" && (
+                      <button
+                        onClick={() => {
+                          setErroReembolso(null);
+                          setMotivoReembolso("");
+                          setModalReembolso(terceiroDetalhe);
+                          setPainelTerceiros("fechado");
+                          setTerceiroDetalhe(null);
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-red-50 text-red-600 border border-red-200 font-semibold rounded-xl hover:bg-red-100 transition-all font-sans"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+                        </svg>
+                        Reembolso
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Modal Criar Inscrição Manual */}
       {modalCriar && (

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { reservationService } from '../../services/reservation.service.js';
 import { paymentService } from '../../services/payment.service.js';
-import { optionalAuthMiddleware } from '../../middlewares/auth.middleware.js';
+import { optionalAuthMiddleware, authMiddleware } from '../../middlewares/auth.middleware.js';
 import { isCpfBanned } from '../../services/cpf-ban.service.js';
 import { calcularTotais } from '../../services/preco.service.js';
 import { env } from '../../config/env.js';
@@ -509,6 +509,266 @@ export async function pedidosRoutes(app: FastifyInstance) {
       }
 
       // Retornar pedido atualizado
+      const pedidoAtualizado = await prisma.pedido.findUnique({
+        where: { id: pedidoId },
+        include: {
+          inscricoes: {
+            where: { status: { notIn: ['CANCELADA', 'EXPIRADA'] } },
+            select: { id: true, nomeAtleta: true, categoriaId: true, valorFinal: true, status: true, categoria: { select: { nome: true, distancia: true } } },
+          },
+        },
+      });
+
+      return reply.status(201).send(pedidoAtualizado);
+    }
+  );
+
+  /**
+   * POST /api/pedidos/:pedidoId/adicionar-inscricao-terceiro
+   * Inscrição de terceiro — requer autenticação. O comprador fica registrado no pedido.
+   */
+  app.post(
+    '/:pedidoId/adicionar-inscricao-terceiro',
+    { preHandler: [authMiddleware], config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
+    async (request, reply) => {
+      const { pedidoId } = request.params as { pedidoId: string };
+      const body = adicionarInscricaoSchema.parse(request.body);
+      const usuarioId = (request as any).usuario.id as string;
+
+      // ── Validar ownership via cookie ──────────────────────────────────────
+      if (!await validarCookiePedido(request, reply, pedidoId)) return;
+
+      // ── Validar pedido ────────────────────────────────────────────────────
+      const pedido = await prisma.pedido.findUnique({
+        where: { id: pedidoId },
+        include: { evento: { select: { id: true, status: true, idadeMinima: true, permiteIdoso: true, titulo: true } } },
+      });
+      if (!pedido) return reply.status(404).send({ error: 'Pedido não encontrado', statusCode: 404 });
+      if (pedido.status !== 'RASCUNHO') {
+        return reply.status(400).send({ error: 'Pedido não está em rascunho', statusCode: 400 });
+      }
+      if (pedido.expiraEm && pedido.expiraEm < new Date()) {
+        return reply.status(400).send({ error: 'Pedido expirado', code: 'PEDIDO_EXPIRADO', statusCode: 400 });
+      }
+
+      // ── Validar propriedade do pedido ─────────────────────────────────────
+      if (pedido.compradorId !== null && pedido.compradorId !== usuarioId) {
+        return reply.status(403).send({ error: 'Pedido pertence a outro usuário', statusCode: 403 });
+      }
+
+      // ── Validar CPF ───────────────────────────────────────────────────────
+      const cpfLimpo = body.beneficiario.cpf.replace(/\D/g, '');
+      if (!validarCPF(cpfLimpo)) {
+        return reply.status(400).send({ error: 'CPF inválido', statusCode: 400 });
+      }
+      if (await isCpfBanned(cpfLimpo)) {
+        return reply.status(403).send({ error: 'Não foi possível prosseguir com a inscrição.', statusCode: 403 });
+      }
+
+      // ── Validar CPF ≠ comprador ───────────────────────────────────────────
+      const comprador = await prisma.usuario.findUnique({ where: { id: usuarioId }, select: { cpf: true } });
+      if (comprador?.cpf && comprador.cpf === cpfLimpo) {
+        return reply.status(400).send({ error: "Use 'Para mim' para se inscrever", statusCode: 400 });
+      }
+
+      // ── Validar idade ─────────────────────────────────────────────────────
+      const idade = calcularIdade(body.beneficiario.dataNascimento);
+      const idadeMinEvento = pedido.evento.idadeMinima ?? 18;
+      if (idade < idadeMinEvento) {
+        return reply.status(400).send({ error: `Idade mínima para este evento é ${idadeMinEvento} anos.`, statusCode: 400 });
+      }
+
+      // ── Validar categoria ─────────────────────────────────────────────────
+      const categoria = await prisma.categoria.findFirst({
+        where: { id: body.categoriaId, eventoId: pedido.eventoId, ativo: true },
+      });
+      if (!categoria) return reply.status(404).send({ error: 'Categoria não encontrada ou inativa', statusCode: 404 });
+      if (categoria.idadeMinima && idade < categoria.idadeMinima) {
+        return reply.status(400).send({ error: `Esta categoria exige idade mínima de ${categoria.idadeMinima} anos.`, statusCode: 400 });
+      }
+      if (categoria.idadeMaxima && idade > categoria.idadeMaxima) {
+        return reply.status(400).send({ error: `Esta categoria exige idade máxima de ${categoria.idadeMaxima} anos.`, statusCode: 400 });
+      }
+
+      // ── Resolver/criar usuário do beneficiário ────────────────────────────
+      let benefUsuario = await prisma.usuario.findUnique({
+        where: { email: body.beneficiario.email },
+        select: { id: true, cpf: true, status: true, senha: true },
+      });
+
+      if (!benefUsuario) {
+        const cpfExiste = await prisma.usuario.findUnique({ where: { cpf: cpfLimpo } });
+        if (cpfExiste) {
+          return reply.status(409).send({ error: 'CPF já cadastrado com outro email.', code: 'CPF_DUPLICADO', statusCode: 409 });
+        }
+        try {
+          benefUsuario = await prisma.usuario.create({
+            data: {
+              email: body.beneficiario.email,
+              nome: body.beneficiario.nome,
+              cpf: cpfLimpo,
+              telefone: body.beneficiario.telefone,
+              dataNascimento: body.beneficiario.dataNascimento,
+              sexo: body.beneficiario.sexo === 'NAO_INFORMAR' ? null : body.beneficiario.sexo,
+              cidade: body.beneficiario.cidade,
+              estado: body.beneficiario.estado.toUpperCase(),
+              status: 'ATIVO',
+              tipo: 'ATLETA',
+            },
+            select: { id: true, cpf: true, status: true, senha: true },
+          });
+        } catch (err: any) {
+          if (err?.code !== 'P2002') throw err;
+          benefUsuario = await prisma.usuario.findUnique({
+            where: { email: body.beneficiario.email },
+            select: { id: true, cpf: true, status: true, senha: true },
+          });
+          if (!benefUsuario) throw err;
+          if (benefUsuario.cpf !== cpfLimpo) {
+            return reply.status(409).send({ error: 'CPF não corresponde ao cadastrado para este email.', code: 'CPF_DIVERGENTE', statusCode: 409 });
+          }
+        }
+      } else {
+        if (benefUsuario.cpf !== cpfLimpo) {
+          return reply.status(409).send({ error: 'CPF não corresponde ao cadastrado para este email.', code: 'CPF_DIVERGENTE', statusCode: 409 });
+        }
+        if (benefUsuario.status !== 'ATIVO') {
+          return reply.status(403).send({ error: 'Conta bloqueada. Entre em contato com o suporte.', statusCode: 403 });
+        }
+      }
+
+      const benefUsuarioId = benefUsuario!.id;
+
+      // ── Verificar duplicata ───────────────────────────────────────────────
+      const inscricaoExistente = await prisma.inscricao.findFirst({
+        where: {
+          usuarioId: benefUsuarioId,
+          eventoId: pedido.eventoId,
+          categoriaId: body.categoriaId,
+          status: { in: ['RESERVADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO', 'CONFIRMADA'] },
+        },
+      });
+      if (inscricaoExistente) {
+        return reply.status(409).send({ error: 'Este participante já possui inscrição ativa nesta categoria.', code: 'INSCRICAO_DUPLICADA', statusCode: 409 });
+      }
+
+      // ── Validar disponibilidade ───────────────────────────────────────────
+      const disponibilidade = await reservationService.verificarDisponibilidade(body.categoriaId);
+      if (!disponibilidade.disponivel) {
+        return reply.status(400).send({ error: 'Categoria sem vagas disponíveis', statusCode: 400 });
+      }
+
+      // ── Validar kit ───────────────────────────────────────────────────────
+      let kitId: string | null = null;
+      if (body.kitId) {
+        const kit = await prisma.kit.findFirst({
+          where: { id: body.kitId, eventoId: pedido.eventoId },
+          select: { id: true, quantidade: true, quantidadeUsada: true },
+        });
+        if (!kit) return reply.status(404).send({ error: 'Kit não encontrado.', statusCode: 404 });
+        if (kit.quantidade !== null && kit.quantidadeUsada >= kit.quantidade) {
+          return reply.status(400).send({ error: 'Kit esgotado.', statusCode: 400 });
+        }
+        kitId = kit.id;
+      }
+
+      // ── Calcular extras ───────────────────────────────────────────────────
+      let valorExtras = 0;
+      const extrasComDetalhes: { itemId: string; nome: string; tamanho?: string; preco: number }[] = [];
+      for (const extra of body.extrasSelecao) {
+        const item = await prisma.itemKit.findUnique({ where: { id: extra.itemId } });
+        if (!item) continue;
+        const preco = item.preco ?? 0;
+        extrasComDetalhes.push({ itemId: item.id, nome: item.nome, tamanho: extra.tamanho, preco });
+        valorExtras += preco;
+      }
+
+      // ── Reservar vaga atomicamente ────────────────────────────────────────
+      const vagaReservada = await reservationService.reservarVagaAtomica(body.categoriaId);
+      if (!vagaReservada) {
+        return reply.status(400).send({ error: 'Não foi possível reservar vaga. Tente novamente.', statusCode: 400 });
+      }
+
+      // ── Criar inscrição + atualizar pedido em transação ───────────────────
+      try {
+        await prisma.$transaction(async (tx) => {
+          await tx.inscricao.deleteMany({
+            where: {
+              usuarioId: benefUsuarioId,
+              eventoId: pedido.eventoId,
+              categoriaId: body.categoriaId,
+              status: { in: ['CANCELADA', 'EXPIRADA', 'REEMBOLSADA'] },
+            },
+          });
+
+          const valorInscricao = categoria.valor;
+          const { valorFinal } = calcularTotais({ valorInscricao, valorDesconto: 0, valorExtras });
+
+          const novaInscricao = await tx.inscricao.create({
+            data: {
+              usuarioId: benefUsuarioId,
+              eventoId: pedido.eventoId,
+              categoriaId: body.categoriaId,
+              pedidoId,
+              nomeAtleta: body.beneficiario.nome,
+              cpf: cpfLimpo,
+              email: body.beneficiario.email,
+              telefone: body.beneficiario.telefone,
+              dataNascimento: body.beneficiario.dataNascimento,
+              sexo: body.beneficiario.sexo === 'NAO_INFORMAR' ? 'NAO_INFORMAR' : body.beneficiario.sexo,
+              cidade: body.beneficiario.cidade,
+              estado: body.beneficiario.estado.toUpperCase(),
+              kitId,
+              tamanhoKit: null,
+              valorInscricao,
+              valorDesconto: 0,
+              valorExtras,
+              extrasJson: extrasComDetalhes.length > 0 ? extrasComDetalhes : undefined,
+              valorFinal,
+              valorTaxaServico: 0,
+              status: 'RESERVADA',
+              reservaExpiraEm: null,
+            },
+          });
+
+          if (kitId) {
+            await tx.kit.update({ where: { id: kitId }, data: { quantidadeUsada: { increment: 1 } } });
+            const itensObrigatorios = await tx.itemKit.findMany({
+              where: { kitId, isOpcional: false },
+              select: { id: true, temTamanhos: true },
+            });
+            for (const item of itensObrigatorios) {
+              const tamanho = body.kitSelecoes?.[item.id] ?? null;
+              await tx.inscricaoItemKit.upsert({
+                where: { inscricaoId_itemKitId: { inscricaoId: novaInscricao.id, itemKitId: item.id } },
+                create: { inscricaoId: novaInscricao.id, itemKitId: item.id, tamanho: item.temTamanhos ? tamanho : null },
+                update: {},
+              });
+            }
+          }
+
+          for (const extra of extrasComDetalhes) {
+            await tx.inscricaoItemKit.upsert({
+              where: { inscricaoId_itemKitId: { inscricaoId: novaInscricao.id, itemKitId: extra.itemId } },
+              create: { inscricaoId: novaInscricao.id, itemKitId: extra.itemId, tamanho: extra.tamanho ?? null },
+              update: {},
+            });
+            await tx.itemKit.updateMany({ where: { id: extra.itemId }, data: { quantidadeUsada: { increment: 1 } } });
+          }
+
+          // Sempre garantir compradorId = usuário logado
+          await tx.pedido.update({ where: { id: pedidoId }, data: { compradorId: usuarioId } });
+
+          await recalcularTotaisPedido(pedidoId, tx);
+        }, { maxWait: 30000, timeout: 30000 });
+      } catch (err: any) {
+        await reservationService.liberarVagaReservada(body.categoriaId).catch(() => {});
+        if (err?.code === 'P2002') {
+          return reply.status(409).send({ error: 'Inscrição duplicada.', code: 'INSCRICAO_DUPLICADA', statusCode: 409 });
+        }
+        throw err;
+      }
+
       const pedidoAtualizado = await prisma.pedido.findUnique({
         where: { id: pedidoId },
         include: {

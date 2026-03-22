@@ -6,7 +6,7 @@ import Link from "next/link";
 import {
   ArrowLeft, Plus, X, Loader2, CheckCircle, AlertCircle,
   Clock, CalendarDays, MapPin, ShoppingCart, UserPlus, ChevronDown,
-  Mail, Phone, User, FileDown, Hash,
+  Mail, Phone, User, FileDown, Hash, Printer, MoreVertical,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useCpfLookup } from "@/hooks/useCpfLookup";
@@ -202,11 +202,20 @@ function ModalDetalheAtleta({ insc, onClose }: { insc: Inscricao; onClose: () =>
 interface InscricaoCriada {
   numero: number | null;
   nomeAtleta: string;
-  categoria: { nome: string; distancia: string };
+  cpf: string;
+  email: string;
+  telefone: string;
+  sexo: string;
+  dataNascimento: string;
+  cidade: string;
+  estado: string;
   tamanhoKit: string | null;
+  status: string;
+  criadoEm: string;
+  categoria: { nome: string; distancia: string };
 }
 
-function ModalSucessoInscricao({ inscricao, onClose }: { inscricao: InscricaoCriada; onClose: () => void }) {
+function ModalSucessoInscricao({ inscricao, onClose, onPrint }: { inscricao: InscricaoCriada; onClose: () => void; onPrint: () => void }) {
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
@@ -250,8 +259,15 @@ function ModalSucessoInscricao({ inscricao, onClose }: { inscricao: InscricaoCri
           )}
         </div>
 
-        {/* Botão */}
-        <div className="px-6 pb-6 pt-1">
+        {/* Botões */}
+        <div className="px-6 pb-6 pt-1 space-y-2">
+          <button
+            onClick={onPrint}
+            className="w-full py-3 bg-slate-100 text-slate-700 font-semibold rounded-xl hover:bg-slate-200 transition-colors flex items-center justify-center gap-2"
+          >
+            <Printer className="w-4 h-4" />
+            Imprimir Comprovante
+          </button>
           <button
             onClick={onClose}
             className="w-full py-3 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-semibold rounded-xl hover:opacity-90 transition-opacity shadow-lg shadow-orange-500/25"
@@ -279,6 +295,9 @@ export default function AtletaPdvEventoPage() {
 
   // Modal sucesso
   const [inscricaoCriada, setInscricaoCriada] = useState<InscricaoCriada | null>(null);
+
+  // Menu 3 pontinhos
+  const [menuAberto, setMenuAberto] = useState<string | null>(null);
 
   // PDF
   const [gerandoPdf, setGerandoPdf] = useState(false);
@@ -322,6 +341,10 @@ export default function AtletaPdvEventoPage() {
       if (kitRef.current && !kitRef.current.contains(e.target as Node)) {
         setKitAberto(false);
       }
+      // Só fecha o menu se o clique foi FORA do container do menu
+      if (!(e.target as Element).closest?.("[data-menu-row]")) {
+        setMenuAberto(null);
+      }
     }
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -347,6 +370,103 @@ export default function AtletaPdvEventoPage() {
   useEffect(() => {
     fetchDados();
   }, [eventoId]);
+
+  // ─── Comprovante (HTML → nova aba) ─────────────────────────────────────────
+
+  function printComprovante(insc: InscricaoCriada | Inscricao) {
+    if (!evento) return;
+
+    const fmtDate = (s: string) => {
+      if (!s) return "—";
+      return new Date(s).toLocaleDateString("pt-BR");
+    };
+    const fmtDateTime = (s: string) => {
+      if (!s) return "—";
+      return new Date(s).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+    };
+    const fmtCpf = (v: string) =>
+      (v ?? "").replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+    const fmtTel = (v: string) => {
+      const d = v ?? "";
+      return d.length === 11
+        ? d.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3")
+        : d.replace(/(\d{2})(\d{4})(\d{4})/, "($1) $2-$3");
+    };
+
+    const numero = insc.numero !== null ? String(insc.numero).padStart(4, "0") : "—";
+    const statusLabel = (insc.status ?? "CONFIRMADA").toUpperCase().replace(/_/g, " ");
+    const genero = insc.sexo === "M" ? "Masculino" : "Feminino";
+
+    const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<title>Comprovante #${numero}</title>
+<style>
+  @page { size: 80mm auto; margin: 3mm 4mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Courier New', Courier, monospace; font-size: 10.5px; color: #000 !important; background: #fff; width: 72mm; }
+  a, a:any-link { color: #000 !important; text-decoration: none !important; pointer-events: none; }
+  .c { text-align: center; }
+  .b { font-weight: 700; }
+  .sm { font-size: 9px; color: #555; }
+  .num { font-size: 30px; font-weight: 900; letter-spacing: -1px; line-height: 1.1; }
+  .dash { border-top: 1px dashed #aaa; margin: 5px 0; }
+  .line { border-top: 1px solid #ddd; margin: 4px 0; }
+  p { margin: 1.5px 0; line-height: 1.35; }
+  .sec { margin: 3px 0; }
+</style>
+</head>
+<body>
+  <div class="sec c">
+    <p class="b" style="font-size:13px;letter-spacing:.5px;">CONTA PASSOS</p>
+    <p style="font-size:10px;">${evento.titulo}</p>
+    <p class="sm">${fmtDate(evento.dataEvento)} &nbsp;|&nbsp; ${evento.cidade} / ${evento.estado}</p>
+  </div>
+  <div class="dash"></div>
+  <div class="sec c">
+    <p class="num">#${numero}</p>
+    <p class="sm" style="margin-top:2px;">${statusLabel}</p>
+  </div>
+  <div class="dash"></div>
+  <div class="sec">
+    <p class="sm b" style="margin-bottom:2px;">ATLETA</p>
+    <p class="b" style="font-size:12px;">${insc.nomeAtleta}</p>
+    <p>CPF&#58; ${fmtCpf(insc.cpf)}</p>
+    <p style="font-size:9px;">${insc.email}</p>
+    ${insc.telefone ? `<p>Tel&#58; ${fmtTel(insc.telefone)}</p>` : ""}
+    <p>${genero} &mdash; Nasc&#46; ${fmtDate(insc.dataNascimento)}</p>
+    <p>${insc.cidade} &ndash; ${insc.estado}</p>
+  </div>
+  <div class="line"></div>
+  <div class="sec">
+    <p class="sm b" style="margin-bottom:2px;">CATEGORIA</p>
+    <p class="b" style="font-size:12px;">${insc.categoria.nome} &mdash; ${insc.categoria.distancia}</p>
+  </div>
+  ${insc.tamanhoKit ? `
+  <div class="line"></div>
+  <div class="sec">
+    <p class="sm b" style="margin-bottom:2px;">KIT</p>
+    <p class="b" style="font-size:12px;">${insc.tamanhoKit.toUpperCase()}</p>
+  </div>` : ""}
+  <div class="dash"></div>
+  <p class="sm">Inscrito em&#58; ${fmtDateTime(insc.criadoEm)}</p>
+  <div class="dash"></div>
+  <p class="c sm" style="margin-top:3px;">contapassos.com.br</p>
+  <script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>
+</body>
+</html>`;
+
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const win = window.open(url, "_blank");
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+    if (!win) {
+      const a = document.createElement("a");
+      a.href = url; a.target = "_blank"; a.rel = "noopener";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+  }
 
   // ─── Relatório PDF ──────────────────────────────────────────────────────────
 
@@ -540,7 +660,21 @@ export default function AtletaPdvEventoPage() {
       }
 
       fecharModal();
-      setInscricaoCriada(data.inscricao);
+      setInscricaoCriada({
+        numero: data.inscricao.numero ?? null,
+        nomeAtleta: form.nomeAtleta,
+        cpf: form.cpf.replace(/\D/g, ""),
+        email: form.email,
+        telefone: form.telefone.replace(/\D/g, ""),
+        sexo: form.sexo,
+        dataNascimento: form.dataNascimento,
+        cidade: form.cidade,
+        estado: form.estado,
+        tamanhoKit: data.inscricao.tamanhoKit ?? null,
+        status: data.inscricao.status ?? "CONFIRMADA",
+        criadoEm: data.inscricao.criadoEm ?? new Date().toISOString(),
+        categoria: data.inscricao.categoria,
+      });
       await fetchDados();
     } catch {
       setErro("Erro de conexão. Tente novamente.");
@@ -648,6 +782,7 @@ export default function AtletaPdvEventoPage() {
                   <th className="text-left py-3.5 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wide">Categoria</th>
                   <th className="text-left py-3.5 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
                   <th className="text-left py-3.5 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wide">Data</th>
+                  <th className="py-3.5 px-4 w-10"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -674,6 +809,27 @@ export default function AtletaPdvEventoPage() {
                       <td className="py-3.5 px-4 text-xs text-slate-400">
                         {new Date(ins.criadoEm).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
                       </td>
+                      <td className="py-3.5 px-4" data-menu-row onClick={e => e.stopPropagation()}>
+                        <div className="relative">
+                          <button
+                            onClick={() => setMenuAberto(menuAberto === ins.id ? null : ins.id)}
+                            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+                          >
+                            <MoreVertical className="w-4 h-4" />
+                          </button>
+                          {menuAberto === ins.id && (
+                            <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl border border-slate-200 shadow-lg z-50 overflow-hidden">
+                              <button
+                                onClick={() => { printComprovante(ins); setMenuAberto(null); }}
+                                className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                              >
+                                <Printer className="w-4 h-4 text-slate-400" />
+                                Imprimir Comprovante
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}
@@ -696,6 +852,7 @@ export default function AtletaPdvEventoPage() {
         <ModalSucessoInscricao
           inscricao={inscricaoCriada}
           onClose={() => setInscricaoCriada(null)}
+          onPrint={() => printComprovante(inscricaoCriada)}
         />
       )}
 

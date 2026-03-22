@@ -67,7 +67,8 @@
       "Bash(curl -s -H \"Authorization: Bearer APP_USR-1449925715087177-031013-0592f321f7b7268d91ae06d77aa341ae-3257102955\" \"https://api.mercadopago.com/users/me\")",
       "Bash(npx next:*)",
       "Skill(code-review:code-review)",
-      "Skill(code-review:code-review:*)"
+      "Skill(code-review:code-review:*)",
+      "Bash(find c:/Users/pedro/Documents/GitHub/ContaPassos/frontEnd/src -type f \\\\\\(-name *detail* -o -name *modal* \\\\\\) -iname *inscri*)"
     ]
   }
 }

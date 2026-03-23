@@ -7,6 +7,7 @@ import { iniciarAlertEngine, pararAlertEngine } from './services/alert.service.j
 import { iniciarNotificacoesWorker, pararNotificacoesWorker } from './workers/notificacoes.worker.js';
 import { iniciarWebhookWorker, pararWebhookWorker } from './workers/webhook.worker.js';
 import { iniciarTransferWorker, pararTransferWorker } from './workers/transfer-status.worker.js';
+import { iniciarPixExecWorker, pararPixExecWorker } from './workers/pix-execution.worker.js';
 
 
 async function start() {
@@ -32,6 +33,15 @@ async function start() {
       console.log(`🔄 ${webhookCount} WebhookJob(s) orphanizados → recolocados em PENDING`);
     }
 
+    // Recuperar Transferencias travadas em PROCESSANDO sem mpTransactionId (crash antes de chamar API)
+    const { count: transferCount } = await prisma.transferencia.updateMany({
+      where: { status: 'PROCESSANDO', mpTransactionId: null },
+      data: { status: 'PENDENTE' },
+    });
+    if (transferCount > 0) {
+      console.log(`🔄 ${transferCount} Transferencia(s) orphanizadas → recolocadas em PENDENTE`);
+    }
+
     // Iniciar servidor
     await app.listen({
       host: '0.0.0.0',
@@ -49,6 +59,7 @@ async function start() {
       iniciarAlertEngine();
       iniciarNotificacoesWorker(60 * 60 * 1000); // verifica a cada 1h
       iniciarTransferWorker(60_000);
+      iniciarPixExecWorker(5_000);
     }
 
     console.log(`🚀 Servidor rodando em http://localhost:${env.PORT}`);
@@ -69,6 +80,7 @@ process.on('SIGINT', async () => {
   pararAlertEngine();
   pararNotificacoesWorker();
   pararTransferWorker();
+  pararPixExecWorker();
 
   await disconnectDatabase();
   process.exit(0);
@@ -82,6 +94,7 @@ process.on('SIGTERM', async () => {
   pararAlertEngine();
   pararNotificacoesWorker();
   pararTransferWorker();
+  pararPixExecWorker();
 
   await disconnectDatabase();
   process.exit(0);

@@ -8,6 +8,7 @@ import { getRedisStats } from '../../services/cache-stats.service.js';
 import { getPaymentTimingStats } from '../../services/payment-timing.service.js';
 import { getActiveUsersCount } from '../../services/active-users.service.js';
 import { getAllInstancesMetrics, aggregateMetrics, INSTANCE_ID } from '../../services/instance.service.js';
+import { emailRateLimiter, claudeRateLimiter, pixRateLimiter } from '../../lib/rate-limiters.js';
 
 // Retorna lista de IPs confiáveis para excluí-los dos logs/eventos
 async function getTrustedIps(): Promise<string[]> {
@@ -276,6 +277,85 @@ export async function devRoutes(app: FastifyInstance) {
         expiration_worker: { recentLogs: expirationLogs, lastRun: expirationLogs[0] ?? null },
       },
       emailQueue: { pending: emailJobs[0], processing: emailJobs[1], failed: emailJobs[2], sent: emailJobs[3] },
+    });
+  });
+
+  // GET /api/dev/queues — Status ao vivo das filas rate-limited
+  app.get('/queues', { preHandler: devMiddleware }, async (request, reply) => {
+    const [
+      emailPending, emailProcessing, emailFailed, emailSent,
+      emailRecentFailed, emailRecentSent,
+      pixPendente, pixProcessando, pixAprovada, pixFalha,
+      pixRecent, pixRecentFailed,
+    ] = await Promise.all([
+      // Email counts
+      prisma.emailJob.count({ where: { status: 'PENDING' } }),
+      prisma.emailJob.count({ where: { status: 'PROCESSING' } }),
+      prisma.emailJob.count({ where: { status: 'FAILED' } }),
+      prisma.emailJob.count({ where: { status: 'SENT' } }),
+      // Email recent failed (com erro)
+      prisma.emailJob.findMany({
+        where: { status: 'FAILED' },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+        select: { id: true, type: true, to: true, lastError: true, attempts: true, createdAt: true, scheduledAt: true },
+      }),
+      // Email recent sent
+      prisma.emailJob.findMany({
+        where: { status: 'SENT' },
+        orderBy: { sentAt: 'desc' },
+        take: 10,
+        select: { id: true, type: true, to: true, sentAt: true, providerId: true },
+      }),
+      // PIX transfer counts
+      prisma.transferencia.count({ where: { status: 'PENDENTE' } }),
+      prisma.transferencia.count({ where: { status: 'PROCESSANDO' } }),
+      prisma.transferencia.count({ where: { status: 'APROVADA' } }),
+      prisma.transferencia.count({ where: { status: 'FALHA' } }),
+      // PIX recent transfers (todos status, últimos 15)
+      prisma.transferencia.findMany({
+        orderBy: { criadoEm: 'desc' },
+        take: 15,
+        select: {
+          id: true, status: true, valorCentavos: true, erro: true,
+          mpTransactionId: true, mpStatus: true, tentativas: true,
+          criadoEm: true, executadoEm: true, confirmadoEm: true,
+          despesa: {
+            select: {
+              descricao: true,
+              fornecedor: { select: { nome: true } },
+            },
+          },
+        },
+      }),
+      // PIX recent failed
+      prisma.transferencia.findMany({
+        where: { status: { in: ['FALHA', 'REJEITADA'] } },
+        orderBy: { criadoEm: 'desc' },
+        take: 10,
+        select: {
+          id: true, status: true, valorCentavos: true, erro: true, tentativas: true, criadoEm: true,
+          despesa: { select: { descricao: true, fornecedor: { select: { nome: true } } } },
+        },
+      }),
+    ]);
+
+    return reply.send({
+      email: {
+        counts: { pending: emailPending, processing: emailProcessing, failed: emailFailed, sent: emailSent },
+        recentFailed: emailRecentFailed,
+        recentSent: emailRecentSent,
+        rateLimiter: { configuredRate: emailRateLimiter.configuredRate, availableTokens: emailRateLimiter.availableTokens },
+      },
+      pix: {
+        counts: { pendente: pixPendente, processando: pixProcessando, aprovada: pixAprovada, falha: pixFalha },
+        recentTransfers: pixRecent,
+        recentFailed: pixRecentFailed,
+        rateLimiter: { configuredRate: pixRateLimiter.configuredRate, availableTokens: pixRateLimiter.availableTokens },
+      },
+      claude: {
+        rateLimiter: { configuredRate: claudeRateLimiter.configuredRate, availableTokens: claudeRateLimiter.availableTokens },
+      },
     });
   });
 

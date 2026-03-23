@@ -13,6 +13,7 @@
 import { prisma } from '../config/database.js';
 import { pixTransferService } from '../services/pix-transfer.service.js';
 import { StatusTransferencia } from '@prisma/client';
+import { pixRateLimiter } from '../lib/rate-limiters.js';
 
 const BATCH_SIZE = 10;
 const MIN_AGE_MS = 2 * 60 * 1000; // 2 minutos
@@ -36,6 +37,8 @@ async function processarLote(): Promise<void> {
 
   for (const t of transferencias) {
     try {
+      // Rate limiting: compartilha bucket com pix-execution worker
+      await pixRateLimiter.waitForToken();
       const resultado = await pixTransferService.consultarTransferencia(t.mpTransactionId!);
       const novoStatus = pixTransferService.mapearStatus(resultado.status);
 

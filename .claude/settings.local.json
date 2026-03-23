@@ -75,7 +75,8 @@
       "WebFetch(domain:developers.mercadopago.com)",
       "WebFetch(domain:www.mercadopago.com)",
       "WebFetch(domain:github.com)",
-      "WebSearch"
+      "WebSearch",
+      "Bash(find /c/Users/pedro/Documents/GitHub/ContaPassos/frontEnd/src/app/dev -type f \\\\\\(-name *.tsx -o -name *.ts \\\\\\))"
     ]
   }
 }

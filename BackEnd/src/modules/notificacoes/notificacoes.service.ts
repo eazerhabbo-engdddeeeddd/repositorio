@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { env } from '../../config/env.js';
 import { prisma } from '../../config/database.js';
+import { claudeRateLimiter } from '../../lib/rate-limiters.js';
 
 const client = env.ANTHROPIC_API_KEY
   ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY })
@@ -70,6 +71,9 @@ async function gerarMensagemClaude(tipo: TipoNotificacao, dados: DadosNotificaca
   }
 
   try {
+    // Rate limiting: aguarda token antes de chamar Anthropic API
+    await claudeRateLimiter.waitForToken();
+
     const prompt = PROMPTS[tipo](dados);
     const response = await client.messages.create({
       model: 'claude-haiku-4-5-20251001',

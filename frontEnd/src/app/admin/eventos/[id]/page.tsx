@@ -22,6 +22,7 @@ import {
   Shirt,
   HeadphonesIcon,
   Lock,
+  Wallet,
 } from "lucide-react";
 import { KPIGrid, KPIItem } from "@/components/admin/KPIGrid";
 
@@ -47,6 +48,11 @@ interface EventoStats {
   };
   suporte: {
     abertas: number;
+  };
+  despesas: {
+    total: number;
+    quantidade: number;
+    pagas: number;
   };
 }
 
@@ -165,6 +171,13 @@ export default function EventoDashboardPage() {
       icon: BarChart2,
       href: `/admin/financeiro?from=/admin/eventos/${id}&fromLabel=${encodeURIComponent(evento.titulo)}`,
       color: "text-purple-600",
+    },
+    {
+      label: "Despesas",
+      description: "Controle de gastos do evento",
+      icon: Wallet,
+      href: `/admin/eventos/${id}/despesas`,
+      color: "text-amber-600",
     },
     {
       label: "Controle de Vagas",

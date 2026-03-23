@@ -9,12 +9,8 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle,
-  RefreshCw,
-  Send,
   Trash2,
   Users,
-  X,
-  Pencil,
 } from "lucide-react";
 import Loading from "@/app/loading";
 
@@ -134,9 +130,6 @@ export default function DespesasPage() {
   const [modalDeletar, setModalDeletar] = useState<Despesa | null>(null);
   const [deletando, setDeletando] = useState(false);
 
-  // Verificando status
-  const [verificandoId, setVerificandoId] = useState<string | null>(null);
-
   useEffect(() => {
     fetchDespesas();
   }, [filtroCategoria]);
@@ -224,31 +217,21 @@ export default function DespesasPage() {
     }
   }
 
-  async function handlePagar() {
+  async function handleMarcarPaga() {
     if (!modalPagar) return;
     setPagando(true);
     setErroPagar(null);
     try {
-      const res = await apiFetch(`/admin/despesas/${modalPagar.id}/pagar`, { method: "POST" });
+      const res = await apiFetch(`/admin/despesas/${modalPagar.id}/marcar-paga`, { method: "POST" });
       const data = await res.json();
       if (!res.ok) {
-        setErroPagar(data.error || "Erro ao executar pagamento.");
+        setErroPagar(data.error || "Erro ao marcar como paga.");
         return;
       }
       setModalPagar(null);
       await fetchDespesas();
     } finally {
       setPagando(false);
-    }
-  }
-
-  async function handleVerificarStatus(despesaId: string) {
-    setVerificandoId(despesaId);
-    try {
-      await apiFetch(`/admin/despesas/${despesaId}/verificar`, { method: "POST" });
-      await fetchDespesas();
-    } finally {
-      setVerificandoId(null);
     }
   }
 
@@ -281,7 +264,7 @@ export default function DespesasPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Despesas</h1>
-          <p className="text-slate-500 mt-1">Gerencie despesas e pague fornecedores via PIX.</p>
+          <p className="text-slate-500 mt-1">Gerencie despesas e fornecedores.</p>
         </div>
         <div className="flex items-center gap-3">
           <Link
@@ -479,7 +462,6 @@ export default function DespesasPage() {
                   const statusKey = getStatusKey(d);
                   const style = STATUS_STYLES[statusKey] || STATUS_STYLES.SEM_TRANSFERENCIA;
                   const podePagar = !d.transferencia || ["FALHA", "REJEITADA", "CANCELADA"].includes(d.transferencia.status);
-                  const podeVerificar = d.transferencia && ["PENDENTE", "PROCESSANDO"].includes(d.transferencia.status);
                   const podeDeletar = !d.transferencia || d.transferencia.status !== "APROVADA";
 
                   return (
@@ -509,24 +491,10 @@ export default function DespesasPage() {
                           {podePagar && (
                             <button
                               onClick={() => { setModalPagar(d); setErroPagar(null); }}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-white bg-[#ed7424] hover:bg-[#d4671f] rounded-lg transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer"
                             >
-                              <Send className="w-3 h-3" />
-                              Pagar
-                            </button>
-                          )}
-                          {podeVerificar && (
-                            <button
-                              onClick={() => handleVerificarStatus(d.id)}
-                              disabled={verificandoId === d.id}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-                            >
-                              {verificandoId === d.id ? (
-                                <Loader2 className="w-3 h-3 animate-spin" />
-                              ) : (
-                                <RefreshCw className="w-3 h-3" />
-                              )}
-                              Verificar
+                              <CheckCircle className="w-3 h-3" />
+                              Marcar Paga
                             </button>
                           )}
                           {podeDeletar && (
@@ -548,18 +516,18 @@ export default function DespesasPage() {
         )}
       </div>
 
-      {/* Modal Pagar */}
+      {/* Modal Marcar como Paga */}
       {modalPagar && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-slate-900/60" onClick={() => !pagando && setModalPagar(null)} />
           <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-            <div className="bg-[#ed7424] px-6 py-5 flex items-start gap-4">
+            <div className="bg-emerald-600 px-6 py-5 flex items-start gap-4">
               <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-                <Send className="w-5 h-5 text-white" />
+                <CheckCircle className="w-5 h-5 text-white" />
               </div>
               <div className="flex-1">
-                <h3 className="text-lg font-bold text-white">Confirmar Pagamento PIX</h3>
-                <p className="text-orange-50 text-sm mt-0.5">Esta ação irá transferir o valor via PIX.</p>
+                <h3 className="text-lg font-bold text-white">Confirmar Pagamento</h3>
+                <p className="text-emerald-50 text-sm mt-0.5">Marcar esta despesa como paga manualmente.</p>
               </div>
             </div>
 
@@ -579,7 +547,7 @@ export default function DespesasPage() {
                 </div>
                 <div className="flex justify-between border-t border-slate-200 pt-3">
                   <span className="text-xs text-slate-500 font-medium uppercase">Valor</span>
-                  <span className="text-lg font-bold text-[#ed7424]">{formatarPreco(modalPagar.valorCentavos)}</span>
+                  <span className="text-lg font-bold text-emerald-600">{formatarPreco(modalPagar.valorCentavos)}</span>
                 </div>
               </div>
 
@@ -599,18 +567,18 @@ export default function DespesasPage() {
                   Cancelar
                 </button>
                 <button
-                  onClick={handlePagar}
+                  onClick={handleMarcarPaga}
                   disabled={pagando}
-                  className="cursor-pointer flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#ed7424] text-white font-semibold rounded-xl hover:bg-[#d4671f] transition-colors disabled:opacity-60"
+                  className="cursor-pointer flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 text-white font-semibold rounded-xl hover:bg-emerald-700 transition-colors disabled:opacity-60"
                 >
                   {pagando ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      Enviando...
+                      Marcando...
                     </>
                   ) : (
                     <>
-                      <Send className="w-4 h-4" />
+                      <CheckCircle className="w-4 h-4" />
                       Confirmar Pagamento
                     </>
                   )}

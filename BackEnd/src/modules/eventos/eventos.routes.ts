@@ -509,7 +509,7 @@ export async function eventosRoutes(app: FastifyInstance) {
     try {
       const { id } = request.params;
 
-      const [evento, inscricoesStats, faturamento, suporteAbertas] = await Promise.all([
+      const [evento, inscricoesStats, faturamento, suporteAbertas, despesasAggregate, despesasPagas] = await Promise.all([
         prisma.evento.findUnique({
           where: { id },
           select: {
@@ -539,6 +539,17 @@ export async function eventosRoutes(app: FastifyInstance) {
         prisma.solicitacaoSuporte.count({
           where: { eventoId: id, status: 'ABERTA' },
         }),
+        prisma.despesa.aggregate({
+          where: { eventoId: id },
+          _sum: { valorCentavos: true },
+          _count: true,
+        }),
+        prisma.despesa.count({
+          where: {
+            eventoId: id,
+            transferencia: { status: 'APROVADA' },
+          },
+        }),
       ]);
 
       if (!evento) {
@@ -561,6 +572,11 @@ export async function eventosRoutes(app: FastifyInstance) {
           quantidadeTransacoes: faturamento._count,
         },
         suporte: { abertas: suporteAbertas },
+        despesas: {
+          total: despesasAggregate._sum.valorCentavos ?? 0,
+          quantidade: despesasAggregate._count,
+          pagas: despesasPagas,
+        },
       };
     } catch (error) {
       console.error('Erro ao buscar stats do evento:', error);

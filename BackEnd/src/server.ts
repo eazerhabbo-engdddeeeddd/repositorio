@@ -6,7 +6,7 @@ import { iniciarEmailWorker, pararEmailWorker } from './workers/email.worker.js'
 import { iniciarAlertEngine, pararAlertEngine } from './services/alert.service.js';
 import { iniciarNotificacoesWorker, pararNotificacoesWorker } from './workers/notificacoes.worker.js';
 import { iniciarWebhookWorker, pararWebhookWorker } from './workers/webhook.worker.js';
-import { iniciarTransferWorker, pararTransferWorker } from './workers/transfer-status.worker.js';
+
 
 async function start() {
   try {
@@ -47,7 +47,6 @@ async function start() {
       iniciarWebhookWorker(3_000);
       iniciarAlertEngine();
       iniciarNotificacoesWorker(60 * 60 * 1000); // verifica a cada 1h
-      iniciarTransferWorker(60_000); // verifica transferências PIX a cada 60s
     }
 
     console.log(`🚀 Servidor rodando em http://localhost:${env.PORT}`);
@@ -67,7 +66,7 @@ process.on('SIGINT', async () => {
   pararWebhookWorker();
   pararAlertEngine();
   pararNotificacoesWorker();
-  pararTransferWorker();
+
   await disconnectDatabase();
   process.exit(0);
 });
@@ -79,7 +78,7 @@ process.on('SIGTERM', async () => {
   pararWebhookWorker();
   pararAlertEngine();
   pararNotificacoesWorker();
-  pararTransferWorker();
+
   await disconnectDatabase();
   process.exit(0);
 });

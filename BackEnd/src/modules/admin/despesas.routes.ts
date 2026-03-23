@@ -1,10 +1,9 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { PrismaClient, CategoriaDespesa } from '@prisma/client';
+import crypto from 'crypto';
+import { CategoriaDespesa } from '@prisma/client';
+import { prisma } from '../../config/database.js';
 import { adminMiddleware } from '../../middlewares/auth.middleware.js';
-import { pixTransferService } from '../../services/pix-transfer.service.js';
-
-const prisma = new PrismaClient();
 
 const categoriaDespesaValues = [
   'LOGISTICA', 'ALIMENTACAO', 'MATERIAL', 'PREMIACAO',
@@ -242,9 +241,9 @@ export async function despesasRoutes(app: FastifyInstance) {
     }
   );
 
-  // POST /api/admin/despesas/:id/pagar — Executar transferência PIX
+  // POST /api/admin/despesas/:id/marcar-paga — Marcar despesa como paga manualmente
   app.post<{ Params: { id: string } }>(
-    '/:id/pagar',
+    '/:id/marcar-paga',
     { preHandler: [adminMiddleware] },
     async (request, reply) => {
       const despesa = await prisma.despesa.findUnique({
@@ -259,32 +258,28 @@ export async function despesasRoutes(app: FastifyInstance) {
         return reply.status(404).send({ error: 'Despesa não encontrada' });
       }
 
-      if (!despesa.fornecedor.ativo) {
-        return reply.status(400).send({ error: 'Fornecedor está inativo' });
+      // Se já está marcada como paga, bloquear
+      if (despesa.transferencia?.status === 'APROVADA') {
+        return reply.status(400).send({ error: 'Despesa já está marcada como paga' });
       }
 
-      // Proteção: não permitir se já tem transferência ativa
-      if (
-        despesa.transferencia &&
-        ['PENDENTE', 'PROCESSANDO', 'APROVADA'].includes(despesa.transferencia.status)
-      ) {
-        return reply.status(400).send({
-          error: `Transferência já existe com status: ${despesa.transferencia.status}`,
-        });
-      }
-
-      // Se existe transferência falha/rejeitada/cancelada, deletar para permitir nova tentativa
+      // Se existe transferência anterior (FALHA/REJEITADA/etc), deletar
       if (despesa.transferencia) {
         await prisma.transferencia.delete({ where: { id: despesa.transferencia.id } });
       }
 
-      const resultado = await pixTransferService.executarTransferenciaPix({
-        despesaId: despesa.id,
-        valorCentavos: despesa.valorCentavos,
-        pixTipoChave: despesa.fornecedor.pixTipoChave,
-        pixChave: despesa.fornecedor.pixChave,
-        descricao: `ContaPassos: ${despesa.descricao}`,
-        adminId: request.usuario!.id,
+      // Criar transferência manual com status APROVADA
+      const transferencia = await prisma.transferencia.create({
+        data: {
+          despesaId: despesa.id,
+          valorCentavos: despesa.valorCentavos,
+          status: 'APROVADA',
+          externalReference: `manual-${crypto.randomUUID()}`,
+          executadoPorId: request.usuario!.id,
+          executadoEm: new Date(),
+          confirmadoEm: new Date(),
+          tentativas: 0,
+        },
       });
 
       await prisma.logAuditoria.create({
@@ -292,51 +287,15 @@ export async function despesasRoutes(app: FastifyInstance) {
           usuarioId: request.usuario!.id,
           tipo: 'PAGAMENTO',
           entidade: 'Transferencia',
-          entidadeId: resultado.id,
-          descricao: `Transferência PIX para "${despesa.fornecedor.nome}" - R$ ${(despesa.valorCentavos / 100).toFixed(2)} → ${resultado.status}`,
-          dadosDepois: resultado as any,
+          entidadeId: transferencia.id,
+          descricao: `Despesa "${despesa.descricao}" marcada como paga manualmente - R$ ${(despesa.valorCentavos / 100).toFixed(2)}`,
+          dadosDepois: transferencia as any,
           ipAddress: request.ip,
           userAgent: request.headers['user-agent'],
         },
       });
 
-      return reply.send({ transferencia: resultado });
-    }
-  );
-
-  // POST /api/admin/despesas/:id/verificar — Re-consultar status no MercadoPago
-  app.post<{ Params: { id: string } }>(
-    '/:id/verificar',
-    { preHandler: [adminMiddleware] },
-    async (request, reply) => {
-      const despesa = await prisma.despesa.findUnique({
-        where: { id: request.params.id },
-        include: { transferencia: true },
-      });
-
-      if (!despesa) {
-        return reply.status(404).send({ error: 'Despesa não encontrada' });
-      }
-
-      if (!despesa.transferencia || !despesa.transferencia.mpTransactionId) {
-        return reply.status(400).send({ error: 'Sem transferência para verificar' });
-      }
-
-      const consulta = await pixTransferService.consultarTransferencia(
-        despesa.transferencia.mpTransactionId
-      );
-
-      const updated = await prisma.transferencia.update({
-        where: { id: despesa.transferencia.id },
-        data: {
-          status: consulta.status,
-          mpStatus: consulta.mpStatus,
-          mpResponse: consulta.data as any,
-          confirmadoEm: consulta.status === 'APROVADA' ? new Date() : undefined,
-        },
-      });
-
-      return reply.send({ transferencia: updated });
+      return reply.send({ transferencia });
     }
   );
 }

@@ -69,6 +69,11 @@ const envSchema = z.object({
   // Redis (rate limiting compartilhado entre réplicas)
   REDIS_URL: z.string().optional(),
 
+  // Rate Limiting — APIs externas (requests por minuto)
+  RATE_LIMIT_EMAIL_PER_MINUTE: z.coerce.number().default(100),
+  RATE_LIMIT_CLAUDE_PER_MINUTE: z.coerce.number().default(50),
+  RATE_LIMIT_PIX_PER_MINUTE: z.coerce.number().default(20),
+
   // Cloudflare R2
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),

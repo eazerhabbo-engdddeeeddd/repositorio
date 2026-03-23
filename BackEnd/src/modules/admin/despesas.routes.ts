@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { CategoriaDespesa, StatusTransferencia } from '@prisma/client';
 import { prisma } from '../../config/database.js';
 import { adminMiddleware } from '../../middlewares/auth.middleware.js';
-import { pixTransferService, PixTransferError } from '../../services/pix-transfer.service.js';
+import { pixTransferService } from '../../services/pix-transfer.service.js';
+import { pixRateLimiter } from '../../lib/rate-limiters.js';
 
 const categoriaDespesaValues = [
   'LOGISTICA', 'ALIMENTACAO', 'MATERIAL', 'PREMIACAO',
@@ -241,7 +242,7 @@ export async function despesasRoutes(app: FastifyInstance) {
     }
   );
 
-  // POST /api/admin/despesas/:id/pagar — Executar transferência PIX via MercadoPago Payouts
+  // POST /api/admin/despesas/:id/pagar — Enfileirar transferencia PIX
   app.post<{ Params: { id: string } }>(
     '/:id/pagar',
     { preHandler: [adminMiddleware] },
@@ -258,7 +259,11 @@ export async function despesasRoutes(app: FastifyInstance) {
         return reply.status(404).send({ error: 'Despesa não encontrada' });
       }
 
-      // Bloquear se já existe transferência ativa (sem duplicatas)
+      if (!despesa.fornecedor.pixChave || !despesa.fornecedor.pixTipoChave) {
+        return reply.status(400).send({ error: 'Fornecedor não possui chave PIX cadastrada' });
+      }
+
+      // Bloquear se ja existe transferencia ativa
       if (
         despesa.transferencia &&
         ['PENDENTE', 'PROCESSANDO', 'APROVADA'].includes(despesa.transferencia.status)
@@ -268,26 +273,25 @@ export async function despesasRoutes(app: FastifyInstance) {
         });
       }
 
-      // Limpar transferência anterior com falha para permitir nova tentativa
+      // Limpar transferencia anterior com falha
       if (despesa.transferencia) {
         await prisma.transferencia.delete({ where: { id: despesa.transferencia.id } });
       }
 
       const externalReference = `pix-desp-${despesa.id}-${Date.now()}`;
 
-      // Criar registro PROCESSANDO (pre-mark para idempotência antes de chamar API externa)
-      // Wrapped in try/catch to handle concurrent double-clicks (Prisma P2002 unique constraint on despesaId)
+      // Criar transferencia PENDENTE — sera processada pelo PIX Execution Worker
       let transferencia: Awaited<ReturnType<typeof prisma.transferencia.create>>;
       try {
         transferencia = await prisma.transferencia.create({
           data: {
             despesaId: despesa.id,
             valorCentavos: despesa.valorCentavos,
-            status: 'PROCESSANDO',
+            status: 'PENDENTE',
             externalReference,
             executadoPorId: request.usuario!.id,
             executadoEm: new Date(),
-            tentativas: 1,
+            tentativas: 0,
           },
         });
       } catch (createErr: unknown) {
@@ -299,78 +303,25 @@ export async function despesasRoutes(app: FastifyInstance) {
         throw createErr;
       }
 
-      try {
-        const resultado = await pixTransferService.executarTransferencia({
-          valorCentavos: despesa.valorCentavos,
-          pixTipoChave: despesa.fornecedor.pixTipoChave,
-          pixChave: despesa.fornecedor.pixChave,
-          descricao: `ContaPassos: ${despesa.descricao}`,
-          externalReference,
-        });
+      await prisma.logAuditoria.create({
+        data: {
+          usuarioId: request.usuario!.id,
+          tipo: 'PAGAMENTO',
+          entidade: 'Transferencia',
+          entidadeId: transferencia.id,
+          descricao: `Transferência PIX enfileirada: "${despesa.descricao}" — R$ ${(despesa.valorCentavos / 100).toFixed(2)} → ${despesa.fornecedor.nome}`,
+          ipAddress: request.ip,
+          userAgent: request.headers['user-agent'],
+        },
+      });
 
-        const statusMapeado = pixTransferService.mapearStatus(resultado.status) ?? 'PROCESSANDO';
-
-        await prisma.transferencia.update({
-          where: { id: transferencia.id },
-          data: {
-            mpTransactionId: resultado.transactionId,
-            mpStatus: resultado.status,
-            mpResponse: resultado.rawResponse,
-            status: statusMapeado as StatusTransferencia,
-            ...(statusMapeado === 'APROVADA' ? { confirmadoEm: new Date() } : {}),
-          },
-        });
-
-        await prisma.logAuditoria.create({
-          data: {
-            usuarioId: request.usuario!.id,
-            tipo: 'PAGAMENTO',
-            entidade: 'Transferencia',
-            entidadeId: transferencia.id,
-            descricao: `Transferência PIX executada: "${despesa.descricao}" — R$ ${(despesa.valorCentavos / 100).toFixed(2)} → ${despesa.fornecedor.nome}`,
-            dadosDepois: resultado.rawResponse as any,
-            ipAddress: request.ip,
-            userAgent: request.headers['user-agent'],
-          },
-        });
-
-        return reply.send({
-          transferencia: {
-            id: transferencia.id,
-            status: statusMapeado,
-            mpTransactionId: resultado.transactionId,
-          },
-        });
-      } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Erro desconhecido na transferência';
-        const apiResponse = err instanceof PixTransferError ? err.apiResponse : null;
-
-        await prisma.transferencia.update({
-          where: { id: transferencia.id },
-          data: {
-            status: 'FALHA',
-            erro: message,
-            mpResponse: apiResponse as any,
-          },
-        });
-
-        await prisma.logAuditoria.create({
-          data: {
-            usuarioId: request.usuario!.id,
-            tipo: 'PAGAMENTO',
-            entidade: 'Transferencia',
-            entidadeId: transferencia.id,
-            descricao: `FALHA na transferência PIX: "${despesa.descricao}" — ${message}`,
-            ipAddress: request.ip,
-            userAgent: request.headers['user-agent'],
-          },
-        });
-
-        return reply.status(502).send({
-          error: 'Falha ao processar transferência PIX',
-          detalhe: message,
-        });
-      }
+      return reply.status(202).send({
+        transferencia: {
+          id: transferencia.id,
+          status: 'PENDENTE',
+          mensagem: 'Transferência enfileirada — será processada em instantes',
+        },
+      });
     }
   );
 
@@ -395,6 +346,9 @@ export async function despesasRoutes(app: FastifyInstance) {
       }
 
       try {
+        // Rate limiting: consulta manual tambem respeita o limite
+        await pixRateLimiter.waitForToken();
+
         const resultado = await pixTransferService.consultarTransferencia(
           despesa.transferencia.mpTransactionId,
         );

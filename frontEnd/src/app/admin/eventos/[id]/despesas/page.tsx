@@ -142,7 +142,7 @@ export default function EventoDespesasPage() {
   const [salvando, setSalvando] = useState(false);
   const [erroForm, setErroForm] = useState<string | null>(null);
 
-  // Modal marcar como paga
+  // Modal pagar via PIX
   const [modalPagar, setModalPagar] = useState<Despesa | null>(null);
   const [pagando, setPagando] = useState(false);
   const [erroPagar, setErroPagar] = useState<string | null>(null);

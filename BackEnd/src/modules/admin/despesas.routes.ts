@@ -1,6 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { CategoriaDespesa } from '@prisma/client';
+import { CategoriaDespesa, StatusTransferencia } from '@prisma/client';
 import { prisma } from '../../config/database.js';
 import { adminMiddleware } from '../../middlewares/auth.middleware.js';
 import { pixTransferService, PixTransferError } from '../../services/pix-transfer.service.js';
@@ -276,17 +276,28 @@ export async function despesasRoutes(app: FastifyInstance) {
       const externalReference = `pix-desp-${despesa.id}-${Date.now()}`;
 
       // Criar registro PROCESSANDO (pre-mark para idempotência antes de chamar API externa)
-      const transferencia = await prisma.transferencia.create({
-        data: {
-          despesaId: despesa.id,
-          valorCentavos: despesa.valorCentavos,
-          status: 'PROCESSANDO',
-          externalReference,
-          executadoPorId: request.usuario!.id,
-          executadoEm: new Date(),
-          tentativas: 1,
-        },
-      });
+      // Wrapped in try/catch to handle concurrent double-clicks (Prisma P2002 unique constraint on despesaId)
+      let transferencia: Awaited<ReturnType<typeof prisma.transferencia.create>>;
+      try {
+        transferencia = await prisma.transferencia.create({
+          data: {
+            despesaId: despesa.id,
+            valorCentavos: despesa.valorCentavos,
+            status: 'PROCESSANDO',
+            externalReference,
+            executadoPorId: request.usuario!.id,
+            executadoEm: new Date(),
+            tentativas: 1,
+          },
+        });
+      } catch (createErr: unknown) {
+        const isUniqueViolation =
+          createErr instanceof Error && 'code' in createErr && (createErr as any).code === 'P2002';
+        if (isUniqueViolation) {
+          return reply.status(400).send({ error: 'Transferência já em andamento para esta despesa' });
+        }
+        throw createErr;
+      }
 
       try {
         const resultado = await pixTransferService.executarTransferencia({
@@ -305,7 +316,7 @@ export async function despesasRoutes(app: FastifyInstance) {
             mpTransactionId: resultado.transactionId,
             mpStatus: resultado.status,
             mpResponse: resultado.rawResponse,
-            status: statusMapeado as any,
+            status: statusMapeado as StatusTransferencia,
             ...(statusMapeado === 'APROVADA' ? { confirmadoEm: new Date() } : {}),
           },
         });
@@ -396,7 +407,7 @@ export async function despesasRoutes(app: FastifyInstance) {
           await prisma.transferencia.update({
             where: { id: despesa.transferencia.id },
             data: {
-              status: statusMapeado as any,
+              status: statusMapeado as StatusTransferencia,
               mpStatus: resultado.status,
               mpResponse: resultado.rawResponse,
               ...(statusMapeado === 'APROVADA' ? { confirmadoEm: new Date() } : {}),

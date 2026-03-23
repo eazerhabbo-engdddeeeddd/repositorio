@@ -22,6 +22,7 @@ import {
   sendPixGeradoEmail,
   sendReembolsoEmail,
 } from '../services/email.service.js';
+import { emailRateLimiter } from '../lib/rate-limiters.js';
 
 const MAX_ATTEMPTS = 5;
 const BATCH_SIZE = 10;
@@ -74,6 +75,12 @@ async function processarLote() {
 
   for (const job of jobs) {
     try {
+      // Rate limiting: aguarda token antes de chamar Resend API
+      const waitedMs = await emailRateLimiter.waitForToken();
+      if (waitedMs > 0) {
+        console.log(`[EmailWorker] Rate limit: aguardou ${waitedMs}ms antes de enviar ${job.type}`);
+      }
+
       let providerId: string | null = null;
 
       if (job.type === 'RESET_PASSWORD') {

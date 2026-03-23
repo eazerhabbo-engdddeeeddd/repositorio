@@ -47,7 +47,8 @@ model Usuario {
   eventosFavoritos    EventoFavorito[]
   notificacoes        Notificacao[]
   solicitacoesSuporte SolicitacaoSuporte[]
-  pedidos             Pedido[]
+  pedidos                  Pedido[]
+  transferenciasExecutadas Transferencia[]
 
   @@map("usuarios")
 }
@@ -135,6 +136,7 @@ model Evento {
   favoritos                  EventoFavorito[]
   solicitacoesSuporte        SolicitacaoSuporte[]
   pedidos                    Pedido[]
+  despesas                   Despesa[]
 
   @@index([slug])
   @@index([status])
@@ -928,4 +930,94 @@ model SolicitacaoSuporte {
   @@index([eventoId])
   @@index([eventoId, status])
   @@map("solicitacoes_suporte")
+}
+
+// ─── Despesas e Fornecedores ────────────────────────────────────────────────
+
+enum TipoChavePix {
+  CPF
+  EMAIL
+  TELEFONE
+  CHAVE_ALEATORIA
+}
+
+enum StatusTransferencia {
+  PENDENTE
+  PROCESSANDO
+  APROVADA
+  REJEITADA
+  CANCELADA
+  FALHA
+}
+
+enum CategoriaDespesa {
+  LOGISTICA
+  ALIMENTACAO
+  MATERIAL
+  PREMIACAO
+  MARKETING
+  INFRAESTRUTURA
+  SERVICOS
+  OUTROS
+}
+
+model Fornecedor {
+  id           String       @id @default(cuid())
+  nome         String
+  documento    String?
+  email        String?
+  telefone     String?
+  pixTipoChave TipoChavePix @map("pix_tipo_chave")
+  pixChave     String       @map("pix_chave")
+  observacoes  String?      @db.Text
+  ativo        Boolean      @default(true)
+  criadoEm     DateTime     @default(now()) @map("criado_em")
+  atualizadoEm DateTime     @updatedAt @map("atualizado_em")
+  despesas     Despesa[]
+
+  @@index([ativo])
+  @@map("fornecedores")
+}
+
+model Despesa {
+  id             String          @id @default(cuid())
+  fornecedorId   String          @map("fornecedor_id")
+  eventoId       String?         @map("evento_id")
+  descricao      String
+  categoria      CategoriaDespesa @default(OUTROS)
+  valorCentavos  Int             @map("valor_centavos")
+  observacoes    String?         @db.Text
+  criadoEm       DateTime        @default(now()) @map("criado_em")
+  atualizadoEm   DateTime        @updatedAt @map("atualizado_em")
+  fornecedor     Fornecedor      @relation(fields: [fornecedorId], references: [id])
+  evento         Evento?         @relation(fields: [eventoId], references: [id])
+  transferencia  Transferencia?
+
+  @@index([fornecedorId])
+  @@index([eventoId])
+  @@index([categoria])
+  @@map("despesas")
+}
+
+model Transferencia {
+  id                String              @id @default(cuid())
+  despesaId         String              @unique @map("despesa_id")
+  valorCentavos     Int                 @map("valor_centavos")
+  status            StatusTransferencia @default(PENDENTE)
+  mpTransactionId   String?             @unique @map("mp_transaction_id")
+  mpStatus          String?             @map("mp_status")
+  externalReference String              @unique @map("external_reference")
+  mpResponse        Json?               @map("mp_response")
+  erro              String?             @db.Text
+  tentativas        Int                 @default(0)
+  executadoPorId    String              @map("executado_por_id")
+  executadoEm       DateTime?           @map("executado_em")
+  confirmadoEm      DateTime?           @map("confirmado_em")
+  criadoEm          DateTime            @default(now()) @map("criado_em")
+  atualizadoEm      DateTime            @updatedAt @map("atualizado_em")
+  despesa           Despesa             @relation(fields: [despesaId], references: [id])
+  executadoPor      Usuario             @relation(fields: [executadoPorId], references: [id])
+
+  @@index([status])
+  @@map("transferencias")
 }

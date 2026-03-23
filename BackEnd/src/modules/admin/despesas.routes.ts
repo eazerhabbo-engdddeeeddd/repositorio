@@ -1,9 +1,9 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import crypto from 'crypto';
 import { CategoriaDespesa } from '@prisma/client';
 import { prisma } from '../../config/database.js';
 import { adminMiddleware } from '../../middlewares/auth.middleware.js';
+import { pixTransferService, PixTransferError } from '../../services/pix-transfer.service.js';
 
 const categoriaDespesaValues = [
   'LOGISTICA', 'ALIMENTACAO', 'MATERIAL', 'PREMIACAO',
@@ -241,9 +241,9 @@ export async function despesasRoutes(app: FastifyInstance) {
     }
   );
 
-  // POST /api/admin/despesas/:id/marcar-paga — Marcar despesa como paga manualmente
+  // POST /api/admin/despesas/:id/pagar — Executar transferência PIX via MercadoPago Payouts
   app.post<{ Params: { id: string } }>(
-    '/:id/marcar-paga',
+    '/:id/pagar',
     { preHandler: [adminMiddleware] },
     async (request, reply) => {
       const despesa = await prisma.despesa.findUnique({
@@ -258,44 +258,161 @@ export async function despesasRoutes(app: FastifyInstance) {
         return reply.status(404).send({ error: 'Despesa não encontrada' });
       }
 
-      // Se já está marcada como paga, bloquear
-      if (despesa.transferencia?.status === 'APROVADA') {
-        return reply.status(400).send({ error: 'Despesa já está marcada como paga' });
+      // Bloquear se já existe transferência ativa (sem duplicatas)
+      if (
+        despesa.transferencia &&
+        ['PENDENTE', 'PROCESSANDO', 'APROVADA'].includes(despesa.transferencia.status)
+      ) {
+        return reply.status(400).send({
+          error: `Transferência já existe com status: ${despesa.transferencia.status}`,
+        });
       }
 
-      // Se existe transferência anterior (FALHA/REJEITADA/etc), deletar
+      // Limpar transferência anterior com falha para permitir nova tentativa
       if (despesa.transferencia) {
         await prisma.transferencia.delete({ where: { id: despesa.transferencia.id } });
       }
 
-      // Criar transferência manual com status APROVADA
+      const externalReference = `pix-desp-${despesa.id}-${Date.now()}`;
+
+      // Criar registro PROCESSANDO (pre-mark para idempotência antes de chamar API externa)
       const transferencia = await prisma.transferencia.create({
         data: {
           despesaId: despesa.id,
           valorCentavos: despesa.valorCentavos,
-          status: 'APROVADA',
-          externalReference: `manual-${crypto.randomUUID()}`,
+          status: 'PROCESSANDO',
+          externalReference,
           executadoPorId: request.usuario!.id,
           executadoEm: new Date(),
-          confirmadoEm: new Date(),
-          tentativas: 0,
+          tentativas: 1,
         },
       });
 
-      await prisma.logAuditoria.create({
-        data: {
-          usuarioId: request.usuario!.id,
-          tipo: 'PAGAMENTO',
-          entidade: 'Transferencia',
-          entidadeId: transferencia.id,
-          descricao: `Despesa "${despesa.descricao}" marcada como paga manualmente - R$ ${(despesa.valorCentavos / 100).toFixed(2)}`,
-          dadosDepois: transferencia as any,
-          ipAddress: request.ip,
-          userAgent: request.headers['user-agent'],
-        },
+      try {
+        const resultado = await pixTransferService.executarTransferencia({
+          valorCentavos: despesa.valorCentavos,
+          pixTipoChave: despesa.fornecedor.pixTipoChave,
+          pixChave: despesa.fornecedor.pixChave,
+          descricao: `ContaPassos: ${despesa.descricao}`,
+          externalReference,
+        });
+
+        const statusMapeado = pixTransferService.mapearStatus(resultado.status) ?? 'PROCESSANDO';
+
+        await prisma.transferencia.update({
+          where: { id: transferencia.id },
+          data: {
+            mpTransactionId: resultado.transactionId,
+            mpStatus: resultado.status,
+            mpResponse: resultado.rawResponse,
+            status: statusMapeado as any,
+            ...(statusMapeado === 'APROVADA' ? { confirmadoEm: new Date() } : {}),
+          },
+        });
+
+        await prisma.logAuditoria.create({
+          data: {
+            usuarioId: request.usuario!.id,
+            tipo: 'PAGAMENTO',
+            entidade: 'Transferencia',
+            entidadeId: transferencia.id,
+            descricao: `Transferência PIX executada: "${despesa.descricao}" — R$ ${(despesa.valorCentavos / 100).toFixed(2)} → ${despesa.fornecedor.nome}`,
+            dadosDepois: resultado.rawResponse as any,
+            ipAddress: request.ip,
+            userAgent: request.headers['user-agent'],
+          },
+        });
+
+        return reply.send({
+          transferencia: {
+            id: transferencia.id,
+            status: statusMapeado,
+            mpTransactionId: resultado.transactionId,
+          },
+        });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Erro desconhecido na transferência';
+        const apiResponse = err instanceof PixTransferError ? err.apiResponse : null;
+
+        await prisma.transferencia.update({
+          where: { id: transferencia.id },
+          data: {
+            status: 'FALHA',
+            erro: message,
+            mpResponse: apiResponse as any,
+          },
+        });
+
+        await prisma.logAuditoria.create({
+          data: {
+            usuarioId: request.usuario!.id,
+            tipo: 'PAGAMENTO',
+            entidade: 'Transferencia',
+            entidadeId: transferencia.id,
+            descricao: `FALHA na transferência PIX: "${despesa.descricao}" — ${message}`,
+            ipAddress: request.ip,
+            userAgent: request.headers['user-agent'],
+          },
+        });
+
+        return reply.status(502).send({
+          error: 'Falha ao processar transferência PIX',
+          detalhe: message,
+        });
+      }
+    }
+  );
+
+  // POST /api/admin/despesas/:id/verificar — Re-consultar status da transferência no MercadoPago
+  app.post<{ Params: { id: string } }>(
+    '/:id/verificar',
+    { preHandler: [adminMiddleware] },
+    async (request, reply) => {
+      const despesa = await prisma.despesa.findUnique({
+        where: { id: request.params.id },
+        include: { transferencia: true },
       });
 
-      return reply.send({ transferencia });
+      if (!despesa) {
+        return reply.status(404).send({ error: 'Despesa não encontrada' });
+      }
+
+      if (!despesa.transferencia?.mpTransactionId) {
+        return reply
+          .status(400)
+          .send({ error: 'Despesa não possui transferência via MercadoPago para verificar' });
+      }
+
+      try {
+        const resultado = await pixTransferService.consultarTransferencia(
+          despesa.transferencia.mpTransactionId,
+        );
+
+        const statusMapeado = pixTransferService.mapearStatus(resultado.status);
+        const statusMudou =
+          statusMapeado !== null && statusMapeado !== despesa.transferencia.status;
+
+        if (statusMudou) {
+          await prisma.transferencia.update({
+            where: { id: despesa.transferencia.id },
+            data: {
+              status: statusMapeado as any,
+              mpStatus: resultado.status,
+              mpResponse: resultado.rawResponse,
+              ...(statusMapeado === 'APROVADA' ? { confirmadoEm: new Date() } : {}),
+            },
+          });
+        }
+
+        return reply.send({
+          status: statusMapeado ?? despesa.transferencia.status,
+          mpStatus: resultado.status,
+          atualizado: statusMudou,
+        });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Erro ao consultar transferência';
+        return reply.status(502).send({ error: message });
+      }
     }
   );
 }

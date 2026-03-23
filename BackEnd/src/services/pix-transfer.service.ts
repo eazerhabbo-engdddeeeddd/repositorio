@@ -1,7 +1,7 @@
 // BackEnd/src/services/pix-transfer.service.ts
 
 import { env } from '../config/env.js';
-import { TipoChavePix } from '@prisma/client';
+import { TipoChavePix, StatusTransferencia } from '@prisma/client';
 
 // ─── Interfaces ────────────────────────────────────────────────────────────
 
@@ -33,7 +33,7 @@ const PIX_KEY_TYPE_MAP: Record<TipoChavePix, string> = {
   CHAVE_ALEATORIA: 'random_key',
 };
 
-const MP_STATUS_MAP: Record<string, string> = {
+const MP_STATUS_MAP: Record<string, StatusTransferencia> = {
   approved: 'APROVADA',
   pending: 'PENDENTE',
   in_process: 'PROCESSANDO',
@@ -80,8 +80,12 @@ class PixTransferService {
       },
     };
 
+    const chaveExibida = params.pixChave.length > 4
+      ? `****${params.pixChave.slice(-4)}`
+      : '****';
+
     console.log(`[PixTransfer] Iniciando transferência: ${params.externalReference}`);
-    console.log(`[PixTransfer] Valor: R$ ${valorReais.toFixed(2)} → PIX ${pixKeyType}: ${params.pixChave}`);
+    console.log(`[PixTransfer] Valor: R$ ${valorReais.toFixed(2)} → PIX ${pixKeyType}: ${chaveExibida}`);
 
     const response = await fetch(`${BASE_URL}/v1/transaction-intents/process`, {
       method: 'POST',
@@ -104,6 +108,14 @@ class PixTransferService {
     const transactionId = String(data.id ?? data.transaction_id ?? '');
     const status = (data.status as string) || 'unknown';
 
+    if (!transactionId) {
+      throw new PixTransferError(
+        'MercadoPago retornou sucesso sem ID de transação',
+        response.status,
+        data,
+      );
+    }
+
     console.log(`[PixTransfer] Sucesso: ID=${transactionId}, Status=${status}`);
 
     return { transactionId, status, rawResponse: data };
@@ -115,8 +127,6 @@ class PixTransferService {
    * Endpoint: GET /v1/transaction-intents/{id}
    */
   async consultarTransferencia(mpTransactionId: string): Promise<TransferStatusResult> {
-    console.log(`[PixTransfer] Consultando status: ${mpTransactionId}`);
-
     const response = await fetch(`${BASE_URL}/v1/transaction-intents/${mpTransactionId}`, {
       method: 'GET',
       headers: this.baseHeaders,
@@ -138,7 +148,7 @@ class PixTransferService {
    * Mapeia o status retornado pelo MercadoPago para o enum StatusTransferencia do Prisma.
    * Retorna null se o status for desconhecido (mantém o status atual sem alteração).
    */
-  mapearStatus(mpStatus: string): string | null {
+  mapearStatus(mpStatus: string): StatusTransferencia | null {
     return MP_STATUS_MAP[mpStatus] ?? null;
   }
 }

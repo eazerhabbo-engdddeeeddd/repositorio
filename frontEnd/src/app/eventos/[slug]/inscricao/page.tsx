@@ -8,7 +8,7 @@ import {
   ArrowLeft, ArrowRight, Plus, Trash2, ShoppingCart,
   User, Users, CreditCard, CheckCircle, XCircle, Loader2,
   Clock, Tag, Copy, QrCode, AlertCircle, ChevronDown, ChevronUp,
-  Trophy,
+  Trophy, HelpCircle,
 } from "lucide-react";
 import { CartaoForm } from "@/components/pagamento/CartaoForm";
 import Tds3Modal from "@/components/pagamento/Tds3Modal";
@@ -199,6 +199,7 @@ function InscricaoContent() {
   const [checkout3dsUrl, setCheckout3dsUrl] = useState<string | null>(null);
   const [checkout3dsCreq, setCheckout3dsCreq] = useState<string | null>(null);
   const [pagamentoId, setPagamentoId] = useState<string | null>(null);
+  const [showTaxaTooltip, setShowTaxaTooltip] = useState(false);
 
   // Timer
   const [tempoRestante, setTempoRestante] = useState<{ minutos: number; segundos: number; expirado: boolean } | null>(null);
@@ -1268,7 +1269,35 @@ function InscricaoContent() {
                         <span>−{formatarPreco(pedido?.valorDesconto ?? 0)}</span>
                       </div>
                     )}
-                    
+
+                    {/* Taxa da Plataforma */}
+                    {(() => {
+                      const valorTaxa = (pedido?.valorFinal ?? 0) - (pedido?.valorBruto ?? 0) + (pedido?.valorDesconto ?? 0);
+                      if (valorTaxa <= 0) return null;
+                      return (
+                        <div className="flex justify-between text-sm font-bold text-slate-500">
+                          <div className="flex items-center gap-1.5">
+                            <span>Taxa da Plataforma</span>
+                            <div className="relative">
+                              <button
+                                onClick={() => setShowTaxaTooltip(v => !v)}
+                                onBlur={() => setShowTaxaTooltip(false)}
+                                className="w-4 h-4 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer focus:outline-none peer"
+                                aria-label="Saiba mais sobre a taxa"
+                              >
+                                <HelpCircle className="w-3 h-3 text-slate-400" />
+                              </button>
+                              <div className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 bg-slate-900 text-white text-xs rounded-xl px-3 py-2.5 z-50 shadow-xl pointer-events-none transition-opacity duration-150 peer-hover:opacity-100 ${showTaxaTooltip ? 'opacity-100' : 'opacity-0'}`}>
+                                <p className="font-semibold leading-relaxed">Taxa de serviço de 10% cobrada pela plataforma Conta Passos. Este valor é destinado à manutenção contínua e melhorias da plataforma.</p>
+                                <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900" />
+                              </div>
+                            </div>
+                          </div>
+                          <span>+{formatarPreco(valorTaxa)}</span>
+                        </div>
+                      );
+                    })()}
+
                     <div className="flex justify-between text-xl font-black text-slate-900 pt-4 border-t border-slate-100 mt-4 tracking-tight">
                       <span>Total</span>
                       <span className="text-[#ed7424]">{formatarPreco(pedido?.valorFinal ?? 0)}</span>

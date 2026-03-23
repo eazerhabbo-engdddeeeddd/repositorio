@@ -167,8 +167,11 @@ export async function despesasRoutes(app: FastifyInstance) {
         return reply.status(404).send({ error: 'Despesa não encontrada' });
       }
 
-      if (existente.transferencia && existente.transferencia.status === 'APROVADA') {
-        return reply.status(400).send({ error: 'Não é possível editar despesa com transferência aprovada' });
+      if (
+        existente.transferencia &&
+        ['PENDENTE', 'PROCESSANDO', 'APROVADA'].includes(existente.transferencia.status)
+      ) {
+        return reply.status(400).send({ error: 'Não é possível editar despesa com transferência ativa' });
       }
 
       const despesa = await prisma.despesa.update({
@@ -215,8 +218,13 @@ export async function despesasRoutes(app: FastifyInstance) {
         return reply.status(404).send({ error: 'Despesa não encontrada' });
       }
 
-      if (despesa.transferencia && despesa.transferencia.status === 'APROVADA') {
-        return reply.status(400).send({ error: 'Não é possível excluir despesa com transferência aprovada' });
+      if (
+        despesa.transferencia &&
+        ['PENDENTE', 'PROCESSANDO', 'APROVADA'].includes(despesa.transferencia.status)
+      ) {
+        return reply.status(400).send({
+          error: `Não é possível excluir despesa com transferência ${despesa.transferencia.status === 'PENDENTE' ? 'na fila' : despesa.transferencia.status === 'PROCESSANDO' ? 'em processamento' : 'aprovada'}`,
+        });
       }
 
       // Deletar transferência associada (se FALHA/REJEITADA/CANCELADA)

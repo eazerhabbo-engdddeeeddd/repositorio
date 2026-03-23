@@ -66,7 +66,7 @@ interface EventoOption {
 
 const STATUS_STYLES: Record<string, { bg: string; text: string; label: string }> = {
   SEM_TRANSFERENCIA: { bg: "bg-slate-100", text: "text-slate-600", label: "Pendente" },
-  PENDENTE: { bg: "bg-amber-50", text: "text-amber-700", label: "Pendente MP" },
+  PENDENTE: { bg: "bg-amber-50", text: "text-amber-700", label: "Na fila" },
   PROCESSANDO: { bg: "bg-blue-50", text: "text-blue-700", label: "Processando" },
   APROVADA: { bg: "bg-emerald-50", text: "text-emerald-700", label: "Paga" },
   REJEITADA: { bg: "bg-red-50", text: "text-red-700", label: "Rejeitada" },
@@ -228,7 +228,7 @@ export default function DespesasPage() {
       const res = await apiFetch(`/admin/despesas/${modalPagar.id}/pagar`, { method: "POST" });
       const data = await res.json();
       if (!res.ok) {
-        setErroPagar(data.error || data.detalhe || "Erro ao processar transferência PIX.");
+        setErroPagar(data.error || "Erro ao enfileirar transferência PIX.");
         return;
       }
       setModalPagar(null);
@@ -477,7 +477,7 @@ export default function DespesasPage() {
                   const statusKey = getStatusKey(d);
                   const style = STATUS_STYLES[statusKey] || STATUS_STYLES.SEM_TRANSFERENCIA;
                   const podePagar = !d.transferencia || ["FALHA", "REJEITADA", "CANCELADA"].includes(d.transferencia.status);
-                  const podeDeletar = !d.transferencia || d.transferencia.status !== "APROVADA";
+                  const podeDeletar = !d.transferencia || !["PENDENTE", "PROCESSANDO", "APROVADA"].includes(d.transferencia.status);
 
                   return (
                     <tr key={d.id} className="hover:bg-slate-50/50">
@@ -555,9 +555,9 @@ export default function DespesasPage() {
                 <Send className="w-5 h-5 text-white" />
               </div>
               <div className="flex-1">
-                <h3 className="text-lg font-bold text-white">Transferência PIX</h3>
+                <h3 className="text-lg font-bold text-white">Enfileirar Transferência PIX</h3>
                 <p className="text-orange-50 text-sm mt-0.5">
-                  O valor será transferido automaticamente via MercadoPago.
+                  A transferência será processada automaticamente pela fila.
                 </p>
               </div>
             </div>
@@ -623,7 +623,7 @@ export default function DespesasPage() {
                   ) : (
                     <>
                       <Send className="w-4 h-4" />
-                      Confirmar Transferência
+                      Enfileirar PIX
                     </>
                   )}
                 </button>

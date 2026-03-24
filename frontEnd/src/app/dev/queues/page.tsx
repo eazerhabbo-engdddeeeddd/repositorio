@@ -58,6 +58,15 @@ interface PixFailed {
   };
 }
 
+interface NotifFailed {
+  id: string;
+  tipo: string;
+  usuarioId: string;
+  attempts: number;
+  lastError: string | null;
+  createdAt: string;
+}
+
 interface QueuesData {
   email: {
     counts: { pending: number; processing: number; failed: number; sent: number };
@@ -73,6 +82,13 @@ interface QueuesData {
   };
   claude: {
     rateLimiter: RateLimiterInfo;
+  };
+  notificacoes: {
+    pending: number;
+    processing: number;
+    done: number;
+    failed: number;
+    recentFailed: NotifFailed[];
   };
 }
 
@@ -255,6 +271,57 @@ export default function DevQueuesPage() {
                         <td className="px-4 py-2 text-xs text-slate-400">{s.to}</td>
                         <td className="px-4 py-2 text-xs font-mono text-slate-500">{s.providerId ?? "—"}</td>
                         <td className="px-4 py-2 text-xs text-slate-500">{formatDate(s.sentAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Fila de Notificações Claude */}
+          <div>
+            <h2 className="text-xs text-slate-500 uppercase tracking-wider mb-3">Fila de Notificações Claude</h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                { label: "Na fila", value: data.notificacoes.pending, color: data.notificacoes.pending > 0 ? "text-amber-400" : "text-slate-500" },
+                { label: "Processando", value: data.notificacoes.processing, color: "text-blue-400" },
+                { label: "Concluídas", value: data.notificacoes.done, color: "text-emerald-400" },
+                { label: "Falhas", value: data.notificacoes.failed, color: data.notificacoes.failed > 0 ? "text-red-400" : "text-slate-500" },
+              ].map(({ label, value, color }) => (
+                <div key={label} className="bg-slate-900 border border-slate-800 rounded-lg p-4">
+                  <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">{label}</p>
+                  <p className={`text-2xl font-bold font-mono ${color}`}>{value}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Notificações Recent Failed */}
+            {data.notificacoes.recentFailed.length > 0 && (
+              <div className="mt-4 bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
+                <div className="px-4 py-3 border-b border-slate-800">
+                  <h3 className="text-xs text-red-400 uppercase tracking-wider">Falhas Recentes</h3>
+                </div>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-slate-500 text-xs uppercase tracking-wider">
+                      <th className="text-left px-4 py-2">Tipo</th>
+                      <th className="text-left px-4 py-2">Usuário ID</th>
+                      <th className="text-right px-4 py-2">Tentativas</th>
+                      <th className="text-left px-4 py-2">Erro</th>
+                      <th className="text-left px-4 py-2">Criado em</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.notificacoes.recentFailed.map((f) => (
+                      <tr key={f.id} className="border-b border-slate-800/50">
+                        <td className="px-4 py-2 text-xs font-mono text-slate-300">{f.tipo}</td>
+                        <td className="px-4 py-2 text-xs font-mono text-slate-400">{f.usuarioId}</td>
+                        <td className="px-4 py-2 text-xs text-right font-mono text-slate-400">{f.attempts}</td>
+                        <td className="px-4 py-2 text-xs text-red-400 max-w-[250px] truncate" title={f.lastError ?? ""}>
+                          {f.lastError ?? "—"}
+                        </td>
+                        <td className="px-4 py-2 text-xs text-slate-500">{formatDate(f.createdAt)}</td>
                       </tr>
                     ))}
                   </tbody>

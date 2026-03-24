@@ -340,6 +340,26 @@ export async function devRoutes(app: FastifyInstance) {
       }),
     ]);
 
+    // Contagens de NotificacaoJob
+    const [
+      notifPending,
+      notifProcessing,
+      notifDone,
+      notifFailed,
+      notifRecentFailed,
+    ] = await Promise.all([
+      prisma.notificacaoJob.count({ where: { status: 'PENDING' } }),
+      prisma.notificacaoJob.count({ where: { status: 'PROCESSING' } }),
+      prisma.notificacaoJob.count({ where: { status: 'DONE' } }),
+      prisma.notificacaoJob.count({ where: { status: 'FAILED' } }),
+      prisma.notificacaoJob.findMany({
+        where: { status: 'FAILED' },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+        select: { id: true, tipo: true, usuarioId: true, attempts: true, lastError: true, createdAt: true },
+      }),
+    ]);
+
     return reply.send({
       email: {
         counts: { pending: emailPending, processing: emailProcessing, failed: emailFailed, sent: emailSent },
@@ -355,6 +375,13 @@ export async function devRoutes(app: FastifyInstance) {
       },
       claude: {
         rateLimiter: { configuredRate: claudeRateLimiter.configuredRate, availableTokens: claudeRateLimiter.availableTokens },
+      },
+      notificacoes: {
+        pending: notifPending,
+        processing: notifProcessing,
+        done: notifDone,
+        failed: notifFailed,
+        recentFailed: notifRecentFailed,
       },
     });
   });

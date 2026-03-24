@@ -58,19 +58,24 @@ async function verificarEventosProximos() {
       });
 
       for (const { usuarioId, usuario } of inscricoes) {
-        // Checar se já foi notificado para este evento + tipo
-        const jaNotificado = await prisma.notificacao.findFirst({
-          where: { usuarioId, tipo, mensagem: { contains: evento.titulo } },
-        });
-        if (jaNotificado) continue;
+        // dedupeKey scoped to tipo + user + event — unique per intended notification
+        const dedupeKey = `${tipo}:${usuarioId}:${evento.id}`;
 
-        await criarNotificacao(usuarioId, tipo, {
-          nomeUsuario: usuario.nome.split(' ')[0],
-          sexo: usuario.sexo,
-          nomeEvento: evento.titulo,
-          dataEvento: dataFormatada,
-          cidadeEvento: `${evento.cidade}/${evento.estado}`,
-        }, `/eventos/${evento.slug}`);
+        // criarNotificacao silently swallows P2002 if dedupeKey already exists,
+        // covering PENDING, PROCESSING, and DONE jobs. No pre-check needed.
+        await criarNotificacao(
+          usuarioId,
+          tipo,
+          {
+            nomeUsuario: usuario.nome.split(' ')[0],
+            sexo: usuario.sexo,
+            nomeEvento: evento.titulo,
+            dataEvento: dataFormatada,
+            cidadeEvento: `${evento.cidade}/${evento.estado}`,
+          },
+          `/eventos/${evento.slug}`,
+          dedupeKey,
+        );
       }
     }
   }

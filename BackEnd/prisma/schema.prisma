@@ -49,6 +49,7 @@ model Usuario {
   solicitacoesSuporte SolicitacaoSuporte[]
   pedidos                  Pedido[]
   transferenciasExecutadas Transferencia[]
+  notificacaoJobs          NotificacaoJob[]
 
   @@map("usuarios")
 }
@@ -666,6 +667,36 @@ model EmailJob {
   @@index([status])
   @@index([scheduledAt])
   @@map("email_jobs")
+}
+
+// ─── Fila de Notificações Claude ─────────────────────────────────────────────
+
+enum NotificacaoJobStatus {
+  PENDING
+  PROCESSING
+  DONE
+  FAILED
+}
+
+model NotificacaoJob {
+  id          String                 @id @default(cuid())
+  usuarioId   String                 @map("usuario_id")
+  tipo        String                 // TipoNotificacao: BOAS_VINDAS | EVENTO_ABERTO | etc.
+  dadosJson   Json                   @map("dados_json")  // DadosNotificacao serializado
+  linkUrl     String?                @map("link_url")
+  status      NotificacaoJobStatus   @default(PENDING)
+  attempts    Int                    @default(0)
+  lastError   String?                @map("last_error")
+  dedupeKey   String?                @unique @map("dedupe_key")
+  scheduledAt DateTime               @default(now()) @map("scheduled_at")
+  processedAt DateTime?              @map("processed_at")
+  createdAt   DateTime               @default(now()) @map("created_at")
+
+  usuario     Usuario                @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([scheduledAt])
+  @@map("notificacao_jobs")
 }
 
 // ─── Colaboradores PDV ────────────────────────────────────────────────────────

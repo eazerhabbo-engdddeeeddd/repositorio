@@ -8,6 +8,7 @@ import { iniciarNotificacoesWorker, pararNotificacoesWorker } from './workers/no
 import { iniciarWebhookWorker, pararWebhookWorker } from './workers/webhook.worker.js';
 import { iniciarTransferWorker, pararTransferWorker } from './workers/transfer-status.worker.js';
 import { iniciarPixExecWorker, pararPixExecWorker } from './workers/pix-execution.worker.js';
+import { iniciarNotificacaoClaudeWorker, pararNotificacaoClaudeWorker } from './workers/notificacoes-claude.worker.js';
 
 
 async function start() {
@@ -31,6 +32,15 @@ async function start() {
     });
     if (webhookCount > 0) {
       console.log(`🔄 ${webhookCount} WebhookJob(s) orphanizados → recolocados em PENDING`);
+    }
+
+    // Recuperar NotificacaoJobs travados em PROCESSING de um restart/crash anterior
+    const { count: notifCount } = await prisma.notificacaoJob.updateMany({
+      where: { status: 'PROCESSING' },
+      data: { status: 'PENDING' },
+    });
+    if (notifCount > 0) {
+      console.log(`🔄 ${notifCount} NotificacaoJob(s) orphanizados → recolocados em PENDING`);
     }
 
     // Recuperar Transferencias travadas em PROCESSANDO sem mpTransactionId (crash antes de chamar API)
@@ -58,6 +68,7 @@ async function start() {
       iniciarWebhookWorker(3_000);
       iniciarAlertEngine();
       iniciarNotificacoesWorker(60 * 60 * 1000); // verifica a cada 1h
+      iniciarNotificacaoClaudeWorker(5_000);
       iniciarTransferWorker(60_000);
       iniciarPixExecWorker(5_000);
     }
@@ -79,6 +90,7 @@ process.on('SIGINT', async () => {
   pararWebhookWorker();
   pararAlertEngine();
   pararNotificacoesWorker();
+  pararNotificacaoClaudeWorker();
   pararTransferWorker();
   pararPixExecWorker();
 
@@ -93,6 +105,7 @@ process.on('SIGTERM', async () => {
   pararWebhookWorker();
   pararAlertEngine();
   pararNotificacoesWorker();
+  pararNotificacaoClaudeWorker();
   pararTransferWorker();
   pararPixExecWorker();
 

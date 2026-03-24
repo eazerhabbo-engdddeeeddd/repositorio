@@ -251,9 +251,9 @@ async function processarJob(job: {
         );
         console.log(`[WebhookWorker] Número de peito: #${proximoNumero}`);
 
-        // Notificação in-app (fire-and-forget)
-        notificarInscricaoConfirmada(pagamento.inscricao.id)
-          .catch(err => console.error('[WebhookWorker] Falha ao notificar:', err));
+        // Notificação in-app (enfileira NotificacaoJob — fast DB insert)
+        await notificarInscricaoConfirmada(pagamento.inscricao.id)
+          .catch(err => console.error('[WebhookWorker] Falha ao enfileirar notificação:', err));
 
         // E-mail de confirmação (deduplicado)
         const dedupeKey = `INSCRICAO_CONFIRMADA:${pagamento.inscricao.id}`;

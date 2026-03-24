@@ -14,7 +14,7 @@ export type TipoNotificacao =
   | 'EVENTO_7_DIAS'
   | 'EVENTO_1_DIA';
 
-interface DadosNotificacao {
+export interface DadosNotificacao {
   nomeUsuario: string;
   sexo?: string | null;
   nomeEvento?: string;
@@ -23,7 +23,7 @@ interface DadosNotificacao {
   categoriaEvento?: string;
 }
 
-const TITULOS: Record<TipoNotificacao, string> = {
+export const TITULOS: Record<TipoNotificacao, string> = {
   BOAS_VINDAS: 'Bem-vindo(a) ao ContaPassos!',
   EVENTO_ABERTO: 'Novo evento disponível',
   INSCRICAO_CONFIRMADA: 'Inscrição confirmada!',
@@ -65,7 +65,7 @@ Evento: "${d.nomeEvento}", cidade: ${d.cidadeEvento}.
 A mensagem deve ser super animada e energizante para o grande dia. Máximo 2 frases. No máximo 1 emoji.`,
 };
 
-async function gerarMensagemClaude(tipo: TipoNotificacao, dados: DadosNotificacao): Promise<string> {
+export async function gerarMensagemClaude(tipo: TipoNotificacao, dados: DadosNotificacao): Promise<string> {
   if (!client) {
     return mensagemFallback(tipo, dados);
   }
@@ -97,7 +97,7 @@ async function gerarMensagemClaude(tipo: TipoNotificacao, dados: DadosNotificaca
   return mensagemFallback(tipo, dados);
 }
 
-function mensagemFallback(tipo: TipoNotificacao, dados: DadosNotificacao): string {
+export function mensagemFallback(tipo: TipoNotificacao, dados: DadosNotificacao): string {
   const pronome = dados.sexo === 'F' ? 'bem-vinda' : 'bem-vindo';
   switch (tipo) {
     case 'BOAS_VINDAS':
@@ -113,18 +113,35 @@ function mensagemFallback(tipo: TipoNotificacao, dados: DadosNotificacao): strin
   }
 }
 
+/**
+ * Enfileira um NotificacaoJob para geração assíncrona via Claude.
+ * O worker notificacoes-claude.worker.ts processa a fila e cria o registro Notificacao.
+ * Se dedupeKey for fornecida e já existir, a criação é silenciosamente ignorada (P2002).
+ */
 export async function criarNotificacao(
   usuarioId: string,
   tipo: TipoNotificacao,
   dados: DadosNotificacao,
   linkUrl?: string,
+  dedupeKey?: string,
 ) {
-  const titulo = TITULOS[tipo];
-  const mensagem = await gerarMensagemClaude(tipo, dados);
-
-  await prisma.notificacao.create({
-    data: { usuarioId, tipo, titulo, mensagem, linkUrl: linkUrl ?? null },
-  });
+  try {
+    await prisma.notificacaoJob.create({
+      data: {
+        usuarioId,
+        tipo,
+        dadosJson: dados as any,
+        linkUrl: linkUrl ?? null,
+        dedupeKey: dedupeKey ?? null,
+      },
+    });
+  } catch (err: any) {
+    if (err?.code === 'P2002') {
+      // Dedup: job já existe para esta chave — ignorar silenciosamente
+      return;
+    }
+    throw err;
+  }
 }
 
 export async function notificarInscricaoConfirmada(inscricaoId: string) {
@@ -146,14 +163,20 @@ export async function notificarInscricaoConfirmada(inscricaoId: string) {
     day: '2-digit', month: 'long', year: 'numeric',
   });
 
-  await criarNotificacao(inscricao.usuarioId, 'INSCRICAO_CONFIRMADA', {
-    nomeUsuario: inscricao.nomeAtleta.split(' ')[0],
-    sexo: inscricao.sexo,
-    nomeEvento: inscricao.evento.titulo,
-    dataEvento: dataFormatada,
-    cidadeEvento: `${inscricao.evento.cidade}/${inscricao.evento.estado}`,
-    categoriaEvento: inscricao.categoria.nome,
-  }, `/eventos/${inscricao.evento.slug}`);
+  await criarNotificacao(
+    inscricao.usuarioId,
+    'INSCRICAO_CONFIRMADA',
+    {
+      nomeUsuario: inscricao.nomeAtleta.split(' ')[0],
+      sexo: inscricao.sexo,
+      nomeEvento: inscricao.evento.titulo,
+      dataEvento: dataFormatada,
+      cidadeEvento: `${inscricao.evento.cidade}/${inscricao.evento.estado}`,
+      categoriaEvento: inscricao.categoria.nome,
+    },
+    `/eventos/${inscricao.evento.slug}`,
+    `INSCRICAO_CONFIRMADA:${inscricaoId}`,   // ← dedupeKey added
+  );
 }
 
 /**

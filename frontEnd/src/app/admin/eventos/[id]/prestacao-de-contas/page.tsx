@@ -316,23 +316,57 @@ export default function PrestacaoDeContasPage() {
           tableWidth: contentWidth * 0.48,
         });
 
-        // Gráfico de pizza
+        // Gráfico de pizza — coluna direita
+        const rightColStart = marginLeft + contentWidth * 0.52;
+        const rightColW = contentWidth * 0.48;
+        const chartSize = 52; // mm
+
+        // Título da coluna direita (alinhado ao título "Itens do Kit")
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.setTextColor(...DARK);
+        doc.text("Distribuição por Item", rightColStart, nextY);
+
+        const chartStartY = nextY + 4;
+
         if (canvasRef.current) {
           const offscreen = document.createElement("canvas");
           offscreen.width = 300;
           offscreen.height = 300;
-          offscreen.style.width = "300px";
-          offscreen.style.height = "300px";
           drawPieChart(offscreen, dados.itensKit);
           const imgData = offscreen.toDataURL("image/png");
-          const chartX = marginLeft + contentWidth * 0.52;
-          const chartStartY = nextY + 4;
-          doc.addImage(imgData, "PNG", chartX, chartStartY, 60, 60);
+          // Centralizar horizontalmente na coluna direita
+          const chartX = rightColStart + (rightColW - chartSize) / 2;
+          doc.addImage(imgData, "PNG", chartX, chartStartY, chartSize, chartSize);
         }
+
+        // Legenda abaixo do gráfico
+        const legendItemH = 5.5;
+        let legendY = chartStartY + chartSize + 5;
+        dados.itensKit.forEach((item, i) => {
+          const hex = PIE_COLORS[i % PIE_COLORS.length];
+          const r = parseInt(hex.slice(1, 3), 16);
+          const g = parseInt(hex.slice(3, 5), 16);
+          const b = parseInt(hex.slice(5, 7), 16);
+
+          doc.setFillColor(r, g, b);
+          doc.roundedRect(rightColStart, legendY - 2.8, 3.5, 3.5, 0.5, 0.5, "F");
+
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(7.5);
+          doc.setTextColor(...MUTED);
+          doc.text(item.nome, rightColStart + 5.5, legendY);
+
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(...DARK);
+          doc.text(item.quantidade.toString(), rightColStart + rightColW, legendY, { align: "right" });
+
+          legendY += legendItemH;
+        });
 
         const lastTable = (doc as any).lastAutoTable;
         const tableBottom = lastTable?.finalY ?? nextY + 30;
-        const chartBottom = nextY + 4 + 60; // chartStartY + chartHeight
+        const chartBottom = legendY + 4; // fim da legenda
         nextY = Math.max(tableBottom, chartBottom) + 10;
       }
 

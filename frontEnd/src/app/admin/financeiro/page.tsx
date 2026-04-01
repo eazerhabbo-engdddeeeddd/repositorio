@@ -5,8 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { ChevronRight, BarChart3, FileText, Users, Package, MonitorSmartphone, ArrowLeft } from "lucide-react";
 
-const RELATORIOS = [
+const RELATORIOS_BASE = [
   {
+    key: "faturamento",
     href: "/admin/financeiro/faturamento",
     icon: BarChart3,
     titulo: "Faturamento",
@@ -15,6 +16,7 @@ const RELATORIOS = [
     exportLabel: "Exportar PDF e CSV",
   },
   {
+    key: "inscricoes",
     href: "/admin/financeiro/inscricoes",
     icon: Users,
     titulo: "Atletas",
@@ -23,6 +25,7 @@ const RELATORIOS = [
     exportLabel: "Exportar PDF e CSV",
   },
   {
+    key: "kits",
     href: "/admin/financeiro/kits",
     icon: Package,
     titulo: "Kits",
@@ -31,6 +34,7 @@ const RELATORIOS = [
     exportLabel: "Exportar PDF",
   },
   {
+    key: "pdv",
     href: "/admin/financeiro/pdv",
     icon: MonitorSmartphone,
     titulo: "Atletas PDV",
@@ -39,6 +43,7 @@ const RELATORIOS = [
     exportLabel: "Exportar PDF",
   },
   {
+    key: "prestacao-de-contas",
     href: "/admin/financeiro/prestacao-de-contas",
     icon: FileText,
     titulo: "Prestação de Contas",
@@ -52,6 +57,16 @@ function RelatoriosContent() {
   const searchParams = useSearchParams();
   const from = searchParams.get("from");
   const fromLabel = searchParams.get("fromLabel");
+
+  // Se `from` for /admin/eventos/:id, apontar Prestação de Contas diretamente para aquele evento
+  const eventoIdFromContext = from?.match(/^\/admin\/eventos\/([^/]+)$/)?.[1] ?? null;
+
+  const relatorios = RELATORIOS_BASE.map((r) => {
+    if (r.key === "prestacao-de-contas" && eventoIdFromContext) {
+      return { ...r, href: `/admin/eventos/${eventoIdFromContext}/prestacao-de-contas` };
+    }
+    return r;
+  });
 
   return (
     <div className="space-y-8 w-full">
@@ -74,11 +89,11 @@ function RelatoriosContent() {
 
       {/* Grid de relatórios */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {RELATORIOS.map((r) => {
+        {relatorios.map((r) => {
           const Icon = r.icon;
           return (
             <Link
-              key={r.href}
+              key={r.key}
               href={r.href}
               className="group relative flex flex-col bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-xl hover:shadow-[#ed7424]/5 hover:-translate-y-1 hover:border-[#ed7424]/30 transition-all duration-300 overflow-hidden"
             >

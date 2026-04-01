@@ -99,7 +99,7 @@ export async function prestacaoDeContasRoutes(app: FastifyInstance) {
       // Revenue summary
       const totalInscritos = inscricoes.length;
       const totalFaturadoBruto = inscricoes
-        .filter((i) => i.valorFinal > 0)
+        .filter((i) => i.valorFinal > 0 && i.pagamentos.length > 0)
         .reduce((sum, i) => sum + i.valorFinal, 0);
 
       // Inscritos list — CPF masked for LGPD compliance

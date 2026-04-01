@@ -85,8 +85,10 @@ function drawPieChart(canvas: HTMLCanvasElement, items: ItemKit[]) {
   const ctx = canvas.getContext("2d");
   if (!ctx || items.length === 0) return;
 
-  const dpr = window.devicePixelRatio || 1;
-  const size = canvas.offsetWidth;
+  // offsetWidth is 0 when canvas is not in the DOM (offscreen/PDF generation)
+  const inDom = canvas.offsetWidth > 0;
+  const dpr = inDom ? (window.devicePixelRatio || 1) : 1;
+  const size = inDom ? canvas.offsetWidth : canvas.width;
   if (size === 0) return;
 
   canvas.width = size * dpr;

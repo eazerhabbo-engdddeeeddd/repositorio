@@ -78,11 +78,9 @@ export async function prestacaoDeContasRoutes(app: FastifyInstance) {
         }));
 
       // Revenue summary
-      // Bruto e taxa calculados apenas sobre inscrições com pagamento APROVADO
-      // (inscrições confirmadas manualmente/PDV sem gateway não distorcem a taxa)
       const totalInscritos = inscricoes.length;
       const totalFaturadoBruto = inscricoes
-        .filter((i) => i.valorFinal > 0 && i.pagamentos.length > 0)
+        .filter((i) => i.valorFinal > 0)
         .reduce((sum, i) => sum + i.valorFinal, 0);
       const totalFaturadoLiquido = inscricoes
         .flatMap((i) => i.pagamentos)

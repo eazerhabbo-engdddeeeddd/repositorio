@@ -331,7 +331,9 @@ export default function PrestacaoDeContasPage() {
         }
 
         const lastTable = (doc as any).lastAutoTable;
-        nextY = (lastTable?.finalY ?? nextY + 30) + 10;
+        const tableBottom = lastTable?.finalY ?? nextY + 30;
+        const chartBottom = nextY + 4 + 60; // chartStartY + chartHeight
+        nextY = Math.max(tableBottom, chartBottom) + 10;
       }
 
       // ── Lista de inscritos ─────────────────────────────────────────────────

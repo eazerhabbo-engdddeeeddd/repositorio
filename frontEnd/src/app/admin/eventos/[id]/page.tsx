@@ -23,6 +23,7 @@ import {
   HeadphonesIcon,
   Lock,
   Wallet,
+  FileText,
 } from "lucide-react";
 import { KPIGrid, KPIItem } from "@/components/admin/KPIGrid";
 
@@ -199,6 +200,13 @@ export default function EventoDashboardPage() {
       icon: HeadphonesIcon,
       href: `/admin/eventos/${id}/suporte`,
       color: "text-orange-500",
+    },
+    {
+      label: "Prestação de Contas",
+      description: "Inscrições confirmadas, faturamento e itens de kit",
+      icon: FileText,
+      href: `/admin/eventos/${id}/prestacao-de-contas`,
+      color: "text-indigo-600",
     },
   ];
 

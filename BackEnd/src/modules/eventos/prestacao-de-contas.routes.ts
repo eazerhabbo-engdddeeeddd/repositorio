@@ -59,7 +59,18 @@ export async function prestacaoDeContasRoutes(app: FastifyInstance) {
             ordem: true,
             inscricoes: {
               where: { inscricao: { eventoId: id, status: 'CONFIRMADA' } },
-              select: { id: true },
+              select: {
+                id: true,
+                inscricao: {
+                  select: {
+                    colaboradorPdvId: true,
+                    pagamentos: {
+                      where: { status: 'APROVADO' },
+                      select: { id: true },
+                    },
+                  },
+                },
+              },
             },
           },
           orderBy: [{ isOpcional: 'asc' }, { ordem: 'asc' }],
@@ -67,15 +78,23 @@ export async function prestacaoDeContasRoutes(app: FastifyInstance) {
       ]);
 
       // Kit items — only those with at least one confirmed selection
+      // receitaTotal counts only inscriptions paid via gateway (not manual/PDV)
       const itensKit = itensKitRaw
         .filter((item) => item.inscricoes.length > 0)
-        .map((item) => ({
-          nome: item.nome,
-          isOpcional: item.isOpcional,
-          preco: item.preco ?? null,
-          quantidade: item.inscricoes.length,
-          receitaTotal: item.preco ? item.preco * item.inscricoes.length : 0,
-        }));
+        .map((item) => {
+          const quantidadePaga = item.inscricoes.filter(
+            (sel) =>
+              sel.inscricao.colaboradorPdvId === null &&
+              sel.inscricao.pagamentos.length > 0,
+          ).length;
+          return {
+            nome: item.nome,
+            isOpcional: item.isOpcional,
+            preco: item.preco ?? null,
+            quantidade: item.inscricoes.length,
+            receitaTotal: item.preco ? item.preco * quantidadePaga : 0,
+          };
+        });
 
       // Revenue summary
       const totalInscritos = inscricoes.length;

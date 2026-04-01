@@ -671,7 +671,7 @@ export default function PrestacaoDeContasPage() {
                       Total itens pagos:
                     </td>
                     <td className="px-5 py-3 text-right font-bold text-[#ed7424]">
-                      {formatBRL(itensKit.reduce((sum, i) => sum + i.receitaTotal, 0))}
+                      {formatBRL(itensKit.filter((i) => i.isOpcional).reduce((sum, i) => sum + i.receitaTotal, 0))}
                     </td>
                   </tr>
                 </tfoot>

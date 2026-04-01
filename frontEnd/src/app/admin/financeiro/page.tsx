@@ -38,6 +38,14 @@ const RELATORIOS = [
     badge: "Atletas",
     exportLabel: "Exportar PDF",
   },
+  {
+    href: "/admin/financeiro/prestacao-de-contas",
+    icon: FileText,
+    titulo: "Prestação de Contas",
+    descricao: "Relatório completo de inscrições confirmadas, faturamento bruto/líquido, taxa de gateway e itens de kit por evento.",
+    badge: "Evento",
+    exportLabel: "Exportar PDF",
+  },
 ];
 
 function RelatoriosContent() {

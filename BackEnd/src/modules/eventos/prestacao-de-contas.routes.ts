@@ -45,7 +45,7 @@ export async function prestacaoDeContasRoutes(app: FastifyInstance) {
             categoria: { select: { nome: true } },
             pagamentos: {
               where: { status: 'APROVADO' },
-              select: { metodoPagamento: true, valorLiquido: true },
+              select: { metodoPagamento: true },
             },
           },
         }),
@@ -82,10 +82,6 @@ export async function prestacaoDeContasRoutes(app: FastifyInstance) {
       const totalFaturadoBruto = inscricoes
         .filter((i) => i.valorFinal > 0)
         .reduce((sum, i) => sum + i.valorFinal, 0);
-      const totalFaturadoLiquido = inscricoes
-        .flatMap((i) => i.pagamentos)
-        .reduce((sum, p) => sum + p.valorLiquido, 0);
-      const totalTaxaGateway = totalFaturadoBruto - totalFaturadoLiquido;
 
       // Inscritos list — CPF masked for LGPD compliance
       const inscritos = inscricoes.map((i) => ({
@@ -111,8 +107,6 @@ export async function prestacaoDeContasRoutes(app: FastifyInstance) {
         resumo: {
           totalInscritos,
           totalFaturadoBruto,
-          totalFaturadoLiquido,
-          totalTaxaGateway,
         },
         itensKit,
         inscritos,

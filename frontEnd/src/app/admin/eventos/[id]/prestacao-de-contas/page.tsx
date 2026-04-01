@@ -6,7 +6,7 @@ import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import {
   ArrowLeft, FileDown, Loader2,
-  Users, TrendingUp, Wallet, CreditCard, Package,
+  Users, TrendingUp, Package,
 } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -22,8 +22,6 @@ interface EventoInfo {
 interface Resumo {
   totalInscritos: number;
   totalFaturadoBruto: number;
-  totalFaturadoLiquido: number;
-  totalTaxaGateway: number;
 }
 
 interface ItemKit {
@@ -228,19 +226,9 @@ export default function PrestacaoDeContasPage() {
           valor: formatBRL(dados.resumo.totalFaturadoBruto),
           sub: "total arrecadado",
         },
-        {
-          label: "FATURADO LÍQUIDO",
-          valor: formatBRL(dados.resumo.totalFaturadoLiquido),
-          sub: "após taxas gateway",
-        },
-        {
-          label: "TAXA DE GATEWAY",
-          valor: formatBRL(dados.resumo.totalTaxaGateway),
-          sub: "retenção do gateway",
-        },
       ];
 
-      const kpiW = (contentWidth - 9) / 4;
+      const kpiW = (contentWidth - 3) / 2;
       let kX = marginLeft;
       const kpiY = 48;
       const kpiH = 22;
@@ -549,61 +537,31 @@ export default function PrestacaoDeContasPage() {
       </div>
 
       {/* ── KPI Cards ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {(
-          [
-            {
-              icon: Users,
-              label: "Inscrições Confirmadas",
-              valor: resumo.totalInscritos.toLocaleString("pt-BR"),
-              sub: "atletas confirmados",
-              iconColor: "text-blue-600",
-              iconBg: "bg-blue-50",
-            },
-            {
-              icon: TrendingUp,
-              label: "Faturado Bruto",
-              valor: formatBRL(resumo.totalFaturadoBruto),
-              sub: "total arrecadado",
-              iconColor: "text-emerald-600",
-              iconBg: "bg-emerald-50",
-            },
-            {
-              icon: Wallet,
-              label: "Faturado Líquido",
-              valor: formatBRL(resumo.totalFaturadoLiquido),
-              sub: "após taxas",
-              iconColor: "text-orange-600",
-              iconBg: "bg-orange-50",
-            },
-            {
-              icon: CreditCard,
-              label: "Taxa de Gateway",
-              valor: formatBRL(resumo.totalTaxaGateway),
-              sub: "retenção do gateway",
-              iconColor: "text-amber-600",
-              iconBg: "bg-amber-50",
-            },
-          ] as const
-        ).map((card) => {
-          const Icon = card.icon;
-          return (
-            <div key={card.label} className="bg-white rounded-2xl border border-slate-200 p-5">
-              <div className="flex items-start justify-between mb-3">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide leading-tight">
-                  {card.label}
-                </p>
-                <div
-                  className={`w-8 h-8 rounded-lg ${card.iconBg} flex items-center justify-center flex-shrink-0 ml-2`}
-                >
-                  <Icon className={`w-4 h-4 ${card.iconColor}`} />
-                </div>
-              </div>
-              <p className="text-2xl font-bold text-slate-900">{card.valor}</p>
-              <p className="text-xs text-slate-400 mt-1">{card.sub}</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6">
+          <div className="flex items-start justify-between mb-4">
+            <p className="text-sm font-semibold text-slate-500 uppercase tracking-wide leading-tight">
+              Inscrições Confirmadas
+            </p>
+            <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0 ml-2">
+              <Users className="w-5 h-5 text-blue-600" />
             </div>
-          );
-        })}
+          </div>
+          <p className="text-4xl font-bold text-slate-900">{resumo.totalInscritos.toLocaleString("pt-BR")}</p>
+          <p className="text-sm text-slate-400 mt-2">atletas confirmados</p>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-6">
+          <div className="flex items-start justify-between mb-4">
+            <p className="text-sm font-semibold text-slate-500 uppercase tracking-wide leading-tight">
+              Faturado Bruto
+            </p>
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center flex-shrink-0 ml-2">
+              <TrendingUp className="w-5 h-5 text-emerald-600" />
+            </div>
+          </div>
+          <p className="text-4xl font-bold text-slate-900">{formatBRL(resumo.totalFaturadoBruto)}</p>
+          <p className="text-sm text-slate-400 mt-2">total arrecadado</p>
+        </div>
       </div>
 
       {/* ── Itens do Kit + Pie Chart ── */}

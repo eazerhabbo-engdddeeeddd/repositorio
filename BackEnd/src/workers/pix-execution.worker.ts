@@ -2,21 +2,21 @@
 
 /**
  * Worker de execucao de transferencias PIX — processa transferencias PENDENTE
- * que ainda nao foram enviadas ao MercadoPago.
+ * que ainda nao foram enviadas ao gateway de pagamento ativo.
  *
  * Diferenca do transfer-status.worker:
- *   - Este worker EXECUTA transferencias novas (POST para MP)
+ *   - Este worker EXECUTA transferencias novas (POST para o gateway)
  *   - O transfer-status worker CONSULTA status de transferencias ja enviadas (GET)
  *
- * Identificacao: transferencias PENDENTE sem mpTransactionId = ainda nao chamou API.
+ * Identificacao: transferencias PENDENTE sem gatewayTransfId = ainda nao chamou API.
  *
  * Rate limiting: usa pixRateLimiter compartilhado com transfer-status worker.
  * Ambos competem pelo mesmo bucket, garantindo que o total de chamadas ao
- * MercadoPago nunca ultrapasse RATE_LIMIT_PIX_PER_MINUTE.
+ * gateway nunca ultrapasse RATE_LIMIT_PIX_PER_MINUTE.
  */
 
 import { prisma } from '../config/database.js';
-import { pixTransferService, PixTransferError } from '../services/pix-transfer.service.js';
+import { pixTransferService } from '../services/pix-transfer.service.js';
 import { pixRateLimiter } from '../lib/rate-limiters.js';
 
 const BATCH_SIZE = 5;
@@ -25,11 +25,11 @@ let timeoutId: NodeJS.Timeout | null = null;
 let running = false;
 
 async function processarLote(): Promise<void> {
-  // Buscar transferencias PENDENTE que ainda nao foram enviadas ao MP
+  // Buscar transferencias PENDENTE que ainda nao foram enviadas ao gateway
   const transferencias = await prisma.transferencia.findMany({
     where: {
       status: 'PENDENTE',
-      mpTransactionId: null, // Nunca foi enviada ao MercadoPago
+      gatewayTransfId: null, // Nunca foi enviada ao gateway
     },
     take: BATCH_SIZE,
     orderBy: { criadoEm: 'asc' }, // FIFO — primeiro a enfileirar, primeiro a executar
@@ -55,7 +55,7 @@ async function processarLote(): Promise<void> {
     const despesa = t.despesa;
 
     try {
-      // Rate limiting: aguarda token antes de chamar MercadoPago
+      // Rate limiting: aguarda token antes de chamar o gateway
       const waitedMs = await pixRateLimiter.waitForToken();
       if (waitedMs > 0) {
         console.log(`[PixExecWorker] Rate limit: aguardou ${waitedMs}ms`);
@@ -75,16 +75,13 @@ async function processarLote(): Promise<void> {
         externalReference: t.externalReference,
       });
 
-      const statusMapeado = pixTransferService.mapearStatus(resultado.status) ?? 'PROCESSANDO';
-
       await prisma.transferencia.update({
         where: { id: t.id },
         data: {
-          mpTransactionId: resultado.transactionId,
-          mpStatus: resultado.status,
-          mpResponse: resultado.rawResponse,
-          status: statusMapeado,
-          ...(statusMapeado === 'APROVADA' ? { confirmadoEm: new Date() } : {}),
+          gatewayTransfId: resultado.gatewayTransfId,
+          gatewayStatus:   resultado.gatewayStatus,
+          status:          resultado.statusInterno,
+          ...(resultado.statusInterno === 'APROVADA' ? { confirmadoEm: new Date() } : {}),
         },
       });
 
@@ -96,21 +93,18 @@ async function processarLote(): Promise<void> {
           entidade: 'Transferencia',
           entidadeId: t.id,
           descricao: `Transferencia PIX executada (via fila): "${despesa.descricao}" — R$ ${(t.valorCentavos / 100).toFixed(2)} → ${fornecedor.nome}`,
-          dadosDepois: resultado.rawResponse as any,
         },
       });
 
-      console.log(`[PixExecWorker] Executada: ${t.id} → ${statusMapeado} (MP: ${resultado.status})`);
+      console.log(`[PixExecWorker] Executada: ${t.id} → ${resultado.statusInterno} (gateway: ${resultado.gatewayStatus})`);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Erro desconhecido';
-      const apiResponse = err instanceof PixTransferError ? err.apiResponse : null;
 
       await prisma.transferencia.update({
         where: { id: t.id },
         data: {
           status: 'FALHA',
           erro: message,
-          mpResponse: apiResponse as any,
           tentativas: t.tentativas + 1,
         },
       });

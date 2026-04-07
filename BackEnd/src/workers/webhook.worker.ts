@@ -10,7 +10,7 @@
  *
  * Estratégia anti-duplicação:
  *   1. Marca batch como PROCESSING (somente os que estão PENDING)
- *   2. Para cada job: adquire pg_try_advisory_lock (hash do mercadopagoId)
+ *   2. Para cada job: adquire pg_try_advisory_lock (hash do externalId)
  *   3. Re-checa idempotência no banco antes de processar
  *   4. Processa dentro de transação Prisma (inscricao + vagas)
  *   5. gerarNumero permanece em sua própria tx Serializable (já tem FOR UPDATE)
@@ -18,6 +18,10 @@
  *
  * Backoff: 1, 5, 15, 30, 60 minutos por tentativa
  * Max tentativas: 5
+ *
+ * Multi-gateway:
+ *   - source=MERCADOPAGO: busca pagamento por mercadopagoId
+ *   - source=ASAAS:       busca pagamento por gatewayId
  */
 
 import { prisma } from '../config/database.js';
@@ -54,12 +58,16 @@ function hashInt(str: string): number {
 
 async function processarJob(job: {
   id: string;
-  mercadopagoId: string;
+  source: string;
+  mercadopagoId: string | null;
+  gatewayPaymentId: string | null;
   mpStatus: string;
   payload: any;
   attempts: number;
 }): Promise<void> {
-  const lockKey = hashInt(job.mercadopagoId);
+  // Use whichever ID is present for advisory lock
+  const externalId = job.mercadopagoId ?? job.gatewayPaymentId ?? job.id;
+  const lockKey = hashInt(externalId);
 
   // #7 — Advisory lock PostgreSQL: impede dois workers/instâncias de processar simultaneamente
   const lockResult = await prisma.$queryRaw<{ acquired: boolean }[]>`
@@ -68,7 +76,7 @@ async function processarJob(job: {
   const lockAcquired = lockResult[0]?.acquired;
 
   if (!lockAcquired) {
-    console.log(`[WebhookWorker] Lock não adquirido para ${job.mercadopagoId} — outro processo já trata`);
+    console.log(`[WebhookWorker] Lock não adquirido para ${externalId} — outro processo já trata`);
     // Devolve para PENDING para ser retentado depois
     await prisma.webhookJob.update({
       where: { id: job.id },
@@ -79,8 +87,25 @@ async function processarJob(job: {
 
   try {
     // Re-checar idempotência antes de qualquer alteração
+    // MP: busca por mercadopagoId (unique); Asaas: busca por gatewayId
+    let pagamentoBase: { id: string } | null = null;
+    if (job.source === 'ASAAS') {
+      pagamentoBase = await prisma.pagamento.findFirst({ where: { gatewayId: job.gatewayPaymentId! }, select: { id: true } });
+    } else {
+      pagamentoBase = await prisma.pagamento.findUnique({ where: { mercadopagoId: job.mercadopagoId! }, select: { id: true } });
+    }
+
+    if (!pagamentoBase) {
+      console.log(`[WebhookWorker] Pagamento ${externalId} não encontrado — descartando job`);
+      await prisma.webhookJob.update({
+        where: { id: job.id },
+        data: { status: 'DONE', processedAt: new Date() },
+      });
+      return;
+    }
+
     const pagamento = await prisma.pagamento.findUnique({
-      where: { mercadopagoId: job.mercadopagoId },
+      where: { id: pagamentoBase.id },
       include: {
         inscricao: {
           select: {
@@ -105,7 +130,6 @@ async function processarJob(job: {
     });
 
     if (!pagamento) {
-      console.log(`[WebhookWorker] Pagamento ${job.mercadopagoId} não encontrado — descartando job`);
       await prisma.webhookJob.update({
         where: { id: job.id },
         data: { status: 'DONE', processedAt: new Date() },
@@ -337,7 +361,7 @@ async function processarJob(job: {
 
     prisma.webhookLog.create({
       data: {
-        externalId: job.mercadopagoId,
+        externalId: externalId,
         eventType: 'payment',
         mpStatus,
         durationMs: Date.now() - startedAt,
@@ -375,7 +399,7 @@ async function processarJob(job: {
           statusCode: 500,
           severity: 'ERROR',
           service: 'worker',
-          context: { jobId: job.id, mercadopagoId: job.mercadopagoId, mpStatus: job.mpStatus },
+          context: { jobId: job.id, externalId, source: job.source, mpStatus: job.mpStatus },
         },
       }).catch(() => {});
     }
@@ -413,7 +437,9 @@ async function processarLote(): Promise<void> {
   for (const job of jobs) {
     await processarJob({
       id: job.id,
+      source: job.source,
       mercadopagoId: job.mercadopagoId,
+      gatewayPaymentId: job.gatewayPaymentId,
       mpStatus: job.mpStatus,
       payload: job.payload,
       attempts: job.attempts,

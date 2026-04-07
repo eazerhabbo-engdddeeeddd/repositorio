@@ -43,9 +43,9 @@ async function start() {
       console.log(`🔄 ${notifCount} NotificacaoJob(s) orphanizados → recolocados em PENDING`);
     }
 
-    // Recuperar Transferencias travadas em PROCESSANDO sem mpTransactionId (crash antes de chamar API)
+    // Recuperar Transferencias travadas em PROCESSANDO sem gatewayTransfId (crash antes de chamar API)
     const { count: transferCount } = await prisma.transferencia.updateMany({
-      where: { status: 'PROCESSANDO', mpTransactionId: null },
+      where: { status: 'PROCESSANDO', gatewayTransfId: null },
       data: { status: 'PENDENTE' },
     });
     if (transferCount > 0) {

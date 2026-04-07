@@ -46,7 +46,7 @@ export async function despesasRoutes(app: FastifyInstance) {
           select: {
             id: true,
             status: true,
-            mpTransactionId: true,
+            gatewayTransfId: true,
             erro: true,
             executadoEm: true,
             confirmadoEm: true,
@@ -347,10 +347,10 @@ export async function despesasRoutes(app: FastifyInstance) {
         return reply.status(404).send({ error: 'Despesa não encontrada' });
       }
 
-      if (!despesa.transferencia?.mpTransactionId) {
+      if (!despesa.transferencia?.gatewayTransfId) {
         return reply
           .status(400)
-          .send({ error: 'Despesa não possui transferência via MercadoPago para verificar' });
+          .send({ error: 'Despesa não possui transferência enviada ao gateway para verificar' });
       }
 
       try {
@@ -358,28 +358,25 @@ export async function despesasRoutes(app: FastifyInstance) {
         await pixRateLimiter.waitForToken();
 
         const resultado = await pixTransferService.consultarTransferencia(
-          despesa.transferencia.mpTransactionId,
+          despesa.transferencia.gatewayTransfId,
         );
 
-        const statusMapeado = pixTransferService.mapearStatus(resultado.status);
-        const statusMudou =
-          statusMapeado !== null && statusMapeado !== despesa.transferencia.status;
+        const statusMudou = resultado.statusInterno !== despesa.transferencia.status;
 
         if (statusMudou) {
           await prisma.transferencia.update({
             where: { id: despesa.transferencia.id },
             data: {
-              status: statusMapeado as StatusTransferencia,
-              mpStatus: resultado.status,
-              mpResponse: resultado.rawResponse,
-              ...(statusMapeado === 'APROVADA' ? { confirmadoEm: new Date() } : {}),
+              status:        resultado.statusInterno as StatusTransferencia,
+              gatewayStatus: resultado.gatewayStatus,
+              ...(resultado.statusInterno === 'APROVADA' ? { confirmadoEm: new Date() } : {}),
             },
           });
         }
 
         return reply.send({
-          status: statusMapeado ?? despesa.transferencia.status,
-          mpStatus: resultado.status,
+          status: resultado.statusInterno,
+          gatewayStatus: resultado.gatewayStatus,
           atualizado: statusMudou,
         });
       } catch (err: unknown) {

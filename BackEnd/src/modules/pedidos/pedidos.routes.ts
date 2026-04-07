@@ -2,7 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { reservationService } from '../../services/reservation.service.js';
-import { paymentService } from '../../services/payment.service.js';
+import { paymentGateway } from '../../services/gateway/index.js';
 import { optionalAuthMiddleware, authMiddleware } from '../../middlewares/auth.middleware.js';
 import { isCpfBanned } from '../../services/cpf-ban.service.js';
 import { calcularTotais } from '../../services/preco.service.js';
@@ -1004,14 +1004,14 @@ export async function pedidosRoutes(app: FastifyInstance) {
         let pixFalhou = false;
         for (let tentativa = 1; tentativa <= 3; tentativa++) {
           try {
-            pixResult = await paymentService.criarPagamentoPix({
-              inscricaoId: pedidoId, // pedidoId usado como external_reference no MP (webhook usa mercadopagoId para lookup, não external_reference)
+            pixResult = await paymentGateway.criarPagamentoPix({
+              inscricaoId: pedidoId,
               valorCentavos: pedido.valorFinal,
               email: primeiroBenef.email,
               cpf: primeiroBenef.cpf,
               nomeCompleto: primeiroBenef.nomeAtleta,
               descricao,
-              vencimento: pixExpiraEm,
+              vencimentoMinutos: Math.max(1, Math.round((pixExpiraEm.getTime() - Date.now()) / 60_000)),
             });
             break;
           } catch {
@@ -1034,13 +1034,15 @@ export async function pedidosRoutes(app: FastifyInstance) {
         const pagamento = await prisma.pagamento.create({
           data: {
             pedidoId,
-            mercadopagoId: pixResult.mercadopagoId,
+            ...(env.PAYMENT_GATEWAY === 'asaas'
+              ? { mercadopagoId: null, gatewayId: pixResult.gatewayId, gatewaySource: 'ASAAS' }
+              : { mercadopagoId: pixResult.gatewayId, gatewaySource: 'MERCADOPAGO' }),
             valor: pedido.valorFinal,
             valorLiquido: pedido.valorFinal,
             metodoPagamento: 'PIX',
             status: 'PENDENTE',
             pixQrCode: pixResult.qrCode,
-            pixQrCodeBase64: pixResult.qrCodeBase64,
+            pixQrCodeBase64: pixResult.qrCode,
             pixCopiaECola: pixResult.copiaECola,
             pixExpiresEm: pixResult.vencimento,
             expiresEm: pixResult.vencimento,
@@ -1069,7 +1071,7 @@ export async function pedidosRoutes(app: FastifyInstance) {
 
         let cartaoResult;
         try {
-          cartaoResult = await paymentService.criarPagamentoCartao({
+          cartaoResult = await paymentGateway.criarPagamentoCartao({
             inscricaoId: pedidoId,
             valorCentavos: pedido.valorFinal,
             email: primeiroBenef.email,
@@ -1095,7 +1097,9 @@ export async function pedidosRoutes(app: FastifyInstance) {
         const pagamento = await prisma.pagamento.create({
           data: {
             pedidoId,
-            mercadopagoId: cartaoResult.mercadopagoId,
+            ...(env.PAYMENT_GATEWAY === 'asaas'
+              ? { mercadopagoId: null, gatewayId: cartaoResult.gatewayId, gatewaySource: 'ASAAS' }
+              : { mercadopagoId: cartaoResult.gatewayId, gatewaySource: 'MERCADOPAGO' }),
             valor: pedido.valorFinal,
             valorLiquido: pedido.valorFinal,
             metodoPagamento: 'CARTAO_CREDITO',

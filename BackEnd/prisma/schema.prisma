@@ -276,8 +276,10 @@ model Pagamento {
   // Mercado Pago - UNIQUE para garantir idempotência do webhook
   mercadopagoId        String?         @unique @map("mercadopago_id")
   preferenceId         String?         @map("preference_id")
+  // Gateway genérico (Asaas usa este campo)
   gatewayId            String?         @map("gateway_id")
   gatewayStatus        String?         @map("gateway_status")
+  gatewaySource        String          @default("MERCADOPAGO") @map("gateway_source")
   valor                Int
   taxaGateway          Int             @default(0) @map("taxa_gateway")
   valorLiquido         Int             @map("valor_liquido")
@@ -823,17 +825,19 @@ enum WebhookJobStatus {
 }
 
 model WebhookJob {
-  id            String           @id @default(cuid())
-  mercadopagoId String           @map("mercadopago_id")
-  mpStatus      String           @map("mp_status")
-  payload       Json
-  status        WebhookJobStatus @default(PENDING)
-  attempts      Int              @default(0)
-  lastError     String?          @map("last_error") @db.Text
-  dedupeKey     String           @unique @map("dedupe_key") // mp:<mercadopagoId>:<mpStatus>
-  scheduledAt   DateTime         @default(now()) @map("scheduled_at")
-  processedAt   DateTime?        @map("processed_at")
-  createdAt     DateTime         @default(now()) @map("created_at")
+  id               String           @id @default(cuid())
+  source           String           @default("MERCADOPAGO") @map("source") // "MERCADOPAGO" | "ASAAS"
+  mercadopagoId    String?          @map("mercadopago_id")     // preenchido para jobs MP
+  gatewayPaymentId String?          @map("gateway_payment_id") // preenchido para jobs Asaas
+  mpStatus         String           @map("mp_status")           // status canônico: "approved" | "cancelled" | etc.
+  payload          Json
+  status           WebhookJobStatus @default(PENDING)
+  attempts         Int              @default(0)
+  lastError        String?          @map("last_error") @db.Text
+  dedupeKey        String           @unique @map("dedupe_key")
+  scheduledAt      DateTime         @default(now()) @map("scheduled_at")
+  processedAt      DateTime?        @map("processed_at")
+  createdAt        DateTime         @default(now()) @map("created_at")
 
   @@index([status, scheduledAt])
   @@map("webhook_jobs")
@@ -1035,10 +1039,10 @@ model Transferencia {
   despesaId         String              @unique @map("despesa_id")
   valorCentavos     Int                 @map("valor_centavos")
   status            StatusTransferencia @default(PENDENTE)
-  mpTransactionId   String?             @unique @map("mp_transaction_id")
-  mpStatus          String?             @map("mp_status")
+  gatewayTransfId   String?             @unique @map("mp_transaction_id") // coluna DB mantida; nome Prisma renomeado
+  gatewayStatus     String?             @map("mp_status")
   externalReference String              @unique @map("external_reference")
-  mpResponse        Json?               @map("mp_response")
+  gatewayResponse   Json?               @map("mp_response")
   erro              String?             @db.Text
   tentativas        Int                 @default(0)
   executadoPorId    String              @map("executado_por_id")

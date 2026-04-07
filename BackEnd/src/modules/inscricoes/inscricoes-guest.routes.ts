@@ -2,7 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
 import { reservationService } from '../../services/reservation.service.js';
-import { paymentService } from '../../services/payment.service.js';
+import { paymentGateway } from '../../services/gateway/index.js';
 import { hashPassword, comparePassword } from '../../utils/hash.js';
 import { env } from '../../config/env.js';
 import { addMinutes } from 'date-fns';
@@ -437,14 +437,14 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
           cpf: inscricao.cpf,
           nomeCompleto: inscricao.nomeAtleta,
           descricao,
-          vencimento: reservaExpiraEm,
+          vencimentoMinutos: Math.max(1, Math.round((reservaExpiraEm.getTime() - Date.now()) / 60_000)),
         };
 
         let pixResult;
         let pixFalhou = false;
         for (let tentativa = 1; tentativa <= 3; tentativa++) {
           try {
-            pixResult = await paymentService.criarPagamentoPix(pixArgs);
+            pixResult = await paymentGateway.criarPagamentoPix(pixArgs);
             break;
           } catch (err) {
             if (tentativa < 3) {
@@ -470,13 +470,15 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
         const pagamento = await prisma.pagamento.create({
           data: {
             inscricaoId: inscricao.id,
-            mercadopagoId: pixResult.mercadopagoId,
+            ...(env.PAYMENT_GATEWAY === 'asaas'
+              ? { mercadopagoId: null, gatewayId: pixResult.gatewayId, gatewaySource: 'ASAAS' }
+              : { mercadopagoId: pixResult.gatewayId, gatewaySource: 'MERCADOPAGO' }),
             valor: inscricao.valorFinal,
             valorLiquido: inscricao.valorFinal,
             metodoPagamento: 'PIX',
             status: 'PENDENTE',
             pixQrCode: pixResult.qrCode,
-            pixQrCodeBase64: pixResult.qrCodeBase64,
+            pixQrCodeBase64: pixResult.qrCode,
             pixCopiaECola: pixResult.copiaECola,
             pixExpiresEm: pixResult.vencimento,
             expiresEm: pixResult.vencimento,
@@ -577,13 +579,13 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
         cpf: inscricao.cpf,
         nomeCompleto: inscricao.nomeAtleta,
         descricao,
-        vencimento: inscricao.reservaExpiraEm ?? addMinutes(new Date(), 15),
+        vencimentoMinutos: Math.max(1, Math.round(((inscricao.reservaExpiraEm ?? addMinutes(new Date(), 15)).getTime() - Date.now()) / 60_000)),
       };
 
       let pixResult;
       for (let tentativa = 1; tentativa <= 3; tentativa++) {
         try {
-          pixResult = await paymentService.criarPagamentoPix(pixArgs);
+          pixResult = await paymentGateway.criarPagamentoPix(pixArgs);
           break;
         } catch (err) {
           if (tentativa < 3) {
@@ -599,13 +601,15 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
       const pagamento = await prisma.pagamento.create({
         data: {
           inscricaoId: inscricao.id,
-          mercadopagoId: pixResult.mercadopagoId,
+          ...(env.PAYMENT_GATEWAY === 'asaas'
+            ? { mercadopagoId: null, gatewayId: pixResult.gatewayId, gatewaySource: 'ASAAS' }
+            : { mercadopagoId: pixResult.gatewayId, gatewaySource: 'MERCADOPAGO' }),
           valor: inscricao.valorFinal,
           valorLiquido: inscricao.valorFinal,
           metodoPagamento: 'PIX',
           status: 'PENDENTE',
           pixQrCode: pixResult.qrCode,
-          pixQrCodeBase64: pixResult.qrCodeBase64,
+          pixQrCodeBase64: pixResult.qrCode,
           pixCopiaECola: pixResult.copiaECola,
           pixExpiresEm: pixResult.vencimento,
           expiresEm: pixResult.vencimento,

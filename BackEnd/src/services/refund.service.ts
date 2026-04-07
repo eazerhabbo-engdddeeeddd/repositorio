@@ -1,5 +1,5 @@
 import { prisma } from '../config/database.js';
-import { paymentService } from './payment.service.js';
+import { gatewayParaPagamento } from './gateway/index.js';
 import { reservationService } from './reservation.service.js';
 
 export async function refundInscricao(params: {
@@ -41,8 +41,9 @@ export async function refundInscricao(params: {
     throw new Error('Nenhum pagamento aprovado encontrado para esta inscrição');
   }
 
-  if (!pagamento.mercadopagoId) {
-    throw new Error('Pagamento sem ID do Mercado Pago — não é possível reembolsar automaticamente');
+  const gatewayId = pagamento.gatewayId ?? pagamento.mercadopagoId;
+  if (!gatewayId) {
+    throw new Error('Pagamento sem ID de gateway — não é possível reembolsar automaticamente');
   }
 
   // 2. Idempotência — se já está REEMBOLSADO no banco, retorna sucesso
@@ -72,18 +73,19 @@ export async function refundInscricao(params: {
   // 5. Chamar Mercado Pago (com reset do flag se falhar, para permitir retry)
   let refundId: string | null = null;
   try {
-    const result = await paymentService.refundPayment({
-      mercadopagoId: pagamento.mercadopagoId,
+    const gateway = gatewayParaPagamento(pagamento.gatewaySource);
+    const result = await gateway.estornarPagamento({
+      gatewayId,
       amountCentavos: params.amountCentavos,
     });
     refundId = result.refundId;
-  } catch (mpError: any) {
+  } catch (gwError: any) {
     // Reseta o flag de idempotência para que o admin possa tentar novamente
     await prisma.pagamento.update({
       where: { id: pagamento.id },
       data: { reembolsoEm: null, reembolsoMotivo: null },
     }).catch(() => {});
-    throw new Error(mpError.message || 'Erro ao processar reembolso no Mercado Pago');
+    throw new Error(gwError.message || 'Erro ao processar reembolso no gateway de pagamento');
   }
 
   // 6. Atualizar banco

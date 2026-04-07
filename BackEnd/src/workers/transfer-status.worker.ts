@@ -2,11 +2,11 @@
 
 /**
  * Worker de status de transferências — verifica transferências PENDENTE/PROCESSANDO
- * e atualiza o status consultando a API do MercadoPago.
+ * e atualiza o status consultando o gateway de pagamento ativo.
  *
  * - Padrão: iniciar/parar (mesmo padrão dos outros workers do projeto).
  * - Intervalo padrão: 60s.
- * - Só processa transferências com mpTransactionId (criadas via API, não manuais).
+ * - Só processa transferências com gatewayTransfId (criadas via API, não manuais).
  * - Só processa transferências criadas há mais de 2 minutos (evita race conditions).
  */
 
@@ -26,7 +26,7 @@ async function processarLote(): Promise<void> {
   const transferencias = await prisma.transferencia.findMany({
     where: {
       status: { in: ['PENDENTE', 'PROCESSANDO'] },
-      mpTransactionId: { not: null },
+      gatewayTransfId: { not: null },
       criadoEm: { lte: cutoff },
     },
     take: BATCH_SIZE,
@@ -39,23 +39,22 @@ async function processarLote(): Promise<void> {
     try {
       // Rate limiting: compartilha bucket com pix-execution worker
       await pixRateLimiter.waitForToken();
-      const resultado = await pixTransferService.consultarTransferencia(t.mpTransactionId!);
-      const novoStatus = pixTransferService.mapearStatus(resultado.status);
+      const resultado = await pixTransferService.consultarTransferencia(t.gatewayTransfId!);
+      const novoStatus = resultado.statusInterno;
 
-      if (!novoStatus || novoStatus === t.status) continue;
+      if (novoStatus === t.status) continue;
 
       await prisma.transferencia.update({
         where: { id: t.id },
         data: {
-          status: novoStatus as StatusTransferencia,
-          mpStatus: resultado.status,
-          mpResponse: resultado.rawResponse,
-          tentativas: t.tentativas + 1,
+          status:        novoStatus as StatusTransferencia,
+          gatewayStatus: resultado.gatewayStatus,
+          tentativas:    t.tentativas + 1,
           ...(novoStatus === 'APROVADA' ? { confirmadoEm: new Date() } : {}),
         },
       });
 
-      console.log(`[TransferWorker] ${t.id}: ${t.status} → ${novoStatus} (MP: ${resultado.status})`);
+      console.log(`[TransferWorker] ${t.id}: ${t.status} → ${novoStatus} (gateway: ${resultado.gatewayStatus})`);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Erro desconhecido';
       console.error(`[TransferWorker] Erro ao processar ${t.id}: ${message}`);

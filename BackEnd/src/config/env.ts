@@ -51,9 +51,13 @@ const envSchema = z.object({
   TEMPO_RESERVA_MINUTOS: z.coerce.number().default(8),
   TEMPO_OFERTA_FILA_MINUTOS: z.coerce.number().default(30),
 
-  // Legacy (opcional)
+  // Gateway de pagamento ativo
+  PAYMENT_GATEWAY: z.enum(['mercadopago', 'asaas']).default('mercadopago'),
+
+  // Asaas
   ASAAS_API_KEY: z.string().optional(),
   ASAAS_ENVIRONMENT: z.enum(['sandbox', 'production']).default('sandbox'),
+  ASAAS_WEBHOOK_TOKEN: z.string().optional(),
 
   // Resend (Email)
   RESEND_API_KEY: z.string().min(1, 'RESEND_API_KEY é obrigatória'),

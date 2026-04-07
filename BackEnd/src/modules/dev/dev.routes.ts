@@ -318,7 +318,7 @@ export async function devRoutes(app: FastifyInstance) {
         take: 15,
         select: {
           id: true, status: true, valorCentavos: true, erro: true,
-          mpTransactionId: true, mpStatus: true, tentativas: true,
+          gatewayTransfId: true, gatewayStatus: true, tentativas: true,
           criadoEm: true, executadoEm: true, confirmadoEm: true,
           despesa: {
             select: {

@@ -16,7 +16,8 @@ import { FastifyInstance } from 'fastify';
 import { prisma } from '../../config/database.js';
 import { redisClient } from '../../config/redis.js';
 import { env } from '../../config/env.js';
-import { paymentService } from '../../services/payment.service.js';
+import { mpGateway } from '../../services/gateway/index.js';
+import { mapearEventoAsaasParaCanonico } from '../../services/gateway/asaas.gateway.js';
 import { mpCircuitBreaker, CircuitOpenError } from '../../services/circuit-breaker.service.js';
 
 // ─── HMAC-SHA256 (Mercado Pago) ───────────────────────────────────────────────
@@ -147,15 +148,14 @@ export async function webhooksRoutes(app: FastifyInstance) {
       }
 
       // ── #4 Consultar MP via circuit breaker ────────────────────────────────
-      let mpPayment: Awaited<ReturnType<typeof paymentService.consultarPagamento>>;
+      let mpPayment: Awaited<ReturnType<typeof mpGateway.consultarPagamento>>;
       try {
         mpPayment = await mpCircuitBreaker.execute(() =>
-          paymentService.consultarPagamento(mercadopagoId)
+          mpGateway.consultarPagamento(mercadopagoId)
         );
       } catch (err) {
         if (err instanceof CircuitOpenError) {
           console.warn('[Webhook MP] Circuit breaker ABERTO — respondendo 200 para retry do MP');
-          // MP vai retentar automaticamente; não logamos como erro para não poluir
           return reply.status(200).send({ received: true, message: 'Retry solicitado' });
         }
         throw err;
@@ -204,7 +204,7 @@ export async function webhooksRoutes(app: FastifyInstance) {
       }
 
       // ── Verificar idempotência ─────────────────────────────────────────────
-      const statusInterno = paymentService.mapearStatus(mpPayment.status);
+      const statusInterno = mpGateway.mapearStatus(mpPayment.status);
       if (pagamento.status === statusInterno || pagamento.status === 'APROVADO') {
         console.log(`[Webhook MP] Já processado (${pagamento.status}) — ignorando`);
         prisma.webhookLog.create({
@@ -301,5 +301,144 @@ export async function webhooksRoutes(app: FastifyInstance) {
       message: 'Webhook Mercado Pago ativo',
       circuitBreaker: mpCircuitBreaker.getStats(),
     });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // WEBHOOK ASAAS
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /**
+   * POST /api/webhooks/asaas
+   *
+   * Fluxo:
+   *   1. Valida token via header `asaas-access-token`
+   *   2. Filtra eventos relevantes (PAYMENT_RECEIVED, PAYMENT_CONFIRMED, etc.)
+   *   3. Dedup por dedupeKey UNIQUE no WebhookJob
+   *   4. Enfileira WebhookJob com status canônico (mesmo formato do MP)
+   *   5. Responde 200 imediatamente
+   */
+  app.post('/asaas', {
+    config: { rateLimit: { max: 300, timeWindow: '1 minute' } },
+  }, async (request, reply) => {
+    try {
+      // ── 1. Validar token ────────────────────────────────────────────────────
+      const token = request.headers['asaas-access-token'] as string | undefined;
+      if (!env.ASAAS_WEBHOOK_TOKEN) {
+        console.warn('[Webhook Asaas] ⚠️  ASAAS_WEBHOOK_TOKEN não configurado — aceitando sem validação');
+      } else if (!token || token !== env.ASAAS_WEBHOOK_TOKEN) {
+        console.warn('[Webhook Asaas] Token inválido', { ip: request.ip });
+        return reply.status(401).send({ error: 'Token inválido' });
+      }
+
+      const body = request.body as {
+        event?: string;
+        payment?: {
+          id: string;
+          status: string;
+          externalReference: string | null;
+          value?: number;
+          netValue?: number;
+          billingType?: string;
+        };
+      };
+
+      // ── 2. Filtrar eventos relevantes ───────────────────────────────────────
+      const EVENTOS_RELEVANTES = new Set([
+        'PAYMENT_RECEIVED',                    // PIX pago — dinheiro disponível
+        'PAYMENT_CONFIRMED',                   // Cartão/Boleto confirmado
+        'PAYMENT_REFUNDED',                    // Reembolso concluído
+        'PAYMENT_PARTIALLY_REFUNDED',          // Reembolso parcial
+        'PAYMENT_CHARGEBACK_REQUESTED',        // Chargeback
+        'PAYMENT_CHARGEBACK_DISPUTE',
+        'PAYMENT_OVERDUE',                     // Vencido
+        'PAYMENT_DELETED',                     // Cancelado
+        'PAYMENT_REPROVED_BY_RISK_ANALYSIS',   // Recusado
+        'PAYMENT_CREDIT_CARD_CAPTURE_REFUSED', // Cartão recusado
+      ]);
+
+      if (!body.event || !EVENTOS_RELEVANTES.has(body.event) || !body.payment?.id) {
+        return reply.status(200).send({ received: true });
+      }
+
+      const asaasPaymentId = body.payment.id;
+      // Status canônico (mesmo formato usado pelo worker MP: "approved", "cancelled", etc.)
+      const statusCanonico = mapearEventoAsaasParaCanonico(body.event);
+      const dedupeKey = `asaas:${asaasPaymentId}:${body.event}`;
+
+      // ── 3. Dedup via dedupeKey UNIQUE ───────────────────────────────────────
+      const jaExiste = await prisma.webhookJob.findUnique({
+        where: { dedupeKey },
+        select: { id: true },
+      });
+      if (jaExiste) {
+        return reply.status(200).send({ received: true, message: 'Duplicata' });
+      }
+
+      // ── 4. Buscar pagamento no banco pelo gatewayId (Asaas pay_xxx) ─────────
+      const pagamento = await prisma.pagamento.findFirst({
+        where: { gatewayId: asaasPaymentId },
+        select: { id: true, status: true, inscricaoId: true },
+      });
+
+      // Pode não encontrar se o webhook chegou antes do save da rota (raro mas possível)
+      if (!pagamento) {
+        console.log(`[Webhook Asaas] Pagamento não encontrado: ${asaasPaymentId}`);
+        prisma.webhookLog.create({
+          data: {
+            gateway: 'asaas',
+            externalId: asaasPaymentId,
+            eventType: body.event,
+            mpStatus: statusCanonico,
+            result: 'ignored',
+            isDuplicate: false,
+          },
+        }).catch(() => {});
+        return reply.status(200).send({ received: true, message: 'Pagamento não encontrado' });
+      }
+
+      // ── 5. Enfileirar WebhookJob ────────────────────────────────────────────
+      try {
+        await prisma.webhookJob.create({
+          data: {
+            source:          'ASAAS',
+            gatewayPaymentId: asaasPaymentId,
+            mpStatus:         statusCanonico, // canônico: worker usa mesmo código
+            payload:          body as any,
+            dedupeKey,
+            status:           'PENDING',
+          },
+        });
+        console.log(`[Webhook Asaas] Job enfileirado: ${dedupeKey}`);
+      } catch (err: any) {
+        if (err?.code === 'P2002') {
+          return reply.status(200).send({ received: true, message: 'Job já na fila' });
+        }
+        throw err;
+      }
+
+      prisma.webhookLog.create({
+        data: {
+          gateway:     'asaas',
+          externalId:  asaasPaymentId,
+          eventType:   body.event,
+          mpStatus:    statusCanonico,
+          result:      'queued',
+          isDuplicate: false,
+          pagamentoId: pagamento.id,
+          inscricaoId: pagamento.inscricaoId ?? null,
+        },
+      }).catch(() => {});
+
+      return reply.status(200).send({ received: true, queued: true });
+
+    } catch (error: any) {
+      console.error('[Webhook Asaas] Erro:', error);
+      return reply.status(200).send({ received: true, error: error.message });
+    }
+  });
+
+  /** GET /api/webhooks/asaas — health check */
+  app.get('/asaas', async (_request, reply) => {
+    return reply.send({ status: 'ok', message: 'Webhook Asaas ativo' });
   });
 }

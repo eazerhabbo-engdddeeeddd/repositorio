@@ -4,12 +4,31 @@ import { StatusPagamento } from '@prisma/client';
 import { prisma } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import { authMiddleware, adminMiddleware, optionalAuthMiddleware } from '../../middlewares/auth.middleware.js';
-import { paymentService } from '../../services/payment.service.js';
+import { paymentGateway, mpGateway, asaasGateway, gatewayParaPagamento } from '../../services/gateway/index.js';
 import { reservationService } from '../../services/reservation.service.js';
 import { numeroPeitoService } from '../../services/numero-peito.service.js';
 import { addMinutes } from 'date-fns';
 import { criarTokenMagicLink } from '../auth/magic-link.service.js';
 import { invalidarCacheRelatorio } from '../../services/kits-cache.js';
+
+// Helper: campos de gateway a salvar no Pagamento
+function camposGatewayPix(gatewayId: string) {
+  const isAsaas = env.PAYMENT_GATEWAY === 'asaas';
+  return {
+    mercadopagoId: isAsaas ? null : gatewayId,
+    gatewayId:     isAsaas ? gatewayId : undefined,
+    gatewaySource: isAsaas ? 'ASAAS' : 'MERCADOPAGO',
+  };
+}
+
+function camposGatewayCartao(gatewayId: string) {
+  const isAsaas = env.PAYMENT_GATEWAY === 'asaas';
+  return {
+    mercadopagoId: isAsaas ? null : gatewayId,
+    gatewayId:     isAsaas ? gatewayId : undefined,
+    gatewaySource: isAsaas ? 'ASAAS' : 'MERCADOPAGO',
+  };
+}
 
 // ============================================
 // SCHEMAS DE VALIDACAO
@@ -19,10 +38,21 @@ const gerarPixSchema = z.object({
   inscricaoId: z.string().min(1, 'ID da inscricao e obrigatorio'),
 });
 
+// Aceita MP token (campo token) OU Asaas creditCardToken (campo token igualmente)
+// Para Asaas: o token vem de POST /pagamentos/tokenizar-cartao
 const gerarCartaoSchema = z.object({
   inscricaoId: z.string().min(1, 'ID da inscricao e obrigatorio'),
   token: z.string().min(1, 'Token do cartao e obrigatorio'),
   parcelas: z.number().min(1).max(12).default(1),
+});
+
+const tokenizarCartaoSchema = z.object({
+  inscricaoId:  z.string().min(1),
+  holderName:   z.string().min(1, 'Nome no cartão é obrigatório'),
+  number:       z.string().min(13).max(19),
+  expiryMonth:  z.string().length(2),
+  expiryYear:   z.string().length(4),
+  ccv:          z.string().min(3).max(4),
 });
 
 // ============================================
@@ -104,10 +134,10 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         });
       }
 
-      // 5. Criar pagamento no Mercado Pago
+      // 5. Criar pagamento no gateway ativo
       const descricao = `${inscricao.evento.titulo} - ${inscricao.categoria.nome} ${inscricao.categoria.distancia}`;
 
-      const pixResult = await paymentService.criarPagamentoPix({
+      const pixResult = await paymentGateway.criarPagamentoPix({
         inscricaoId: inscricao.id,
         valorCentavos: inscricao.valorFinal,
         email: inscricao.email,
@@ -120,13 +150,13 @@ export async function pagamentosRoutes(app: FastifyInstance) {
       const pagamento = await prisma.pagamento.create({
         data: {
           inscricaoId: inscricao.id,
-          mercadopagoId: pixResult.mercadopagoId,
+          ...camposGatewayPix(pixResult.gatewayId),
           valor: inscricao.valorFinal,
           valorLiquido: inscricao.valorFinal,
           metodoPagamento: 'PIX',
           status: 'PENDENTE',
           pixQrCode: pixResult.qrCode,
-          pixQrCodeBase64: pixResult.qrCodeBase64,
+          pixQrCodeBase64: pixResult.qrCode,   // Asaas retorna base64 em qrCode
           pixCopiaECola: pixResult.copiaECola,
           pixExpiresEm: pixResult.vencimento,
           expiresEm: pixResult.vencimento,
@@ -158,7 +188,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         },
       }).catch((e) => console.error('[Pagamento PIX] Erro ao enfileirar email:', e));
 
-      console.log(`[Pagamento PIX] Criado: ${pagamento.id} - MP: ${pixResult.mercadopagoId}`);
+      console.log(`[Pagamento PIX] Criado: ${pagamento.id} - gateway: ${pixResult.gatewayId}`);
 
       return reply.status(201).send({
         pagamento: {
@@ -243,7 +273,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
           metodoPagamento: 'CARTAO_CREDITO',
           status: { in: ['PENDENTE', 'PROCESSANDO', 'APROVADO'] },
         },
-        select: { id: true, status: true, mercadopagoId: true },
+        select: { id: true, status: true },
       });
 
       if (pagamentoCartaoExistente) {
@@ -254,10 +284,10 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         });
       }
 
-      // 5. Criar pagamento no Mercado Pago
+      // 5. Criar pagamento no gateway ativo
       const descricao = `${inscricao.evento.titulo} - ${inscricao.categoria.nome} ${inscricao.categoria.distancia}`;
 
-      const cartaoResult = await paymentService.criarPagamentoCartao({
+      const cartaoResult = await paymentGateway.criarPagamentoCartao({
         inscricaoId: inscricao.id,
         valorCentavos: inscricao.valorFinal,
         email: inscricao.email,
@@ -269,12 +299,12 @@ export async function pagamentosRoutes(app: FastifyInstance) {
       });
 
       // 5. Salvar pagamento no banco
-      const statusPagamento = paymentService.mapearStatus(cartaoResult.status);
+      const statusPagamento = paymentGateway.mapearStatus(cartaoResult.status);
 
       const pagamento = await prisma.pagamento.create({
         data: {
           inscricaoId: inscricao.id,
-          mercadopagoId: cartaoResult.mercadopagoId,
+          ...camposGatewayCartao(cartaoResult.gatewayId),
           valor: inscricao.valorFinal,
           valorLiquido: inscricao.valorFinal,
           metodoPagamento: 'CARTAO_CREDITO',
@@ -669,20 +699,23 @@ export async function pagamentosRoutes(app: FastifyInstance) {
 
       // C3 — Este endpoint é somente leitura. Toda confirmação de inscrição passa
       // exclusivamente pelo webhook.worker.ts (com advisory lock e deduplicação).
-      // Consultar o MP apenas para atualizar o status do pagamento no banco —
+      // Consultar o gateway apenas para atualizar o status do pagamento no banco —
       // sem confirmar inscrição, sem alterar contadores de vaga, sem gerar número de peito.
-      if (pagamento.status === 'PENDENTE' && pagamento.mercadopagoId) {
+      const gatewayPaymentId = (pagamento as any).gatewayId ?? pagamento.mercadopagoId;
+      if (pagamento.status === 'PENDENTE' && gatewayPaymentId) {
         try {
-          const mpPayment = await paymentService.consultarPagamento(pagamento.mercadopagoId);
-          const statusInterno = paymentService.mapearStatus(mpPayment.status);
+          // Usa o gateway correto baseado na fonte do pagamento (para históricos MP)
+          const gw = gatewayParaPagamento((pagamento as any).gatewaySource);
+          const consulta = await gw.consultarPagamento(gatewayPaymentId);
+          const statusInterno = gw.mapearStatus(consulta.status);
 
           if (statusInterno !== pagamento.status) {
             await prisma.pagamento.update({
               where: { id: pagamento.id },
               data: {
                 status: statusInterno,
-                gatewayStatus: mpPayment.status,
-                pagamentoEm: mpPayment.status === 'approved' ? new Date(mpPayment.dateApproved || Date.now()) : null,
+                gatewayStatus: consulta.status,
+                pagamentoEm: consulta.dateApproved ? new Date(consulta.dateApproved) : null,
               },
             });
 
@@ -705,9 +738,8 @@ export async function pagamentosRoutes(app: FastifyInstance) {
               },
             });
           }
-        } catch (mpError) {
-          // Se falhar consulta ao MP, apenas logar e retornar dados do banco
-          console.error('[Consultar Pagamento] Erro ao consultar MP:', mpError);
+        } catch (gwError) {
+          console.error('[Consultar Pagamento] Erro ao consultar gateway:', gwError);
         }
       }
 
@@ -755,33 +787,94 @@ export async function pagamentosRoutes(app: FastifyInstance) {
   });
 
   /**
+   * POST /api/pagamentos/tokenizar-cartao
+   *
+   * Asaas: tokeniza os dados brutos do cartão via /creditCard/tokenize.
+   * Retorna `creditCardToken` para usar em POST /cartao.
+   *
+   * MercadoPago: não suportado aqui — use MercadoPago.js no frontend.
+   */
+  app.post('/tokenizar-cartao', { preHandler: [authMiddleware] }, async (request, reply) => {
+    if (env.PAYMENT_GATEWAY !== 'asaas') {
+      return reply.status(400).send({
+        error: 'Tokenização server-side disponível apenas com PAYMENT_GATEWAY=asaas. ' +
+               'Use MercadoPago.js no frontend para tokenizar o cartão.',
+      });
+    }
+
+    try {
+      const body = tokenizarCartaoSchema.parse(request.body);
+      const usuarioId = (request as any).usuario.id;
+
+      // Buscar inscrição para obter cpf/email/nome
+      const inscricao = await prisma.inscricao.findUnique({
+        where: { id: body.inscricaoId },
+        select: { usuarioId: true, cpf: true, email: true, nomeAtleta: true,
+                  telefone: true, cidade: true, estado: true },
+      });
+
+      if (!inscricao) {
+        return reply.status(404).send({ error: 'Inscrição não encontrada' });
+      }
+      if (inscricao.usuarioId !== usuarioId) {
+        return reply.status(403).send({ error: 'Inscrição não pertence a este usuário' });
+      }
+
+      const resultado = await (paymentGateway as any).tokenizarCartao({
+        inscricaoId:  body.inscricaoId,
+        cpf:          inscricao.cpf,
+        email:        inscricao.email,
+        nomeCompleto: inscricao.nomeAtleta,
+        holderName:   body.holderName,
+        number:       body.number,
+        expiryMonth:  body.expiryMonth,
+        expiryYear:   body.expiryYear,
+        ccv:          body.ccv,
+      });
+
+      return reply.send({
+        creditCardToken: resultado.creditCardToken,
+        brand:    resultado.brand,
+        lastFour: resultado.lastFour,
+      });
+
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return reply.status(400).send({ error: 'Dados inválidos', details: error.errors });
+      }
+      console.error('[Tokenizar Cartão] Erro:', error.message);
+      return reply.status(500).send({ error: error.message || 'Erro ao tokenizar cartão' });
+    }
+  });
+
+  /**
    * GET /api/pagamentos/diagnostico
-   * Rota de diagnóstico para verificar configuração do Mercado Pago
+   * Rota de diagnóstico para verificar configuração do gateway
    * Apenas em desenvolvimento
    */
   if (env.NODE_ENV === 'development') {
-    app.get('/diagnostico', async (request, reply) => {
+    app.get('/diagnostico', async (_request, reply) => {
       try {
+        const isAsaas = env.PAYMENT_GATEWAY === 'asaas';
         return reply.send({
           ambiente: env.NODE_ENV,
-          mercadopago: {
-            modo: env.MERCADOPAGO_USE_TEST ? 'TESTE 🧪' : 'PRODUÇÃO 🚀',
-            accessTokenPrefix: env.mercadopagoAccessToken.substring(0, 30) + '...',
-            publicKeyPrefix: env.mercadopagoPublicKey.substring(0, 30) + '...',
+          gateway: {
+            ativo: env.PAYMENT_GATEWAY,
+            ...(isAsaas
+              ? {
+                  ambiente: env.ASAAS_ENVIRONMENT,
+                  apiKeyPrefix: env.ASAAS_API_KEY?.substring(0, 20) + '...',
+                }
+              : {
+                  modo: env.MERCADOPAGO_USE_TEST ? 'TESTE 🧪' : 'PRODUÇÃO 🚀',
+                  accessTokenPrefix: env.mercadopagoAccessToken.substring(0, 30) + '...',
+                }),
           },
-          backend: {
-            url: env.BACKEND_URL,
-            port: env.PORT,
-          },
-          frontend: {
-            url: env.FRONTEND_URL,
-          },
+          backend: { url: env.BACKEND_URL, port: env.PORT },
+          frontend: { url: env.FRONTEND_URL },
         });
       } catch (error: any) {
-        return reply.status(500).send({
-          error: 'Erro ao obter diagnóstico',
-          message: error.message,
-        });
+        return reply.status(500).send({ error: 'Erro ao obter diagnóstico', message: error.message });
       }
     });
   }

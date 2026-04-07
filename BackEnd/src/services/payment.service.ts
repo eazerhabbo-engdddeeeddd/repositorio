@@ -14,8 +14,12 @@ const payment = new Payment(client);
 const paymentRefund = new PaymentRefund(client);
 const preference = new Preference(client);
 
-console.log(`[Mercado Pago] ✅ Configurado em modo: ${env.mercadopagoModo}`);
-console.log(`[Mercado Pago] 🔑 Token prefix: ${env.mercadopagoAccessToken.substring(0, 30)}...`);
+if (env.PAYMENT_GATEWAY === 'asaas') {
+  console.log(`[Mercado Pago] ❌ DESATIVADO (gateway ativo: Asaas)`);
+} else {
+  console.log(`[Mercado Pago] ✅ Configurado em modo: ${env.mercadopagoModo}`);
+  console.log(`[Mercado Pago] 🔑 Token prefix: ${env.mercadopagoAccessToken.substring(0, 30)}...`);
+}
 
 // ============================================
 // INTERFACES

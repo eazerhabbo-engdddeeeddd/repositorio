@@ -15,6 +15,7 @@ import { addMinutes, format } from 'date-fns';
 import type { StatusPagamento } from '@prisma/client';
 import { env } from '../../config/env.js';
 import { redisClient } from '../../config/redis.js';
+import { asaasCircuitBreaker } from '../circuit-breaker.service.js';
 import type {
   PaymentGateway,
   CriarPagamentoPixParams,
@@ -40,18 +41,24 @@ function getBaseUrl(): string {
 
 // ─── HTTP client ──────────────────────────────────────────────────────────────
 
-async function asaasFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function asaasFetch<T>(
+  path: string,
+  options: RequestInit & { idempotencyKey?: string } = {},
+): Promise<T> {
   const apiKey = env.ASAAS_API_KEY;
   if (!apiKey) throw new Error('ASAAS_API_KEY não configurada');
 
+  const { idempotencyKey, ...fetchOptions } = options;
+
   const url = `${getBaseUrl()}${path}`;
   const res = await fetch(url, {
-    ...options,
+    ...fetchOptions,
     headers: {
       'access_token': apiKey,
       'Content-Type': 'application/json',
       'User-Agent': 'ContaPassos/1.0',
-      ...(options.headers ?? {}),
+      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+      ...(fetchOptions.headers ?? {}),
     },
   });
 
@@ -66,6 +73,14 @@ async function asaasFetch<T>(path: string, options: RequestInit = {}): Promise<T
   }
 
   return res.json() as Promise<T>;
+}
+
+/** Wrapper que passa todas as chamadas pelo circuit breaker do Asaas */
+async function asaasFetchProtected<T>(
+  path: string,
+  options: RequestInit & { idempotencyKey?: string } = {},
+): Promise<T> {
+  return asaasCircuitBreaker.execute(() => asaasFetch<T>(path, options));
 }
 
 // ─── Customer management ──────────────────────────────────────────────────────
@@ -88,8 +103,9 @@ async function obterOuCriarCustomer(params: {
 
   // 2. Tenta criar cliente
   try {
-    const customer = await asaasFetch<{ id: string }>('/customers', {
+    const customer = await asaasFetchProtected<{ id: string }>('/customers', {
       method: 'POST',
+      idempotencyKey: `cust-${cpfLimpo}`,
       body: JSON.stringify({
         name: params.nome,
         cpfCnpj: cpfLimpo,
@@ -106,7 +122,7 @@ async function obterOuCriarCustomer(params: {
 
   } catch (err: any) {
     // CPF já cadastrado → buscar pelo cpfCnpj
-    const lista = await asaasFetch<{ data: Array<{ id: string }> }>(
+    const lista = await asaasFetchProtected<{ data: Array<{ id: string }> }>(
       `/customers?cpfCnpj=${cpfLimpo}`
     );
     const customerId = lista.data[0]?.id;
@@ -210,8 +226,9 @@ class AsaasGateway implements PaymentGateway {
     console.log(`[Asaas PIX] Criando cobrança — inscricao: ${params.inscricaoId}`);
 
     // Passo 1: criar cobrança PIX
-    const cobranca = await asaasFetch<{ id: string; status: string }>('/payments', {
+    const cobranca = await asaasFetchProtected<{ id: string; status: string }>('/payments', {
       method: 'POST',
+      idempotencyKey: `pix-${params.inscricaoId}`,
       body: JSON.stringify({
         customer: customerId,
         billingType: 'PIX',
@@ -223,7 +240,7 @@ class AsaasGateway implements PaymentGateway {
     });
 
     // Passo 2: buscar QR code
-    const qr = await asaasFetch<{
+    const qr = await asaasFetchProtected<{
       encodedImage: string;
       payload: string;
       expirationDate: string;
@@ -247,12 +264,13 @@ class AsaasGateway implements PaymentGateway {
       email: params.email,
     });
 
-    const result = await asaasFetch<{
+    const result = await asaasFetchProtected<{
       creditCardToken: string;
       creditCardBrand: string;
       creditCardNumber: string; // "•••• •••• •••• 1234"
     }>('/creditCard/tokenize', {
       method: 'POST',
+      idempotencyKey: `tok-${params.inscricaoId}`,
       body: JSON.stringify({
         customer: customerId,
         creditCard: {
@@ -293,12 +311,13 @@ class AsaasGateway implements PaymentGateway {
 
     console.log(`[Asaas Cartão] Criando cobrança — inscricao: ${params.inscricaoId}`);
 
-    const cobranca = await asaasFetch<{
+    const cobranca = await asaasFetchProtected<{
       id: string;
       status: string;
       creditCard?: { creditCardNumber: string; creditCardBrand: string };
     }>('/payments', {
       method: 'POST',
+      idempotencyKey: `card-${params.inscricaoId}`,
       body: JSON.stringify({
         customer: customerId,
         billingType: 'CREDIT_CARD',
@@ -331,7 +350,7 @@ class AsaasGateway implements PaymentGateway {
   }
 
   async consultarPagamento(gatewayId: string): Promise<ConsultaResult> {
-    const p = await asaasFetch<{
+    const p = await asaasFetchProtected<{
       id: string;
       status: string;
       value: number;
@@ -355,9 +374,9 @@ class AsaasGateway implements PaymentGateway {
       body.value = params.amountCentavos / 100;
     }
 
-    const result = await asaasFetch<{ id?: string; status?: string }>(
+    const result = await asaasFetchProtected<{ id?: string; status?: string }>(
       `/payments/${params.gatewayId}/refund`,
-      { method: 'POST', body: JSON.stringify(body) }
+      { method: 'POST', idempotencyKey: `refund-${params.gatewayId}`, body: JSON.stringify(body) }
     );
 
     return {
@@ -369,8 +388,9 @@ class AsaasGateway implements PaymentGateway {
   async executarTransferenciaPix(params: TransferenciaPixParams): Promise<TransferenciaResult> {
     console.log(`[Asaas Transfer] Iniciando: ${params.externalReference} — R$ ${(params.valorCentavos / 100).toFixed(2)}`);
 
-    const result = await asaasFetch<{ id: string; status: string }>('/transfers', {
+    const result = await asaasFetchProtected<{ id: string; status: string }>('/transfers', {
       method: 'POST',
+      idempotencyKey: `transf-${params.externalReference}`,
       body: JSON.stringify({
         value:             params.valorCentavos / 100,
         operationType:     'PIX',
@@ -392,7 +412,7 @@ class AsaasGateway implements PaymentGateway {
   }
 
   async consultarTransferencia(gatewayTransfId: string): Promise<TransferenciaResult> {
-    const result = await asaasFetch<{ id: string; status: string }>(
+    const result = await asaasFetchProtected<{ id: string; status: string }>(
       `/transfers/${gatewayTransfId}`
     );
 

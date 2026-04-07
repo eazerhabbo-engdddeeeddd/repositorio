@@ -32,23 +32,11 @@ interface ItemKit {
   receitaTotal: number;
 }
 
-interface Inscrito {
-  numero: number | null;
-  nomeAtleta: string;
-  cpf: string;
-  categoriaNome: string;
-  valorFinal: number;
-  metodoPagamento: string | null;
-  confirmadaEm: string | null;
-  isPdv: boolean;
-}
-
 interface RelatorioData {
   evento: EventoInfo;
   geradoEm: string;
   resumo: Resumo;
   itensKit: ItemKit[];
-  inscritos: Inscrito[];
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -64,13 +52,6 @@ function formatDate(iso: string) {
 function formatDateTime(iso: string) {
   return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 }
-
-const METODO_LABEL: Record<string, string> = {
-  PIX: "PIX",
-  CARTAO_CREDITO: "Cartão Crédito",
-  CARTAO_DEBITO: "Cartão Débito",
-  BOLETO: "Boleto",
-};
 
 // ─── Pie chart ────────────────────────────────────────────────────────────────
 
@@ -358,72 +339,6 @@ export default function PrestacaoDeContasPage() {
         nextY = Math.max(tableBottom, chartBottom) + 10;
       }
 
-      // ── Lista de inscritos ─────────────────────────────────────────────────
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(11);
-      doc.setTextColor(...DARK);
-      doc.text("Lista Completa de Inscritos", marginLeft, nextY);
-
-      const inscRows = dados.inscritos.map((i) => [
-        i.numero?.toString() ?? "—",
-        i.isPdv ? `${i.nomeAtleta} [PDV]` : i.nomeAtleta,
-        i.cpf,
-        i.categoriaNome,
-        formatBRL(i.valorFinal),
-        i.metodoPagamento
-          ? (METODO_LABEL[i.metodoPagamento] ?? i.metodoPagamento)
-          : "—",
-        i.confirmadaEm ? formatDate(i.confirmadaEm) : "—",
-      ]);
-
-      autoTable(doc, {
-        startY: nextY + 4,
-        head: [["#", "Nome do Atleta", "CPF", "Categoria", "Valor Pago", "Método", "Confirmado em"]],
-        body: inscRows,
-        theme: "plain",
-        headStyles: {
-          fillColor: 255,
-          textColor: MUTED,
-          fontStyle: "bold",
-          fontSize: 7.5,
-          lineWidth: { bottom: 0.5 },
-          lineColor: BORDER,
-        },
-        bodyStyles: {
-          fontSize: 7.5,
-          textColor: [51, 65, 85],
-          cellPadding: { top: 3, bottom: 3, left: 3, right: 3 },
-        },
-        columnStyles: {
-          0: { halign: "center", cellWidth: 12 },
-          2: { halign: "center" },
-          4: { halign: "right", fontStyle: "bold" },
-          5: { halign: "center" },
-          6: { halign: "center" },
-        },
-        alternateRowStyles: { fillColor: [248, 250, 252] },
-        margin: { left: marginLeft, right: marginLeft },
-        foot: [
-          [
-            "",
-            `Total: ${dados.inscritos.length} inscrito${dados.inscritos.length !== 1 ? "s" : ""}`,
-            "",
-            "",
-            formatBRL(dados.resumo.totalFaturadoBruto),
-            "",
-            "",
-          ],
-        ],
-        footStyles: {
-          fillColor: 255,
-          textColor: BRAND,
-          fontStyle: "bold",
-          fontSize: 8,
-          lineWidth: { top: 0.5 },
-          lineColor: BRAND,
-        },
-      });
-
       // ── Rodapé em todas as páginas ─────────────────────────────────────────
       const pages = doc.getNumberOfPages();
       for (let p = 1; p <= pages; p++) {
@@ -477,7 +392,7 @@ export default function PrestacaoDeContasPage() {
     );
   }
 
-  const { evento, resumo, itensKit, inscritos, geradoEm } = dados;
+  const { evento, resumo, itensKit, geradoEm } = dados;
 
   const locParts: string[] = [];
   if (evento.dataEvento) locParts.push(formatDate(evento.dataEvento));
@@ -703,85 +618,6 @@ export default function PrestacaoDeContasPage() {
           </div>
         </div>
       )}
-
-      {/* ── Lista de Inscritos ── */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100">
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-slate-400" />
-            <h3 className="text-sm font-semibold text-slate-700">
-              Lista de Inscritos
-            </h3>
-            <span className="text-xs text-slate-400">
-              {inscritos.length} confirmado{inscritos.length !== 1 ? "s" : ""}
-            </span>
-          </div>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-100">
-                <th className="text-center text-xs font-semibold text-slate-500 px-4 py-3 w-12">#</th>
-                <th className="text-left text-xs font-semibold text-slate-500 px-4 py-3">Nome</th>
-                <th className="text-center text-xs font-semibold text-slate-500 px-4 py-3">CPF</th>
-                <th className="text-left text-xs font-semibold text-slate-500 px-4 py-3">Categoria</th>
-                <th className="text-right text-xs font-semibold text-slate-500 px-4 py-3">Valor Pago</th>
-                <th className="text-center text-xs font-semibold text-slate-500 px-4 py-3">Método</th>
-                <th className="text-center text-xs font-semibold text-slate-500 px-4 py-3">Confirmado em</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {inscritos.map((inscrito, idx) => (
-                <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="px-4 py-3 text-center text-slate-400 tabular-nums text-xs">
-                    {inscrito.numero ?? "—"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-slate-800">{inscrito.nomeAtleta}</span>
-                      {inscrito.isPdv && (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-500">
-                          PDV
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-center text-slate-500 tabular-nums text-xs">
-                    {inscrito.cpf}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">{inscrito.categoriaNome}</td>
-                  <td className="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">
-                    {formatBRL(inscrito.valorFinal)}
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    {inscrito.metodoPagamento ? (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
-                        {METODO_LABEL[inscrito.metodoPagamento] ?? inscrito.metodoPagamento}
-                      </span>
-                    ) : (
-                      <span className="text-slate-300">—</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-center text-slate-500 tabular-nums text-xs">
-                    {inscrito.confirmadaEm ? formatDate(inscrito.confirmadaEm) : "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="border-t-2 border-slate-200 bg-slate-50">
-                <td colSpan={4} className="px-4 py-3 text-right text-sm font-semibold text-slate-600">
-                  {inscritos.length} inscrito{inscritos.length !== 1 ? "s" : ""}
-                </td>
-                <td className="px-4 py-3 text-right font-bold text-[#ed7424] tabular-nums">
-                  {formatBRL(resumo.totalFaturadoBruto)}
-                </td>
-                <td colSpan={2} />
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </div>
 
     </div>
   );

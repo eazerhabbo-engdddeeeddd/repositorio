@@ -2,12 +2,6 @@ import { FastifyInstance } from 'fastify';
 import { prisma } from '../../config/database.js';
 import { adminMiddleware } from '../../middlewares/auth.middleware.js';
 
-function maskCpf(cpf: string): string {
-  const digits = cpf.replace(/\D/g, '');
-  if (digits.length !== 11) return cpf;
-  return `***.***.***-${digits.slice(9)}`;
-}
-
 export async function prestacaoDeContasRoutes(app: FastifyInstance) {
   app.get(
     '/:id/prestacao-de-contas',
@@ -30,25 +24,25 @@ export async function prestacaoDeContasRoutes(app: FastifyInstance) {
         return reply.status(404).send({ error: 'Evento não encontrado', statusCode: 404 });
       }
 
-      const [inscricoes, itensKitRaw] = await Promise.all([
-        prisma.inscricao.findMany({
+      const [totalInscritos, aggrPagamentos, itensKitRaw] = await Promise.all([
+        // Contagem de inscrições confirmadas
+        prisma.inscricao.count({
           where: { eventoId: id, status: 'CONFIRMADA' },
-          orderBy: [{ numero: 'asc' }],
-          select: {
-            id: true,
-            numero: true,
-            nomeAtleta: true,
-            cpf: true,
-            colaboradorPdvId: true,
-            valorFinal: true,
-            confirmadaEm: true,
-            categoria: { select: { nome: true } },
-            pagamentos: {
-              where: { status: 'APROVADO' },
-              select: { metodoPagamento: true },
-            },
-          },
         }),
+
+        // Soma direta dos pagamentos aprovados do evento
+        prisma.pagamento.aggregate({
+          where: {
+            status: 'APROVADO',
+            OR: [
+              { inscricao: { eventoId: id } },
+              { pedido:    { eventoId: id } },
+            ],
+          },
+          _sum: { valor: true },
+        }),
+
+        // Itens do kit
         prisma.itemKit.findMany({
           where: { kit: { eventoId: id } },
           select: {
@@ -77,6 +71,8 @@ export async function prestacaoDeContasRoutes(app: FastifyInstance) {
         }),
       ]);
 
+      const totalFaturadoBruto = aggrPagamentos._sum.valor ?? 0;
+
       // Kit items — only those with at least one confirmed selection
       // receitaTotal counts only inscriptions paid via gateway (not manual/PDV)
       const itensKit = itensKitRaw
@@ -96,24 +92,6 @@ export async function prestacaoDeContasRoutes(app: FastifyInstance) {
           };
         });
 
-      // Revenue summary
-      const totalInscritos = inscricoes.length;
-      const totalFaturadoBruto = inscricoes
-        .filter((i) => i.valorFinal > 0 && i.pagamentos.length > 0)
-        .reduce((sum, i) => sum + i.valorFinal, 0);
-
-      // Inscritos list — CPF masked for LGPD compliance
-      const inscritos = inscricoes.map((i) => ({
-        numero: i.numero ?? null,
-        nomeAtleta: i.nomeAtleta,
-        cpf: maskCpf(i.cpf),
-        categoriaNome: i.categoria.nome,
-        valorFinal: i.valorFinal,
-        metodoPagamento: i.pagamentos[0]?.metodoPagamento ?? null,
-        confirmadaEm: i.confirmadaEm?.toISOString() ?? null,
-        isPdv: i.colaboradorPdvId !== null,
-      }));
-
       return reply.send({
         evento: {
           id: evento.id,
@@ -128,7 +106,6 @@ export async function prestacaoDeContasRoutes(app: FastifyInstance) {
           totalFaturadoBruto,
         },
         itensKit,
-        inscritos,
       });
     },
   );

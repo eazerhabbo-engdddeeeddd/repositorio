@@ -105,3 +105,10 @@ export const mpCircuitBreaker = new CircuitBreaker({
   threshold: 5,
   resetTimeout: 30_000,
 });
+
+// Instância singleton para chamadas ao Asaas
+export const asaasCircuitBreaker = new CircuitBreaker({
+  name: 'Asaas',
+  threshold: 5,
+  resetTimeout: 30_000,
+});

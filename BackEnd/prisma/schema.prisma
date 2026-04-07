@@ -276,8 +276,8 @@ model Pagamento {
   // Mercado Pago - UNIQUE para garantir idempotência do webhook
   mercadopagoId        String?         @unique @map("mercadopago_id")
   preferenceId         String?         @map("preference_id")
-  // Gateway genérico (Asaas usa este campo)
-  gatewayId            String?         @map("gateway_id")
+  // Gateway genérico (Asaas usa este campo) — @unique para idempotência do webhook
+  gatewayId            String?         @unique @map("gateway_id")
   gatewayStatus        String?         @map("gateway_status")
   gatewaySource        String          @default("MERCADOPAGO") @map("gateway_source")
   valor                Int
@@ -311,7 +311,6 @@ model Pagamento {
 
   @@index([inscricaoId])
   @@index([mercadopagoId])
-  @@index([gatewayId])
   @@index([status])
   @@index([metodoPagamento])
   @@map("pagamentos")

@@ -67,6 +67,7 @@ const envSchema = z.object({
   ASAAS_SUBCONTA_ENDERECO: z.string().optional(),     // Logradouro
   ASAAS_SUBCONTA_NUMERO: z.string().optional(),       // Número
   ASAAS_SUBCONTA_BAIRRO: z.string().optional(),       // Bairro
+  ASAAS_SUBCONTA_NASCIMENTO: z.string().optional(), // Data de nascimento CPF (YYYY-MM-DD)
 
   // Resend (Email)
   RESEND_API_KEY: z.string().min(1, 'RESEND_API_KEY é obrigatória'),

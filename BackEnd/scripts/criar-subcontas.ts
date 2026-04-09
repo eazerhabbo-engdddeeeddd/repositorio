@@ -7,7 +7,7 @@ import 'dotenv/config';
 import { subcontaService } from '../src/services/asaas-subconta.service.js';
 
 const EVENTOS = [
-  { id: 'cma0aboj0001ma2vw6tndoii', nome: 'Corrida da Páscoa' },
+  { id: 'cmma0aboj0001ma2vw6tndoii', nome: 'Corrida da Páscoa' },
   { id: 'cmmth64qk007w99augdld53uy', nome: 'Corrida Cooperforte' },
 ];
 

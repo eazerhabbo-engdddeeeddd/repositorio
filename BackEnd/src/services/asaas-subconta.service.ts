@@ -169,20 +169,14 @@ export const subcontaService = {
     // 4. Criar subconta no Asaas
     console.log(`[Subconta] Criando subconta para evento "${evento.titulo}" (${eventoId})`);
 
+    const cpfCnpjLimpo = cpfCnpj.replace(/\D/g, '');
+    const isCnpj = cpfCnpjLimpo.length > 11;
+
     const result = await asaasFetchMain<CriarSubcontaResult>('/accounts', {
       method: 'POST',
       body: JSON.stringify({
         name: nome,
         email,
-        cpfCnpj: cpfCnpj.replace(/\D/g, ''),
-        mobilePhone: env.ASAAS_SUBCONTA_PHONE?.replace(/\D/g, '') ?? undefined,
-        companyType: cpfCnpj.replace(/\D/g, '').length > 11 ? 'LIMITED' : undefined,
-        incomeValue: 10000, // faturamento anual mínimo exigido pelo Asaas
-        // Campos de endereço obrigatórios para CNPJ
-        postalCode: (env.ASAAS_SUBCONTA_CEP ?? '70000000').replace(/\D/g, ''),
-        address: env.ASAAS_SUBCONTA_ENDERECO ?? 'Endereço não informado',
-        addressNumber: env.ASAAS_SUBCONTA_NUMERO ?? 'S/N',
-        province: env.ASAAS_SUBCONTA_BAIRRO ?? 'Centro',
       }),
     });
 

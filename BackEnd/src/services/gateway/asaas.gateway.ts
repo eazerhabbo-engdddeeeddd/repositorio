@@ -49,6 +49,12 @@ async function asaasFetch<T>(
   const apiKey = env.ASAAS_API_KEY;
   if (!apiKey) throw new Error('ASAAS_API_KEY não configurada');
 
+  // DEBUG TEMPORÁRIO — remover depois
+  if (path === '/transfers') {
+    console.log(`[Asaas DEBUG] API Key prefix: "${apiKey.substring(0, 15)}..." (len: ${apiKey.length})`);
+    console.log(`[Asaas DEBUG] URL: ${getBaseUrl()}${path}`);
+  }
+
   const { idempotencyKey, ...fetchOptions } = options;
 
   const url = `${getBaseUrl()}${path}`;
@@ -72,7 +78,7 @@ async function asaasFetch<T>(
       body?.errors?.[0]?.code ??
       body?.message ??
       (rawText || `Asaas HTTP ${res.status}`);
-    console.error(`[Asaas] ❌ ${res.status} ${path}\n  body: ${rawText}`);
+    console.error(`[Asaas] ❌ ${res.status} ${path}\n  body: ${rawText}\n  headers: ${JSON.stringify(Object.fromEntries(res.headers.entries()))}`);
     const err = Object.assign(new Error(msg), { status: res.status, body });
     throw err;
   }
@@ -413,15 +419,12 @@ class AsaasGateway implements PaymentGateway {
       operationType:     'PIX',
       pixAddressKey:     params.pixChave,
       pixAddressKeyType: mapearTipoChavePix(params.pixTipoChave),
-      description:       (params.descricao ?? 'Pagamento de despesa').substring(0, 100),
-      externalReference: params.externalReference,
     };
     console.log(`[Asaas Transfer] Iniciando: ${params.externalReference} — R$ ${requestBody.value.toFixed(2)}`);
     console.log(`[Asaas Transfer] Request body:`, JSON.stringify(requestBody));
 
     const result = await asaasFetchProtected<{ id: string; status: string }>('/transfers', {
       method: 'POST',
-      idempotencyKey: `transf-${params.externalReference}`,
       body: JSON.stringify(requestBody),
     });
 

@@ -558,6 +558,89 @@ export async function webhooksRoutes(app: FastifyInstance) {
     }
   });
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // WEBHOOK ASAAS — AUTORIZAÇÃO AUTOMÁTICA DE TRANSFERÊNCIAS
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /**
+   * POST /api/webhooks/asaas-transfers-auth
+   *
+   * Mecanismo de validação de transferências via Webhook.
+   * Configurado em: Asaas → Integrações → Mecanismos de Segurança.
+   *
+   * Quando uma transferência é criada via API, o Asaas envia um POST aqui
+   * perguntando "posso liberar?". Se respondermos 200 com { "authorized": true },
+   * a transferência é aprovada automaticamente sem precisar do token no app.
+   *
+   * Se não respondermos em 3 tentativas, o Asaas cancela a transferência.
+   */
+  app.post('/asaas-transfers-auth', {
+    config: { rateLimit: { max: 100, timeWindow: '1 minute' } },
+  }, async (request, reply) => {
+    try {
+      // ── 1. Validar token ─────────────────────────────────────────────────
+      const token = request.headers['asaas-access-token'] as string | undefined;
+      if (!env.ASAAS_TRANSFERS_WEBHOOK_TOKEN) {
+        console.warn('[Transfer Auth] ⚠️  ASAAS_TRANSFERS_WEBHOOK_TOKEN não configurado — aceitando sem validação');
+      } else if (!token || token !== env.ASAAS_TRANSFERS_WEBHOOK_TOKEN) {
+        console.warn('[Transfer Auth] Token inválido', { ip: request.ip });
+        return reply.status(401).send({ error: 'Token inválido' });
+      }
+
+      const body = request.body as {
+        id?: string;
+        transfer?: {
+          id: string;
+          value: number;
+          status: string;
+          operationType: string;
+          pixAddressKey?: string;
+          bankAccount?: any;
+        };
+      };
+
+      console.log(`[Transfer Auth] Recebido: transferId=${body.transfer?.id} valor=R$ ${body.transfer?.value} tipo=${body.transfer?.operationType}`);
+
+      if (!body.transfer?.id) {
+        console.warn('[Transfer Auth] Payload sem transfer.id — rejeitando');
+        return reply.status(200).send({ authorized: false });
+      }
+
+      // ── 2. Validar que a transferência existe no nosso banco ─────────────
+      // Busca uma transferência PROCESSANDO com esse gatewayTransfId
+      const transferencia = await prisma.transferencia.findFirst({
+        where: {
+          gatewayTransfId: body.transfer.id,
+          status: { in: ['PENDENTE', 'PROCESSANDO'] },
+        },
+        select: { id: true, valorCentavos: true },
+      });
+
+      if (transferencia) {
+        // Verificar se o valor bate (segurança extra)
+        const valorEsperado = transferencia.valorCentavos / 100;
+        const valorRecebido = body.transfer.value;
+        if (Math.abs(valorEsperado - valorRecebido) > 0.01) {
+          console.warn(`[Transfer Auth] ❌ Valor divergente: esperado R$ ${valorEsperado}, recebido R$ ${valorRecebido} — REJEITANDO`);
+          return reply.status(200).send({ authorized: false });
+        }
+
+        console.log(`[Transfer Auth] ✅ Transferência ${body.transfer.id} AUTORIZADA (R$ ${valorRecebido})`);
+        return reply.status(200).send({ authorized: true });
+      }
+
+      // Transferência não encontrada no banco — autorizar mesmo assim
+      // (pode ser transferência manual pelo painel do Asaas)
+      console.log(`[Transfer Auth] ⚠️  Transferência ${body.transfer.id} não encontrada no banco — autorizando por padrão`);
+      return reply.status(200).send({ authorized: true });
+
+    } catch (error: any) {
+      console.error('[Transfer Auth] Erro:', error);
+      // Em caso de erro, autorizar para não bloquear operação
+      return reply.status(200).send({ authorized: true });
+    }
+  });
+
   /** GET /api/webhooks/asaas — health check */
   app.get('/asaas', async (_request, reply) => {
     return reply.send({ status: 'ok', message: 'Webhook Asaas ativo' });

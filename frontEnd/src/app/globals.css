@@ -407,4 +407,41 @@ input[type="time"] {
 }
 .slide-in-from-right {
   --tw-enter-translate-x: 100%;
+}
+
+/* =============================================================================
+   COMPAT: Tailwind v4 gradient fix for Chrome < 111 (Windows 7 / 2014 machines)
+
+   Tailwind v4 sets --tw-gradient-position to "to <dir> in oklab" for ALL
+   bg-gradient-to-* utilities. The "in oklab" color-space interpolation hint
+   requires Chrome 111+, Firefox 113+, Safari 16.4+.  On older browsers the
+   entire linear-gradient() call is invalid, so elements with gradient
+   backgrounds render as white/transparent.
+
+   Fix: override --tw-gradient-position to the plain direction by default,
+   then restore "in oklab" only inside @supports (color: color-mix(in lab, …))
+   — the exact same feature-detect Tailwind v4 uses internally. This block is
+   placed AFTER "@import tailwindcss" so it wins the layer cascade.
+   Covers all 8 directions; applies to 72 gradient usages across the project.
+   ============================================================================= */
+@layer utilities {
+  .bg-gradient-to-r   { --tw-gradient-position: to right; }
+  .bg-gradient-to-l   { --tw-gradient-position: to left; }
+  .bg-gradient-to-t   { --tw-gradient-position: to top; }
+  .bg-gradient-to-b   { --tw-gradient-position: to bottom; }
+  .bg-gradient-to-tr  { --tw-gradient-position: to top right; }
+  .bg-gradient-to-tl  { --tw-gradient-position: to top left; }
+  .bg-gradient-to-br  { --tw-gradient-position: to bottom right; }
+  .bg-gradient-to-bl  { --tw-gradient-position: to bottom left; }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-gradient-to-r   { --tw-gradient-position: to right in oklab; }
+    .bg-gradient-to-l   { --tw-gradient-position: to left in oklab; }
+    .bg-gradient-to-t   { --tw-gradient-position: to top in oklab; }
+    .bg-gradient-to-b   { --tw-gradient-position: to bottom in oklab; }
+    .bg-gradient-to-tr  { --tw-gradient-position: to top right in oklab; }
+    .bg-gradient-to-tl  { --tw-gradient-position: to top left in oklab; }
+    .bg-gradient-to-br  { --tw-gradient-position: to bottom right in oklab; }
+    .bg-gradient-to-bl  { --tw-gradient-position: to bottom left in oklab; }
+  }
 }

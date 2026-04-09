@@ -603,7 +603,7 @@ export async function webhooksRoutes(app: FastifyInstance) {
 
       if (!body.transfer?.id) {
         console.warn('[Transfer Auth] Payload sem transfer.id — rejeitando');
-        return reply.status(200).send({ authorized: false });
+        return reply.status(200).send({ status: 'REFUSED', refuseReason: 'Payload sem transfer.id' });
       }
 
       // ── 2. Validar que a transferência existe no nosso banco ─────────────
@@ -622,22 +622,22 @@ export async function webhooksRoutes(app: FastifyInstance) {
         const valorRecebido = body.transfer.value;
         if (Math.abs(valorEsperado - valorRecebido) > 0.01) {
           console.warn(`[Transfer Auth] ❌ Valor divergente: esperado R$ ${valorEsperado}, recebido R$ ${valorRecebido} — REJEITANDO`);
-          return reply.status(200).send({ authorized: false });
+          return reply.status(200).send({ status: 'REFUSED', refuseReason: `Valor divergente: esperado R$ ${valorEsperado}, recebido R$ ${valorRecebido}` });
         }
 
         console.log(`[Transfer Auth] ✅ Transferência ${body.transfer.id} AUTORIZADA (R$ ${valorRecebido})`);
-        return reply.status(200).send({ authorized: true });
+        return reply.status(200).send({ status: 'APPROVED' });
       }
 
       // Transferência não encontrada no banco — autorizar mesmo assim
       // (pode ser transferência manual pelo painel do Asaas)
       console.log(`[Transfer Auth] ⚠️  Transferência ${body.transfer.id} não encontrada no banco — autorizando por padrão`);
-      return reply.status(200).send({ authorized: true });
+      return reply.status(200).send({ status: 'APPROVED' });
 
     } catch (error: any) {
       console.error('[Transfer Auth] Erro:', error);
       // Em caso de erro, autorizar para não bloquear operação
-      return reply.status(200).send({ authorized: true });
+      return reply.status(200).send({ status: 'APPROVED' });
     }
   });
 

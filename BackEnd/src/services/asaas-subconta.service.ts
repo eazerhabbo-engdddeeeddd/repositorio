@@ -114,9 +114,28 @@ async function getCachedWalletId(eventoId: string): Promise<string | null> {
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
 interface CriarSubcontaResult {
-  asaasAccountId: string;
+  id: string;       // Asaas retorna "id", não "asaasAccountId"
   walletId: string;
   apiKey: string;
+}
+
+/** Limpa valor de env: remove espaços e converte underscores em espaços */
+function limparEnv(valor: string | undefined): string {
+  return (valor ?? '').trim().replace(/_/g, ' ');
+}
+
+/**
+ * Converte data de DD-MM-YYYY para YYYY-MM-DD (formato exigido pelo Asaas).
+ * Aceita também YYYY-MM-DD diretamente.
+ */
+function normalizarData(data: string): string {
+  const partes = data.trim().split('-');
+  if (partes.length !== 3) return data;
+  // Se o primeiro segmento tem 4 dígitos já está no formato certo
+  if (partes[0].length === 4) return data;
+  // DD-MM-YYYY → YYYY-MM-DD
+  const [dia, mes, ano] = partes;
+  return `${ano}-${mes}-${dia}`;
 }
 
 export interface SaldoSubconta {
@@ -164,19 +183,40 @@ export const subcontaService = {
     const cpfCnpj = env.ASAAS_SUBCONTA_CPFCNPJ;
     if (!cpfCnpj) throw new Error('ASAAS_SUBCONTA_CPFCNPJ não configurada');
 
+    const cpfCnpjLimpo = cpfCnpj.replace(/\D/g, '');
+    const isCnpj = cpfCnpjLimpo.length > 11;
+
+    // Campos de endereço — limpar espaços/underscores dos valores do .env
+    const postalCode  = (env.ASAAS_SUBCONTA_CEP ?? '').trim().replace(/\D/g, '');
+    const address     = limparEnv(env.ASAAS_SUBCONTA_ENDERECO);
+    const addressNumber = limparEnv(env.ASAAS_SUBCONTA_NUMERO);
+    const province    = limparEnv(env.ASAAS_SUBCONTA_BAIRRO);
+    const mobilePhone = (env.ASAAS_SUBCONTA_PHONE ?? '').trim().replace(/\D/g, '');
+    const birthDate   = env.ASAAS_SUBCONTA_NASCIMENTO
+      ? normalizarData(env.ASAAS_SUBCONTA_NASCIMENTO)
+      : undefined;
+
+    if (!postalCode) throw new Error('ASAAS_SUBCONTA_CEP não configurada');
+
     const nome = `ContaPassos - ${evento.titulo}`.substring(0, 100);
 
     // 4. Criar subconta no Asaas
     console.log(`[Subconta] Criando subconta para evento "${evento.titulo}" (${eventoId})`);
 
-    const cpfCnpjLimpo = cpfCnpj.replace(/\D/g, '');
-    const isCnpj = cpfCnpjLimpo.length > 11;
-
     const result = await asaasFetchMain<CriarSubcontaResult>('/accounts', {
       method: 'POST',
       body: JSON.stringify({
-        name: nome,
+        name:          nome,
         email,
+        cpfCnpj:       cpfCnpjLimpo,
+        postalCode,
+        address,
+        addressNumber,
+        province,
+        incomeValue:   parseFloat(env.ASAAS_SUBCONTA_INCOME ?? '5000'),
+        ...(mobilePhone ? { mobilePhone } : {}),
+        ...(birthDate && !isCnpj ? { birthDate } : {}),
+        ...(isCnpj ? { companyType: 'MEI' } : {}),
       }),
     });
 
@@ -188,12 +228,12 @@ export const subcontaService = {
     await prisma.asaasSubconta.create({
       data: {
         eventoId,
-        asaasAccountId: result.asaasAccountId,
-        walletId: result.walletId,
-        apiKey: encrypt(result.apiKey),
+        asaasAccountId: result.id,   // Asaas retorna "id", não "asaasAccountId"
+        walletId:       result.walletId,
+        apiKey:         encrypt(result.apiKey),
         nome,
         email,
-        cpfCnpj: cpfCnpj.replace(/\D/g, ''),
+        cpfCnpj:        cpfCnpjLimpo,
       },
     });
 

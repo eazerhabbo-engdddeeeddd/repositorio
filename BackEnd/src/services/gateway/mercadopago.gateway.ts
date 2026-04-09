@@ -22,6 +22,7 @@ import type {
   EstornoResult,
   TransferenciaResult,
   StatusTransferenciaInterna,
+  SaldoResult,
 } from './gateway.port.js';
 
 class MercadoPagoGateway implements PaymentGateway {
@@ -107,6 +108,10 @@ class MercadoPagoGateway implements PaymentGateway {
 
   async consultarTransferencia(_gatewayTransfId: string): Promise<TransferenciaResult> {
     throw new Error('MercadoPago não suporta consulta de transferências PIX.');
+  }
+
+  async consultarSaldo(): Promise<SaldoResult> {
+    throw new Error('MercadoPago não suporta consulta de saldo via API neste plano.');
   }
 
   mapearStatus(mpStatus: string): StatusPagamento {

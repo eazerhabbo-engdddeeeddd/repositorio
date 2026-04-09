@@ -29,6 +29,7 @@ import type {
   EstornoResult,
   TransferenciaResult,
   StatusTransferenciaInterna,
+  SaldoResult,
 } from './gateway.port.js';
 
 // ─── Base URL ─────────────────────────────────────────────────────────────────
@@ -63,11 +64,15 @@ async function asaasFetch<T>(
   });
 
   if (!res.ok) {
-    const body = await res.json().catch(() => ({})) as any;
+    const rawText = await res.text().catch(() => '');
+    let body: any = {};
+    try { body = JSON.parse(rawText); } catch { /* não era JSON */ }
     const msg: string =
       body?.errors?.[0]?.description ??
+      body?.errors?.[0]?.code ??
       body?.message ??
-      `Asaas HTTP ${res.status}`;
+      (rawText || `Asaas HTTP ${res.status}`);
+    console.error(`[Asaas] ❌ ${res.status} ${path}\n  body: ${rawText}`);
     const err = Object.assign(new Error(msg), { status: res.status, body });
     throw err;
   }
@@ -189,13 +194,30 @@ export function mapearEventoAsaasParaCanonico(event: string): string {
 
 function mapearStatusTransferenciaAsaas(asaasStatus: string): StatusTransferenciaInterna {
   const map: Record<string, StatusTransferenciaInterna> = {
-    PENDING:         'PENDENTE',
-    BANK_PROCESSING: 'PROCESSANDO',
-    DONE:            'APROVADA',
-    CANCELLED:       'CANCELADA',
-    FAILED:          'FALHA',
+    PENDING:              'PENDENTE',
+    BANK_PROCESSING:      'PROCESSANDO',
+    IN_BANK_PROCESSING:   'PROCESSANDO',
+    DONE:                 'APROVADA',
+    CANCELLED:            'CANCELADA',
+    FAILED:               'FALHA',
+    BLOCKED:              'BLOQUEADA',
   };
   return map[asaasStatus] ?? 'PENDENTE';
+}
+
+/**
+ * Mapeia evento de webhook de transferência Asaas → StatusTransferenciaInterna.
+ */
+export function mapearEventoTransferenciaAsaas(event: string): StatusTransferenciaInterna {
+  const map: Record<string, StatusTransferenciaInterna> = {
+    TRANSFER_PENDING:              'PENDENTE',
+    TRANSFER_IN_BANK_PROCESSING:   'PROCESSANDO',
+    TRANSFER_DONE:                 'APROVADA',
+    TRANSFER_FAILED:               'FALHA',
+    TRANSFER_CANCELLED:            'CANCELADA',
+    TRANSFER_BLOCKED:              'BLOQUEADA',
+  };
+  return map[event] ?? 'PENDENTE';
 }
 
 function mapearTipoChavePix(tipo: TransferenciaPixParams['pixTipoChave']): string {
@@ -386,19 +408,21 @@ class AsaasGateway implements PaymentGateway {
   }
 
   async executarTransferenciaPix(params: TransferenciaPixParams): Promise<TransferenciaResult> {
-    console.log(`[Asaas Transfer] Iniciando: ${params.externalReference} — R$ ${(params.valorCentavos / 100).toFixed(2)}`);
+    const requestBody = {
+      value:             params.valorCentavos / 100,
+      operationType:     'PIX',
+      pixAddressKey:     params.pixChave,
+      pixAddressKeyType: mapearTipoChavePix(params.pixTipoChave),
+      description:       (params.descricao ?? 'Pagamento de despesa').substring(0, 100),
+      externalReference: params.externalReference,
+    };
+    console.log(`[Asaas Transfer] Iniciando: ${params.externalReference} — R$ ${requestBody.value.toFixed(2)}`);
+    console.log(`[Asaas Transfer] Request body:`, JSON.stringify(requestBody));
 
     const result = await asaasFetchProtected<{ id: string; status: string }>('/transfers', {
       method: 'POST',
       idempotencyKey: `transf-${params.externalReference}`,
-      body: JSON.stringify({
-        value:             params.valorCentavos / 100,
-        operationType:     'PIX',
-        pixAddressKey:     params.pixChave,
-        pixAddressKeyType: mapearTipoChavePix(params.pixTipoChave),
-        description:       (params.descricao ?? 'Pagamento de despesa').substring(0, 100),
-        externalReference: params.externalReference,
-      }),
+      body: JSON.stringify(requestBody),
     });
 
     const statusInterno = mapearStatusTransferenciaAsaas(result.status);
@@ -420,6 +444,18 @@ class AsaasGateway implements PaymentGateway {
       gatewayTransfId: result.id,
       gatewayStatus:   result.status,
       statusInterno:   mapearStatusTransferenciaAsaas(result.status),
+    };
+  }
+
+  async consultarSaldo(): Promise<SaldoResult> {
+    const result = await asaasFetchProtected<{
+      balance: number;
+      totalBalance: number;
+    }>('/finance/balance');
+
+    return {
+      disponivelCentavos: Math.round(result.balance * 100),
+      totalCentavos:      Math.round(result.totalBalance * 100),
     };
   }
 

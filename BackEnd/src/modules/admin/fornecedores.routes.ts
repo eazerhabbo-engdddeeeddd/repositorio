@@ -1,11 +1,10 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { PrismaClient, TipoChavePix } from '@prisma/client';
+import { TipoChavePix } from '@prisma/client';
+import { prisma } from '../../config/database.js';
 import { adminMiddleware } from '../../middlewares/auth.middleware.js';
 
-const prisma = new PrismaClient();
-
-const tipoChavePixValues = ['CPF', 'EMAIL', 'TELEFONE', 'CHAVE_ALEATORIA'] as const;
+const tipoChavePixValues = ['CPF', 'CNPJ', 'EMAIL', 'TELEFONE', 'CHAVE_ALEATORIA'] as const;
 
 export async function fornecedoresRoutes(app: FastifyInstance) {
 

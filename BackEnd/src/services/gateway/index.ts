@@ -28,6 +28,7 @@ export type {
   EstornoResult,
   TransferenciaResult,
   StatusTransferenciaInterna,
+  SaldoResult,
 } from './gateway.port.js';
 
 export { mpGateway } from './mercadopago.gateway.js';

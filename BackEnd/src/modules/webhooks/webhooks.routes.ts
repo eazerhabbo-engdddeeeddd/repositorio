@@ -17,7 +17,8 @@ import { prisma } from '../../config/database.js';
 import { redisClient } from '../../config/redis.js';
 import { env } from '../../config/env.js';
 import { mpGateway } from '../../services/gateway/index.js';
-import { mapearEventoAsaasParaCanonico } from '../../services/gateway/asaas.gateway.js';
+import { mapearEventoAsaasParaCanonico, mapearEventoTransferenciaAsaas } from '../../services/gateway/asaas.gateway.js';
+import { StatusTransferencia } from '@prisma/client';
 import { mpCircuitBreaker, CircuitOpenError } from '../../services/circuit-breaker.service.js';
 
 // ─── HMAC-SHA256 (Mercado Pago) ───────────────────────────────────────────────
@@ -433,6 +434,126 @@ export async function webhooksRoutes(app: FastifyInstance) {
 
     } catch (error: any) {
       console.error('[Webhook Asaas] Erro:', error);
+      return reply.status(200).send({ received: true, error: error.message });
+    }
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // WEBHOOK ASAAS — TRANSFERÊNCIAS (cash-out)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /**
+   * POST /api/webhooks/asaas-transfers
+   *
+   * Recebe eventos de transferência do Asaas (TRANSFER_DONE, TRANSFER_FAILED, etc.)
+   * e atualiza a Transferencia diretamente no banco.
+   *
+   * Diferente dos pagamentos (que passam por fila WebhookJob), transferências são
+   * low-volume e podem ser processadas inline com segurança.
+   *
+   * Payload Asaas: { event: "TRANSFER_DONE", transfer: { id, status, value, ... } }
+   */
+  app.post('/asaas-transfers', {
+    config: { rateLimit: { max: 100, timeWindow: '1 minute' } },
+  }, async (request, reply) => {
+    try {
+      // ── 1. Validar token ─────────────────────────────────────────────────
+      const token = request.headers['asaas-access-token'] as string | undefined;
+      if (!env.ASAAS_TRANSFERS_WEBHOOK_TOKEN) {
+        console.warn('[Webhook Asaas Transfer] ⚠️  ASAAS_TRANSFERS_WEBHOOK_TOKEN não configurado — aceitando sem validação');
+      } else if (!token || token !== env.ASAAS_TRANSFERS_WEBHOOK_TOKEN) {
+        console.warn('[Webhook Asaas Transfer] Token inválido', { ip: request.ip });
+        return reply.status(401).send({ error: 'Token inválido' });
+      }
+
+      const body = request.body as {
+        event?: string;
+        transfer?: {
+          id: string;
+          status: string;
+          value?: number;
+          netValue?: number;
+          transferFee?: number;
+          failReason?: string;
+          effectiveDate?: string;
+          transactionReceiptUrl?: string;
+        };
+      };
+
+      // ── 2. Filtrar eventos relevantes ────────────────────────────────────
+      const TRANSFER_EVENTS = new Set([
+        'TRANSFER_IN_BANK_PROCESSING',
+        'TRANSFER_DONE',
+        'TRANSFER_FAILED',
+        'TRANSFER_CANCELLED',
+        'TRANSFER_BLOCKED',
+      ]);
+
+      if (!body.event || !TRANSFER_EVENTS.has(body.event) || !body.transfer?.id) {
+        return reply.status(200).send({ received: true });
+      }
+
+      const asaasTransferId = body.transfer.id;
+      const novoStatus = mapearEventoTransferenciaAsaas(body.event);
+
+      console.log(`[Webhook Asaas Transfer] ${body.event} → ${asaasTransferId} → ${novoStatus}`);
+
+      // ── 3. Buscar transferência pelo gatewayTransfId ─────────────────────
+      const transferencia = await prisma.transferencia.findUnique({
+        where: { gatewayTransfId: asaasTransferId },
+        select: { id: true, status: true, executadoPorId: true, despesaId: true },
+      });
+
+      if (!transferencia) {
+        console.log(`[Webhook Asaas Transfer] Transferência não encontrada: ${asaasTransferId}`);
+        return reply.status(200).send({ received: true, message: 'Transferência não encontrada' });
+      }
+
+      // ── 4. Idempotência: ignorar se status já está nesse estado ou terminal ──
+      const TERMINAIS: StatusTransferencia[] = ['APROVADA', 'CANCELADA', 'FALHA', 'BLOQUEADA'];
+      if (transferencia.status === novoStatus || TERMINAIS.includes(transferencia.status)) {
+        console.log(`[Webhook Asaas Transfer] Já em ${transferencia.status} — ignorando`);
+        return reply.status(200).send({ received: true, message: 'Já processado' });
+      }
+
+      // ── 5. Atualizar status ──────────────────────────────────────────────
+      await prisma.transferencia.update({
+        where: { id: transferencia.id },
+        data: {
+          status: novoStatus as StatusTransferencia,
+          gatewayStatus: body.transfer.status,
+          ...(novoStatus === 'APROVADA' ? { confirmadoEm: new Date() } : {}),
+          ...(novoStatus === 'FALHA' || novoStatus === 'BLOQUEADA'
+            ? { erro: body.transfer.failReason ?? `Evento: ${body.event}` }
+            : {}),
+        },
+      });
+
+      // ── 6. Log de auditoria ──────────────────────────────────────────────
+      if (transferencia.executadoPorId) {
+        const descMap: Record<string, string> = {
+          APROVADA:    'Transferência PIX confirmada pelo Asaas',
+          FALHA:       `Transferência PIX falhou: ${body.transfer.failReason ?? 'sem motivo informado'}`,
+          CANCELADA:   'Transferência PIX cancelada pelo Asaas',
+          BLOQUEADA:   `Transferência PIX bloqueada: ${body.transfer.failReason ?? 'análise de risco'}`,
+          PROCESSANDO: 'Transferência PIX em processamento bancário',
+        };
+
+        prisma.logAuditoria.create({
+          data: {
+            usuarioId: transferencia.executadoPorId,
+            tipo: 'PAGAMENTO',
+            entidade: 'Transferencia',
+            entidadeId: transferencia.id,
+            descricao: descMap[novoStatus] ?? `Transferência atualizada: ${novoStatus}`,
+          },
+        }).catch(() => {});
+      }
+
+      return reply.status(200).send({ received: true, updated: novoStatus });
+
+    } catch (error: any) {
+      console.error('[Webhook Asaas Transfer] Erro:', error);
       return reply.status(200).send({ received: true, error: error.message });
     }
   });

@@ -970,6 +970,7 @@ model SolicitacaoSuporte {
 
 enum TipoChavePix {
   CPF
+  CNPJ
   EMAIL
   TELEFONE
   CHAVE_ALEATORIA
@@ -982,6 +983,7 @@ enum StatusTransferencia {
   REJEITADA
   CANCELADA
   FALHA
+  BLOQUEADA
 }
 
 enum CategoriaDespesa {

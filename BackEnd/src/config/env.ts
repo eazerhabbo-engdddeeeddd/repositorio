@@ -58,6 +58,7 @@ const envSchema = z.object({
   ASAAS_API_KEY: z.string().optional(),
   ASAAS_ENVIRONMENT: z.enum(['sandbox', 'production']).default('sandbox'),
   ASAAS_WEBHOOK_TOKEN: z.string().optional(),
+  ASAAS_TRANSFERS_WEBHOOK_TOKEN: z.string().optional(),
 
   // Resend (Email)
   RESEND_API_KEY: z.string().min(1, 'RESEND_API_KEY é obrigatória'),

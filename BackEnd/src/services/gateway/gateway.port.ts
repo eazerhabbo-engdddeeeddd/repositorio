@@ -111,7 +111,15 @@ export type StatusTransferenciaInterna =
   | 'APROVADA'
   | 'REJEITADA'
   | 'CANCELADA'
-  | 'FALHA';
+  | 'FALHA'
+  | 'BLOQUEADA';
+
+export interface SaldoResult {
+  /** Saldo disponível para transferência (em centavos) */
+  disponivelCentavos: number;
+  /** Saldo total incluindo valores a receber (em centavos) */
+  totalCentavos: number;
+}
 
 // ─── Interface do gateway ─────────────────────────────────────────────────────
 
@@ -123,6 +131,7 @@ export interface PaymentGateway {
   estornarPagamento(params: { gatewayId: string; amountCentavos?: number }): Promise<EstornoResult>;
   executarTransferenciaPix(params: TransferenciaPixParams): Promise<TransferenciaResult>;
   consultarTransferencia(gatewayTransfId: string): Promise<TransferenciaResult>;
+  consultarSaldo(): Promise<SaldoResult>;
   mapearStatus(gatewayStatus: string): StatusPagamento;
   mapearStatusTransferencia(gatewayStatus: string): StatusTransferenciaInterna;
 }

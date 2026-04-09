@@ -5,6 +5,7 @@ import { prisma } from '../../config/database.js';
 import { adminMiddleware } from '../../middlewares/auth.middleware.js';
 import { pixTransferService } from '../../services/pix-transfer.service.js';
 import { pixRateLimiter } from '../../lib/rate-limiters.js';
+import { paymentGateway } from '../../services/gateway/index.js';
 
 const categoriaDespesaValues = [
   'LOGISTICA', 'ALIMENTACAO', 'MATERIAL', 'PREMIACAO',
@@ -12,6 +13,21 @@ const categoriaDespesaValues = [
 ] as const;
 
 export async function despesasRoutes(app: FastifyInstance) {
+
+  // GET /api/admin/despesas/saldo — Saldo disponível na conta do gateway
+  app.get('/saldo', { preHandler: [adminMiddleware] }, async (_request, reply) => {
+    try {
+      const saldo = await paymentGateway.consultarSaldo();
+      return reply.send({
+        disponivelCentavos: saldo.disponivelCentavos,
+        totalCentavos: saldo.totalCentavos,
+        disponivelFormatado: `R$ ${(saldo.disponivelCentavos / 100).toFixed(2)}`,
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Erro ao consultar saldo';
+      return reply.status(502).send({ error: message });
+    }
+  });
 
   // GET /api/admin/despesas
   app.get('/', { preHandler: [adminMiddleware] }, async (request, reply) => {

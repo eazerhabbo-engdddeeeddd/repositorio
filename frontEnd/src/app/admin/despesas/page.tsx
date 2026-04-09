@@ -31,7 +31,7 @@ interface Fornecedor {
 interface Transferencia {
   id: string;
   status: StatusTransferencia;
-  mpTransactionId: string | null;
+  gatewayTransfId: string | null;
   erro: string | null;
   executadoEm: string | null;
   confirmadoEm: string | null;
@@ -155,6 +155,15 @@ export default function DespesasPage() {
         const data = await res.json();
         setDespesas(data.despesas);
         setTotais(data.totais);
+        // Log de debug: despesas com falha de transferência
+        const falhas = (data.despesas as Despesa[]).filter(
+          (d) => d.transferencia?.status === "FALHA" && d.transferencia?.erro
+        );
+        falhas.forEach((d) =>
+          console.error(
+            `[Despesa FALHA] "${d.descricao}" — transferencia: ${d.transferencia?.gatewayTransfId ?? "sem gateway ID"} — erro: ${d.transferencia?.erro}`
+          )
+        );
       }
     } finally {
       setLoading(false);
@@ -512,7 +521,7 @@ export default function DespesasPage() {
                               Pagar PIX
                             </button>
                           )}
-                          {d.transferencia?.mpTransactionId &&
+                          {d.transferencia?.gatewayTransfId &&
                             ["PENDENTE", "PROCESSANDO"].includes(d.transferencia.status) && (
                               <button
                                 onClick={() => handleVerificarStatus(d.id)}
@@ -591,7 +600,7 @@ export default function DespesasPage() {
               <div className="flex items-start gap-2 px-3 py-2.5 bg-amber-50 text-amber-800 rounded-xl text-xs border border-amber-100">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
-                  Esta ação irá transferir dinheiro da conta MercadoPago. Confira os dados antes de confirmar.
+                  Esta ação irá transferir dinheiro da conta Asaas. Confira os dados antes de confirmar.
                 </span>
               </div>
 

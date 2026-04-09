@@ -138,6 +138,7 @@ model Evento {
   solicitacoesSuporte        SolicitacaoSuporte[]
   pedidos                    Pedido[]
   despesas                   Despesa[]
+  asaasSubconta              AsaasSubconta?
 
   @@index([slug])
   @@index([status])
@@ -1056,4 +1057,25 @@ model Transferencia {
 
   @@index([status])
   @@map("transferencias")
+}
+
+// ─── Subcontas Asaas (segregação financeira por evento) ─────────────────────
+
+model AsaasSubconta {
+  id             String   @id @default(cuid())
+  eventoId       String   @unique @map("evento_id")
+  asaasAccountId String   @unique @map("asaas_account_id")
+  walletId       String   @unique @map("wallet_id")
+  apiKey         String   @map("api_key") @db.Text  // Encriptada AES-256
+  nome           String
+  email          String
+  cpfCnpj        String   @map("cpf_cnpj")
+  ativo          Boolean  @default(true)
+  criadoEm       DateTime @default(now()) @map("criado_em")
+  atualizadoEm   DateTime @updatedAt @map("atualizado_em")
+
+  evento Evento @relation(fields: [eventoId], references: [id])
+
+  @@index([walletId])
+  @@map("asaas_subcontas")
 }

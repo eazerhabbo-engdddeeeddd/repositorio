@@ -18,6 +18,8 @@
 import { prisma } from '../config/database.js';
 import { pixTransferService } from '../services/pix-transfer.service.js';
 import { pixRateLimiter } from '../lib/rate-limiters.js';
+import { subcontaService } from '../services/asaas-subconta.service.js';
+import { env } from '../config/env.js';
 
 const BATCH_SIZE = 5;
 
@@ -35,7 +37,10 @@ async function processarLote(): Promise<void> {
     orderBy: { criadoEm: 'asc' }, // FIFO — primeiro a enfileirar, primeiro a executar
     include: {
       despesa: {
-        include: {
+        select: {
+          id: true,
+          descricao: true,
+          eventoId: true,
           fornecedor: {
             select: {
               nome: true,
@@ -67,12 +72,23 @@ async function processarLote(): Promise<void> {
         data: { status: 'PROCESSANDO' },
       });
 
+      // Resolver apiKey da subconta caso despesa seja de um evento
+      let apiKeyOverride: string | undefined;
+      if (despesa.eventoId && env.PAYMENT_GATEWAY === 'asaas') {
+        const apiKey = await subcontaService.obterApiKey(despesa.eventoId);
+        if (apiKey) {
+          apiKeyOverride = apiKey;
+          console.log(`[PixExecWorker] Usando subconta do evento ${despesa.eventoId}`);
+        }
+      }
+
       const resultado = await pixTransferService.executarTransferencia({
         valorCentavos: t.valorCentavos,
         pixTipoChave: fornecedor.pixTipoChave,
         pixChave: fornecedor.pixChave,
         descricao: `ContaPassos: ${despesa.descricao}`,
         externalReference: t.externalReference,
+        apiKeyOverride,
       });
 
       await prisma.transferencia.update({

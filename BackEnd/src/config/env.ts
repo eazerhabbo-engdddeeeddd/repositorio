@@ -60,6 +60,14 @@ const envSchema = z.object({
   ASAAS_WEBHOOK_TOKEN: z.string().optional(),
   ASAAS_TRANSFERS_WEBHOOK_TOKEN: z.string().optional(),
 
+  // Asaas Subcontas
+  ASAAS_SUBCONTA_CPFCNPJ: z.string().optional(),     // CNPJ/CPF titular das subcontas
+  ASAAS_SUBCONTA_PHONE: z.string().optional(),        // Telefone para criação das subcontas
+  ASAAS_SUBCONTA_CEP: z.string().optional(),          // CEP do endereço
+  ASAAS_SUBCONTA_ENDERECO: z.string().optional(),     // Logradouro
+  ASAAS_SUBCONTA_NUMERO: z.string().optional(),       // Número
+  ASAAS_SUBCONTA_BAIRRO: z.string().optional(),       // Bairro
+
   // Resend (Email)
   RESEND_API_KEY: z.string().min(1, 'RESEND_API_KEY é obrigatória'),
   EMAIL_FROM: z.string().default('ContaPassos <no-reply@contapassos.com.br>'),

@@ -5,6 +5,8 @@ import { adminMiddleware } from '../../middlewares/auth.middleware.js';
 import { uploadsService } from '../uploads/uploads.service.js';
 import { cacheService } from '../../services/cache.service.js';
 import { notificarTodosAtletas } from '../notificacoes/notificacoes.service.js';
+import { subcontaService } from '../../services/asaas-subconta.service.js';
+import { env } from '../../config/env.js';
 
 const CACHE = {
   PUBLICOS: 'eventos:publicos',
@@ -297,6 +299,19 @@ export async function eventosRoutes(app: FastifyInstance) {
       const statusInscricoesAbertas = ['PRE_VENDA', 'INSCRICOES_ABERTAS', 'ULTIMAS_UNIDADES'];
       if (body.status && statusInscricoesAbertas.includes(body.status) && !eventoExistente.publicadoEm) {
         dadosAtualizacao.publicadoEm = new Date();
+      }
+
+      // Auto-criar subconta Asaas ao publicar evento pela primeira vez
+      const statusPublicacao = ['PRE_VENDA', 'INSCRICOES_ABERTAS', 'ULTIMAS_UNIDADES', 'PUBLICADO'];
+      if (
+        body.status &&
+        statusPublicacao.includes(body.status) &&
+        !statusPublicacao.includes(eventoExistente.status) &&
+        env.PAYMENT_GATEWAY === 'asaas'
+      ) {
+        subcontaService.criarSubconta(id).catch(err =>
+          console.error(`[Subconta] Falha ao auto-criar subconta para evento ${id}:`, err)
+        );
       }
 
       // Atualizar evento
@@ -642,6 +657,64 @@ export async function eventosRoutes(app: FastifyInstance) {
     } catch (error) {
       console.error('Erro ao buscar vagas do evento:', error);
       return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
+    }
+  });
+
+  // ─── Subcontas Asaas ──────────────────────────────────────────────────────
+
+  // GET /api/eventos/admin/:id/saldo — Saldo ao vivo da subconta do evento
+  app.get<{ Params: { id: string } }>('/admin/:id/saldo', { preHandler: [adminMiddleware] }, async (request, reply) => {
+    try {
+      const { id } = request.params;
+
+      // Verificar se evento existe
+      const evento = await prisma.evento.findUnique({ where: { id }, select: { id: true } });
+      if (!evento) {
+        return reply.status(404).send({ error: 'Evento não encontrado' });
+      }
+
+      const saldo = await subcontaService.consultarSaldo(id);
+      if (!saldo) {
+        return reply.send({
+          temSubconta: false,
+          disponivelCentavos: 0,
+          totalCentavos: 0,
+          disponivelFormatado: 'R$ 0,00',
+        });
+      }
+
+      return reply.send({
+        temSubconta: true,
+        disponivelCentavos: saldo.disponivelCentavos,
+        totalCentavos: saldo.totalCentavos,
+        disponivelFormatado: new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(saldo.disponivelCentavos / 100),
+      });
+    } catch (err: any) {
+      console.error('[Saldo Subconta] Erro:', err);
+      return reply.status(502).send({ error: err.message || 'Erro ao consultar saldo' });
+    }
+  });
+
+  // POST /api/eventos/admin/:id/subconta — Criar subconta manualmente
+  app.post<{ Params: { id: string } }>('/admin/:id/subconta', { preHandler: [adminMiddleware] }, async (request, reply) => {
+    try {
+      const { id } = request.params;
+
+      const evento = await prisma.evento.findUnique({ where: { id }, select: { id: true, titulo: true } });
+      if (!evento) {
+        return reply.status(404).send({ error: 'Evento não encontrado' });
+      }
+
+      const result = await subcontaService.criarSubconta(id);
+
+      return reply.status(result.isNew ? 201 : 200).send({
+        message: result.isNew ? 'Subconta criada com sucesso' : 'Subconta já existia',
+        walletId: result.walletId,
+        isNew: result.isNew,
+      });
+    } catch (err: any) {
+      console.error('[Criar Subconta] Erro:', err);
+      return reply.status(500).send({ error: err.message || 'Erro ao criar subconta' });
     }
   });
 }

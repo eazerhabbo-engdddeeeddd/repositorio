@@ -259,6 +259,7 @@ class AsaasGateway implements PaymentGateway {
         dueDate,
         description: params.descricao ?? 'Inscrição ContaPassos',
         externalReference: params.inscricaoId,
+        ...(params.split?.length ? { split: params.split } : {}),
       }),
     });
 
@@ -352,7 +353,8 @@ class AsaasGateway implements PaymentGateway {
           installmentCount: params.parcelas,
           totalValue: params.valorCentavos / 100,
         } : {}),
-        creditCardToken: params.token, // token gerado por /creditCard/tokenize
+        creditCardToken: params.token,
+        ...(params.split?.length ? { split: params.split } : {}),
       }),
     });
 
@@ -416,12 +418,33 @@ class AsaasGateway implements PaymentGateway {
       pixAddressKeyType: mapearTipoChavePix(params.pixTipoChave),
     };
     console.log(`[Asaas Transfer] Iniciando: ${params.externalReference} — R$ ${requestBody.value.toFixed(2)}`);
-    console.log(`[Asaas Transfer] Request body:`, JSON.stringify(requestBody));
 
-    const result = await asaasFetchProtected<{ id: string; status: string }>('/transfers', {
-      method: 'POST',
-      body: JSON.stringify(requestBody),
-    });
+    let result: { id: string; status: string };
+
+    if (params.apiKeyOverride) {
+      // Transferência sai da subconta do evento
+      console.log(`[Asaas Transfer] Usando apiKey de subconta`);
+      const url = `${getBaseUrl()}/transfers`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'access_token': params.apiKeyOverride,
+        },
+        body: JSON.stringify(requestBody),
+      });
+      if (!res.ok) {
+        const body = await res.text().catch(() => '');
+        throw new Error(`Asaas Subconta Transfer ${res.status}: ${body}`);
+      }
+      result = await res.json() as { id: string; status: string };
+    } else {
+      // Transferência sai da conta principal
+      result = await asaasFetchProtected<{ id: string; status: string }>('/transfers', {
+        method: 'POST',
+        body: JSON.stringify(requestBody),
+      });
+    }
 
     const statusInterno = mapearStatusTransferenciaAsaas(result.status);
     console.log(`[Asaas Transfer] Criada: ${result.id} | ${result.status} → ${statusInterno}`);

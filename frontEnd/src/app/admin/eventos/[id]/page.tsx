@@ -26,6 +26,7 @@ import {
   FileText,
 } from "lucide-react";
 import { KPIGrid, KPIItem } from "@/components/admin/KPIGrid";
+import { SaldoSubconta } from "@/components/admin/SaldoSubconta";
 
 interface EventoStats {
   evento: {
@@ -281,6 +282,8 @@ export default function EventoDashboardPage() {
                 </span>
               </div>
             </div>
+            {/* Saldo ao vivo da subconta */}
+            <SaldoSubconta eventoId={evento.id} className="w-full sm:w-64 shrink-0" />
           </div>
         </div>
 

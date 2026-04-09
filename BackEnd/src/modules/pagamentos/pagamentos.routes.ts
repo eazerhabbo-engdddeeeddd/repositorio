@@ -10,6 +10,7 @@ import { numeroPeitoService } from '../../services/numero-peito.service.js';
 import { addMinutes } from 'date-fns';
 import { criarTokenMagicLink } from '../auth/magic-link.service.js';
 import { invalidarCacheRelatorio } from '../../services/kits-cache.js';
+import { subcontaService } from '../../services/asaas-subconta.service.js';
 
 // Helper: campos de gateway a salvar no Pagamento
 function camposGatewayPix(gatewayId: string) {
@@ -28,6 +29,14 @@ function camposGatewayCartao(gatewayId: string) {
     gatewayId:     isAsaas ? gatewayId : undefined,
     gatewaySource: isAsaas ? 'ASAAS' : 'MERCADOPAGO',
   };
+}
+
+// Helper: resolver split para subconta do evento (100% para a subconta)
+async function resolverSplit(eventoId: string) {
+  if (env.PAYMENT_GATEWAY !== 'asaas') return undefined;
+  const walletId = await subcontaService.obterWalletId(eventoId);
+  if (!walletId) return undefined;
+  return [{ walletId, percentualValue: 100 }];
 }
 
 // ============================================
@@ -144,6 +153,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         cpf: inscricao.cpf,
         nomeCompleto: inscricao.nomeAtleta,
         descricao,
+        split: await resolverSplit(inscricao.eventoId),
       });
 
       // 6. Salvar pagamento no banco
@@ -296,6 +306,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
         token,
         parcelas,
         descricao,
+        split: await resolverSplit(inscricao.eventoId),
       });
 
       // 5. Salvar pagamento no banco

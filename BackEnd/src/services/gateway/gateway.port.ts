@@ -8,7 +8,14 @@
 
 import type { StatusPagamento } from '@prisma/client';
 
-// ─── Parâmetros de entrada ────────────────────────────────────────────────────
+// ─── Parâmetros de entrada ─────────────────────────────────────────────────────────────────
+
+/** Split de pagamento para subconta */
+export interface SplitItem {
+  walletId: string;
+  fixedValue?: number;       // valor fixo em reais
+  percentualValue?: number;  // percentual sobre o valor líquido
+}
 
 export interface CriarPagamentoPixParams {
   inscricaoId: string;
@@ -18,6 +25,7 @@ export interface CriarPagamentoPixParams {
   nomeCompleto: string;
   descricao?: string;
   vencimentoMinutos?: number; // default: 30
+  split?: SplitItem[];        // split para subconta do evento
 }
 
 export interface CriarPagamentoCartaoParams {
@@ -32,6 +40,7 @@ export interface CriarPagamentoCartaoParams {
   token: string; // MP: token do MercadoPago.js | Asaas: creditCardToken
   parcelas: number;
   descricao?: string;
+  split?: SplitItem[];        // split para subconta do evento
 }
 
 export interface TokenizarCartaoParams {
@@ -55,6 +64,7 @@ export interface TransferenciaPixParams {
   descricao?: string;
   pixChave: string;
   pixTipoChave: 'CPF' | 'CNPJ' | 'EMAIL' | 'TELEFONE' | 'CHAVE_ALEATORIA';
+  apiKeyOverride?: string;     // apiKey da subconta (para despesas de evento)
 }
 
 // ─── Resultados padronizados ──────────────────────────────────────────────────

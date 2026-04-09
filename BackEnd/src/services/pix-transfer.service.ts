@@ -15,6 +15,7 @@ export interface ExecutarTransferenciaParams {
   pixChave: string;
   descricao: string;
   externalReference: string;
+  apiKeyOverride?: string;     // apiKey da subconta (para despesas de evento)
 }
 
 export interface ExecutarTransferenciaResult {
@@ -33,11 +34,12 @@ export interface ConsultarTransferenciaResult {
 class PixTransferService {
   async executarTransferencia(params: ExecutarTransferenciaParams): Promise<ExecutarTransferenciaResult> {
     const result = await paymentGateway.executarTransferenciaPix({
-      valorCentavos:   params.valorCentavos,
-      pixTipoChave:    params.pixTipoChave,
-      pixChave:        params.pixChave,
-      descricao:       params.descricao,
+      valorCentavos:     params.valorCentavos,
+      pixTipoChave:      params.pixTipoChave,
+      pixChave:          params.pixChave,
+      descricao:         params.descricao,
       externalReference: params.externalReference,
+      apiKeyOverride:    params.apiKeyOverride,
     });
 
     return {

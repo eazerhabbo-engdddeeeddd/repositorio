@@ -49,11 +49,6 @@ async function asaasFetch<T>(
   const apiKey = env.ASAAS_API_KEY;
   if (!apiKey) throw new Error('ASAAS_API_KEY não configurada');
 
-  // DEBUG TEMPORÁRIO — remover depois
-  if (path === '/transfers') {
-    console.log(`[Asaas DEBUG] API Key prefix: "${apiKey.substring(0, 15)}..." (len: ${apiKey.length})`);
-    console.log(`[Asaas DEBUG] URL: ${getBaseUrl()}${path}`);
-  }
 
   const { idempotencyKey, ...fetchOptions } = options;
 

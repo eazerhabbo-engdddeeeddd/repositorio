@@ -100,6 +100,10 @@ const envSchema = z.object({
   // Upload
   UPLOAD_MAX_BYTES: z.coerce.number().default(3145728),
 
+  // API Brasil — Dados Cadastrais CPF (pré-pago por créditos)
+  // Obter no painel: https://apibrasil.com.br
+  APIBRASIL_BEARER_TOKEN: z.string().optional(),
+
   // Anthropic (Claude AI)
   ANTHROPIC_API_KEY: z.string().optional(),
 

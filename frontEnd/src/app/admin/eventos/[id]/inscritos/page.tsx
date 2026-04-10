@@ -279,16 +279,6 @@ export default function InscritosEventoPage() {
   const buscaTimeout = useRef<NodeJS.Timeout | null>(null);
 
   const { buscarPorCpf, cpfStatus, resetCpfStatus } = useCpfLookup();
-  const CPF_STATUS_BADGE: Record<string, string> = {
-    buscando: "text-slate-500 bg-slate-50 border border-slate-200",
-    encontrado: "text-emerald-700 bg-emerald-50 border border-emerald-200",
-    nao_encontrado: "text-slate-500 bg-slate-50 border border-slate-200",
-  };
-  const CPF_STATUS_TEXT: Record<string, string> = {
-    buscando: "Buscando dados...",
-    encontrado: "Preenchido automaticamente",
-    nao_encontrado: "CPF não encontrado — preencha manualmente",
-  };
 
   function handleBuscaChange(q: string) {
     setBuscaQuery(q);
@@ -2028,7 +2018,29 @@ export default function InscritosEventoPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">CPF</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-sm font-medium text-slate-700">CPF</label>
+                    <button
+                      type="button"
+                      onClick={() => buscarPorCpf(formCriar.cpf, { force: true }).then((dados) => {
+                        if (dados) setFormCriar(f => ({
+                          ...f,
+                          nomeAtleta: dados.nome ?? f.nomeAtleta,
+                          dataNascimento: dados.dataNascimento ?? f.dataNascimento,
+                          sexo: dados.sexo ?? f.sexo,
+                        }));
+                      })}
+                      disabled={cpfStatus === "buscando" || formCriar.cpf.replace(/\D/g, "").length < 11}
+                      className="flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-[#ed7424] disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
+                      title="Buscar dados pelo CPF"
+                    >
+                      {cpfStatus === "buscando"
+                        ? <Loader2 className="w-4 h-4 animate-spin" />
+                        : <Search className="w-4 h-4" strokeWidth={2.5} />
+                      }
+                      <span>Buscar</span>
+                    </button>
+                  </div>
                   <input
                     type="text"
                     value={formCriar.cpf}
@@ -2040,26 +2052,10 @@ export default function InscritosEventoPage() {
                         .replace(/(\d{3})/, "$1");
                       setFormCriar(f => ({ ...f, cpf: mask }));
                       if (v.length < 11) { resetCpfStatus(); }
-                      if (v.length === 11) {
-                        buscarPorCpf(v).then((dados) => {
-                          if (dados) setFormCriar(f => ({
-                            ...f,
-                            nomeAtleta: dados.nome ?? f.nomeAtleta,
-                            dataNascimento: dados.dataNascimento ?? f.dataNascimento,
-                            sexo: dados.sexo ?? f.sexo,
-                          }));
-                        });
-                      }
                     }}
                     placeholder="000.000.000-00"
                     className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
-                  {cpfStatus !== "idle" && (
-                    <div className={`mt-2 flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg ${CPF_STATUS_BADGE[cpfStatus] ?? ""}`}>
-                      {cpfStatus === "buscando" && <Loader2 className="w-3 h-3 animate-spin shrink-0" />}
-                      <span>{CPF_STATUS_TEXT[cpfStatus]}</span>
-                    </div>
-                  )}
                 </div>
               </div>
 

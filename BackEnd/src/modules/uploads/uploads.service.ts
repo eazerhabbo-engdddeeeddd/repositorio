@@ -129,8 +129,10 @@ export class UploadsService {
    * Proxy: buscar arquivo do R2 e fazer stream
    */
   async getFileStream(key: string) {
-    // Segurança: apenas keys de eventos/
-    if (!key.startsWith('eventos/') && !key.startsWith('usuarios/')) {
+    // Segurança: normalizar path e bloquear traversal (../../) + prefixos não permitidos
+    const normalized = key.replace(/\\/g, '/').replace(/\/+/g, '/');
+    const hasTraversal = normalized.split('/').some(seg => seg === '..' || seg === '.');
+    if (hasTraversal || (!normalized.startsWith('eventos/') && !normalized.startsWith('usuarios/'))) {
       throw new Error('KEY_NAO_PERMITIDA');
     }
 

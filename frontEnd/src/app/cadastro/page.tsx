@@ -4,9 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { User, Mail, CreditCard, Phone, Calendar, Lock, Eye, EyeOff, ChevronDown, Shield, MapPin, Home, Building, Loader2, ArrowLeft, ArrowRight, ShieldCheck, Zap, Trophy, CheckCircle2, AlertCircle } from "lucide-react";
+import { User, Mail, CreditCard, Phone, Calendar, Lock, Eye, EyeOff, ChevronDown, Shield, MapPin, Home, Building, Loader2, ArrowLeft, ArrowRight, ShieldCheck, Zap, Trophy, CheckCircle2, AlertCircle, Search } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCpfLookup } from "@/hooks/useCpfLookup";
 
 const erroMsgsGoogle: Record<string, string> = {
   google_cancelado: "Login com Google cancelado.",
@@ -92,10 +93,15 @@ export default function CadastroPage() {
     return numbers.replace(/(\d{5})(\d{1,3})$/, "$1-$2");
   };
 
+  // CPF lookup — usa rota pública com rate limit por IP (usuário ainda não autenticado)
+  const { buscarPorCpf, cpfStatus, resetCpfStatus } = useCpfLookup({ modo: "public" });
+
   const handleCPFChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const formatted = formatCPF(e.target.value);
-    setFormData({ ...formData, cpf: formatted });
+    setFormData(prev => ({ ...prev, cpf: formatted }));
     setError("");
+    const digits = formatted.replace(/\D/g, "");
+    if (digits.length < 11) resetCpfStatus();
   };
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -392,9 +398,28 @@ export default function CadastroPage() {
                     </div>
                   </div>
                   <div>
-                    <label htmlFor="cpf" className="block text-sm font-medium text-slate-700 mb-1.5 flex justify-between">
-                      CPF
-                    </label>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label htmlFor="cpf" className="text-sm font-medium text-slate-700">CPF</label>
+                      <button
+                        type="button"
+                        onClick={() => buscarPorCpf(formData.cpf, { force: true }).then(dados => {
+                          if (dados) setFormData(prev => ({
+                            ...prev,
+                            nome: dados.nome ?? prev.nome,
+                            dataNascimento: dados.dataNascimento ?? prev.dataNascimento,
+                          }));
+                        })}
+                        disabled={cpfStatus === "buscando" || formData.cpf.replace(/\D/g, "").length < 11}
+                        className="flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-[#ed7424] disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
+                        title="Buscar dados pelo CPF"
+                      >
+                        {cpfStatus === "buscando"
+                          ? <Loader2 className="w-4 h-4 animate-spin" />
+                          : <Search className="w-4 h-4" strokeWidth={2.5} />
+                        }
+                        <span>Buscar</span>
+                      </button>
+                    </div>
                     <div className={inputClass}>
                       <CreditCard className="h-4 w-4 text-slate-400 shrink-0" />
                       <input id="cpf" name="cpf" type="text" required value={formData.cpf} onChange={handleCPFChange} maxLength={14} className={innerInputClass} placeholder="000.000.000-00" />

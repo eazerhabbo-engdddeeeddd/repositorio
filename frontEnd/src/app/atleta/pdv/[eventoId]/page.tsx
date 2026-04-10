@@ -6,7 +6,7 @@ import Link from "next/link";
 import {
   ArrowLeft, Plus, X, Loader2, CheckCircle, AlertCircle,
   Clock, CalendarDays, MapPin, ShoppingCart, UserPlus, ChevronDown,
-  Mail, Phone, User, FileDown, Hash, Printer, MoreVertical,
+  Mail, Phone, User, FileDown, Hash, Printer, MoreVertical, Search,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useCpfLookup } from "@/hooks/useCpfLookup";
@@ -309,16 +309,6 @@ export default function AtletaPdvEventoPage() {
   const [erro, setErro] = useState<string | null>(null);
 
   const { buscarPorCpf, cpfStatus, resetCpfStatus } = useCpfLookup();
-  const CPF_STATUS_BADGE: Record<string, string> = {
-    buscando: "text-slate-500 bg-slate-50 border border-slate-200",
-    encontrado: "text-emerald-700 bg-emerald-50 border border-emerald-200",
-    nao_encontrado: "text-slate-500 bg-slate-50 border border-slate-200",
-  };
-  const CPF_STATUS_TEXT: Record<string, string> = {
-    buscando: "Buscando dados...",
-    encontrado: "Preenchido automaticamente",
-    nao_encontrado: "CPF não encontrado — preencha manualmente",
-  };
 
   // Kit
   const [kitSelecionadoId, setKitSelecionadoId] = useState("");
@@ -1084,7 +1074,29 @@ export default function AtletaPdvEventoPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">CPF</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-sm font-medium text-slate-700">CPF</label>
+                    <button
+                      type="button"
+                      onClick={() => buscarPorCpf(form.cpf, { force: true }).then((dados) => {
+                        if (dados) setForm((f) => ({
+                          ...f,
+                          nomeAtleta: dados.nome ?? f.nomeAtleta,
+                          dataNascimento: dados.dataNascimento ?? f.dataNascimento,
+                          sexo: dados.sexo ?? f.sexo,
+                        }));
+                      })}
+                      disabled={cpfStatus === "buscando" || form.cpf.replace(/\D/g, "").length < 11}
+                      className="flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-[#ed7424] disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
+                      title="Buscar dados pelo CPF"
+                    >
+                      {cpfStatus === "buscando"
+                        ? <Loader2 className="w-4 h-4 animate-spin" />
+                        : <Search className="w-4 h-4" strokeWidth={2.5} />
+                      }
+                      <span>Buscar</span>
+                    </button>
+                  </div>
                   <input
                     type="text"
                     value={form.cpf}
@@ -1093,26 +1105,10 @@ export default function AtletaPdvEventoPage() {
                       setForm((f) => ({ ...f, cpf: masked }));
                       const digits = masked.replace(/\D/g, "");
                       if (digits.length < 11) { resetCpfStatus(); }
-                      if (digits.length === 11) {
-                        buscarPorCpf(digits).then((dados) => {
-                          if (dados) setForm((f) => ({
-                            ...f,
-                            nomeAtleta: dados.nome ?? f.nomeAtleta,
-                            dataNascimento: dados.dataNascimento ?? f.dataNascimento,
-                            sexo: dados.sexo ?? f.sexo,
-                          }));
-                        });
-                      }
                     }}
                     placeholder="000.000.000-00"
                     className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
-                  {cpfStatus !== "idle" && (
-                    <div className={`mt-2 flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg ${CPF_STATUS_BADGE[cpfStatus] ?? ""}`}>
-                      {cpfStatus === "buscando" && <Loader2 className="w-3 h-3 animate-spin shrink-0" />}
-                      <span>{CPF_STATUS_TEXT[cpfStatus]}</span>
-                    </div>
-                  )}
                 </div>
               </div>
 

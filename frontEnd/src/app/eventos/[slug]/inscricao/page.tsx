@@ -8,8 +8,9 @@ import {
   ArrowLeft, ArrowRight, Plus, Trash2, ShoppingCart,
   User, Users, CreditCard, CheckCircle, XCircle, Loader2,
   Clock, Tag, Copy, QrCode, AlertCircle, ChevronDown, ChevronUp,
-  Trophy, HelpCircle,
+  Trophy, HelpCircle, Search,
 } from "lucide-react";
+import { useCpfLookup } from "@/hooks/useCpfLookup";
 import { CartaoForm } from "@/components/pagamento/CartaoForm";
 import Tds3Modal from "@/components/pagamento/Tds3Modal";
 import LoadingScreen from "@/app/loading";
@@ -177,6 +178,9 @@ function InscricaoContent() {
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erroForm, setErroForm] = useState<string | null>(null);
+
+  // CPF lookup (API Brasil)
+  const { buscarPorCpf, cpfStatus, resetCpfStatus } = useCpfLookup();
 
   // Beneficiário form
   const [tipoDestino, setTipoDestino] = useState<"eu" | "outro" | null>(null);
@@ -646,13 +650,39 @@ function InscricaoContent() {
                   <p className="sm:col-span-2 text-xs font-bold text-amber-700">Complete seu perfil para continuar:</p>
                   {!usuario.cpf && (
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-500 mb-1">CPF</label>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-xs font-bold text-slate-500">CPF</label>
+                        <button
+                          type="button"
+                          onClick={() => buscarPorCpf(formBenef.cpf, { force: true }).then(dados => {
+                            if (dados) setFormBenef(prev => ({
+                              ...prev,
+                              dataNascimento: dados.dataNascimento ?? prev.dataNascimento,
+                              sexo: dados.sexo ?? prev.sexo,
+                            }));
+                          })}
+                          disabled={cpfStatus === "buscando" || formBenef.cpf.replace(/\D/g, "").length < 11}
+                          className="flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-[#ed7424] disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
+                          title="Buscar dados pelo CPF"
+                        >
+                          {cpfStatus === "buscando"
+                            ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            : <Search className="w-3.5 h-3.5" />
+                          }
+                          <span>Buscar</span>
+                        </button>
+                      </div>
                       <input
                         type="text"
                         inputMode="numeric"
                         placeholder="000.000.000-00"
                         value={formBenef.cpf}
-                        onChange={e => setFormBenef(prev => ({ ...prev, cpf: aplicarMascaraCPF(e.target.value) }))}
+                        onChange={e => {
+                          const masked = aplicarMascaraCPF(e.target.value);
+                          setFormBenef(prev => ({ ...prev, cpf: masked }));
+                          const digits = masked.replace(/\D/g, '');
+                          if (digits.length < 11) resetCpfStatus();
+                        }}
                         className={`w-full border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424] ${formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) ? 'border-red-400 bg-red-50' : 'border-slate-200'}`}
                       />
                       {formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) && (
@@ -707,15 +737,42 @@ function InscricaoContent() {
                   />
                 </div>
               ))}
-              {/* CPF com máscara e validação */}
+              {/* CPF com máscara, validação e lookup API Brasil */}
               <div>
-                <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">CPF</label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">CPF</label>
+                  <button
+                    type="button"
+                    onClick={() => buscarPorCpf(formBenef.cpf, { force: true }).then(dados => {
+                      if (dados) setFormBenef(prev => ({
+                        ...prev,
+                        nome: dados.nome ?? prev.nome,
+                        dataNascimento: dados.dataNascimento ?? prev.dataNascimento,
+                        sexo: dados.sexo ?? prev.sexo,
+                      }));
+                    })}
+                    disabled={cpfStatus === "buscando" || formBenef.cpf.replace(/\D/g, "").length < 11}
+                    className="flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-[#ed7424] disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
+                    title="Buscar dados pelo CPF"
+                  >
+                    {cpfStatus === "buscando"
+                      ? <Loader2 className="w-4 h-4 animate-spin" />
+                      : <Search className="w-4 h-4" strokeWidth={2.5} />
+                    }
+                    <span>Buscar</span>
+                  </button>
+                </div>
                 <input
                   type="text"
                   inputMode="numeric"
                   placeholder="000.000.000-00"
                   value={formBenef.cpf}
-                  onChange={e => setFormBenef(prev => ({ ...prev, cpf: aplicarMascaraCPF(e.target.value) }))}
+                  onChange={e => {
+                    const masked = aplicarMascaraCPF(e.target.value);
+                    setFormBenef(prev => ({ ...prev, cpf: masked }));
+                    const digits = masked.replace(/\D/g, '');
+                    if (digits.length < 11) resetCpfStatus();
+                  }}
                   className={`w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424] ${formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) ? 'border-red-400 bg-red-50' : 'border-slate-200'}`}
                 />
                 {formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) && (

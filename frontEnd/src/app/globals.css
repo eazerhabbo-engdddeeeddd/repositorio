@@ -75,22 +75,22 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: var(--color-navy-medium);
+    background: #f8fafc; /* slate-50 */
   }
 
   ::-webkit-scrollbar-thumb {
-    background: var(--color-navy-light);
+    background: #cbd5e1; /* slate-300 */
     border-radius: 10px;
-    border: 2px solid var(--color-navy-medium);
+    border: 2px solid #f8fafc;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-orange);
+    background: #94a3b8; /* slate-400 */
   }
 
   ::selection {
-    background-color: var(--color-orange);
-    color: var(--color-off-white);
+    background-color: #274BB5; /* Azul Elétrico */
+    color: #ffffff;
   }
 }
 

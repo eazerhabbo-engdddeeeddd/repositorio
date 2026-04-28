@@ -21,8 +21,6 @@ const navLinks = [
 
 export default function Header() {
   const [scrolled, setScrolled] = useState(false);
-  const [hidden, setHidden] = useState(false);
-  const lastScrollY = useRef(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -34,18 +32,7 @@ export default function Header() {
     const handleScroll = () => {
       if (!ticking) {
         window.requestAnimationFrame(() => {
-          const currentScrollY = window.scrollY;
-          
-          setScrolled(currentScrollY > 20);
-
-          // Lógica premium: Esconde ao rolar para baixo, mostra ao rolar para cima
-          if (currentScrollY > lastScrollY.current && currentScrollY > 150) {
-            setHidden(true); // Rolando para baixo
-          } else {
-            setHidden(false); // Rolando para cima
-          }
-          
-          lastScrollY.current = currentScrollY;
+          setScrolled(window.scrollY > 20);
           ticking = false;
         });
         ticking = true;
@@ -71,9 +58,7 @@ export default function Header() {
     <>
       {user?.tipo === "ATLETA" && <NotificacoesToast />}
       <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          hidden ? "-translate-y-full" : "translate-y-0"
-        } ${
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           scrolled 
             ? "bg-gradient-to-r from-[#0C307A]/95 via-[#041235]/95 to-[#0C307A]/95 backdrop-blur-md shadow-lg py-2" 
             : "bg-gradient-to-r from-[#0C307A] via-[#041235] to-[#0C307A] py-4"

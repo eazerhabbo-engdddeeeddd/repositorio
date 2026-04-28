@@ -24,17 +24,17 @@ const socialLinks = [
 ];
 
 export default function Footer() {
-  const currentYear = 2012;
+  const currentYear = 2012; // Keep as requested, or maybe use new Date().getFullYear() later.
 
   return (
-    <footer className="bg-navy-medium border-t border-navy-light/50">
-      <div className="container-custom py-16">
+    <footer className="bg-white border-t border-slate-200">
+      <div className="w-full max-w-[1400px] mx-auto px-4 md:px-6 py-16">
 
         {/* Grid: coluna esquerda (social + texto) + colunas de links à direita */}
-        <div className="flex flex-wrap justify-center gap-16 mb-16">
+        <div className="flex flex-wrap justify-center md:justify-between gap-16 mb-16">
 
-          {/* Coluna esquerda: Social + Descrição centralizados */}
-          <div className="flex flex-col items-center text-center gap-4 min-w-[200px]">
+          {/* Coluna esquerda: Social + Descrição */}
+          <div className="flex flex-col items-center md:items-start text-center md:text-left gap-5 min-w-[250px]">
             <div className="flex items-center gap-3">
               {socialLinks.map((social) => (
                 <a
@@ -42,26 +42,26 @@ export default function Footer() {
                   href={social.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-10 h-10 flex items-center justify-center rounded-lg bg-navy-light/50 text-slate-light hover:bg-orange hover:text-off-white transition-colors"
+                  className="w-10 h-10 flex items-center justify-center rounded-lg bg-slate-100 text-slate-500 hover:bg-[#274BB5] hover:text-white transition-colors"
                 >
                   <social.icon className="w-5 h-5" />
                   <span className="sr-only">{social.name}</span>
                 </a>
               ))}
             </div>
-            <p className="text-slate-light max-w-[200px] leading-relaxed text-sm">
+            <p className="text-slate-500 max-w-[220px] leading-relaxed text-sm font-medium">
               A plataforma definitiva para atletas em Brasília. Encontre,
               inscreva-se e supere seus limites.
             </p>
           </div>
 
           {/* Plataforma */}
-          <div>
-            <h4 className="font-bold text-lg text-slate-900 mb-4">Plataforma</h4>
-            <ul className="space-y-3">
+          <div className="text-center md:text-left">
+            <h4 className="font-bold text-lg text-[#041235] mb-5">Plataforma</h4>
+            <ul className="space-y-4">
               {footerLinks.plataforma.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-slate-light hover:text-orange transition-colors">
+                  <Link href={link.href} className="text-sm font-medium text-slate-500 hover:text-[#274BB5] transition-colors">
                     {link.label}
                   </Link>
                 </li>
@@ -70,12 +70,12 @@ export default function Footer() {
           </div>
 
           {/* Suporte */}
-          <div>
-            <h4 className="font-bold text-lg text-slate-900 mb-4">Suporte</h4>
-            <ul className="space-y-3">
+          <div className="text-center md:text-left">
+            <h4 className="font-bold text-lg text-[#041235] mb-5">Suporte</h4>
+            <ul className="space-y-4">
               {footerLinks.suporte.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-slate-light hover:text-orange transition-colors">
+                  <Link href={link.href} className="text-sm font-medium text-slate-500 hover:text-[#274BB5] transition-colors">
                     {link.label}
                   </Link>
                 </li>
@@ -84,12 +84,12 @@ export default function Footer() {
           </div>
 
           {/* Legal */}
-          <div>
-            <h4 className="font-bold text-lg text-slate-900 mb-4">Legal</h4>
-            <ul className="space-y-3">
+          <div className="text-center md:text-left">
+            <h4 className="font-bold text-lg text-[#041235] mb-5">Legal</h4>
+            <ul className="space-y-4">
               {footerLinks.legal.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-slate-light hover:text-orange transition-colors">
+                  <Link href={link.href} className="text-sm font-medium text-slate-500 hover:text-[#274BB5] transition-colors">
                     {link.label}
                   </Link>
                 </li>
@@ -99,7 +99,7 @@ export default function Footer() {
                   href="https://wa.me/556182007257?text=Ol%C3%A1%2C%20tenho%20d%C3%BAvidas%20em%20rela%C3%A7%C3%A3o%20aos%20eventos%2C%20poderia%20me%20ajudar%3F"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#ed7424] hover:text-[#de5a1a] transition-colors"
+                  className="text-sm font-bold text-[#274BB5] hover:text-[#041235] transition-colors"
                 >
                   Fale com o Suporte
                 </a>
@@ -109,11 +109,16 @@ export default function Footer() {
 
         </div>
 
-        <div className="pt-8 border-t border-navy-light/50 text-center">
-          <p className="text-base text-slate-dark">
+        <div className="pt-8 pb-12 border-t border-slate-200 text-center">
+          <p className="text-sm font-medium text-slate-400">
             &copy; {currentYear} ContaPassos. Todos os direitos reservados.
           </p>
         </div>
+      </div>
+
+      {/* Barra Final (Estilo Header) para fechar o site com simetria */}
+      <div className="w-full py-3 bg-gradient-to-r from-[#0C307A] via-[#041235] to-[#0C307A] border-t border-[#274BB5]/30 shadow-[0_-10px_30px_rgba(4,18,53,0.1)]">
+        <div className="h-8 md:h-12 w-full" />
       </div>
     </footer>
   );

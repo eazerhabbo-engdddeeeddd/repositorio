@@ -74,11 +74,10 @@ function EventCard({ evento, priority = false }: EventCardProps) {
   return (
     <div
       onClick={() => router.push(`/eventos/${evento.slug}`)}
-      className="group flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden cursor-pointer hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:border-slate-300 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1 h-full"
+      className="group flex flex-col bg-[#0A1F4D] rounded-2xl overflow-hidden cursor-pointer shadow-lg shadow-blue-900/10 hover:shadow-xl hover:shadow-blue-900/20 hover:-translate-y-1 transition-all duration-300 h-full [transform:translateZ(0)]"
     >
-      {/* Imagem Cover (16:9 ratio aproximado) */}
-      <div className="relative h-48 sm:h-52 w-full overflow-hidden bg-slate-100">
-
+      {/* Imagem Cover */}
+      <div className="relative h-48 sm:h-52 w-full overflow-hidden bg-slate-900">
         <Image
           src={evento.cardImagemUrl || evento.imagemCapa || "https://images.unsplash.com/photo-1571008887538-b36bb32f4571?q=80&w=600&auto=format&fit=crop"}
           alt={evento.titulo}
@@ -87,62 +86,57 @@ function EventCard({ evento, priority = false }: EventCardProps) {
           priority={priority}
           className="object-cover transition-transform duration-700 group-hover:scale-105"
         />
-
-        {/* Gradient shadow interior inferior leve só para contraste de info futura se precisar */}
-        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/20 to-transparent opacity-50" />
       </div>
 
       {/* Conteúdo Body */}
-      <div className="flex flex-col flex-1 p-5">
-
+      <div className="flex flex-col flex-1 p-5 md:p-6">
+        
         {/* Status badge */}
-        <div className="mb-3">
-          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase ring-1 ${status.bg} ${status.text} ${status.ring}`}>
+        <div className="mb-4">
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[#274BB5] text-white shadow-sm">
             {status.label}
           </span>
         </div>
 
         {/* Titulo */}
-        <h3 className="text-lg font-bold text-slate-900 leading-tight line-clamp-2 mb-4 group-hover:text-[#ed7424] transition-colors">
+        <h3 className="text-xl font-bold text-white leading-tight line-clamp-2 mb-5 group-hover:text-blue-200 transition-colors">
           {evento.titulo}
         </h3>
 
         {/* Local e Info */}
-        <div className="mt-auto space-y-2.5">
-          <div className="flex items-center gap-2 text-sm text-slate-600">
-            <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
+        <div className="space-y-3 mt-auto">
+          <div className="flex items-center gap-2.5 text-sm text-blue-100/70 font-medium">
+            <Calendar className="w-4 h-4 text-blue-400 shrink-0" />
             <span className="truncate">{completo} {evento.horarioLargada ? `às ${evento.horarioLargada}` : ""}</span>
           </div>
-          <div className="flex items-center gap-2 text-sm text-slate-600">
-            <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+          <div className="flex items-center gap-2.5 text-sm text-blue-100/70 font-medium">
+            <MapPin className="w-4 h-4 text-blue-400 shrink-0" />
             <span className="truncate">{evento.cidade} - {evento.estado}</span>
           </div>
         </div>
 
-        {/* Linha separadora */}
-        <div className="h-px w-full bg-slate-100 my-4" />
+        {/* Linha separadora sutil */}
+        <div className="h-px w-full bg-white/10 my-5" />
 
-        {/* Footer CTA Interativo */}
-        <div className="mt-auto pt-4">
-          <div className="w-full flex items-center justify-between p-1.5 pl-4 rounded-2xl bg-slate-50 border border-slate-100 group-hover:border-orange-100 group-hover:bg-orange-50/50 transition-all duration-300">
-            {menorPreco ? (
-              <div className="flex flex-col justify-center">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1 group-hover:text-orange-400 transition-colors">A partir</span>
-                <span className="text-sm font-black text-slate-800 leading-none group-hover:text-orange-600 transition-colors">
-                  R$ {(menorPreco / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-                </span>
-              </div>
-            ) : (
-              <div className="flex flex-col justify-center">
-                <span className="text-[10px] font-bold text-orange-400 uppercase tracking-widest leading-none mb-1">Vagas limitadas</span>
-                <span className="text-sm font-black text-slate-800 leading-none group-hover:text-orange-600 transition-colors">Garanta a sua!</span>
-              </div>
-            )}
-
-            <div className="flex items-center gap-1.5 bg-slate-900 group-hover:bg-[#ed7424] text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-[transform,background-color] duration-300 group-hover:-translate-y-0.5">
-              <span>Inscreva-se</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-rotate-45 transition-transform duration-300" />
+        {/* Footer CTA */}
+        <div className="mt-auto flex items-center justify-between gap-2">
+          {menorPreco ? (
+            <div className="flex flex-col justify-center">
+              <span className="text-[10px] font-bold text-blue-400 uppercase tracking-widest leading-none mb-1.5">A partir de</span>
+              <span className="text-lg font-black text-white leading-none tracking-tight">
+                R$ {(menorPreco / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+              </span>
             </div>
+          ) : (
+            <div className="flex flex-col justify-center">
+              <span className="text-[10px] font-bold text-blue-400 uppercase tracking-widest leading-none mb-1.5">Vagas limitadas</span>
+              <span className="text-sm font-black text-white leading-none">Garanta a sua!</span>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2 bg-[#274BB5] text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-md shadow-[#274BB5]/20 group-hover:bg-[#3A6DF0] transition-colors duration-300">
+            <span>Inscreva-se</span>
+            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-300" />
           </div>
         </div>
       </div>

@@ -1,16 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { z } from "zod";
 import { apiFetch } from "@/lib/api";
 
-const cpfLookupSchema = z.object({
-  nome: z.string().nullable(),
-  dataNascimento: z.string().nullable(),
-  sexo: z.enum(["M", "F"]).nullable(),
-});
-
-export type CpfLookupResult = z.infer<typeof cpfLookupSchema>;
+export interface CpfLookupResult {
+  nome: string | null;
+  dataNascimento: string | null; // YYYY-MM-DD
+  sexo: string | null;           // 'M' | 'F' | null
+}
 
 export type CpfStatus = "idle" | "buscando" | "encontrado" | "nao_encontrado";
 
@@ -75,13 +72,7 @@ export function useCpfLookup(options?: UseCpfLookupOptions) {
         return null;
       }
 
-      const raw = await res.json();
-      const parsed = cpfLookupSchema.safeParse(raw);
-      if (!parsed.success) {
-        setCpfStatus("nao_encontrado");
-        return null;
-      }
-      const data = parsed.data;
+      const data: CpfLookupResult = await res.json();
 
       if (!data.nome && !data.dataNascimento) {
         setCpfStatus("nao_encontrado");

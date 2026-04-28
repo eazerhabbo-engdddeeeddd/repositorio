@@ -19,22 +19,23 @@ interface EventoDestaque {
 }
 
 // ─── Search bar "Airbnb Style" ───────────────────────────────────────────────
-function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataInicio, dataFim, setDataFim, onClear, hideExplore }: {
+function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataInicio, dataFim, setDataFim, onClear, hideExplore, className = "mt-6" }: {
   onSubmit: (e: React.FormEvent) => void;
   searchTerm: string; setSearchTerm: (v: string) => void;
   dataInicio: string; setDataInicio: (v: string) => void;
   dataFim: string; setDataFim: (v: string) => void;
   onClear: () => void;
   hideExplore?: boolean;
+  className?: string;
 }) {
   return (
-    <div className="w-full flex justify-center mt-6 relative z-30 px-4">
+    <div className={`w-full flex justify-center relative z-30 px-4 ${className}`}>
       <div className="w-full max-w-5xl">
         <form onSubmit={onSubmit} className="flex flex-col md:flex-row bg-white rounded-2xl md:rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-slate-200 p-1.5 md:p-3 overflow-hidden gap-1 md:gap-0">
 
           {/* Busca por Nome */}
           <div className="relative flex flex-col justify-center flex-1 px-3 md:px-6 py-1.5 md:py-2 hover:bg-slate-50 rounded-xl md:rounded-l-3xl transition-colors cursor-text group">
-            <label className="text-[10px] font-bold text-slate-800 uppercase tracking-wider mb-0.5">Qual evento?</label>
+            <label className="text-[10px] font-bold text-[#041235] uppercase tracking-wider mb-0.5">Qual evento?</label>
             <input
               type="text"
               value={searchTerm}
@@ -48,7 +49,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
 
           {/* Data Início */}
           <div className="relative flex flex-col justify-center w-full md:w-36 px-3 md:px-5 py-1.5 md:py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer group">
-            <label className="text-[10px] font-bold text-slate-800 uppercase tracking-wider mb-0.5">A partir de</label>
+            <label className="text-[10px] font-bold text-[#041235] uppercase tracking-wider mb-0.5">A partir de</label>
             <div className="relative">
               {!dataInicio && (
                 <span className="absolute inset-0 text-sm text-slate-400 font-medium pointer-events-none flex items-center">
@@ -68,7 +69,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
 
           {/* Data Fim */}
           <div className="relative flex flex-col justify-center w-full md:w-36 px-3 md:px-5 py-1.5 md:py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer group">
-            <label className="text-[10px] font-bold text-slate-800 uppercase tracking-wider mb-0.5">Até</label>
+            <label className="text-[10px] font-bold text-[#041235] uppercase tracking-wider mb-0.5">Até</label>
             <div className="relative">
               {!dataFim && (
                 <span className="absolute inset-0 text-sm text-slate-400 font-medium pointer-events-none flex items-center">
@@ -99,7 +100,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
 
             <button
               type="submit"
-              className="flex-1 md:flex-none flex items-center justify-center gap-2 h-11 md:h-14 md:w-14 rounded-xl md:rounded-2xl bg-[#ed7424] text-white hover:bg-[#de5a1a] transition-colors shadow-md shadow-orange-500/20"
+              className="flex-1 md:flex-none flex items-center justify-center gap-2 h-11 md:h-14 md:w-16 rounded-xl md:rounded-[20px] bg-[#0A1F4D] text-white hover:bg-[#15347A] transition-colors shadow-md shadow-[#0A1F4D]/20"
             >
               <Search className="w-5 h-5" strokeWidth={2.5} />
               <span className="md:hidden font-bold">Buscar</span>
@@ -192,12 +193,12 @@ export default function Hero() {
 
   // ── HAS featured events → premium banner hero ──────────────────────────────
   return (
-    <section className="flex flex-col bg-slate-50 pt-[104px] pb-4 md:pb-12">
-      {/* Container do Banner Emoldurado */}
-      <div className="w-full max-w-[1400px] mx-auto px-4 md:px-6">
-        <div className="relative bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden group">
+    <section className="flex flex-col bg-slate-50 pt-[88px] md:pt-[96px] pb-4 md:pb-12">
+      {/* Container Full Width */}
+      <div className="w-full">
+        <div className="relative bg-[#041235] overflow-hidden group">
 
-          <div className="relative h-[360px] md:h-[500px]">
+          <div className="relative w-full h-[450px] md:h-[550px] lg:h-[650px]">
             {eventosDestaque.map((evento, i) => (
               <div key={evento.id} className={`absolute inset-0 transition-opacity duration-1000 ${i === currentIndex ? "opacity-100 z-10" : "opacity-0 z-0"}`}>
 
@@ -207,7 +208,7 @@ export default function Hero() {
                   alt=""
                   fill
                   sizes="100vw"
-                  className="object-cover blur-md opacity-40 scale-110"
+                  className="object-cover blur-3xl opacity-60 scale-110"
                   aria-hidden="true"
                   priority={i === 0}
                 />
@@ -228,7 +229,7 @@ export default function Hero() {
                   alt={evento.titulo}
                   fill
                   sizes="100vw"
-                  className="object-contain hidden md:block"
+                  className="object-cover hidden md:block"
                   priority={i === 0}
                 />
 
@@ -281,8 +282,8 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* Search bar ancorada com Tags Limpas */}
-      <SearchBar {...searchBarProps} hideExplore />
+      {/* Search bar abaixo do banner */}
+      <SearchBar {...searchBarProps} hideExplore className="mt-8 md:mt-12" />
 
     </section>
   );

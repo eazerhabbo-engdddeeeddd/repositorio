@@ -193,7 +193,7 @@ export default function Hero() {
 
   // ── HAS featured events → premium banner hero ──────────────────────────────
   return (
-    <section className="flex flex-col bg-slate-50 pt-[88px] md:pt-[96px] pb-4 md:pb-12">
+    <section className="relative z-10 flex flex-col pt-[88px] md:pt-[96px] pb-4 md:pb-12">
       {/* Container Full Width */}
       <div className="w-full">
         <div className="relative bg-[#041235] overflow-hidden group">

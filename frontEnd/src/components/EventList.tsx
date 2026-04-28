@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import EventCard, { type Evento } from "./EventCard";
 import { AlertTriangle, CalendarX, ChevronDown } from "lucide-react";
 import { API_BASE } from "@/lib/api";
+import { FloatingPaths } from "./ui/floating-paths";
 
 export type { Evento }; // re-exporta para uso no Server Component (page.tsx)
 
@@ -162,21 +163,43 @@ export default function EventList({ initialEventos }: EventListProps = {}) {
   };
 
   return (
-    <section id="events" className="relative pt-4 md:pt-16 pb-24 bg-slate-50">
-      <div className="w-full max-w-[1400px] mx-auto px-4 md:px-6">
+    <section id="events" className="relative pt-16 md:pt-28 pb-24 z-0">
+      
+      {/* Background de Onda (Wave PNG) estendido para cima */}
+      <div 
+        className="absolute left-0 right-0 -top-[150px] md:-top-[250px] bottom-0 z-0 pointer-events-none"
+        style={{
+          backgroundImage: "url('/bg-white-02.png')",
+          backgroundPosition: "top center",
+          backgroundSize: "cover",
+          backgroundRepeat: "no-repeat",
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Background Animado (Framer Motion) posicionado sobre a onda */}
+      <div className="absolute inset-0 z-0 pointer-events-none opacity-40 mix-blend-multiply">
+        <FloatingPaths position={1} colorClass="text-[#274BB5]" />
+        <FloatingPaths position={-1} colorClass="text-[#041235]" />
+      </div>
+
+      {/* Container Principal (z-10 garante que o conteúdo fique sobre a onda) */}
+      <div className="relative z-10 w-full max-w-[1400px] mx-auto px-4 md:px-6">
 
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
           <div>
-            <h2 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
-              Próximos <span className="text-[#ed7424]">Desafios</span>
+            <h2 className="text-3xl md:text-4xl font-black text-[#041235] tracking-tight">
+              Próximos <span className="text-[#274BB5]">Desafios</span>
             </h2>
-            <p className="text-slate-500 mt-2 max-w-xl">
+            <p className="text-slate-500 font-medium mt-2.5 max-w-xl text-base md:text-lg">
               Confira os próximos eventos de corrida com inscrições abertas e garanta sua vaga.
             </p>
           </div>
+          
+          {/* Badge Premium (Pill) */}
           {eventosFiltrados.length > 0 && (
-            <div className="text-sm font-semibold text-slate-500 bg-white px-4 py-2 rounded-lg shadow-sm border border-slate-200 shrink-0">
+            <div className="inline-flex items-center text-sm font-bold text-[#274BB5] bg-blue-50/80 backdrop-blur-sm px-5 py-2.5 rounded-full border border-blue-100 shadow-sm shrink-0">
               {eventosFiltrados.length} evento{eventosFiltrados.length > 1 && "s"} encontrado{eventosFiltrados.length > 1 && "s"}
             </div>
           )}
@@ -185,15 +208,15 @@ export default function EventList({ initialEventos }: EventListProps = {}) {
         {/* Event Grid */}
         {renderContent()}
 
-        {/* Show More Button */}
+        {/* Show More Button Premium */}
         {!loading && !error && hasMore && !showAll && (
-          <div className="mt-12 text-center">
+          <div className="mt-14 text-center">
             <button
               onClick={() => setShowAll(true)}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-slate-700 font-bold rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 hover:shadow-sm transition-all"
+              className="group inline-flex items-center gap-2 px-8 py-3 bg-transparent text-[#274BB5] font-bold rounded-full border-[1.5px] border-[#274BB5] hover:bg-[#274BB5] hover:text-white shadow-sm hover:shadow-md transition-all duration-300"
             >
               Carregar todos os eventos
-              <ChevronDown className="w-4 h-4 text-slate-400" />
+              <ChevronDown className="w-5 h-5 text-[#274BB5] group-hover:text-white transition-colors duration-300" />
             </button>
           </div>
         )}

@@ -79,14 +79,14 @@ export default function Header() {
             : "bg-gradient-to-r from-[#0C307A] via-[#041235] to-[#0C307A] py-4"
         }`}
       >
-        <div className="container-custom">
+        <div className="w-full px-6 md:px-12 lg:px-20">
           <div className="flex items-center justify-between h-14 md:h-16">
 
             {/* Logo */}
             {/* AQUI VOCÊ PODE AUMENTAR A LOGO MANUALMENTE: 
                 Altere o valor de "w-[240px]" (ex: w-[220px], w-[260px]) para o desktop
                 E "w-[150px]" para o mobile. Quanto maior, maior a logo vai ficar. */}
-            <Link href="/" className="flex-shrink-0 flex items-center justify-center pl-6">
+            <Link href="/" className="flex-shrink-0 flex items-center justify-center">
               <img
                 src="/CP_Logo_Texto.png"
                 alt="Conta Passos"

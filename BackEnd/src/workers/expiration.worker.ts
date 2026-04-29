@@ -405,6 +405,47 @@ async function limparLogsAntigos(): Promise<number> {
 }
 
 /**
+ * Encerrar inscrições de eventos cuja dataEncerramentoInscricoes já passou.
+ * Transita status para INSCRICOES_ENCERRADAS e invalida cache público.
+ */
+async function encerrarInscricoesPorData(): Promise<number> {
+  try {
+    const agora = new Date();
+
+    const eventos = await prisma.evento.findMany({
+      where: {
+        dataEncerramentoInscricoes: { not: null, lte: agora },
+        status: { in: ['PRE_VENDA', 'INSCRICOES_ABERTAS', 'ULTIMAS_UNIDADES'] },
+      },
+      select: { id: true, slug: true },
+    });
+
+    if (eventos.length === 0) return 0;
+
+    console.log(`[Worker] Encerrando inscrições de ${eventos.length} evento(s) por data`);
+
+    for (const evento of eventos) {
+      try {
+        await prisma.evento.update({
+          where: { id: evento.id },
+          data: { status: 'INSCRICOES_ENCERRADAS' },
+        });
+        await cacheService.del('eventos:publicos').catch(() => {});
+        await cacheService.del(`evento:slug:${evento.slug}`).catch(() => {});
+        console.log(`[Worker] Evento ${evento.id} (${evento.slug}) → INSCRICOES_ENCERRADAS por data`);
+      } catch (error) {
+        console.error(`[Worker] Erro ao encerrar evento ${evento.id}:`, error);
+      }
+    }
+
+    return eventos.length;
+  } catch (error) {
+    console.error('[Worker] Erro em encerrarInscricoesPorData:', error);
+    return 0;
+  }
+}
+
+/**
  * Executar ciclo do worker
  */
 async function executarCiclo(): Promise<void> {
@@ -423,13 +464,14 @@ async function executarCiclo(): Promise<void> {
     const pagamentosSincronizados = await sincronizarPagamentosConfirmados();
     const ofertasExpiradas = await expirarOfertasFila();
     const pedidosExpirados = await expirarPedidos();
+    const inscricoesEncerradas = await encerrarInscricoesPorData();
     const logsRemovidos = await limparLogsAntigos();
 
-    if (reservasExpiradas > 0 || pixExpirados > 0 || pagamentosSincronizados > 0 || ofertasExpiradas > 0 || pedidosExpirados > 0) {
-      console.log(`[Worker] Ciclo concluido: ${reservasExpiradas} reservas, ${pixExpirados} PIX, ${pagamentosSincronizados} pagamentos, ${ofertasExpiradas} ofertas, ${pedidosExpirados} pedidos expirados`);
+    if (reservasExpiradas > 0 || pixExpirados > 0 || pagamentosSincronizados > 0 || ofertasExpiradas > 0 || pedidosExpirados > 0 || inscricoesEncerradas > 0) {
+      console.log(`[Worker] Ciclo concluido: ${reservasExpiradas} reservas, ${pixExpirados} PIX, ${pagamentosSincronizados} pagamentos, ${ofertasExpiradas} ofertas, ${pedidosExpirados} pedidos expirados, ${inscricoesEncerradas} inscricoes encerradas`);
     }
 
-    const totalItems = reservasExpiradas + pixExpirados + pagamentosSincronizados + ofertasExpiradas + pedidosExpirados + logsRemovidos;
+    const totalItems = reservasExpiradas + pixExpirados + pagamentosSincronizados + ofertasExpiradas + pedidosExpirados + inscricoesEncerradas + logsRemovidos;
     prisma.workerLog.create({
       data: {
         jobName: 'expiration_worker',
@@ -494,12 +536,14 @@ export async function executarWorkerUmaVez(): Promise<{
   pagamentosSincronizados: number;
   ofertasExpiradas: number;
   pedidosExpirados: number;
+  inscricoesEncerradas: number;
 }> {
   const reservasExpiradas = await expirarReservas();
   const pixExpirados = await expirarPagamentosPix();
   const pagamentosSincronizados = await sincronizarPagamentosConfirmados();
   const ofertasExpiradas = await expirarOfertasFila();
   const pedidosExpirados = await expirarPedidos();
+  const inscricoesEncerradas = await encerrarInscricoesPorData();
 
   return {
     reservasExpiradas,
@@ -507,6 +551,7 @@ export async function executarWorkerUmaVez(): Promise<{
     pagamentosSincronizados,
     ofertasExpiradas,
     pedidosExpirados,
+    inscricoesEncerradas,
   };
 }
 

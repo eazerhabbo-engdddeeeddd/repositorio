@@ -153,29 +153,19 @@ export function EventHero({
                 </div>
             )}
 
-            {/* ── Mobile Fixed Header ───────────────────────── */}
-            <div className="md:hidden fixed top-0 left-0 right-0 z-50 h-[64px] bg-gradient-to-r from-[#0C307A] via-[#041235] to-[#0C307A] shadow-md flex items-center px-4">
+            {/* ── Barra Superior (Mobile) com design do Header ───────────────────────── */}
+            <div className="md:hidden w-full h-[76px] bg-gradient-to-r from-[#0C307A] via-[#041235] to-[#0C307A] flex items-center px-5">
                 <Link
                     href="/"
-                    className="flex items-center gap-2 text-white/80 hover:text-white transition-colors"
-                    aria-label="Voltar para eventos"
+                    className="flex items-center gap-2 text-white/80 hover:text-white transition-colors text-sm font-semibold"
                 >
                     <ArrowLeft className="w-5 h-5" />
+                    Voltar para eventos
                 </Link>
-                <div className="absolute left-1/2 -translate-x-1/2">
-                    <Image
-                        src="/CP_Logo_Texto.png"
-                        alt="Conta Passos"
-                        width={130}
-                        height={30}
-                        className="w-[130px] h-auto object-contain"
-                        priority
-                    />
-                </div>
             </div>
 
             {/* ── Responsive Banner Section ───────────────────────── */}
-            <div className="relative w-full bg-gray-50 md:bg-slate-900 pt-[64px] md:pt-6 md:pb-10 border-b border-slate-200 md:border-none">
+            <div className="relative w-full bg-gray-50 md:bg-slate-900 md:pt-6 md:pb-10 border-b border-slate-200 md:border-none">
                 {/* Background glows (Desktop only) */}
                 <div className="hidden md:block absolute inset-0 overflow-hidden pointer-events-none">
                     <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#274BB5]/20 rounded-full blur-3xl opacity-50" />

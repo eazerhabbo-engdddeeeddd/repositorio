@@ -542,21 +542,22 @@ function InscricaoContent() {
     const { minutos, segundos } = tempoRestante;
     const urgente = minutos < 2;
     return (
-      <div className={`flex items-center gap-2 text-sm font-bold px-3 py-1.5 rounded-full ${urgente ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>
+      <div className={`flex items-center gap-2 text-xs font-black px-4 py-2 rounded-full uppercase tracking-widest shadow-sm border transition-colors ${urgente ? 'bg-red-50 text-red-600 border-red-100 animate-pulse' : 'bg-blue-50 text-[#274BB5] border-blue-100'}`}>
         <Clock className="w-4 h-4" />
-        {String(minutos).padStart(2, '0')}:{String(segundos).padStart(2, '0')}
+        <span className="tabular-nums">{String(minutos).padStart(2, '0')}:{String(segundos).padStart(2, '0')}</span>
       </div>
     );
   };
 
   const renderFase1Categoria = () => (
-    <div className="space-y-6">
-      <div className="border-b border-slate-100 pb-6 mb-2">
-        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Selecione uma categoria</h2>
-        <p className="text-sm font-semibold text-slate-500 mt-1">Escolha a corrida que melhor se adapta a você.</p>
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex flex-col mb-4">
+        <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#60A5FA] mb-2">Passo 1</span>
+        <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">Escolha sua modalidade</h2>
+        <p className="text-slate-500 font-medium mt-2">Selecione a distância ideal para o seu desafio.</p>
       </div>
       
-      <div className="grid gap-4">
+      <div className="grid gap-5">
         {evento?.categorias.filter(c => {
           const vagas = c.vagasTotal;
           const ocupadas = c.vagasOcupadas + c.vagasReservadasAtivas;
@@ -565,18 +566,26 @@ function InscricaoContent() {
           <button
             key={cat.id}
             onClick={() => { setCategoriaSelec(cat); setStep('beneficiario'); setErroForm(null); }}
-            className="w-full text-left bg-white border-2 border-slate-100 hover:border-[#ed7424] hover:shadow-lg hover:shadow-orange-500/10 transition-all rounded-[1.5rem] p-6 group relative overflow-hidden cursor-pointer"
+            className="w-full text-left bg-white border border-slate-200 hover:border-[#274BB5] hover:shadow-[0_8px_30px_rgb(39,75,181,0.12)] transition-all duration-300 rounded-[2rem] p-6 sm:p-8 group relative overflow-hidden cursor-pointer"
           >
-            <div className="absolute inset-y-0 left-0 w-1.5 bg-[#ed7424] opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <div className="flex items-center justify-between">
+            <div className="absolute inset-y-0 left-0 w-2 bg-gradient-to-b from-[#274BB5] to-[#60A5FA] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 sm:gap-0">
               <div>
-                <p className="font-black text-slate-900 text-xl group-hover:text-[#ed7424] transition-colors">{cat.nome}</p>
-                <p className="text-sm font-bold text-slate-500 mt-1">{cat.distancia}</p>
+                <p className="font-black text-slate-900 text-xl sm:text-2xl group-hover:text-[#274BB5] transition-colors">{cat.nome}</p>
+                <div className="flex items-center gap-3 mt-3">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-100 text-[11px] font-black text-slate-500 uppercase tracking-widest group-hover:bg-blue-50 group-hover:text-[#274BB5] group-hover:border-blue-100 transition-colors">
+                    <Trophy className="w-3.5 h-3.5" />
+                    {cat.distancia}
+                  </span>
+                </div>
               </div>
-              <div className="text-right flex items-center gap-4">
-                <p className="text-2xl font-black text-slate-900">{formatarPreco(cat.valor)}</p>
-                <div className="w-10 h-10 rounded-full bg-slate-50 group-hover:bg-orange-50 flex items-center justify-center transition-colors">
-                  <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-[#ed7424]" />
+              <div className="flex items-center justify-between sm:justify-end sm:gap-6 border-t border-slate-100 sm:border-0 pt-4 sm:pt-0">
+                <div className="text-left sm:text-right">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 sm:text-right">Lote Atual</p>
+                  <p className="text-2xl sm:text-3xl font-black text-slate-900">{formatarPreco(cat.valor)}</p>
+                </div>
+                <div className="w-12 h-12 rounded-full bg-slate-50 group-hover:bg-[#274BB5] flex items-center justify-center transition-colors shrink-0 shadow-sm group-hover:shadow-lg group-hover:shadow-[#274BB5]/30">
+                  <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-white transition-colors" />
                 </div>
               </div>
             </div>
@@ -587,28 +596,30 @@ function InscricaoContent() {
   );
 
   const renderFase1Beneficiario = () => (
-    <div className="space-y-8">
-      <div className="flex items-center gap-4 border-b border-slate-100 pb-6">
-        <button onClick={() => { setStep('categoria'); setCategoriaSelec(null); }} className="p-2.5 bg-slate-50 hover:bg-slate-100 text-slate-500 rounded-xl border border-slate-200 transition-colors">
+    <div className="space-y-8 animate-in fade-in slide-in-from-right-8 duration-500">
+      <div className="flex items-center gap-5 border-b border-slate-100 pb-6">
+        <button onClick={() => { setStep('categoria'); setCategoriaSelec(null); }} className="p-3 bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-900 rounded-2xl border border-slate-200 transition-colors shadow-sm">
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight">Para quem é este ingresso?</h2>
-          <p className="text-sm font-semibold text-slate-500 mt-0.5">{categoriaSelec?.nome} <span className="mx-2">•</span> <span className="text-[#ed7424] font-bold">{formatarPreco(categoriaSelec?.valor ?? 0)}</span></p>
+          <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#60A5FA] mb-1 block">Passo 2</span>
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Para quem é a vaga?</h2>
+          <p className="text-sm font-semibold text-slate-500 mt-1">{categoriaSelec?.nome} <span className="mx-2">•</span> <span className="text-[#274BB5] font-black">{formatarPreco(categoriaSelec?.valor ?? 0)}</span></p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         {/* Para mim */}
         <button
           onClick={() => setTipoDestino('eu')}
-          className={`rounded-2xl border-2 p-6 text-left transition-all cursor-pointer ${tipoDestino === 'eu' ? 'border-[#ed7424] bg-orange-50/50 ring-4 ring-orange-500/10' : 'border-slate-100 hover:border-slate-200 shadow-sm'}`}
+          className={`rounded-[2rem] border-2 p-6 sm:p-8 text-left transition-all duration-300 cursor-pointer relative overflow-hidden ${tipoDestino === 'eu' ? 'border-[#274BB5] bg-white shadow-[0_8px_30px_rgb(39,75,181,0.12)]' : 'border-slate-100 bg-white hover:border-slate-300 shadow-sm'}`}
         >
-          <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-4 ${tipoDestino === 'eu' ? 'bg-[#ed7424] text-white' : 'bg-slate-100 text-slate-400'}`}>
+          {tipoDestino === 'eu' && <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#274BB5] to-[#60A5FA]" />}
+          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-6 shadow-sm transition-colors ${tipoDestino === 'eu' ? 'bg-[#274BB5] text-white' : 'bg-slate-50 text-slate-400 border border-slate-100'}`}>
             <User className="w-6 h-6" />
           </div>
-          <p className="font-black text-lg text-slate-900">Para mim</p>
-          {usuario ? <p className="text-sm font-medium text-slate-500 mt-1">{usuario.nome}</p> : <p className="text-sm font-medium text-slate-400 mt-1">Usar meus dados de login</p>}
+          <p className="font-black text-xl text-slate-900">Para mim</p>
+          {usuario ? <p className="text-sm font-semibold text-slate-500 mt-2">{usuario.nome}</p> : <p className="text-sm font-medium text-slate-400 mt-2">Usar meus dados cadastrados</p>}
         </button>
 
         {/* Para outra pessoa */}
@@ -620,38 +631,48 @@ function InscricaoContent() {
             }
             setTipoDestino('outro');
           }}
-          className={`rounded-2xl border-2 p-6 text-left transition-all cursor-pointer ${tipoDestino === 'outro' ? 'border-[#ed7424] bg-orange-50/50 ring-4 ring-orange-500/10' : 'border-slate-100 hover:border-slate-200 shadow-sm'}`}
+          className={`rounded-[2rem] border-2 p-6 sm:p-8 text-left transition-all duration-300 cursor-pointer relative overflow-hidden ${tipoDestino === 'outro' ? 'border-[#274BB5] bg-white shadow-[0_8px_30px_rgb(39,75,181,0.12)]' : 'border-slate-100 bg-white hover:border-slate-300 shadow-sm'}`}
         >
-          <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-4 ${tipoDestino === 'outro' ? 'bg-[#ed7424] text-white' : 'bg-slate-100 text-slate-400'}`}>
+          {tipoDestino === 'outro' && <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#274BB5] to-[#60A5FA]" />}
+          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-6 shadow-sm transition-colors ${tipoDestino === 'outro' ? 'bg-[#274BB5] text-white' : 'bg-slate-50 text-slate-400 border border-slate-100'}`}>
             <Users className="w-6 h-6" />
           </div>
-          <p className="font-black text-lg text-slate-900">Outra pessoa</p>
-          <p className="text-sm font-medium text-slate-400 mt-1">Preencher dados novos</p>
+          <p className="font-black text-xl text-slate-900">Outra pessoa</p>
+          <p className="text-sm font-semibold text-slate-400 mt-2">Preencher dados manualmente</p>
         </button>
       </div>
 
       {/* Formulário beneficiário */}
       {tipoDestino && (
-        <div className="space-y-6 bg-slate-50/80 rounded-3xl p-6 sm:p-8 border border-slate-100">
+        <div className="space-y-6 bg-white shadow-sm rounded-[2rem] p-6 sm:p-8 border border-slate-100 relative">
+          <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-[#274BB5] to-[#60A5FA] rounded-t-[2rem]" />
           {tipoDestino === 'eu' && usuario ? (
-            <div className="space-y-4">
-              <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm">
-                <p className="font-black text-lg text-slate-900">{usuario.nome}</p>
-                <div className="flex gap-4 mt-2">
-                  <p className="text-sm font-medium text-slate-500">{usuario.email}</p>
+            <div className="space-y-5 pt-2">
+              <div className="p-6 bg-slate-50 rounded-2xl border border-slate-100 shadow-sm">
+                <p className="font-black text-xl text-slate-900">{usuario.nome}</p>
+                <div className="flex flex-wrap gap-4 mt-3">
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-white border border-slate-200 text-sm font-semibold text-slate-600">{usuario.email}</span>
                   {usuario.cpf && (
-                    <p className="text-sm font-medium text-slate-500">CPF: <span className="text-slate-700">{formatarCPF(usuario.cpf)}</span></p>
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-white border border-slate-200 text-sm font-semibold text-slate-600">CPF: <span className="ml-1 text-slate-900 font-bold">{formatarCPF(usuario.cpf)}</span></span>
                   )}
                 </div>
               </div>
               {/* Se perfil incompleto (campos ausentes), solicitar os que faltam */}
               {(!usuario.cpf || !usuario.dataNascimento || !usuario.telefone || !usuario.cidade || !usuario.estado) && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-amber-50 border border-amber-200 rounded-xl p-4">
-                  <p className="sm:col-span-2 text-xs font-bold text-amber-700">Complete seu perfil para continuar:</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-blue-50/50 border border-blue-100 rounded-2xl p-5 sm:p-6">
+                  <div className="sm:col-span-2 flex items-start gap-3 mb-2">
+                    <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
+                      <AlertCircle className="w-4 h-4 text-[#274BB5]" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-black text-[#274BB5]">Ação Necessária</p>
+                      <p className="text-xs font-semibold text-slate-600 mt-0.5">Complete seu perfil para prosseguir com a inscrição.</p>
+                    </div>
+                  </div>
                   {!usuario.cpf && (
                     <div className="sm:col-span-2">
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-xs font-bold text-slate-500">CPF</label>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">CPF</label>
                         <button
                           type="button"
                           onClick={() => buscarPorCpf(formBenef.cpf, { force: true }).then(dados => {
@@ -662,8 +683,7 @@ function InscricaoContent() {
                             }));
                           })}
                           disabled={cpfStatus === "buscando" || formBenef.cpf.replace(/\D/g, "").length < 11}
-                          className="flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-[#ed7424] disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
-                          title="Buscar dados pelo CPF"
+                          className="flex items-center gap-1.5 text-xs font-bold text-[#274BB5] hover:text-[#163FB8] disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
                         >
                           {cpfStatus === "buscando"
                             ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -683,64 +703,64 @@ function InscricaoContent() {
                           const digits = masked.replace(/\D/g, '');
                           if (digits.length < 11) resetCpfStatus();
                         }}
-                        className={`w-full border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424] ${formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) ? 'border-red-400 bg-red-50' : 'border-slate-200'}`}
+                        className={`w-full bg-white border rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all ${formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) ? 'border-red-400 bg-red-50 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-200'}`}
                       />
                       {formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) && (
-                        <p className="text-xs text-red-500 mt-1">CPF inválido</p>
+                        <p className="text-xs font-semibold text-red-500 mt-1.5">CPF inválido</p>
                       )}
                     </div>
                   )}
                   {!usuario.dataNascimento && (
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1">Data de nascimento</label>
-                      <input type="date" value={formBenef.dataNascimento} onChange={e => setFormBenef(prev => ({ ...prev, dataNascimento: e.target.value }))} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]" />
+                      <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Data de nascimento</label>
+                      <input type="date" value={formBenef.dataNascimento} onChange={e => setFormBenef(prev => ({ ...prev, dataNascimento: e.target.value }))} className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all" />
                     </div>
                   )}
                   {!usuario.telefone && (
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1">Telefone</label>
-                      <input type="tel" placeholder="(00) 00000-0000" value={formBenef.telefone} onChange={e => setFormBenef(prev => ({ ...prev, telefone: e.target.value }))} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]" />
+                      <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Telefone</label>
+                      <input type="tel" placeholder="(00) 00000-0000" value={formBenef.telefone} onChange={e => setFormBenef(prev => ({ ...prev, telefone: e.target.value }))} className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all" />
                     </div>
                   )}
                   {!usuario.cidade && (
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1">Cidade</label>
-                      <input type="text" value={formBenef.cidade} onChange={e => setFormBenef(prev => ({ ...prev, cidade: e.target.value }))} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]" />
+                      <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Cidade</label>
+                      <input type="text" value={formBenef.cidade} onChange={e => setFormBenef(prev => ({ ...prev, cidade: e.target.value }))} className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all" />
                     </div>
                   )}
                   {!usuario.estado && (
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1">Estado</label>
-                      <select value={formBenef.estado} onChange={e => setFormBenef(prev => ({ ...prev, estado: e.target.value }))} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"><option value="">UF</option>{ESTADOS_BR.map(uf => <option key={uf} value={uf}>{uf}</option>)}</select>
+                      <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Estado</label>
+                      <select value={formBenef.estado} onChange={e => setFormBenef(prev => ({ ...prev, estado: e.target.value }))} className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"><option value="">UF</option>{ESTADOS_BR.map(uf => <option key={uf} value={uf}>{uf}</option>)}</select>
                     </div>
                   )}
                 </div>
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
               {([
                 { key: 'nome', label: 'Nome completo', type: 'text', full: true },
                 { key: 'email', label: 'Email', type: 'email', full: true },
-                { key: 'dataNascimento', label: 'Data de nascimento', type: 'date' },
+                { key: 'dataNascimento', label: 'Nascimento', type: 'date' },
                 { key: 'telefone', label: 'Telefone', type: 'tel', placeholder: '(00) 00000-0000' },
                 { key: 'cidade', label: 'Cidade', type: 'text' },
               ] as { key: keyof BeneficiarioForm; label: string; type: string; full?: boolean; placeholder?: string }[]).map(({ key, label, type, full, placeholder }) => (
                 <div key={key} className={full ? 'sm:col-span-2' : ''}>
-                  <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">{label}</label>
+                  <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">{label}</label>
                   <input
                     type={type}
                     placeholder={placeholder}
                     value={formBenef[key]}
                     onChange={e => setFormBenef(prev => ({ ...prev, [key]: e.target.value }))}
-                    className="w-full border border-slate-200 bg-white rounded-xl px-4 py-3.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424] transition-all"
+                    className="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-4 py-3.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"
                   />
                 </div>
               ))}
               {/* CPF com máscara, validação e lookup API Brasil */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">CPF</label>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">CPF</label>
                   <button
                     type="button"
                     onClick={() => buscarPorCpf(formBenef.cpf, { force: true }).then(dados => {
@@ -752,8 +772,7 @@ function InscricaoContent() {
                       }));
                     })}
                     disabled={cpfStatus === "buscando" || formBenef.cpf.replace(/\D/g, "").length < 11}
-                    className="flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-[#ed7424] disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
-                    title="Buscar dados pelo CPF"
+                    className="flex items-center gap-1.5 text-xs font-bold text-[#274BB5] hover:text-[#163FB8] disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
                   >
                     {cpfStatus === "buscando"
                       ? <Loader2 className="w-4 h-4 animate-spin" />
@@ -773,18 +792,18 @@ function InscricaoContent() {
                     const digits = masked.replace(/\D/g, '');
                     if (digits.length < 11) resetCpfStatus();
                   }}
-                  className={`w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424] ${formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) ? 'border-red-400 bg-red-50' : 'border-slate-200'}`}
+                  className={`w-full bg-slate-50 focus:bg-white border rounded-xl px-4 py-3.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all ${formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) ? 'border-red-400 bg-red-50 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-200'}`}
                 />
                 {formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) && (
-                  <p className="text-xs text-red-500 mt-1">CPF inválido</p>
+                  <p className="text-xs font-semibold text-red-500 mt-1.5">CPF inválido</p>
                 )}
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-500 mb-1">Sexo</label>
+                <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Sexo</label>
                 <select
                   value={formBenef.sexo}
                   onChange={e => setFormBenef(prev => ({ ...prev, sexo: e.target.value }))}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
+                  className="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-4 py-3.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"
                 >
                   <option value="">Selecionar</option>
                   <option value="M">Masculino</option>
@@ -793,11 +812,11 @@ function InscricaoContent() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-500 mb-1">Estado</label>
+                <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Estado</label>
                 <select
                   value={formBenef.estado}
                   onChange={e => setFormBenef(prev => ({ ...prev, estado: e.target.value }))}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
+                  className="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-4 py-3.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"
                 >
                   <option value="">UF</option>
                   {ESTADOS_BR.map(uf => <option key={uf} value={uf}>{uf}</option>)}
@@ -809,13 +828,13 @@ function InscricaoContent() {
       )}
 
       {erroForm && (
-        <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-xl p-3 text-sm text-red-700">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div className="flex items-center gap-3 bg-red-50/50 border border-red-200 rounded-2xl p-4 text-sm font-semibold text-red-600 shadow-sm">
+          <AlertCircle className="w-5 h-5 shrink-0" />
           {erroForm}
         </div>
       )}
 
-      <div className="flex gap-3">
+      <div className="flex gap-4 pt-4">
         {evento?.possuiKit ? (
           <button
             onClick={async () => {
@@ -831,17 +850,17 @@ function InscricaoContent() {
               } catch {}
               setStep('kit');
             }}
-            className="flex-1 flex items-center justify-center gap-2 bg-[#ed7424] hover:bg-[#de5a1a] text-white font-bold rounded-2xl py-3 transition-colors cursor-pointer disabled:cursor-not-allowed"
+            className="flex-1 flex items-center justify-center gap-3 bg-[#274BB5] hover:bg-[#163FB8] text-white font-black text-lg rounded-2xl py-4 transition-all shadow-[0_8px_20px_rgb(39,75,181,0.25)] hover:shadow-[0_12px_25px_rgb(39,75,181,0.35)] active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed"
           >
-            Próximo: Kit <ArrowRight className="w-4 h-4" />
+            Avançar para o Kit <ArrowRight className="w-5 h-5" />
           </button>
         ) : (
           <button
             onClick={adicionarInscricao}
             disabled={salvando}
-            className="flex-1 flex items-center justify-center gap-2 bg-[#ed7424] hover:bg-[#de5a1a] disabled:opacity-50 text-white font-bold rounded-2xl py-3 transition-colors cursor-pointer disabled:cursor-not-allowed"
+            className="flex-1 flex items-center justify-center gap-3 bg-[#274BB5] hover:bg-[#163FB8] disabled:opacity-50 text-white font-black text-lg rounded-2xl py-4 transition-all shadow-[0_8px_20px_rgb(39,75,181,0.25)] hover:shadow-[0_12px_25px_rgb(39,75,181,0.35)] active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed"
           >
-            {salvando ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Plus className="w-4 h-4" /> Adicionar ao carrinho</>}
+            {salvando ? <Loader2 className="w-6 h-6 animate-spin" /> : <><Plus className="w-5 h-5" /> Adicionar Inscrição</>}
           </button>
         )}
       </div>
@@ -853,40 +872,51 @@ function InscricaoContent() {
   const itensOpcionais: any[] = kitAtual?.itens?.filter((i: any) => i.isOpcional) ?? [];
 
   const renderFase1Kit = () => (
-    <div className="space-y-8">
-      <div className="flex items-center gap-4 border-b border-slate-100 pb-6">
-        <button onClick={() => setStep('beneficiario')} className="p-2.5 bg-slate-50 hover:bg-slate-100 text-slate-500 rounded-xl border border-slate-200 transition-colors">
+    <div className="space-y-8 animate-in fade-in slide-in-from-right-8 duration-500">
+      <div className="flex items-center gap-5 border-b border-slate-100 pb-6">
+        <button onClick={() => setStep('beneficiario')} className="p-3 bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-900 rounded-2xl border border-slate-200 transition-colors shadow-sm">
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight">Selecione seu Kit</h2>
-          <p className="text-sm font-semibold text-slate-500 mt-0.5">Complemente sua experiência no evento</p>
+          <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#60A5FA] mb-1 block">Passo 3</span>
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Selecione seu Kit</h2>
+          <p className="text-sm font-semibold text-slate-500 mt-1">Complemente sua experiência no evento</p>
         </div>
       </div>
 
       {kitsDisponiveis.length === 0 && (
-        <p className="text-slate-500 text-sm">Nenhum kit disponível para esta categoria.</p>
+        <p className="text-slate-500 font-medium">Nenhum kit disponível para esta categoria.</p>
       )}
 
       {/* Seleção do kit */}
-      {kitsDisponiveis.map((kit: any) => (
-        <button
-          key={kit.id}
-          onClick={() => { setKitSelecionado(kit.id === kitSelecionado ? null : kit.id); setKitSelecoes({}); setExtrasSelecao([]); }}
-          className={`w-full text-left rounded-2xl border-2 p-4 transition-all cursor-pointer ${kitSelecionado === kit.id ? 'border-[#ed7424] bg-orange-50' : 'border-slate-200 hover:border-slate-300'}`}
-        >
-          <p className="font-bold text-slate-900">{kit.nome}</p>
-          {kit.descricao && <p className="text-sm text-slate-500 mt-0.5">{kit.descricao}</p>}
-        </button>
-      ))}
+      <div className="grid gap-4">
+        {kitsDisponiveis.map((kit: any) => (
+          <button
+            key={kit.id}
+            onClick={() => { setKitSelecionado(kit.id === kitSelecionado ? null : kit.id); setKitSelecoes({}); setExtrasSelecao([]); }}
+            className={`w-full text-left rounded-[2rem] border p-6 sm:p-8 transition-all duration-300 cursor-pointer relative overflow-hidden ${kitSelecionado === kit.id ? 'border-[#274BB5] bg-white shadow-[0_8px_30px_rgb(39,75,181,0.12)]' : 'border-slate-200 bg-white hover:border-slate-300 shadow-sm'}`}
+          >
+            {kitSelecionado === kit.id && <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#274BB5] to-[#60A5FA]" />}
+            <div className="flex justify-between items-center">
+              <div>
+                <p className={`font-black text-xl transition-colors ${kitSelecionado === kit.id ? 'text-[#274BB5]' : 'text-slate-900'}`}>{kit.nome}</p>
+                {kit.descricao && <p className="text-sm font-medium text-slate-500 mt-2">{kit.descricao}</p>}
+              </div>
+              <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${kitSelecionado === kit.id ? 'border-[#274BB5] bg-[#274BB5]' : 'border-slate-300'}`}>
+                {kitSelecionado === kit.id && <CheckCircle className="w-4 h-4 text-white" />}
+              </div>
+            </div>
+          </button>
+        ))}
+      </div>
 
       {/* Itens obrigatórios com tamanho */}
       {kitAtual && itensObrigatorios.filter((i: any) => i.temTamanhos).length > 0 && (
-        <div className="bg-slate-50 rounded-2xl p-4 space-y-3">
-          <p className="text-sm font-bold text-slate-700">Itens inclusos:</p>
+        <div className="bg-slate-50/80 border border-slate-100 rounded-3xl p-6 space-y-4">
+          <p className="text-sm font-black text-slate-900 uppercase tracking-widest">Tamanhos do Kit</p>
           {itensObrigatorios.filter((i: any) => i.temTamanhos).map((item: any) => (
             <div key={item.id} className="pt-2">
-              <label className="block text-[11px] font-black text-slate-500 mb-2 uppercase tracking-widest">{item.nome}</label>
+              <label className="block text-xs font-bold text-slate-500 mb-3 uppercase tracking-wider">{item.nome}</label>
               <div className="flex flex-wrap gap-2">
                 {item.tamanhos.map((t: any) => {
                   const isSelected = kitSelecoes[item.id] === t.nome;
@@ -894,10 +924,10 @@ function InscricaoContent() {
                     <button
                       key={t.id}
                       onClick={() => setKitSelecoes(prev => ({ ...prev, [item.id]: t.nome }))}
-                      className={`px-4 py-2 rounded-xl text-sm font-bold border-2 transition-all cursor-pointer ${
+                      className={`px-5 py-2.5 rounded-xl text-sm font-bold border transition-all cursor-pointer ${
                         isSelected 
-                          ? 'border-[#ed7424] bg-[#ed7424] text-white shadow-md shadow-orange-500/20 scale-105' 
-                          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 active:scale-95'
+                          ? 'border-[#274BB5] bg-[#274BB5] text-white shadow-md shadow-[#274BB5]/20 scale-105' 
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 active:scale-95 shadow-sm'
                       }`}
                     >
                       {t.nome}
@@ -912,17 +942,17 @@ function InscricaoContent() {
 
       {/* Itens opcionais */}
       {kitAtual && itensOpcionais.length > 0 && (
-        <div className="bg-slate-50 rounded-2xl p-4 space-y-3">
-          <p className="text-sm font-bold text-slate-700">Itens opcionais:</p>
+        <div className="bg-slate-50/80 border border-slate-100 rounded-3xl p-6 space-y-4">
+          <p className="text-sm font-black text-slate-900 uppercase tracking-widest">Adicionais (Opcional)</p>
           {itensOpcionais.map((item: any) => {
             const selecionado = extrasSelecao.some(e => e.itemId === item.id);
             const esgotado = item.quantidade !== null && item.quantidadeUsada >= item.quantidade + item.quantidadeExtra;
             return (
-              <div key={item.id} className={`rounded-xl border-2 p-3 transition-all ${selecionado ? 'border-[#ed7424] bg-orange-50' : 'border-slate-200'} ${esgotado ? 'opacity-50' : ''}`}>
+              <div key={item.id} className={`rounded-2xl border p-4 bg-white shadow-sm transition-all ${selecionado ? 'border-[#274BB5] ring-2 ring-[#274BB5]/10' : 'border-slate-200'} ${esgotado ? 'opacity-50' : ''}`}>
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-bold text-sm text-slate-900">{item.nome}</p>
-                    {item.preco ? <p className="text-xs text-[#ed7424] font-bold">+{(item.preco / 100).toFixed(2).replace('.', ',')}</p> : <p className="text-xs text-green-600">Incluso</p>}
+                    <p className="font-bold text-slate-900">{item.nome}</p>
+                    {item.preco ? <p className="text-sm text-[#274BB5] font-black mt-1">+ {formatarPreco(item.preco)}</p> : <p className="text-sm text-emerald-600 font-bold mt-1">Incluso</p>}
                   </div>
                   <button
                     disabled={esgotado}
@@ -933,15 +963,15 @@ function InscricaoContent() {
                         setExtrasSelecao(prev => [...prev, { itemId: item.id }]);
                       }
                     }}
-                    className={`text-xs font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${selecionado ? 'bg-[#ed7424] text-white' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'}`}
+                    className={`text-xs font-bold px-4 py-2 rounded-xl transition-all cursor-pointer ${selecionado ? 'bg-[#274BB5] text-white shadow-md shadow-[#274BB5]/20' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                   >
                     {selecionado ? 'Remover' : 'Adicionar'}
                   </button>
                 </div>
                 {/* Tamanho do extra opcional */}
                 {selecionado && item.temTamanhos && (
-                  <div className="mt-4 pt-4 border-t border-slate-100">
-                    <label className="block text-[10px] font-black text-slate-400 mb-2 uppercase tracking-widest">Tamanho ({item.nome})</label>
+                  <div className="mt-5 pt-5 border-t border-slate-100">
+                    <label className="block text-xs font-bold text-slate-500 mb-3 uppercase tracking-wider">Tamanho ({item.nome})</label>
                     <div className="flex flex-wrap gap-2">
                       {item.tamanhos.map((t: any) => {
                         const currentSize = extrasSelecao.find(e => e.itemId === item.id)?.tamanho;
@@ -950,10 +980,10 @@ function InscricaoContent() {
                           <button
                             key={t.id}
                             onClick={() => setExtrasSelecao(prev => prev.map(ex => ex.itemId === item.id ? { ...ex, tamanho: t.nome } : ex))}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition-all cursor-pointer ${
+                            className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                               isSelected 
-                                ? 'border-[#ed7424] bg-[#ed7424] text-white shadow-sm shadow-orange-500/20 scale-105' 
-                                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 active:scale-95'
+                                ? 'border-[#274BB5] bg-[#274BB5] text-white shadow-md shadow-[#274BB5]/20 scale-105' 
+                                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 active:scale-95 shadow-sm'
                             }`}
                           >
                             {t.nome}
@@ -970,8 +1000,8 @@ function InscricaoContent() {
       )}
 
       {erroForm && (
-        <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-xl p-3 text-sm text-red-700">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div className="flex items-center gap-3 bg-red-50/50 border border-red-200 rounded-2xl p-4 text-sm font-semibold text-red-600 shadow-sm">
+          <AlertCircle className="w-5 h-5 shrink-0" />
           {erroForm}
         </div>
       )}
@@ -979,76 +1009,90 @@ function InscricaoContent() {
       <button
         onClick={adicionarInscricao}
         disabled={salvando}
-        className="w-full flex items-center justify-center gap-2 bg-[#ed7424] hover:bg-[#de5a1a] disabled:opacity-50 text-white font-bold rounded-2xl py-3 transition-colors"
+        className="w-full flex items-center justify-center gap-3 bg-[#274BB5] hover:bg-[#163FB8] disabled:opacity-50 text-white font-black text-lg rounded-2xl py-4 transition-all shadow-[0_8px_20px_rgb(39,75,181,0.25)] hover:shadow-[0_12px_25px_rgb(39,75,181,0.35)] active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed"
       >
-        {salvando ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Plus className="w-4 h-4" /> Adicionar ao carrinho</>}
+        {salvando ? <Loader2 className="w-6 h-6 animate-spin" /> : <><Plus className="w-5 h-5" /> Adicionar Inscrição</>}
       </button>
     </div>
   );
 
   const renderFase2Checkout = () => (
-    <div className="space-y-8">
-      <div className="flex items-center gap-4 border-b border-slate-100 pb-6">
-        <button onClick={() => setFase('carrinho')} className="p-2.5 bg-slate-50 hover:bg-slate-100 text-slate-500 rounded-xl border border-slate-200 transition-colors">
+    <div className="space-y-8 animate-in fade-in slide-in-from-right-8 duration-500">
+      <div className="flex items-center gap-5 border-b border-slate-100 pb-6">
+        <button onClick={() => setFase('carrinho')} className="p-3 bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-900 rounded-2xl border border-slate-200 transition-colors shadow-sm">
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight">Finalizar compra</h2>
-          <p className="text-sm font-semibold text-slate-500 mt-0.5">Escolha a forma de pagamento</p>
+          <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#60A5FA] mb-1 block">Pagamento</span>
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Finalizar compra</h2>
+          <p className="text-sm font-semibold text-slate-500 mt-1">Escolha a forma de pagamento</p>
         </div>
       </div>
 
       {/* Cupom */}
-      <div className="bg-slate-50/80 border border-slate-200 border-dashed rounded-2xl p-5 space-y-3">
-        <p className="font-extrabold text-slate-700 text-sm flex items-center gap-2">
-          <Tag className="w-4 h-4 text-slate-400" /> Possui cupom de desconto?
+      <div className="bg-slate-50/80 border border-slate-200 border-dashed rounded-3xl p-6 space-y-4">
+        <p className="font-black text-slate-900 text-sm flex items-center gap-2 uppercase tracking-widest">
+          <Tag className="w-4 h-4 text-[#274BB5]" /> Possui cupom de desconto?
         </p>
         {pedido?.cupomId ? (
-          <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
-            <p className="text-sm font-bold text-emerald-700">Cupom aplicado com sucesso!</p>
-            <button onClick={removerCupom} className="text-emerald-600 hover:text-red-600 font-bold text-xs uppercase transition-colors flex items-center gap-1">
+          <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-2xl p-5 shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
+                <CheckCircle className="w-5 h-5 text-emerald-600" />
+              </div>
+              <div>
+                <p className="text-sm font-black text-emerald-800">Cupom Aplicado</p>
+                <p className="text-xs font-semibold text-emerald-600">Desconto calculado com sucesso.</p>
+              </div>
+            </div>
+            <button onClick={removerCupom} className="text-emerald-600 hover:text-red-600 font-bold text-xs uppercase tracking-wider transition-colors px-4 py-2 hover:bg-red-50 rounded-xl">
               Remover
             </button>
           </div>
         ) : (
-          <div className="flex gap-2">
+          <div className="flex gap-3">
             <input
               type="text"
               placeholder="Digite seu cupom"
               value={cupomCodigo}
               onChange={e => setCupomCodigo(e.target.value.toUpperCase())}
-              className="flex-1 border border-slate-200 bg-white rounded-xl px-4 py-3 text-sm font-bold placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424] transition-all"
+              className="flex-1 bg-white border border-slate-200 rounded-xl px-5 py-4 text-sm font-bold placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all uppercase shadow-sm"
             />
             <button
               onClick={aplicarCupom}
               disabled={aplicandoCupom || !cupomCodigo.trim()}
-              className="px-6 py-3 bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white text-sm font-extrabold rounded-xl transition-colors"
+              className="px-8 py-4 bg-[#274BB5] hover:bg-[#163FB8] disabled:opacity-50 disabled:bg-slate-300 text-white text-sm font-black rounded-xl transition-all shadow-md shadow-[#274BB5]/20 cursor-pointer disabled:cursor-not-allowed"
             >
-              {aplicandoCupom ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Aplicar'}
+              {aplicandoCupom ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Aplicar'}
             </button>
           </div>
         )}
       </div>
 
       {/* Método de pagamento */}
-      <div className="space-y-4">
-        <p className="font-extrabold text-slate-900 text-lg">Forma de pagamento</p>
-        <div className="grid grid-cols-2 gap-3">
+      <div className="space-y-5">
+        <p className="font-black text-slate-900 text-lg uppercase tracking-widest text-[13px]">Como deseja pagar?</p>
+        <div className="grid grid-cols-2 gap-4">
           {(['PIX', 'CARTAO_CREDITO'] as const).map(m => (
             <button
               key={m}
               onClick={() => setMetodoPag(m)}
-              className={`rounded-2xl border-2 p-5 font-bold transition-all relative overflow-hidden cursor-pointer ${metodoPag === m ? 'border-[#ed7424] bg-orange-50 text-[#ed7424] ring-4 ring-orange-500/10' : 'border-slate-200 text-slate-500 hover:border-slate-300 bg-white'}`}
+              className={`rounded-[2rem] border-2 p-6 font-bold transition-all duration-300 relative overflow-hidden cursor-pointer shadow-sm ${metodoPag === m ? 'border-[#274BB5] bg-white shadow-[0_8px_30px_rgb(39,75,181,0.12)]' : 'border-slate-100 text-slate-500 hover:border-slate-300 bg-white'}`}
             >
+              {metodoPag === m && <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#274BB5] to-[#60A5FA]" />}
               {m === 'PIX' ? (
-                <div className="flex flex-col items-center gap-2">
-                  <QrCode className={`w-6 h-6 ${metodoPag === m ? 'text-[#ed7424]' : 'text-slate-400'}`} />
-                  <span>PIX</span>
+                <div className="flex flex-col items-center gap-3">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-colors ${metodoPag === m ? 'bg-[#274BB5] text-white shadow-md' : 'bg-slate-50 text-slate-400'}`}>
+                    <QrCode className="w-6 h-6" />
+                  </div>
+                  <span className={`text-sm tracking-wider uppercase ${metodoPag === m ? 'text-slate-900' : ''}`}>PIX</span>
                 </div>
               ) : (
-                 <div className="flex flex-col items-center gap-2">
-                  <CreditCard className={`w-6 h-6 ${metodoPag === m ? 'text-[#ed7424]' : 'text-slate-400'}`} />
-                  <span>Cartão</span>
+                 <div className="flex flex-col items-center gap-3">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-colors ${metodoPag === m ? 'bg-[#274BB5] text-white shadow-md' : 'bg-slate-50 text-slate-400'}`}>
+                    <CreditCard className="w-6 h-6" />
+                  </div>
+                  <span className={`text-sm tracking-wider uppercase ${metodoPag === m ? 'text-slate-900' : ''}`}>Cartão</span>
                 </div>
               )}
             </button>
@@ -1056,7 +1100,7 @@ function InscricaoContent() {
         </div>
         
         {metodoPag === 'CARTAO_CREDITO' && (
-          <div className="mt-4 p-5 bg-slate-50 rounded-2xl border border-slate-200/60">
+          <div className="mt-5 p-6 sm:p-8 bg-white rounded-[2rem] border border-slate-200 shadow-sm animate-in fade-in zoom-in-95 duration-300">
             <CartaoForm
               valorCentavos={pedido?.valorFinal ?? 0}
               cpf={usuario?.cpf?.replace(/\D/g, '') ?? ''}
@@ -1069,17 +1113,17 @@ function InscricaoContent() {
       </div>
 
       {erroForm && (
-        <div className="flex items-center gap-3 bg-red-50 border border-red-200 rounded-xl p-4 text-sm font-semibold text-red-700">
+        <div className="flex items-center gap-3 bg-red-50/50 border border-red-200 rounded-2xl p-4 text-sm font-semibold text-red-600 shadow-sm">
           <AlertCircle className="w-5 h-5 shrink-0" />
           {erroForm}
         </div>
       )}
 
-      <div className="pt-4 mt-8 border-t border-slate-100">
+      <div className="pt-6 mt-8 border-t border-slate-100">
         <button
           onClick={finalizarCompra}
           disabled={salvando || (metodoPag === 'CARTAO_CREDITO' && !tokenCartao)}
-          className="w-full flex items-center justify-center gap-2 bg-[#ed7424] hover:bg-[#de5a1a] disabled:opacity-50 disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:active:scale-100 text-white font-black rounded-2xl py-4 text-lg transition-all shadow-xl shadow-orange-500/30 active:scale-[0.98] outline-none focus:outline-none cursor-pointer disabled:cursor-not-allowed"
+          className="w-full flex items-center justify-center gap-3 bg-[#274BB5] hover:bg-[#163FB8] disabled:opacity-50 disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:active:scale-100 text-white font-black rounded-2xl py-4 text-lg transition-all shadow-[0_8px_20px_rgb(39,75,181,0.25)] hover:shadow-[0_12px_25px_rgb(39,75,181,0.35)] active:scale-[0.98] outline-none focus:outline-none cursor-pointer disabled:cursor-not-allowed"
         >
           {salvando ? <Loader2 className="w-6 h-6 animate-spin" /> : <>Pagar {formatarPreco(pedido?.valorFinal ?? 0)}</>}
         </button>
@@ -1093,48 +1137,56 @@ function InscricaoContent() {
 
     if (pag.metodoPagamento === 'PIX') {
       return (
-        <div className="space-y-6">
+        <div className="space-y-8 animate-in fade-in slide-in-from-right-8 duration-500">
           <div className="text-center">
-            <div className="w-16 h-16 bg-orange-50 rounded-full flex items-center justify-center mx-auto mb-4">
-              <QrCode className="w-8 h-8 text-[#ed7424]" />
+            <div className="w-20 h-20 bg-[#274BB5]/10 rounded-full flex items-center justify-center mx-auto mb-5">
+              <QrCode className="w-10 h-10 text-[#274BB5]" />
             </div>
-            <h2 className="text-2xl font-extrabold text-slate-900">Pague com PIX</h2>
-            <p className="text-slate-500 mt-1">{formatarPreco(pag.valor)}</p>
+            <h2 className="text-3xl font-black text-slate-900 tracking-tight">Pague com PIX</h2>
+            <p className="text-slate-500 font-medium mt-2">Valor total: <span className="font-black text-slate-900">{formatarPreco(pag.valor)}</span></p>
           </div>
 
           {pag.pixQrCodeBase64 && (
             <div className="flex justify-center">
-              <img
-                src={`data:image/png;base64,${pag.pixQrCodeBase64}`}
-                alt="QR Code PIX"
-                className="w-48 h-48 rounded-2xl border border-slate-200 p-2"
-              />
+              <div className="bg-white p-4 rounded-[2rem] shadow-[0_8px_30px_rgb(39,75,181,0.12)] border border-slate-100">
+                <img
+                  src={`data:image/png;base64,${pag.pixQrCodeBase64}`}
+                  alt="QR Code PIX"
+                  className="w-56 h-56 rounded-2xl"
+                />
+              </div>
             </div>
           )}
 
           {pag.pixCopiaECola && (
-            <div className="bg-slate-50 rounded-2xl p-4">
-              <p className="text-xs font-bold text-slate-500 mb-2">Copia e Cola</p>
-              <div className="flex items-center gap-2">
-                <p className="text-xs text-slate-700 break-all flex-1 font-mono">{pag.pixCopiaECola.slice(0, 40)}...</p>
+            <div className="bg-slate-50 border border-slate-100 rounded-[2rem] p-6 shadow-sm relative overflow-hidden">
+              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#274BB5] to-[#60A5FA]" />
+              <p className="text-xs font-black text-[#274BB5] mb-3 uppercase tracking-widest text-center">Copia e Cola</p>
+              <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-2xl p-2 pl-4">
+                <p className="text-xs font-medium text-slate-600 break-all flex-1 font-mono">{pag.pixCopiaECola.slice(0, 45)}...</p>
                 <button
                   onClick={() => navigator.clipboard.writeText(pag.pixCopiaECola!)}
-                  className="shrink-0 p-2 hover:bg-slate-200 rounded-xl transition-colors"
+                  className="shrink-0 flex items-center justify-center gap-2 px-4 py-3 bg-[#274BB5] hover:bg-[#163FB8] text-white rounded-xl transition-all shadow-md shadow-[#274BB5]/20 font-bold text-xs uppercase tracking-wider cursor-pointer"
                 >
-                  <Copy className="w-4 h-4" />
+                  <Copy className="w-4 h-4" /> Copiar
                 </button>
               </div>
             </div>
           )}
 
           {tempoRestante && !tempoRestante.expirado && (
-            <div className="flex items-center justify-center gap-2 text-amber-700 bg-amber-50 rounded-xl p-3 text-sm font-bold">
-              <Clock className="w-4 h-4" />
-              Expira em {String(tempoRestante.minutos).padStart(2, '0')}:{String(tempoRestante.segundos).padStart(2, '0')}
+            <div className="flex justify-center">
+              <div className="inline-flex items-center gap-2 text-[#274BB5] bg-blue-50 border border-blue-100 rounded-full px-5 py-2 text-sm font-bold shadow-sm">
+                <Clock className="w-4 h-4" />
+                Expira em {String(tempoRestante.minutos).padStart(2, '0')}:{String(tempoRestante.segundos).padStart(2, '0')}
+              </div>
             </div>
           )}
 
-          <p className="text-center text-slate-400 text-sm">Aguardando confirmação do pagamento...</p>
+          <div className="flex items-center justify-center gap-3 text-slate-500 font-medium text-sm pt-4">
+            <Loader2 className="w-4 h-4 animate-spin text-[#274BB5]" />
+            Aguardando confirmação do pagamento...
+          </div>
         </div>
       );
     }
@@ -1161,35 +1213,37 @@ function InscricaoContent() {
   };
 
   const renderConfirmado = () => (
-    <div className="space-y-6 text-center">
-      <div className="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mx-auto">
-        <CheckCircle className="w-10 h-10 text-green-500" />
+    <div className="space-y-6 text-center animate-in fade-in zoom-in-95 duration-500">
+      <div className="w-24 h-24 bg-emerald-50 rounded-[2rem] flex items-center justify-center mx-auto shadow-sm border border-emerald-100">
+        <CheckCircle className="w-12 h-12 text-emerald-500" />
       </div>
       <div>
-        <h2 className="text-2xl font-extrabold text-slate-900">Inscrição confirmada!</h2>
-        <p className="text-slate-500 mt-2">Os e-mails de confirmação foram enviados para cada participante.</p>
+        <h2 className="text-3xl font-black text-slate-900 tracking-tight">Inscrição confirmada!</h2>
+        <p className="text-slate-500 font-medium mt-2">Os e-mails de confirmação e tickets foram enviados para os participantes.</p>
       </div>
 
-      <div className="space-y-3 text-left">
+      <div className="space-y-3 text-left max-w-lg mx-auto pt-4">
         {pedido?.inscricoes.map(insc => (
-          <div key={insc.id} className="bg-white border border-green-200 rounded-2xl p-4">
-            <div className="flex items-center gap-3">
-              <Trophy className="w-5 h-5 text-[#ed7424]" />
-              <div>
-                <p className="font-bold text-slate-900">{insc.nomeAtleta}</p>
-                <p className="text-sm text-slate-500">{insc.categoria.nome} — {insc.categoria.distancia}</p>
-              </div>
+          <div key={insc.id} className="bg-white border border-slate-200 rounded-2xl p-5 flex items-center gap-4 shadow-sm hover:border-[#274BB5] transition-colors">
+            <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+              <Trophy className="w-6 h-6 text-[#274BB5]" />
+            </div>
+            <div>
+              <p className="font-black text-slate-900 text-lg leading-tight">{insc.nomeAtleta}</p>
+              <p className="text-xs font-bold text-slate-500 mt-1 uppercase tracking-wider">{insc.categoria.nome} • {insc.categoria.distancia}</p>
             </div>
           </div>
         ))}
       </div>
 
-      <Link
-        href={`/eventos/${slug}`}
-        className="inline-flex items-center gap-2 bg-[#ed7424] hover:bg-[#de5a1a] text-white font-bold rounded-2xl px-6 py-3 transition-colors"
-      >
-        Voltar ao evento
-      </Link>
+      <div className="pt-6">
+        <Link
+          href={`/eventos/${slug}`}
+          className="inline-flex items-center gap-3 bg-slate-900 hover:bg-slate-800 text-white font-black rounded-2xl px-8 py-4 transition-all shadow-[0_8px_20px_rgb(15,23,42,0.2)] active:scale-[0.98]"
+        >
+          Voltar para a página do evento
+        </Link>
+      </div>
     </div>
   );
 
@@ -1204,13 +1258,13 @@ function InscricaoContent() {
   if (erro && !pedido) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="bg-white max-w-md w-full rounded-[2rem] shadow-xl p-8 text-center border border-slate-100">
+        <div className="bg-white max-w-md w-full rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-8 sm:p-10 text-center border border-slate-100 animate-in fade-in slide-in-from-bottom-8">
           <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6">
             <AlertCircle className="w-10 h-10 text-red-500" />
           </div>
-          <h2 className="text-2xl font-black text-slate-900 mb-2">Ops! Tempo esgotado</h2>
-          <p className="text-slate-500 font-medium mb-8">{erro}</p>
-          <Link href={`/eventos/${slug}`} className="inline-flex w-full items-center justify-center gap-2 bg-[#ed7424] hover:bg-[#de5a1a] text-white font-bold rounded-2xl py-4 transition-colors shadow-lg shadow-orange-500/20 active:scale-[0.98]">
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mb-2 tracking-tight">Sessão Expirada</h2>
+          <p className="text-slate-500 font-medium mb-8 leading-relaxed">{erro}</p>
+          <Link href={`/eventos/${slug}`} className="inline-flex w-full items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-black text-lg rounded-2xl py-4 transition-all shadow-lg shadow-slate-900/20 active:scale-[0.98]">
             Voltar ao evento
           </Link>
         </div>
@@ -1248,22 +1302,22 @@ function InscricaoContent() {
             
             {/* Steps indicator - Only show if not confirmed/pagamento phase */}
             {fase !== 'confirmado' && fase !== 'pagamento' && (
-              <div className="flex items-center justify-between opacity-90 px-2">
-                <div className={`flex flex-col text-xs font-black uppercase tracking-widest transition-colors ${step === 'categoria' && fase === 'carrinho' ? 'text-[#ed7424]' : 'text-slate-400'}`}>
-                  <span>1. Ingressos</span>
+              <div className="flex items-center justify-between opacity-90 px-4 sm:px-8">
+                <div className={`flex flex-col text-[10px] font-black uppercase tracking-widest transition-colors ${step === 'categoria' && fase === 'carrinho' ? 'text-[#274BB5]' : 'text-slate-400'}`}>
+                  <span className="flex items-center gap-1.5"><div className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] text-white ${step === 'categoria' && fase === 'carrinho' ? 'bg-[#274BB5]' : 'bg-slate-300'}`}>1</div> Ingressos</span>
                 </div>
                 <div className="flex-1 h-0.5 bg-slate-200 mx-4 rounded-full"></div>
-                <div className={`flex flex-col text-xs font-black uppercase tracking-widest transition-colors ${step === 'beneficiario' || step === 'kit' ? 'text-[#ed7424]' : 'text-slate-400'}`}>
-                  <span>2. Detalhes</span>
+                <div className={`flex flex-col text-[10px] font-black uppercase tracking-widest transition-colors ${(step === 'beneficiario' || step === 'kit') && fase === 'carrinho' ? 'text-[#274BB5]' : 'text-slate-400'}`}>
+                  <span className="flex items-center gap-1.5"><div className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] text-white ${(step === 'beneficiario' || step === 'kit') && fase === 'carrinho' ? 'bg-[#274BB5]' : 'bg-slate-300'}`}>2</div> Detalhes</span>
                 </div>
                 <div className="flex-1 h-0.5 bg-slate-200 mx-4 rounded-full"></div>
-                <div className={`flex flex-col text-xs font-black uppercase tracking-widest transition-colors ${fase === 'checkout' ? 'text-[#ed7424]' : 'text-slate-400'}`}>
-                  <span>3. Pagamento</span>
+                <div className={`flex flex-col text-[10px] font-black uppercase tracking-widest transition-colors ${fase === 'checkout' ? 'text-[#274BB5]' : 'text-slate-400'}`}>
+                  <span className="flex items-center gap-1.5"><div className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] text-white ${fase === 'checkout' ? 'bg-[#274BB5]' : 'bg-slate-300'}`}>3</div> Pagamento</span>
                 </div>
               </div>
             )}
 
-            <div className="bg-white rounded-[2rem] border border-slate-200/60 shadow-xl shadow-slate-200/20 p-6 sm:p-10 transition-all">
+            <div className="bg-white rounded-[2rem] border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6 sm:p-10 transition-all">
               {fase === 'carrinho' && step === 'categoria' && renderFase1Categoria()}
               {fase === 'carrinho' && step === 'beneficiario' && renderFase1Beneficiario()}
               {fase === 'carrinho' && step === 'kit' && renderFase1Kit()}
@@ -1275,36 +1329,37 @@ function InscricaoContent() {
 
           {/* Sticky Sidebar (Cart) */}
           <div className="lg:col-span-4 sticky top-24 space-y-6">
-            <div className="bg-white rounded-[2rem] border border-slate-200/60 shadow-2xl shadow-slate-200/30 p-8">
-              <h3 className="text-xl font-extrabold text-slate-900 mb-6 flex items-center justify-between tracking-tight">
+            <div className="bg-white rounded-[2rem] border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6 sm:p-8 relative overflow-hidden">
+              <div className="absolute top-0 left-0 w-full h-1.5 bg-slate-900" />
+              <h3 className="text-xl font-black text-slate-900 mb-6 flex items-center justify-between tracking-tight pt-2">
                 Resumo do Pedido
-                <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center">
-                  <ShoppingCart className="w-5 h-5 text-slate-400" />
+                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center shadow-sm border border-slate-100">
+                  <ShoppingCart className="w-5 h-5 text-slate-500" />
                 </div>
               </h3>
 
               {inscricoesAtivas.length === 0 ? (
-                <div className="text-center py-8">
-                  <div className="w-16 h-16 rounded-full bg-slate-50 flex items-center justify-center mx-auto mb-4">
+                <div className="text-center py-10 bg-slate-50 rounded-2xl border border-slate-100 border-dashed">
+                  <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center mx-auto mb-4 shadow-sm">
                     <AlertCircle className="w-6 h-6 text-slate-300" />
                   </div>
-                  <p className="text-slate-500 font-semibold text-sm">Nenhum ingresso no<br/> seu carrinho ainda.</p>
+                  <p className="text-slate-500 font-semibold text-sm">Seu carrinho está vazio.</p>
                 </div>
               ) : (
-                <div className="space-y-5">
-                  <div className="space-y-4 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                <div className="space-y-6">
+                  <div className="space-y-5 max-h-[350px] overflow-y-auto pr-2 custom-scrollbar">
                     {inscricoesAtivas.map(insc => (
-                      <div key={insc.id} className="flex gap-4 justify-between group">
+                      <div key={insc.id} className="flex gap-4 justify-between group bg-slate-50 p-4 rounded-2xl border border-slate-100">
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-extrabold text-slate-900 truncate">{insc.nomeAtleta}</p>
-                          <p className="text-xs font-bold text-slate-500 mt-0.5">{insc.categoria.nome}</p>
+                          <p className="text-sm font-black text-slate-900 truncate">{insc.nomeAtleta}</p>
+                          <p className="text-[11px] font-bold text-slate-500 mt-1 uppercase tracking-widest">{insc.categoria.nome}</p>
                         </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-sm font-black text-slate-900">{formatarPreco(insc.valorFinal)}</p>
+                        <div className="text-right shrink-0 flex flex-col justify-between">
+                          <p className="text-sm font-black text-[#274BB5]">{formatarPreco(insc.valorFinal)}</p>
                           {fase === 'carrinho' && (
                              <button
                                onClick={() => removerInscricao(insc.id)}
-                               className="text-[10px] font-black uppercase tracking-wider text-slate-400 hover:text-red-500 transition-colors mt-1.5 opacity-0 group-hover:opacity-100"
+                               className="text-[10px] font-black uppercase tracking-wider text-slate-400 hover:text-red-500 transition-colors mt-2"
                              >
                                Remover
                              </button>
@@ -1314,15 +1369,15 @@ function InscricaoContent() {
                     ))}
                   </div>
 
-                  <div className="border-t-2 border-dashed border-slate-100 pt-5 space-y-3">
+                  <div className="border-t-2 border-dashed border-slate-200 pt-6 space-y-4">
                     <div className="flex justify-between text-sm font-bold text-slate-500">
                       <span>Subtotal</span>
-                      <span>{formatarPreco(pedido?.valorBruto ?? 0)}</span>
+                      <span className="text-slate-900">{formatarPreco(pedido?.valorBruto ?? 0)}</span>
                     </div>
                     
                     {(pedido?.valorDesconto ?? 0) > 0 && (
-                      <div className="flex justify-between text-sm font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-lg -mx-3">
-                        <span>Desconto</span>
+                      <div className="flex justify-between text-sm font-bold text-emerald-600 bg-emerald-50 px-3 py-2 rounded-xl -mx-3 border border-emerald-100">
+                        <span>Desconto Aplicado</span>
                         <span>−{formatarPreco(pedido?.valorDesconto ?? 0)}</span>
                       </div>
                     )}
@@ -1333,31 +1388,31 @@ function InscricaoContent() {
                       if (valorTaxa <= 0) return null;
                       return (
                         <div className="flex justify-between text-sm font-bold text-slate-500">
-                          <div className="flex items-center gap-1.5">
-                            <span>Taxa da Plataforma</span>
-                            <div className="relative">
+                          <div className="flex items-center gap-2">
+                            <span>Taxa de Serviço</span>
+                            <div className="relative group">
                               <button
                                 onClick={() => setShowTaxaTooltip(v => !v)}
                                 onBlur={() => setShowTaxaTooltip(false)}
-                                className="w-4 h-4 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer focus:outline-none peer"
+                                className="w-5 h-5 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer focus:outline-none"
                                 aria-label="Saiba mais sobre a taxa"
                               >
-                                <HelpCircle className="w-3 h-3 text-slate-400" />
+                                <HelpCircle className="w-3.5 h-3.5 text-slate-500" />
                               </button>
-                              <div className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 bg-slate-900 text-white text-xs rounded-xl px-3 py-2.5 z-50 shadow-xl pointer-events-none transition-opacity duration-150 peer-hover:opacity-100 ${showTaxaTooltip ? 'opacity-100' : 'opacity-0'}`}>
-                                <p className="font-semibold leading-relaxed">Taxa de serviço de 10% cobrada pela plataforma Conta Passos. Este valor é destinado à manutenção contínua e melhorias da plataforma.</p>
+                              <div className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-64 bg-slate-900 text-white text-xs rounded-xl px-4 py-3 z-50 shadow-2xl pointer-events-none transition-all duration-200 opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0`}>
+                                <p className="font-semibold leading-relaxed">Taxa de serviço da plataforma Conta Passos. Usada para garantir a segurança da transação e manutenção do sistema.</p>
                                 <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900" />
                               </div>
                             </div>
                           </div>
-                          <span>+{formatarPreco(valorTaxa)}</span>
+                          <span className="text-slate-900">+{formatarPreco(valorTaxa)}</span>
                         </div>
                       );
                     })()}
 
-                    <div className="flex justify-between text-xl font-black text-slate-900 pt-4 border-t border-slate-100 mt-4 tracking-tight">
+                    <div className="flex justify-between items-center text-2xl font-black text-slate-900 pt-5 border-t border-slate-100 tracking-tight">
                       <span>Total</span>
-                      <span className="text-[#ed7424]">{formatarPreco(pedido?.valorFinal ?? 0)}</span>
+                      <span className="text-[#274BB5]">{formatarPreco(pedido?.valorFinal ?? 0)}</span>
                     </div>
                   </div>
 
@@ -1366,14 +1421,14 @@ function InscricaoContent() {
                     <div className="pt-6">
                       <button
                         onClick={() => setFase('checkout')}
-                        className="w-full flex items-center justify-center gap-2 bg-[#ed7424] hover:bg-[#de5a1a] text-white font-extrabold rounded-xl py-4 transition-all shadow-xl shadow-orange-500/25 hover:-translate-y-0.5 cursor-pointer disabled:cursor-not-allowed"
+                        className="w-full flex items-center justify-center gap-3 bg-slate-900 hover:bg-slate-800 text-white font-black text-lg rounded-2xl py-4 transition-all shadow-[0_8px_20px_rgb(15,23,42,0.2)] active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed"
                       >
                         Avançar Pagamento <ArrowRight className="w-5 h-5" />
                       </button>
                     </div>
                   )}
 
-                  <div className="bg-amber-50 border border-amber-200/50 rounded-xl p-4 mt-6 block sm:hidden">
+                  <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 mt-6 block sm:hidden">
                     {pedido && renderTimer()}
                   </div>
                 </div>
@@ -1381,9 +1436,9 @@ function InscricaoContent() {
             </div>
 
             {/* Trust badge */}
-            <div className="flex items-center justify-center gap-3 text-[10px] font-black text-slate-400 uppercase tracking-widest opacity-80 pt-4">
+            <div className="flex items-center justify-center gap-3 text-[10px] font-black text-slate-400 uppercase tracking-widest opacity-80 pt-2 pb-8">
               <CheckCircle className="w-4 h-4 text-emerald-500" />
-              <span>Checkout 100% seguro e criptografado</span>
+              <span>Checkout Seguro e Criptografado</span>
             </div>
           </div>
           

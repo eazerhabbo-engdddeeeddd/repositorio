@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { Mail, ArrowRight, CheckCircle } from "lucide-react";
 
@@ -8,7 +9,7 @@ export default function Newsletter() {
   const [subscribed, setSubscribed] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!email) return;
 
@@ -24,15 +25,15 @@ export default function Newsletter() {
     <section id="contact" className="relative py-24 bg-white overflow-hidden border-t border-slate-100">
       
       {/* Background de Onda Claro */}
-      <div 
-        className="absolute inset-0 z-0 pointer-events-none opacity-[0.35] mix-blend-multiply"
-        style={{
-          backgroundImage: "url('/bg-white.png')",
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat"
-        }}
-      />
+      <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.35]" aria-hidden="true">
+        <Image
+          src="/bg-white.png"
+          alt=""
+          fill
+          sizes="100vw"
+          className="object-cover"
+        />
+      </div>
 
       <div className="relative z-10 w-full max-w-[1400px] mx-auto px-4 md:px-6">
         <div className="text-center max-w-3xl mx-auto">

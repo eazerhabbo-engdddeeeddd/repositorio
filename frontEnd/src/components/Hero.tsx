@@ -1,13 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight, Search, Calendar, X, Trophy, Users, MapPin, Target } from "lucide-react";
-import { useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { API_BASE } from "@/lib/api";
+import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 
-interface EventoDestaque {
+export interface EventoDestaque {
   id: string;
   titulo: string;
   slug: string;
@@ -18,23 +16,40 @@ interface EventoDestaque {
   estado: string;
 }
 
-// ─── Search bar "Airbnb Style" ───────────────────────────────────────────────
-function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataInicio, dataFim, setDataFim, onClear, hideExplore, className = "mt-6" }: {
-  onSubmit: (e: React.FormEvent) => void;
-  searchTerm: string; setSearchTerm: (v: string) => void;
-  dataInicio: string; setDataInicio: (v: string) => void;
-  dataFim: string; setDataFim: (v: string) => void;
-  onClear: () => void;
-  hideExplore?: boolean;
+// SearchBar owns its own state — parent never re-renders on keystrokes
+const SearchBar = memo(function SearchBar({
+  onSearch,
+  className = "mt-6",
+}: {
+  onSearch: (busca: string, dataInicio: string, dataFim: string) => void;
   className?: string;
 }) {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [dataInicio, setDataInicio] = useState("");
+  const [dataFim, setDataFim] = useState("");
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    onSearch(searchTerm.trim(), dataInicio, dataFim);
+  }
+
+  function handleClear() {
+    setSearchTerm("");
+    setDataInicio("");
+    setDataFim("");
+  }
+
+  const hasFilters = searchTerm || dataInicio || dataFim;
+
   return (
     <div className={`w-full flex justify-center relative z-30 px-4 ${className}`}>
       <div className="w-full max-w-5xl">
-        <form onSubmit={onSubmit} className="flex flex-col md:flex-row bg-white rounded-2xl md:rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-slate-200 p-1.5 md:p-3 overflow-hidden gap-1 md:gap-0">
-
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col md:flex-row bg-white rounded-2xl md:rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-slate-200 p-1.5 md:p-3 overflow-hidden gap-1 md:gap-0"
+        >
           {/* Busca por Nome */}
-          <div className="relative flex flex-col justify-center flex-1 px-3 md:px-6 py-1.5 md:py-2 hover:bg-slate-50 rounded-xl md:rounded-l-3xl transition-colors cursor-text group">
+          <div className="relative flex flex-col justify-center flex-1 px-3 md:px-6 py-1.5 md:py-2 hover:bg-slate-50 rounded-xl md:rounded-l-3xl transition-colors cursor-text">
             <label className="text-[10px] font-bold text-[#041235] uppercase tracking-wider mb-0.5">Qual evento?</label>
             <input
               type="text"
@@ -48,7 +63,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
           <div className="hidden md:block w-px bg-slate-200 self-stretch my-2" />
 
           {/* Data Início */}
-          <div className="relative flex flex-col justify-center w-full md:w-36 px-3 md:px-5 py-1.5 md:py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer group">
+          <div className="relative flex flex-col justify-center w-full md:w-36 px-3 md:px-5 py-1.5 md:py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer">
             <label className="text-[10px] font-bold text-[#041235] uppercase tracking-wider mb-0.5">A partir de</label>
             <div className="relative">
               {!dataInicio && (
@@ -60,7 +75,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
                 type="date"
                 value={dataInicio}
                 onChange={(e) => setDataInicio(e.target.value)}
-                className={`w-full bg-transparent text-sm focus:outline-none cursor-pointer [color-scheme:light] font-medium ${dataInicio ? 'text-slate-600' : 'text-transparent'}`}
+                className={`w-full bg-transparent text-sm focus:outline-none cursor-pointer [color-scheme:light] font-medium ${dataInicio ? "text-slate-600" : "text-transparent"}`}
               />
             </div>
           </div>
@@ -68,7 +83,7 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
           <div className="hidden md:block w-px bg-slate-200 self-stretch my-2" />
 
           {/* Data Fim */}
-          <div className="relative flex flex-col justify-center w-full md:w-36 px-3 md:px-5 py-1.5 md:py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer group">
+          <div className="relative flex flex-col justify-center w-full md:w-36 px-3 md:px-5 py-1.5 md:py-2 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer">
             <label className="text-[10px] font-bold text-[#041235] uppercase tracking-wider mb-0.5">Até</label>
             <div className="relative">
               {!dataFim && (
@@ -80,17 +95,17 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
                 type="date"
                 value={dataFim}
                 onChange={(e) => setDataFim(e.target.value)}
-                className={`w-full bg-transparent text-sm focus:outline-none cursor-pointer [color-scheme:light] font-medium ${dataFim ? 'text-slate-600' : 'text-transparent'}`}
+                className={`w-full bg-transparent text-sm focus:outline-none cursor-pointer [color-scheme:light] font-medium ${dataFim ? "text-slate-600" : "text-transparent"}`}
               />
             </div>
           </div>
 
           {/* Actions */}
           <div className="flex items-center gap-2 mt-2 md:mt-0 md:ml-2">
-            {(searchTerm || dataInicio || dataFim) && (
+            {hasFilters && (
               <button
                 type="button"
-                onClick={onClear}
+                onClick={handleClear}
                 className="flex items-center justify-center p-3 md:p-4 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors"
                 title="Limpar filtros"
               >
@@ -107,69 +122,40 @@ function SearchBar({ onSubmit, searchTerm, setSearchTerm, dataInicio, setDataIni
             </button>
           </div>
         </form>
-
       </div>
     </div>
   );
-}
+});
 
 // ─── Main component ──────────────────────────────────────────────────────────
-export default function Hero() {
+export default function Hero({ destaques }: { destaques: EventoDestaque[] }) {
   const router = useRouter();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [dataInicio, setDataInicio] = useState("");
-  const [dataFim, setDataFim] = useState("");
-  const [eventosDestaque, setEventosDestaque] = useState<EventoDestaque[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [fetchDone, setFetchDone] = useState(false);
 
   useEffect(() => {
-    fetch(`${API_BASE}/eventos`)
-      .then((r) => r.json())
-      .then((data) => {
-        const destaques = (data.eventos ?? []).filter(
-          (e: any) => e.destaque && e.bannerImagemUrl
-        );
-        setEventosDestaque(destaques);
-      })
-      .catch(() => { })
-      .finally(() => setFetchDone(true));
-  }, []);
-
-  useEffect(() => {
-    if (eventosDestaque.length < 2) return;
+    if (destaques.length < 2) return;
     const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % eventosDestaque.length);
+      setCurrentIndex((prev) => (prev + 1) % destaques.length);
     }, 8000);
     return () => clearInterval(interval);
-  }, [eventosDestaque.length]);
+  }, [destaques.length]);
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const params = new URLSearchParams();
-    if (searchTerm.trim()) params.set("busca", searchTerm.trim());
-    if (dataInicio) params.set("dataInicio", dataInicio);
-    if (dataFim) params.set("dataFim", dataFim);
-    const query = params.toString();
-    router.push(`/${query ? `?${query}` : ""}#events`);
-  }
+  const handleSearch = useCallback(
+    (busca: string, dataInicio: string, dataFim: string) => {
+      const params = new URLSearchParams();
+      if (busca) params.set("busca", busca);
+      if (dataInicio) params.set("dataInicio", dataInicio);
+      if (dataFim) params.set("dataFim", dataFim);
+      const query = params.toString();
+      router.push(`/${query ? `?${query}` : ""}#events`);
+    },
+    [router]
+  );
 
-  function handleClear() {
-    setSearchTerm("");
-    setDataInicio("");
-    setDataFim("");
-  }
+  const eventoAtual = destaques[currentIndex] ?? null;
 
-  const searchBarProps = { onSubmit: handleSubmit, onClear: handleClear, searchTerm, setSearchTerm, dataInicio, setDataInicio, dataFim, setDataFim, hideExplore: true };
-  const eventoAtual = eventosDestaque[currentIndex] ?? null;
-
-  // ── While fetch is pending, render nothing to avoid layout flash ──
-  if (!fetchDone) {
-    return <div className="h-[400px] bg-slate-50" />;
-  }
-
-  // ── NO featured events → original fallback ─────────────────────────────────
-  if (eventosDestaque.length === 0) {
+  // ── NO featured events → fallback ─────────────────────────────────────────
+  if (destaques.length === 0) {
     return (
       <section className="relative flex flex-col bg-slate-50 pt-28 pb-12">
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 w-full">
@@ -185,77 +171,80 @@ export default function Hero() {
             </p>
           </div>
         </div>
-
-        <SearchBar {...searchBarProps} />
+        <SearchBar onSearch={handleSearch} />
       </section>
     );
   }
 
+  // Only render active slide + adjacent neighbours — avoids decoding all images at once
+  const prevIndex = (currentIndex - 1 + destaques.length) % destaques.length;
+  const nextIndex = (currentIndex + 1) % destaques.length;
+  const visibleIndices = new Set([prevIndex, currentIndex, nextIndex]);
+
   // ── HAS featured events → premium banner hero ──────────────────────────────
   return (
     <section className="relative z-10 flex flex-col pt-[88px] md:pt-[96px] pb-4 md:pb-12">
-      {/* Container Full Width */}
       <div className="w-full">
         <div className="relative bg-[#041235] overflow-hidden group">
-
           <div className="relative w-full h-[450px] md:h-[550px] lg:h-[650px]">
-            {eventosDestaque.map((evento, i) => (
-              <div key={evento.id} className={`absolute inset-0 transition-opacity duration-1000 ${i === currentIndex ? "opacity-100 z-10" : "opacity-0 z-0"}`}>
+            {destaques.map((evento, i) => {
+              if (!visibleIndices.has(i)) return null;
+              return (
+                <div
+                  key={evento.id}
+                  className={`absolute inset-0 transition-opacity duration-1000 ${
+                    i === currentIndex ? "opacity-100 z-10" : "opacity-0 z-0"
+                  }`}
+                >
+                  {/* Mobile: card image */}
+                  <Image
+                    src={evento.cardImagemUrl || evento.bannerImagemUrl}
+                    alt={evento.titulo}
+                    fill
+                    sizes="100vw"
+                    className="object-cover block md:hidden"
+                    priority={i === 0}
+                  />
 
-                {/* Imagem de Fundo (Blur) para preencher buracos se a imagem principal for menor */}
-                <Image
-                  src={evento.bannerImagemUrl}
-                  alt=""
-                  fill
-                  sizes="100vw"
-                  className="object-cover blur-3xl opacity-60 scale-110"
-                  aria-hidden="true"
-                  priority={i === 0}
-                />
+                  {/* Desktop: banner image */}
+                  <Image
+                    src={evento.bannerImagemUrl}
+                    alt={evento.titulo}
+                    fill
+                    sizes="100vw"
+                    className="object-cover hidden md:block"
+                    priority={i === 0}
+                  />
 
-                {/* Mobile: card image (1080x1080, object-cover) */}
-                <Image
-                  src={evento.cardImagemUrl || evento.bannerImagemUrl}
-                  alt={evento.titulo}
-                  fill
-                  sizes="100vw"
-                  className="object-cover block md:hidden"
-                  priority={i === 0}
-                />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                </div>
+              );
+            })}
 
-                {/* Desktop: banner image */}
-                <Image
-                  src={evento.bannerImagemUrl}
-                  alt={evento.titulo}
-                  fill
-                  sizes="100vw"
-                  className="object-cover hidden md:block"
-                  priority={i === 0}
-                />
-
-                {/* Overlay sutil na base para dar peso e legibilidade se houver navegação */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-              </div>
-            ))}
-
-            {/* Clickable Overlay */}
+            {/* Clickable overlay */}
             <div
               className="absolute inset-0 z-20 cursor-pointer"
               onClick={() => eventoAtual && router.push(`/eventos/${eventoAtual.slug}`)}
             />
 
-            {/* Setas de navegação (Apenas visíveis no hover em desktop) */}
-            {eventosDestaque.length >= 2 && (
+            {/* Navigation arrows */}
+            {destaques.length >= 2 && (
               <>
                 <button
-                  onClick={(e) => { e.stopPropagation(); setCurrentIndex((p) => (p - 1 + eventosDestaque.length) % eventosDestaque.length); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCurrentIndex((p) => (p - 1 + destaques.length) % destaques.length);
+                  }}
                   className="absolute left-4 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/90 backdrop-blur border border-slate-200 shadow-lg flex items-center justify-center text-slate-800 hover:bg-white hover:scale-110 transition-all opacity-0 md:group-hover:opacity-100"
                   aria-label="Banner anterior"
                 >
                   <ChevronLeft className="w-6 h-6" />
                 </button>
                 <button
-                  onClick={(e) => { e.stopPropagation(); setCurrentIndex((p) => (p + 1) % eventosDestaque.length); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCurrentIndex((p) => (p + 1) % destaques.length);
+                  }}
                   className="absolute right-4 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/90 backdrop-blur border border-slate-200 shadow-lg flex items-center justify-center text-slate-800 hover:bg-white hover:scale-110 transition-all opacity-0 md:group-hover:opacity-100"
                   aria-label="Próximo banner"
                 >
@@ -264,15 +253,16 @@ export default function Hero() {
               </>
             )}
 
-            {/* Indicadores (Dots) flutuantes na base do banner */}
-            {eventosDestaque.length >= 2 && (
+            {/* Dots indicator */}
+            {destaques.length >= 2 && (
               <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-2 bg-black/30 backdrop-blur-md rounded-full">
-                {eventosDestaque.map((_, i) => (
+                {destaques.map((_, i) => (
                   <button
                     key={i}
                     onClick={() => setCurrentIndex(i)}
-                    className={`h-2 rounded-full transition-all duration-300 ${i === currentIndex ? "w-6 bg-white" : "w-2 bg-white/50 hover:bg-white/80"
-                      }`}
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      i === currentIndex ? "w-6 bg-white" : "w-2 bg-white/50 hover:bg-white/80"
+                    }`}
                     aria-label={`Banner ${i + 1}`}
                   />
                 ))}
@@ -282,9 +272,7 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* Search bar abaixo do banner */}
-      <SearchBar {...searchBarProps} hideExplore className="mt-8 md:mt-12" />
-
+      <SearchBar onSearch={handleSearch} className="mt-8 md:mt-12" />
     </section>
   );
 }

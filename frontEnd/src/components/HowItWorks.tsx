@@ -1,5 +1,4 @@
-"use client";
-
+import Image from "next/image";
 import { Search, CreditCard, Mail, Trophy, ShieldCheck, Clock, HeadphonesIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -59,16 +58,15 @@ export default function HowItWorks() {
       <section id="how-it-works" className="relative py-24 bg-white overflow-hidden">
         
         {/* Background de Onda */}
-      <div 
-        className="absolute inset-0 z-0 pointer-events-none opacity-40 mix-blend-multiply"
-        style={{
-          backgroundImage: "url('/bg-white.png')",
-          backgroundPosition: "center",
-          backgroundSize: "cover",
-          backgroundRepeat: "no-repeat",
-        }}
-        aria-hidden="true"
-      />
+      <div className="absolute inset-0 z-0 pointer-events-none opacity-40" aria-hidden="true">
+        <Image
+          src="/bg-white.png"
+          alt=""
+          fill
+          sizes="100vw"
+          className="object-cover"
+        />
+      </div>
 
       {/* Logo Gigante CP usando mask-image para pintar de azul */}
       <div className="absolute left-[-2%] md:left-[2%] top-0 md:-top-10 w-[400px] md:w-[650px] h-[650px] z-0 pointer-events-none -rotate-6 hidden md:block">
@@ -138,14 +136,16 @@ export default function HowItWorks() {
         <div className="relative bg-[#041235] rounded-[32px] p-8 md:p-12 overflow-hidden shadow-2xl shadow-blue-900/20 border border-[#274BB5]/10">
           
           {/* Imagem de Fundo (Escalada a partir do canto inferior direito para empurrar os "+" da esquerda para fora do banner) */}
-          <div className="absolute inset-0 z-0 pointer-events-none opacity-80 scale-[1.3] origin-bottom-right"
-               style={{
-                 backgroundImage: "url('/bg-blue.png')",
-                 backgroundSize: "cover",
-                 backgroundPosition: "bottom center",
-                 backgroundRepeat: "no-repeat"
-               }}
-          />
+          <div className="absolute inset-0 z-0 pointer-events-none opacity-80 scale-[1.3] origin-bottom-right">
+            <Image
+              src="/bg-blue.png"
+              alt=""
+              fill
+              sizes="100vw"
+              className="object-cover object-bottom"
+              aria-hidden="true"
+            />
+          </div>
 
           <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
             {trustBadges.map((badge, i) => (

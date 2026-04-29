@@ -24,7 +24,7 @@ const socialLinks = [
 ];
 
 export default function Footer() {
-  const currentYear = 2012; // Keep as requested, or maybe use new Date().getFullYear() later.
+  const currentYear = new Date().getFullYear();
 
   return (
     <footer className="bg-white border-t border-slate-200">

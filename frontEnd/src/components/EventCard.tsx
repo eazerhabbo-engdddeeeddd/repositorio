@@ -42,30 +42,23 @@ function formatarData(dataISO: string) {
     const mes = data.toLocaleDateString("pt-BR", { month: "short", timeZone: "UTC" }).replace(".", "").toUpperCase();
     const ano = data.toLocaleDateString("pt-BR", { year: "numeric", timeZone: "UTC" });
     return { curto: `${dia} ${mes}`, completo: `${dia} de ${mes}, ${ano}` };
-  } catch (error) {
+  } catch {
     return { curto: "?? ???", completo: "Data inválida" };
   }
 }
 
+const STATUS_CONFIG: Record<string, { label: string; bg: string; text: string; ring: string }> = {
+  PRE_VENDA:          { label: "Pré-Venda",         bg: "bg-purple-100", text: "text-purple-700", ring: "ring-purple-200" },
+  INSCRICOES_ABERTAS: { label: "Inscrições Abertas", bg: "bg-emerald-100", text: "text-emerald-700", ring: "ring-emerald-200" },
+  ULTIMAS_UNIDADES:   { label: "Últimas Vagas",      bg: "bg-amber-100",  text: "text-amber-700",  ring: "ring-amber-200"  },
+};
+const DEFAULT_STATUS = STATUS_CONFIG.INSCRICOES_ABERTAS;
+
 function EventCard({ evento, priority = false }: EventCardProps) {
   const router = useRouter();
-  const { curto, completo } = formatarData(evento.dataEvento);
+  const { completo } = formatarData(evento.dataEvento);
 
-  // Status map (Sem gradientes genéricos, foco em cores de sistema sólidas)
-  const getStatusConfig = () => {
-    switch (evento.status) {
-      case "PRE_VENDA":
-        return { label: "Pré-Venda", bg: "bg-purple-100", text: "text-purple-700", ring: "ring-purple-200" };
-      case "INSCRICOES_ABERTAS":
-        return { label: "Inscrições Abertas", bg: "bg-emerald-100", text: "text-emerald-700", ring: "ring-emerald-200" };
-      case "ULTIMAS_UNIDADES":
-        return { label: "Últimas Vagas", bg: "bg-amber-100", text: "text-amber-700", ring: "ring-amber-200" };
-      default:
-        return { label: "Inscrições Abertas", bg: "bg-emerald-100", text: "text-emerald-700", ring: "ring-emerald-200" };
-    }
-  };
-
-  const status = getStatusConfig();
+  const status = STATUS_CONFIG[evento.status] ?? DEFAULT_STATUS;
 
   // Pegar menor preço se disponível na API
   const precosValidos = evento.categorias?.map(c => c.valor).filter((v): v is number => v !== undefined && v !== null && v > 0);
@@ -74,7 +67,7 @@ function EventCard({ evento, priority = false }: EventCardProps) {
   return (
     <div
       onClick={() => router.push(`/eventos/${evento.slug}`)}
-      className="group flex flex-col bg-[#0A1F4D] rounded-2xl overflow-hidden cursor-pointer shadow-lg shadow-blue-900/10 hover:shadow-xl hover:shadow-blue-900/20 hover:-translate-y-1 transition-all duration-300 h-full [transform:translateZ(0)]"
+      className="group flex flex-col bg-[#0A1F4D] rounded-2xl overflow-hidden cursor-pointer shadow-lg shadow-blue-900/10 hover:shadow-xl hover:shadow-blue-900/20 hover:-translate-y-1 transition-[transform,box-shadow] duration-300 h-full [transform:translateZ(0)]"
     >
       {/* Imagem Cover */}
       <div className="relative h-48 sm:h-52 w-full overflow-hidden bg-slate-900">
@@ -82,7 +75,7 @@ function EventCard({ evento, priority = false }: EventCardProps) {
           src={evento.cardImagemUrl || evento.imagemCapa || "https://images.unsplash.com/photo-1571008887538-b36bb32f4571?q=80&w=600&auto=format&fit=crop"}
           alt={evento.titulo}
           fill
-          sizes="(max-width: 768px) 100vw, 33vw"
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
           priority={priority}
           className="object-cover transition-transform duration-700 group-hover:scale-105"
         />

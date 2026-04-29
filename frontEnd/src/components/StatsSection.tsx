@@ -1,9 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { useEffect, useRef } from "react";
 import { Award, CalendarDays, ClipboardCheck, ShieldCheck } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
-const stats = [
+interface Stat {
+  value: number;
+  suffix: string;
+  label: string;
+  sublabel?: string;
+  icon: LucideIcon;
+}
+
+const stats: Stat[] = [
   {
     value: 100,
     suffix: "%",
@@ -32,74 +42,62 @@ const stats = [
   },
 ];
 
-function CountUp({ end, decimals = 0 }: { end: number; decimals?: number }) {
-  const [count, setCount] = useState(0);
+// Escreve direto no DOM via ref — zero re-renders React durante a animação
+function CountUp({ end }: { end: number }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [inView, setInView] = useState(false);
 
   useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+
+    let rafId: number;
+
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-        }
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+
+        const duration = 2000;
+        const startTime = performance.now();
+
+        const tick = (now: number) => {
+          const elapsed = now - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          node.textContent = Math.round(eased * end).toLocaleString("pt-BR");
+          if (progress < 1) {
+            rafId = requestAnimationFrame(tick);
+          }
+        };
+
+        rafId = requestAnimationFrame(tick);
       },
       { threshold: 0.5 }
     );
 
-    if (ref.current) {
-      observer.observe(ref.current);
-    }
-
+    observer.observe(node);
     return () => {
-      if (ref.current) {
-        observer.unobserve(ref.current);
-      }
+      observer.disconnect();
+      cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [end]);
 
-  useEffect(() => {
-    if (!inView) return;
-
-    const duration = 2000;
-    const startTime = performance.now();
-    let rafId: number;
-
-    const tick = (now: number) => {
-      const elapsed = now - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
-      setCount(eased * end);
-      if (progress < 1) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        setCount(end);
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [inView, end]);
-
-  return (
-    <span ref={ref}>
-      {count.toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
-    </span>
-  );
+  return <span ref={ref}>{end.toLocaleString("pt-BR")}</span>;
 }
 
 export default function StatsSection() {
   return (
     <section className="relative py-24 bg-[#041235] overflow-hidden">
-      
-      {/* Imagem de Fundo (Onda Azul alinhada ao topo/direita para mostrar os detalhes) */}
-      <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.85]"
-           style={{
-             backgroundImage: "url('/bg-blue.png')",
-             backgroundSize: "cover",
-             backgroundPosition: "top right",
-             backgroundRepeat: "no-repeat"
-           }}
+
+      {/* bg-blue.png via Next/Image — entrega AVIF/WebP automático, sem bypass do pipeline */}
+      <Image
+        src="/bg-blue.png"
+        alt=""
+        fill
+        sizes="100vw"
+        className="object-cover object-right-top pointer-events-none select-none"
+        style={{ opacity: 0.85 }}
+        aria-hidden="true"
       />
 
       <div className="relative z-10 w-full max-w-[1400px] mx-auto px-4 md:px-6">
@@ -108,16 +106,16 @@ export default function StatsSection() {
           {/* Headline */}
           <div className="max-w-xl">
             <h2 className="text-4xl md:text-5xl lg:text-[54px] font-black text-white tracking-tight mb-8 leading-[1.1]">
-              Conta Passos: <br className="hidden md:block"/>
-              produção de corrida <br className="hidden md:block"/>
+              Conta Passos: <br className="hidden md:block" />
+              produção de corrida <br className="hidden md:block" />
               com <span className="text-[#274BB5]">padrão alto</span>
             </h2>
-            
-            {/* Linha separadora azul do mockup */}
-            <div className="h-1 w-16 bg-[#274BB5] rounded-full mb-8" /> 
-            
+
+            <div className="h-1 w-16 bg-[#274BB5] rounded-full mb-8" />
+
             <p className="text-blue-100/70 text-lg md:text-xl font-medium leading-relaxed">
-              Da estrutura à experiência do atleta, cuidamos de cada etapa para transformar eventos em grandes momentos.
+              Da estrutura à experiência do atleta, cuidamos de cada etapa para
+              transformar eventos em grandes momentos.
             </p>
           </div>
 
@@ -125,13 +123,11 @@ export default function StatsSection() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-14 lg:pl-12 lg:pt-4">
             {stats.map((stat, index) => (
               <div key={index} className="flex gap-6 items-start">
-                
-                {/* Ícone Circular */}
-                <div className="flex items-center justify-center w-14 h-14 rounded-full bg-[#041235] border-2 border-[#274BB5]/30 text-[#274BB5] shrink-0 shadow-[0_0_20px_rgba(39,75,181,0.15)] group-hover:border-[#274BB5] transition-colors">
+
+                <div className="flex items-center justify-center w-14 h-14 rounded-full bg-[#041235] border-2 border-[#274BB5]/30 text-[#274BB5] shrink-0">
                   <stat.icon className="w-6 h-6" strokeWidth={1.5} />
                 </div>
-                
-                {/* Textos da Estatística */}
+
                 <div className="flex flex-col mt-[-4px]">
                   <div className="flex items-baseline text-4xl md:text-5xl font-black text-white tracking-tighter mb-2">
                     <CountUp end={stat.value} />
@@ -140,13 +136,13 @@ export default function StatsSection() {
                   <div className="text-[11px] md:text-xs font-black text-[#274BB5] uppercase tracking-widest mb-1.5">
                     {stat.label}
                   </div>
-                  {"sublabel" in stat && stat.sublabel && (
+                  {stat.sublabel && (
                     <div className="text-xs md:text-sm text-blue-100/50 font-medium">
                       {stat.sublabel}
                     </div>
                   )}
                 </div>
-                
+
               </div>
             ))}
           </div>

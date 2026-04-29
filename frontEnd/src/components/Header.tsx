@@ -11,12 +11,6 @@ import { NotificacoesToast } from "@/components/NotificacoesToast";
 const navLinks = [
   { href: "#events", label: "Eventos" },
   { href: "#how-it-works", label: "Como Funciona" },
-  {
-    href: "https://wa.me/556182007257?text=Ol%C3%A1%2C%20Gostaria%20de%20solicitar%20um%20or%C3%A7amento%20do%20meu%20evento%2C%20por%20favor.",
-    label: "Orçamento",
-    external: true,
-    hidden: true,
-  },
 ];
 
 export default function Header() {
@@ -43,8 +37,9 @@ export default function Header() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Fecha dropdown ao clicar fora
+  // Listener registrado apenas quando o dropdown está aberto
   useEffect(() => {
+    if (!userMenuOpen) return;
     function handleClickOutside(e: MouseEvent) {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setUserMenuOpen(false);
@@ -52,56 +47,46 @@ export default function Header() {
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  }, [userMenuOpen]);
 
   return (
     <>
       {user?.tipo === "ATLETA" && <NotificacoesToast />}
       <header
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          scrolled 
-            ? "bg-gradient-to-r from-[#0C307A]/95 via-[#041235]/95 to-[#0C307A]/95 backdrop-blur-md shadow-lg py-2" 
-            : "bg-gradient-to-r from-[#0C307A] via-[#041235] to-[#0C307A] py-4"
+          scrolled
+            ? "bg-gradient-to-r from-[#0C307A] via-[#041235] to-[#0C307A] shadow-lg"
+            : "bg-gradient-to-r from-[#0C307A] via-[#041235] to-[#0C307A]"
         }`}
       >
-        <div className="w-full px-6 md:px-12 lg:px-20">
-          <div className="flex items-center justify-between h-14 md:h-16">
+        <div className="w-full px-5 md:px-12 lg:px-20">
+          <div className={`flex items-center justify-between transition-all duration-300 ${
+            scrolled ? "h-[64px] md:h-[72px]" : "h-[76px] md:h-[88px]"
+          }`}>
 
-            {/* Logo */}
-            {/* AQUI VOCÊ PODE AUMENTAR A LOGO MANUALMENTE: 
-                Altere o valor de "w-[240px]" (ex: w-[220px], w-[260px]) para o desktop
-                E "w-[150px]" para o mobile. Quanto maior, maior a logo vai ficar. */}
+            {/* Logo — Next/Image com width/height explícito para eliminar CLS */}
             <Link href="/" className="flex-shrink-0 flex items-center justify-center">
-              <img
+              <Image
                 src="/CP_Logo_Texto.png"
                 alt="Conta Passos"
-                className="w-[150px] md:w-[200px] lg:w-[240px] h-auto object-contain transition-opacity hover:opacity-80"
+                width={240}
+                height={55}
+                className="w-[180px] md:w-[210px] lg:w-[240px] h-auto object-contain transition-opacity hover:opacity-80"
+                priority
               />
             </Link>
 
-            {/* Desktop Navigation (Center) */}
+            {/* Desktop Navigation */}
             <nav className="hidden lg:flex items-center gap-10 absolute left-1/2 -translate-x-1/2">
-              {navLinks.filter((link) => !link.hidden).map((link) =>
-                link.external ? (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[15px] font-medium text-slate-200 hover:text-white transition-colors tracking-wide"
-                  >
-                    {link.label}
-                  </a>
-                ) : (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className="text-[15px] font-medium text-slate-200 hover:text-white transition-colors tracking-wide"
-                  >
-                    {link.label}
-                  </Link>
-                )
-              )}
+              {navLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="text-[15px] font-medium text-slate-200 hover:text-white transition-colors tracking-wide"
+                >
+                  {link.label}
+                </Link>
+              ))}
             </nav>
 
             {/* Desktop Actions */}
@@ -109,65 +94,65 @@ export default function Header() {
               {!loading && (
                 user ? (
                   <div className="flex items-center gap-4">
-                  {user.tipo === "ATLETA" && (
-                    <div className="text-white">
-                       <NotificacoesSino />
-                    </div>
-                  )}
-                  <div className="relative" ref={userMenuRef}>
-                    <button
-                      onClick={() => setUserMenuOpen((v) => !v)}
-                      className="flex items-center gap-2.5 pl-2 pr-4 py-1.5 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 transition-all shadow-sm"
-                    >
-                      {user.avatar ? (
-                        <Image src={user.avatar} alt="Foto de perfil" width={32} height={32} className="rounded-full object-cover border border-white/20" />
-                      ) : (
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#163FB8] to-[#3B66E0] flex items-center justify-center border border-white/20">
-                          <span className="text-white font-bold text-xs">
-                            {user.nome.charAt(0).toUpperCase()}
-                          </span>
-                        </div>
-                      )}
-                      <span className="text-sm font-medium text-white max-w-[120px] truncate">
-                        {user.nome.split(" ")[0]}
-                      </span>
-                      <svg className={`w-3.5 h-3.5 text-slate-300 transition-transform duration-200 ${userMenuOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
-
-                    {userMenuOpen && (
-                      <div className="absolute right-0 mt-3 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 transform opacity-100 scale-100 transition-all origin-top-right">
-                        <div className="px-5 py-3 border-b border-slate-100">
-                          <p className="text-sm font-bold text-slate-900 truncate">{user.nome}</p>
-                          <p className="text-xs text-slate-500 truncate mt-0.5">{user.email}</p>
-                        </div>
-                        <div className="p-1.5">
-                          <Link
-                            href={user.tipo === "ADMIN" ? "/admin" : user.tipo === "DEV" ? "/dev/overview" : "/atleta"}
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-slate-700 hover:text-[#163FB8] hover:bg-[#163FB8]/5 rounded-xl transition-colors"
-                          >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                            </svg>
-                            Minha Conta
-                          </Link>
-                        </div>
-                        <div className="p-1.5 border-t border-slate-100">
-                          <button
-                            onClick={() => { setUserMenuOpen(false); logout(); }}
-                            className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 rounded-xl transition-colors"
-                          >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                            </svg>
-                            Sair
-                          </button>
-                        </div>
+                    {user.tipo === "ATLETA" && (
+                      <div className="text-white">
+                        <NotificacoesSino />
                       </div>
                     )}
-                  </div>
+                    <div className="relative" ref={userMenuRef}>
+                      <button
+                        onClick={() => setUserMenuOpen((v) => !v)}
+                        className="flex items-center gap-2.5 pl-2 pr-4 py-1.5 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 transition-colors shadow-sm"
+                      >
+                        {user.avatar ? (
+                          <Image src={user.avatar} alt="Foto de perfil" width={32} height={32} className="rounded-full object-cover border border-white/20" />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#163FB8] to-[#3B66E0] flex items-center justify-center border border-white/20">
+                            <span className="text-white font-bold text-xs">
+                              {user.nome.charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                        )}
+                        <span className="text-sm font-medium text-white max-w-[120px] truncate">
+                          {user.nome.split(" ")[0]}
+                        </span>
+                        <svg className={`w-3.5 h-3.5 text-slate-300 transition-transform duration-200 ${userMenuOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </button>
+
+                      {userMenuOpen && (
+                        <div className="absolute right-0 mt-3 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50">
+                          <div className="px-5 py-3 border-b border-slate-100">
+                            <p className="text-sm font-bold text-slate-900 truncate">{user.nome}</p>
+                            <p className="text-xs text-slate-500 truncate mt-0.5">{user.email}</p>
+                          </div>
+                          <div className="p-1.5">
+                            <Link
+                              href={user.tipo === "ADMIN" ? "/admin" : user.tipo === "DEV" ? "/dev/overview" : "/atleta"}
+                              onClick={() => setUserMenuOpen(false)}
+                              className="flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-slate-700 hover:text-[#163FB8] hover:bg-[#163FB8]/5 rounded-xl transition-colors"
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                              </svg>
+                              Minha Conta
+                            </Link>
+                          </div>
+                          <div className="p-1.5 border-t border-slate-100">
+                            <button
+                              onClick={() => { setUserMenuOpen(false); logout(); }}
+                              className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 rounded-xl transition-colors"
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                              </svg>
+                              Sair
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <>
@@ -207,28 +192,26 @@ export default function Header() {
           mobileMenuOpen ? "opacity-100 visible" : "opacity-0 invisible"
         }`}
       >
-        {/* Backdrop */}
         <div
-          className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-500 ${
+          className={`absolute inset-0 bg-black/60 transition-opacity duration-500 ${
             mobileMenuOpen ? "opacity-100" : "opacity-0"
           }`}
           onClick={() => setMobileMenuOpen(false)}
         />
 
-        {/* Panel */}
         <div
           className={`absolute top-0 right-0 h-full w-full max-w-[300px] bg-white shadow-2xl transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             mobileMenuOpen ? "translate-x-0" : "translate-x-full"
           }`}
         >
           <div className="flex flex-col h-full">
-            <div className="flex items-center justify-between p-6 border-b border-slate-100 bg-[#040E21]">
+            <div className="flex-shrink-0 flex items-center justify-between px-5 h-[76px] border-b border-[#274BB5]/20 bg-gradient-to-r from-[#0C307A] via-[#041235] to-[#0C307A]">
               <Image
                 src="/CP_Logo_Texto.png"
                 alt="Conta Passos"
-                width={140}
-                height={32}
-                className="h-8 w-auto object-contain"
+                width={240}
+                height={55}
+                className="w-[150px] h-auto object-contain"
               />
               <button
                 onClick={() => setMobileMenuOpen(false)}
@@ -241,28 +224,15 @@ export default function Header() {
 
             <nav className="flex-1 p-4 overflow-y-auto">
               <div className="space-y-1">
-                {navLinks.filter((link) => !link.hidden).map((link) => (
-                  <div key={link.href}>
-                    {link.external ? (
-                      <a
-                        href={link.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="block px-4 py-3.5 text-[15px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#163FB8] rounded-xl transition-colors"
-                      >
-                        {link.label}
-                      </a>
-                    ) : (
-                      <Link
-                        href={link.href}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="block px-4 py-3.5 text-[15px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#163FB8] rounded-xl transition-colors"
-                      >
-                        {link.label}
-                      </Link>
-                    )}
-                  </div>
+                {navLinks.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block px-4 py-3.5 text-[15px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#163FB8] rounded-xl transition-colors"
+                  >
+                    {link.label}
+                  </Link>
                 ))}
               </div>
             </nav>

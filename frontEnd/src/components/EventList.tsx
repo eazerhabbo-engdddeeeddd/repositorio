@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import EventCard, { type Evento } from "./EventCard";
@@ -156,7 +157,7 @@ export default function EventList({ initialEventos }: EventListProps = {}) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
         {eventosVisiveis.map((evento, i) => (
-          <EventCard key={evento.id} evento={evento} priority={i < 4} />
+          <EventCard key={evento.id} evento={evento} priority={i < 2} />
         ))}
       </div>
     );
@@ -166,19 +167,19 @@ export default function EventList({ initialEventos }: EventListProps = {}) {
     <section id="events" className="relative pt-16 md:pt-28 pb-24 z-0">
       
       {/* Background de Onda (Wave PNG) estendido para cima */}
-      <div 
-        className="absolute left-0 right-0 -top-[150px] md:-top-[250px] bottom-0 z-0 pointer-events-none"
-        style={{
-          backgroundImage: "url('/bg-white-02.png')",
-          backgroundPosition: "top center",
-          backgroundSize: "cover",
-          backgroundRepeat: "no-repeat",
-        }}
-        aria-hidden="true"
-      />
+      <div className="absolute left-0 right-0 -top-[150px] md:-top-[250px] bottom-0 z-0 pointer-events-none">
+        <Image
+          src="/bg-white-02.png"
+          alt=""
+          fill
+          sizes="100vw"
+          className="object-cover object-top"
+          aria-hidden="true"
+        />
+      </div>
 
       {/* Background Animado (Framer Motion) posicionado sobre a onda */}
-      <div className="absolute inset-0 z-0 pointer-events-none opacity-40 mix-blend-multiply">
+      <div className="absolute inset-0 z-0 pointer-events-none opacity-40">
         <FloatingPaths position={1} colorClass="text-[#274BB5]" />
         <FloatingPaths position={-1} colorClass="text-[#041235]" />
       </div>
@@ -199,7 +200,7 @@ export default function EventList({ initialEventos }: EventListProps = {}) {
           
           {/* Badge Premium (Pill) */}
           {eventosFiltrados.length > 0 && (
-            <div className="inline-flex items-center text-sm font-bold text-[#274BB5] bg-blue-50/80 backdrop-blur-sm px-5 py-2.5 rounded-full border border-blue-100 shadow-sm shrink-0">
+            <div className="inline-flex items-center text-sm font-bold text-[#274BB5] bg-blue-50/80 px-5 py-2.5 rounded-full border border-blue-100 shadow-sm shrink-0">
               {eventosFiltrados.length} evento{eventosFiltrados.length > 1 && "s"} encontrado{eventosFiltrados.length > 1 && "s"}
             </div>
           )}

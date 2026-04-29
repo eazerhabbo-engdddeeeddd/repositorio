@@ -117,6 +117,11 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
         if (!statusPermitidos.includes(evento.status)) {
           return reply.status(400).send({ error: 'Evento não está aberto para inscrições', statusCode: 400 });
         }
+
+        if (evento.dataEncerramentoInscricoes && evento.dataEncerramentoInscricoes <= new Date()) {
+          return reply.status(409).send({ error: 'Inscrições encerradas', code: 'INSCRICOES_ENCERRADAS', statusCode: 409 });
+        }
+
         if (evento.idadeMinima && idade < evento.idadeMinima) {
           return reply.status(400).send({
             error: `Idade mínima para este evento é ${evento.idadeMinima} anos.`,

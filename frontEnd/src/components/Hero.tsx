@@ -183,7 +183,7 @@ export default function Hero({ destaques }: { destaques: EventoDestaque[] }) {
 
   // ── HAS featured events → premium banner hero ──────────────────────────────
   return (
-    <section className="relative z-10 flex flex-col pt-[88px] md:pt-[96px] pb-4 md:pb-12">
+    <section className="relative z-10 flex flex-col pt-[76px] md:pt-[88px] pb-4 md:pb-12">
       <div className="w-full">
         <div className="relative bg-[#041235] overflow-hidden group">
           <div className="relative w-full h-[450px] md:h-[550px] lg:h-[650px]">

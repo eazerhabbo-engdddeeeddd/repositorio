@@ -144,18 +144,18 @@ export function ConfigStep({
                 </div>
                 <div className="p-6">
                     <label className="flex items-center gap-4 cursor-pointer group">
-                        <div className={`w-10 h-10 rounded-xl border-2 flex items-center justify-center transition-all shrink-0 ${formData.destaque ? "bg-[#ed7424] border-[#ed7424]" : "border-slate-200 group-hover:border-slate-300"}`}
-                            onClick={() => {
-                                const next = { ...formData, destaque: !formData.destaque };
-                                setFormData(next);
-                            }}>
+                        <div className={`w-10 h-10 rounded-xl border-2 flex items-center justify-center transition-all shrink-0 ${formData.destaque ? "bg-[#ed7424] border-[#ed7424]" : "border-slate-200 group-hover:border-slate-300"}`}>
                             {formData.destaque && <Check className="w-5 h-5 text-white" strokeWidth={3} />}
                         </div>
                         <div>
                             <p className="text-sm font-semibold text-slate-800">Destacar na página inicial</p>
                             <p className="text-xs text-slate-500 mt-0.5">O evento aparecerá em destaque para novos visitantes</p>
                         </div>
-                        <input type="checkbox" name="destaque" checked={formData.destaque} onChange={handleChange} className="sr-only" />
+                        <input type="checkbox" name="destaque" checked={formData.destaque} onChange={(e) => {
+                            const next = { ...formData, destaque: e.target.checked };
+                            setFormData(next);
+                            autoSave(next);
+                        }} className="sr-only" />
                     </label>
                 </div>
             </div>

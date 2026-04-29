@@ -48,6 +48,8 @@
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior: none;
+    background-color: #041235;
   }
 
   body {
@@ -55,6 +57,7 @@
     background-color: var(--color-navy-dark);
     color: var(--color-slate-light);
     overflow-x: hidden;
+    overscroll-behavior-y: none;
   }
 
   h1,

@@ -142,12 +142,19 @@ export async function pedidosRoutes(app: FastifyInstance) {
       const { eventoId } = z.object({ eventoId: z.string().min(1) }).parse(request.body);
       const usuarioId = (request as any).usuario?.id ?? null;
 
-      const evento = await prisma.evento.findUnique({ where: { id: eventoId }, select: { id: true, status: true } });
+      const evento = await prisma.evento.findUnique({
+        where: { id: eventoId },
+        select: { id: true, status: true, dataEncerramentoInscricoes: true },
+      });
       if (!evento) return reply.status(404).send({ error: 'Evento não encontrado', statusCode: 404 });
 
       const statusPermitidos = ['PRE_VENDA', 'INSCRICOES_ABERTAS', 'ULTIMAS_UNIDADES'];
       if (!statusPermitidos.includes(evento.status)) {
         return reply.status(400).send({ error: 'Evento não está aberto para inscrições', statusCode: 400 });
+      }
+
+      if (evento.dataEncerramentoInscricoes && evento.dataEncerramentoInscricoes <= new Date()) {
+        return reply.status(409).send({ error: 'Inscrições encerradas', code: 'INSCRICOES_ENCERRADAS', statusCode: 409 });
       }
 
       const expiraEm = new Date(Date.now() + env.TEMPO_RESERVA_MINUTOS * 60_000);

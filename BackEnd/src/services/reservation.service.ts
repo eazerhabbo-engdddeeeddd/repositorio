@@ -125,7 +125,7 @@ export class ReservationService {
 
   /**
    * Verifica se a categoria esgotou e, se sim, fecha-a (ativo: false).
-   * Se todas as categorias do evento estiverem fechadas, marca evento como INSCRICOES_ESGOTADAS.
+   * Se todas as categorias do evento estiverem fechadas, marca evento como INSCRICOES_ENCERRADAS.
    * Deve ser chamado após confirmarInscricao.
    */
   async verificarEFecharCategoria(categoriaId: string, eventoId: string): Promise<void> {
@@ -174,7 +174,7 @@ export class ReservationService {
 
   /**
    * Verifica se a categoria pode ser reaberta após cancelamento de inscrição confirmada.
-   * Se o evento estava INSCRICOES_ESGOTADAS e ao menos uma categoria foi reaberta, volta para INSCRICOES_ABERTAS.
+   * O status do evento NÃO é revertido automaticamente — reabertura do evento é sempre manual pelo admin.
    * Deve ser chamado após cancelarInscricaoConfirmada.
    */
   async verificarEReaverturaCategoria(categoriaId: string, eventoId: string): Promise<void> {

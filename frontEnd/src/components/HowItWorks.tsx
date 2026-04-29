@@ -69,9 +69,9 @@ export default function HowItWorks() {
       </div>
 
       {/* Logo Gigante CP usando mask-image para pintar de azul */}
-      <div className="absolute left-[-2%] md:left-[2%] top-0 md:-top-10 w-[400px] md:w-[650px] h-[650px] z-0 pointer-events-none -rotate-6 hidden md:block">
+      <div className="absolute left-[5%] md:left-[10%] top-20 md:top-24 w-[300px] md:w-[450px] h-[450px] z-0 pointer-events-none hidden md:block">
         <div 
-          className="w-full h-full bg-[#041235] opacity-[0.05]"
+          className="w-full h-full bg-[#041235] opacity-[0.04]"
           style={{
             WebkitMaskImage: "url('/logoading.png')",
             WebkitMaskSize: "contain",

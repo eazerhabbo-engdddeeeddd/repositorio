@@ -172,7 +172,7 @@ export function EventHero({
             </div>
 
             {/* ── Responsive Banner Section ───────────────────────── */}
-            <div className="relative w-full bg-gray-50 md:bg-slate-900 md:pt-6 md:pb-10 border-b border-slate-200 md:border-none">
+            <div className="relative w-full bg-slate-900 md:bg-slate-900 md:pt-6 md:pb-10 border-b border-slate-200 md:border-none">
                 {/* Background glows (Desktop only) */}
                 <div className="hidden md:block absolute inset-0 overflow-hidden pointer-events-none">
                     <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#274BB5]/20 rounded-full blur-3xl opacity-50" />
@@ -193,7 +193,7 @@ export function EventHero({
                 </div>
 
                 <div className="w-full max-w-[1280px] mx-auto px-0 md:px-6 relative z-10">
-                    <div className="w-full overflow-hidden shadow-sm md:shadow-2xl md:ring-1 md:ring-white/10 md:rounded-[2rem] bg-slate-100 md:bg-slate-800">
+                    <div className="w-full overflow-hidden shadow-sm md:shadow-2xl md:ring-1 md:ring-white/10 md:rounded-[2rem] bg-slate-800">
                         {bannerImagemUrl ? (
                             <Image
                                 src={bannerImagemUrl}
@@ -205,8 +205,8 @@ export function EventHero({
                                 sizes="100vw"
                             />
                         ) : (
-                            <div className="aspect-[16/9] md:aspect-[21/9] bg-gradient-to-br from-slate-200 to-slate-300 md:from-slate-800 md:to-slate-900 flex items-center justify-center">
-                                <span className="text-slate-500 md:text-slate-600 font-bold text-sm md:text-xl uppercase tracking-widest">Sem imagem de capa</span>
+                            <div className="aspect-[16/9] md:aspect-[21/9] bg-gradient-to-br from-slate-700 to-slate-800 flex items-center justify-center">
+                                <span className="text-slate-400 font-bold text-sm md:text-xl uppercase tracking-widest">Sem imagem de capa</span>
                             </div>
                         )}
                     </div>

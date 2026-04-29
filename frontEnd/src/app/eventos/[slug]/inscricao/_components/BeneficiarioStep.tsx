@@ -19,6 +19,7 @@ export interface UsuarioLogado {
   cidade?: string;
   estado?: string;
   sexo?: string;
+  tipo?: string;
 }
 
 export interface BeneficiarioPayload {
@@ -134,7 +135,13 @@ function BeneficiarioStepInternal({
   onAvancarKit,
   onAdicionarInscricao,
 }: BeneficiarioStepProps) {
-  const [tipoDestino, setTipoDestino] = useState<"eu" | "outro" | null>(initialCache?.tipoDestino ?? null);
+  // Apenas usuários ATLETA podem usar "Para mim" — admins/devs/colaboradores
+  // sempre preenchem manualmente, pois a inscrição não é para eles.
+  const bloquearParaMim = !!usuario && usuario.tipo !== undefined && usuario.tipo !== "ATLETA";
+
+  const [tipoDestino, setTipoDestino] = useState<"eu" | "outro" | null>(
+    bloquearParaMim ? "outro" : (initialCache?.tipoDestino ?? null)
+  );
   const [formBenef, setFormBenef] = useState<BeneficiarioFormState>(initialCache?.formBenef ?? FORM_VAZIO);
   const [erroForm, setErroForm] = useState<string | null>(null);
   const { buscarPorCpf, cpfStatus, resetCpfStatus } = useCpfLookup();
@@ -144,12 +151,15 @@ function BeneficiarioStepInternal({
 
     if (tipoDestino === "outro") {
       if (!formBenef.nome.trim()) return { ok: false, erro: "Nome completo é obrigatório" };
+      if (formBenef.nome.trim().length < 3) return { ok: false, erro: "Nome deve ter pelo menos 3 caracteres" };
       if (!formBenef.email.trim()) return { ok: false, erro: "Email é obrigatório" };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formBenef.email.trim())) return { ok: false, erro: "Email inválido" };
       const cpfLimpo = formBenef.cpf.replace(/\D/g, "");
       if (!cpfLimpo) return { ok: false, erro: "CPF é obrigatório" };
       if (!validarCPF(cpfLimpo)) return { ok: false, erro: "CPF inválido" };
       if (!formBenef.dataNascimento) return { ok: false, erro: "Data de nascimento é obrigatória" };
-      if (!formBenef.telefone.trim()) return { ok: false, erro: "Telefone é obrigatório" };
+      if (!formBenef.telefone.trim()) return { ok: false, erro: "WhatsApp é obrigatório" };
+      if (formBenef.telefone.replace(/\D/g, "").length < 10) return { ok: false, erro: "WhatsApp deve ter pelo menos 10 dígitos (inclua o DDD)" };
       if (!formBenef.sexo) return { ok: false, erro: "Sexo é obrigatório" };
       if (!formBenef.cidade.trim()) return { ok: false, erro: "Cidade é obrigatória" };
       if (!formBenef.estado) return { ok: false, erro: "Estado é obrigatório" };
@@ -179,7 +189,7 @@ function BeneficiarioStepInternal({
       if (!validarCPF(formBenef.cpf)) return { ok: false, erro: "CPF inválido" };
     }
     if (!usuario.dataNascimento && !formBenef.dataNascimento) return { ok: false, erro: "Data de nascimento é obrigatória" };
-    if (!usuario.telefone && !formBenef.telefone.trim()) return { ok: false, erro: "Telefone é obrigatório" };
+    if (!usuario.telefone && !formBenef.telefone.trim()) return { ok: false, erro: "WhatsApp é obrigatório" };
     if (!usuario.cidade && !formBenef.cidade.trim()) return { ok: false, erro: "Cidade é obrigatória" };
     if (!usuario.estado && !formBenef.estado) return { ok: false, erro: "Estado é obrigatório" };
 
@@ -242,27 +252,29 @@ function BeneficiarioStepInternal({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        {/* Para mim */}
-        <button
-          onClick={() => { setTipoDestino("eu"); setErroForm(null); }}
-          className={`rounded-[2rem] border-2 p-6 sm:p-8 text-left transition-all duration-300 cursor-pointer relative overflow-hidden ${
-            tipoDestino === "eu"
-              ? "border-[#274BB5] bg-white shadow-[0_8px_30px_rgb(39,75,181,0.12)]"
-              : "border-slate-100 bg-white hover:border-slate-300 shadow-sm"
-          }`}
-        >
-          {tipoDestino === "eu" && <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#274BB5] to-[#60A5FA]" />}
-          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-6 shadow-sm transition-colors ${
-            tipoDestino === "eu" ? "bg-[#274BB5] text-white" : "bg-slate-50 text-slate-400 border border-slate-100"
-          }`}>
-            <User className="w-6 h-6" />
-          </div>
-          <p className="font-black text-xl text-slate-900">Para mim</p>
-          {usuario
-            ? <p className="text-sm font-semibold text-slate-500 mt-2">{usuario.nome}</p>
-            : <p className="text-sm font-medium text-slate-400 mt-2">Usar meus dados cadastrados</p>}
-        </button>
+      <div className={`grid grid-cols-1 ${bloquearParaMim ? "" : "sm:grid-cols-2"} gap-5`}>
+        {/* Para mim — escondido quando o usuário logado não é ATLETA */}
+        {!bloquearParaMim && (
+          <button
+            onClick={() => { setTipoDestino("eu"); setErroForm(null); }}
+            className={`rounded-[2rem] border-2 p-6 sm:p-8 text-left transition-all duration-300 cursor-pointer relative overflow-hidden ${
+              tipoDestino === "eu"
+                ? "border-[#274BB5] bg-white shadow-[0_8px_30px_rgb(39,75,181,0.12)]"
+                : "border-slate-100 bg-white hover:border-slate-300 shadow-sm"
+            }`}
+          >
+            {tipoDestino === "eu" && <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#274BB5] to-[#60A5FA]" />}
+            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-6 shadow-sm transition-colors ${
+              tipoDestino === "eu" ? "bg-[#274BB5] text-white" : "bg-slate-50 text-slate-400 border border-slate-100"
+            }`}>
+              <User className="w-6 h-6" />
+            </div>
+            <p className="font-black text-xl text-slate-900">Para mim</p>
+            {usuario
+              ? <p className="text-sm font-semibold text-slate-500 mt-2">{usuario.nome}</p>
+              : <p className="text-sm font-medium text-slate-400 mt-2">Usar meus dados cadastrados</p>}
+          </button>
+        )}
 
         {/* Para outra pessoa */}
         <button
@@ -279,7 +291,7 @@ function BeneficiarioStepInternal({
           }`}>
             <Users className="w-6 h-6" />
           </div>
-          <p className="font-black text-xl text-slate-900">Outra pessoa</p>
+          <p className="font-black text-xl text-slate-900">{bloquearParaMim ? "Dados do atleta" : "Outra pessoa"}</p>
           <p className="text-sm font-semibold text-slate-400 mt-2">Preencher dados manualmente</p>
         </button>
       </div>
@@ -438,7 +450,7 @@ function FormEu({ usuario, formBenef, setFormBenef, cpfStatus, buscarPorCpf, res
 
           {!usuario.telefone && (
             <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Telefone</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">WhatsApp</label>
               <input
                 type="tel"
                 placeholder="(00) 00000-0000"
@@ -492,7 +504,7 @@ const CAMPOS_OUTRO: CampoOutro[] = [
   { key: "nome", label: "Nome completo", type: "text", full: true },
   { key: "email", label: "Email", type: "email", full: true },
   { key: "dataNascimento", label: "Data de nascimento", type: "date" },
-  { key: "telefone", label: "Telefone", type: "tel", placeholder: "(00) 00000-0000" },
+  { key: "telefone", label: "WhatsApp", type: "tel", placeholder: "(00) 00000-0000" },
   { key: "cidade", label: "Cidade", type: "text" },
 ];
 
@@ -550,6 +562,12 @@ function FormOutro({ formBenef, setFormBenef, cpfStatus, buscarPorCpf, resetCpfS
         />
         {formBenef.cpf.replace(/\D/g, "").length === 11 && !validarCPF(formBenef.cpf) && (
           <p className="text-xs font-semibold text-red-500 mt-1.5">CPF inválido</p>
+        )}
+        {cpfStatus === "nao_encontrado" && (
+          <p className="text-xs font-semibold text-amber-600 mt-1.5">CPF não encontrado. Preencha os dados manualmente.</p>
+        )}
+        {cpfStatus === "encontrado" && (
+          <p className="text-xs font-semibold text-emerald-600 mt-1.5">Dados encontrados! Nome e data de nascimento preenchidos.</p>
         )}
       </div>
 

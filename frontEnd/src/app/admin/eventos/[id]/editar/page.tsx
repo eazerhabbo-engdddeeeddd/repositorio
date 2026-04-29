@@ -105,8 +105,8 @@ const STEPS = [
   { id: 1, label: "Informações Básicas", icon: FileText, short: "Básico" },
   { id: 2, label: "Datas e Inscrições", icon: Users, short: "Datas" },
   { id: 3, label: "Localização", icon: MapPin, short: "Local" },
-  { id: 4, label: "Categorias", icon: ChevronRight, short: "Categ." },
-  { id: 5, label: "Kits e Retirada", icon: Package, short: "Kits" },
+  { id: 4, label: "Kits e Retirada", icon: Package, short: "Kits" },
+  { id: 5, label: "Categorias", icon: ChevronRight, short: "Categ." },
   { id: 6, label: "Cupons", icon: Ticket, short: "Cupons" },
   { id: 7, label: "Mídia e Imagens", icon: ImageIcon, short: "Mídia" },
   { id: 8, label: "Configurações", icon: Settings, short: "Config" },
@@ -350,7 +350,6 @@ export default function EditarEventoPage() {
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     const { name, value, type } = e.target;
     const checked = (e.target as HTMLInputElement).checked;
-    if (name === "descricao" && value.length > 200) return;
     const next = { ...formData, [name]: type === "checkbox" ? checked : value };
     setFormData(next);
     if (autoSaveTimeoutRef.current) clearTimeout(autoSaveTimeoutRef.current);
@@ -670,14 +669,6 @@ export default function EditarEventoPage() {
             {step === 2 && <DatesStep {...stepProps} />}
             {step === 3 && <LocationStep {...stepProps} handleCepChange={handleCepChange} buscarCep={buscarCep} />}
             {step === 4 && (
-              <CategoriesStep
-                modalidades={modalidades}
-                setModalidades={setModalidades}
-                categoriasParaDeletar={categoriasParaDeletar}
-                setCategoriasParaDeletar={setCategoriasParaDeletar}
-              />
-            )}
-            {step === 5 && (
               <KitsStep
                 formData={formData}
                 setFormData={setFormData}
@@ -689,6 +680,14 @@ export default function EditarEventoPage() {
                     ? modalidades.filter(m => m.vagasTotal !== null).reduce((a, m) => a + (m.vagasTotal ?? 0), 0)
                     : null
                 }
+              />
+            )}
+            {step === 5 && (
+              <CategoriesStep
+                modalidades={modalidades}
+                setModalidades={setModalidades}
+                categoriasParaDeletar={categoriasParaDeletar}
+                setCategoriasParaDeletar={setCategoriasParaDeletar}
               />
             )}
             {step === 6 && (

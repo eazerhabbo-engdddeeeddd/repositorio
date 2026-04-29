@@ -200,8 +200,13 @@ export default function EventList({ initialEventos }: EventListProps = {}) {
           
           {/* Badge Premium (Pill) */}
           {eventosFiltrados.length > 0 && (
-            <div className="inline-flex items-center text-sm font-bold text-[#274BB5] bg-blue-50/80 px-5 py-2.5 rounded-full border border-blue-100 shadow-sm shrink-0">
-              {eventosFiltrados.length} evento{eventosFiltrados.length > 1 && "s"} encontrado{eventosFiltrados.length > 1 && "s"}
+            <div className="inline-flex items-center gap-2 text-sm font-bold text-[#274BB5] bg-blue-50/80 px-5 py-2.5 rounded-full border border-blue-100 shadow-sm shrink-0">
+              <span>🏃</span>
+              <span>
+                {eventosFiltrados.length === 1
+                  ? "1 evento disponível"
+                  : `${eventosFiltrados.length} eventos disponíveis`}
+              </span>
             </div>
           )}
         </div>

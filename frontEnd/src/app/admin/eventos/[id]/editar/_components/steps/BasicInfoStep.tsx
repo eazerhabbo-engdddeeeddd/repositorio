@@ -77,7 +77,7 @@ export function BasicInfoStep({ formData, handleChange }: Props) {
             </SectionCard>
 
             <SectionCard title="Descrição e Regulamento" description="Textos exibidos na página pública do evento">
-                <Field label="Descrição" required hint={`${formData.descricao.length}/200 caracteres — apareça nos cards da listagem`}>
+                <Field label="Descrição" required hint="Aparece nos cards de listagem do evento">
                     <textarea
                         name="descricao" value={formData.descricao}
                         onChange={handleChange} required rows={3}

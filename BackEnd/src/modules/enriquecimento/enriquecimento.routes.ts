@@ -93,6 +93,9 @@ async function consultarApiBrasil(cpf: string): Promise<CpfResult | null> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const data: any = await res.json().catch(() => ({}));
 
+  // LOG TEMPORÁRIO — remover após diagnóstico
+  console.log('[EnriquecimentoCPF] Resposta bruta:', JSON.stringify(data, null, 2));
+
   // Estrutura real: data.response.content.nome.conteudo.{nome, data_nascimento, sexo}
   const conteudo = data?.response?.content?.nome?.conteudo ?? {};
 

@@ -510,25 +510,27 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
                                           ⚠ Total distribuído excede a quantidade do item ({totalDistribuido} &gt; {totalItem})
                                         </p>
                                       )}
-                                      <div className="space-y-2 pt-1">
+                                      <div className="grid grid-cols-3 gap-3 pt-1">
                                         {item.tamanhos.map(t => (
-                                          <div key={t.id} className="flex items-center gap-3">
-                                            <span className="text-sm font-bold text-slate-700 w-10 shrink-0">{t.nome}</span>
-                                            <input
-                                              type="number"
-                                              min={0}
-                                              value={t.quantidade || 0}
-                                              onChange={e => atualizarQuantidadeTamanho(kit.id, item.id, t.id, Number(e.target.value))}
-                                              className="w-24 px-3 py-1.5 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
-                                            />
-                                            <span className="text-xs text-slate-400">un.</span>
-                                            <button
-                                              type="button"
-                                              onClick={() => removerTamanho(kit.id, item.id, t.id)}
-                                              className="ml-auto p-1 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"
-                                            >
-                                              <Trash2 className="w-3.5 h-3.5" />
-                                            </button>
+                                          <div key={t.id} className="flex flex-col gap-1 bg-white border border-slate-200 rounded-xl p-2.5">
+                                            <span className="text-xs font-bold text-slate-700 truncate leading-tight">{t.nome}</span>
+                                            <div className="flex items-center gap-1.5">
+                                              <input
+                                                type="number"
+                                                min={0}
+                                                value={t.quantidade || 0}
+                                                onChange={e => atualizarQuantidadeTamanho(kit.id, item.id, t.id, Number(e.target.value))}
+                                                className="flex-1 min-w-0 w-full px-2 py-1.5 text-sm border border-slate-200 rounded-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
+                                              />
+                                              <span className="text-[10px] text-slate-400 shrink-0">un.</span>
+                                              <button
+                                                type="button"
+                                                onClick={() => removerTamanho(kit.id, item.id, t.id)}
+                                                className="p-1 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors shrink-0"
+                                              >
+                                                <Trash2 className="w-3 h-3" />
+                                              </button>
+                                            </div>
                                           </div>
                                         ))}
                                       </div>

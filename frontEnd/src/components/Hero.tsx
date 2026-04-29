@@ -186,7 +186,9 @@ export default function Hero({ destaques }: { destaques: EventoDestaque[] }) {
     <section className="relative z-10 flex flex-col pt-[76px] md:pt-[88px] pb-4 md:pb-12">
       <div className="w-full">
         <div className="relative bg-[#041235] overflow-hidden group">
-          <div className="relative w-full h-[450px] md:h-[550px] lg:h-[650px]">
+
+          {/* ── Mobile: full banner, natural aspect ratio, no crop ── */}
+          <div className="relative w-full block md:hidden">
             {destaques.map((evento, i) => {
               if (!visibleIndices.has(i)) return null;
               return (
@@ -196,26 +198,62 @@ export default function Hero({ destaques }: { destaques: EventoDestaque[] }) {
                     i === currentIndex ? "opacity-100 z-10" : "opacity-0 z-0"
                   }`}
                 >
-                  {/* Mobile: card image */}
-                  <Image
-                    src={evento.cardImagemUrl || evento.bannerImagemUrl}
-                    alt={evento.titulo}
-                    fill
-                    sizes="100vw"
-                    className="object-cover block md:hidden"
-                    priority={i === 0}
-                  />
-
-                  {/* Desktop: banner image */}
                   <Image
                     src={evento.bannerImagemUrl}
                     alt={evento.titulo}
                     fill
                     sizes="100vw"
-                    className="object-cover hidden md:block"
+                    className="object-contain"
                     priority={i === 0}
                   />
+                </div>
+              );
+            })}
+            {/* Spacer to give the container natural banner proportions (roughly 1200×420 = ~2.86:1) */}
+            <div className="w-full aspect-[1200/420]" />
 
+            {/* Clickable overlay */}
+            <div
+              className="absolute inset-0 z-20 cursor-pointer"
+              onClick={() => eventoAtual && router.push(`/eventos/${eventoAtual.slug}`)}
+            />
+
+            {/* Dots indicator mobile */}
+            {destaques.length >= 2 && (
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 bg-black/30 backdrop-blur-md rounded-full">
+                {destaques.map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setCurrentIndex(i)}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      i === currentIndex ? "w-5 bg-white" : "w-1.5 bg-white/50 hover:bg-white/80"
+                    }`}
+                    aria-label={`Banner ${i + 1}`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* ── Desktop: fixed tall container ── */}
+          <div className="relative w-full h-[550px] lg:h-[650px] hidden md:block">
+            {destaques.map((evento, i) => {
+              if (!visibleIndices.has(i)) return null;
+              return (
+                <div
+                  key={evento.id}
+                  className={`absolute inset-0 transition-opacity duration-1000 ${
+                    i === currentIndex ? "opacity-100 z-10" : "opacity-0 z-0"
+                  }`}
+                >
+                  <Image
+                    src={evento.bannerImagemUrl}
+                    alt={evento.titulo}
+                    fill
+                    sizes="100vw"
+                    className="object-cover"
+                    priority={i === 0}
+                  />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
                 </div>
               );
@@ -235,7 +273,7 @@ export default function Hero({ destaques }: { destaques: EventoDestaque[] }) {
                     e.stopPropagation();
                     setCurrentIndex((p) => (p - 1 + destaques.length) % destaques.length);
                   }}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/90 backdrop-blur border border-slate-200 shadow-lg flex items-center justify-center text-slate-800 hover:bg-white hover:scale-110 transition-all opacity-0 md:group-hover:opacity-100"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/90 backdrop-blur border border-slate-200 shadow-lg flex items-center justify-center text-slate-800 hover:bg-white hover:scale-110 transition-all opacity-0 group-hover:opacity-100"
                   aria-label="Banner anterior"
                 >
                   <ChevronLeft className="w-6 h-6" />
@@ -245,7 +283,7 @@ export default function Hero({ destaques }: { destaques: EventoDestaque[] }) {
                     e.stopPropagation();
                     setCurrentIndex((p) => (p + 1) % destaques.length);
                   }}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/90 backdrop-blur border border-slate-200 shadow-lg flex items-center justify-center text-slate-800 hover:bg-white hover:scale-110 transition-all opacity-0 md:group-hover:opacity-100"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/90 backdrop-blur border border-slate-200 shadow-lg flex items-center justify-center text-slate-800 hover:bg-white hover:scale-110 transition-all opacity-0 group-hover:opacity-100"
                   aria-label="Próximo banner"
                 >
                   <ChevronRight className="w-6 h-6" />
@@ -253,7 +291,7 @@ export default function Hero({ destaques }: { destaques: EventoDestaque[] }) {
               </>
             )}
 
-            {/* Dots indicator */}
+            {/* Dots indicator desktop */}
             {destaques.length >= 2 && (
               <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-2 bg-black/30 backdrop-blur-md rounded-full">
                 {destaques.map((_, i) => (
@@ -269,6 +307,7 @@ export default function Hero({ destaques }: { destaques: EventoDestaque[] }) {
               </div>
             )}
           </div>
+
         </div>
       </div>
 

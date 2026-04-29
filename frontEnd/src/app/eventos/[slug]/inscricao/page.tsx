@@ -137,6 +137,7 @@ function InscricaoContent() {
       sexo: auth.user.sexo ?? undefined,
       cidade: auth.user.cidade ?? undefined,
       estado: auth.user.estado ?? undefined,
+      tipo: auth.user.tipo,
     };
   }, [auth.user]);
 
@@ -493,30 +494,27 @@ function InscricaoContent() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-20 overflow-x-hidden">
-      {/* Header simplificado */}
-      <div className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm shadow-slate-200/50">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between relative">
+      {/* Header — design unificado com a página do evento */}
+      <div className="w-full h-[76px] bg-gradient-to-r from-[#0C307A] via-[#041235] to-[#0C307A] sticky top-0 z-30 shadow-sm">
+        <div className="max-w-6xl mx-auto h-full px-5 flex items-center justify-center relative">
           <Link
             href={`/eventos/${slug}`}
-            className="absolute left-4 z-10 flex items-center justify-center w-10 h-10 text-slate-500 hover:text-[#274BB5] transition-colors"
+            className="absolute left-5 flex items-center justify-center w-10 h-10 text-white/80 hover:text-white transition-colors"
           >
             <ArrowLeft className="w-6 h-6" />
           </Link>
 
-          <div className="w-full flex justify-center">
-            <Image
-              src="/CP_Horizontal.png"
-              alt="Conta Passos"
-              width={160}
-              height={36}
-              className="h-7 w-auto object-contain"
-              style={{ filter: "brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)" }}
-              priority
-            />
-          </div>
+          <Image
+            src="/CP_Logo_Texto.png"
+            alt="Conta Passos"
+            width={180}
+            height={40}
+            className="w-[140px] h-auto object-contain"
+            priority
+          />
 
           {pedido && (
-            <div className="hidden sm:block absolute right-4 z-10">
+            <div className="hidden sm:block absolute right-5">
               <Timer expiraEm={pedido.expiraEm} onExpire={handleTimerExpire} />
             </div>
           )}
@@ -544,6 +542,7 @@ function InscricaoContent() {
               {fase === "carrinho" && step === "categoria" && (
                 <CategoriaPicker
                   categorias={evento.categorias as CategoriaPick[]}
+                  selectedId={categoriaSelec?.id}
                   onSelecionar={(cat) => {
                     setCategoriaSelec(cat as Categoria);
                     setStep("beneficiario");
@@ -560,7 +559,7 @@ function InscricaoContent() {
                   possuiKit={evento.possuiKit}
                   salvando={salvando}
                   initialCache={beneficiarioCache}
-                  onBack={() => { setStep("categoria"); setCategoriaSelec(null); }}
+                  onBack={() => setStep("categoria")}
                   onAvancarKit={handleAvancarParaKit}
                   onAdicionarInscricao={handleAdicionarSemKit}
                 />

@@ -160,11 +160,11 @@ export class ReservationService {
         if (evento && statusQueAceitam.includes(evento.status)) {
           await prisma.evento.update({
             where: { id: eventoId },
-            data: { status: 'INSCRICOES_ESGOTADAS' },
+            data: { status: 'INSCRICOES_ENCERRADAS' },
           });
           await cacheService.del('eventos:publicos').catch(() => {});
           if (evento.slug) await cacheService.del(`evento:slug:${evento.slug}`).catch(() => {});
-          console.log(`[Capacidade] Evento ${eventoId} — todas categorias esgotadas → INSCRICOES_ESGOTADAS`);
+          console.log(`[Capacidade] Evento ${eventoId} — todas categorias esgotadas → INSCRICOES_ENCERRADAS`);
         }
       }
     } catch (error) {
@@ -197,20 +197,6 @@ export class ReservationService {
       });
       console.log(`[Capacidade] Categoria ${categoriaId} reaberta automaticamente`);
 
-      // Se o evento estava esgotado, reabrir
-      const evento = await prisma.evento.findUnique({
-        where: { id: eventoId },
-        select: { status: true, slug: true },
-      });
-      if (evento && evento.status === 'INSCRICOES_ESGOTADAS') {
-        await prisma.evento.update({
-          where: { id: eventoId },
-          data: { status: 'INSCRICOES_ABERTAS' },
-        });
-        await cacheService.del('eventos:publicos').catch(() => {});
-        if (evento.slug) await cacheService.del(`evento:slug:${evento.slug}`).catch(() => {});
-        console.log(`[Capacidade] Evento ${eventoId} reaberto → INSCRICOES_ABERTAS`);
-      }
     } catch (error) {
       console.error('[Capacidade] Erro em verificarEReaverturaCategoria:', error);
     }

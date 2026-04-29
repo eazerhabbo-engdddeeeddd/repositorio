@@ -153,29 +153,50 @@ export function EventHero({
                 </div>
             )}
 
-            {/* ── Dark section: banner only ───────────────────────── */}
-            <div className="relative w-full bg-slate-900 pt-4 pb-8">
-                <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                    <div className="absolute -top-24 -right-24 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl opacity-50" />
-                    <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl opacity-50" />
+            {/* ── Mobile Fixed Header ───────────────────────── */}
+            <div className="md:hidden fixed top-0 left-0 right-0 z-50 h-[64px] bg-gradient-to-r from-[#0C307A] via-[#041235] to-[#0C307A] shadow-md flex items-center px-4">
+                <Link
+                    href="/"
+                    className="flex items-center gap-2 text-white/80 hover:text-white transition-colors"
+                    aria-label="Voltar para eventos"
+                >
+                    <ArrowLeft className="w-5 h-5" />
+                </Link>
+                <div className="absolute left-1/2 -translate-x-1/2">
+                    <Image
+                        src="/CP_Logo_Texto.png"
+                        alt="Conta Passos"
+                        width={130}
+                        height={30}
+                        className="w-[130px] h-auto object-contain"
+                        priority
+                    />
+                </div>
+            </div>
+
+            {/* ── Responsive Banner Section ───────────────────────── */}
+            <div className="relative w-full bg-gray-50 md:bg-slate-900 pt-[64px] md:pt-6 md:pb-10 border-b border-slate-200 md:border-none">
+                {/* Background glows (Desktop only) */}
+                <div className="hidden md:block absolute inset-0 overflow-hidden pointer-events-none">
+                    <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#274BB5]/20 rounded-full blur-3xl opacity-50" />
+                    <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-[#041235]/20 rounded-full blur-3xl opacity-50" />
                 </div>
 
-                <div className="container-custom relative z-10">
-                    <div className="flex items-center mb-4">
-                        <Link
-                            href="/"
-                            className="group flex items-center gap-1.5 text-slate-500 hover:text-white transition-colors text-xs font-medium"
-                        >
-                            <div className="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-colors">
-                                <ArrowLeft className="w-3 h-3" />
-                            </div>
-                            Voltar para eventos
-                        </Link>
-                    </div>
+                {/* Back Button (Desktop Only) */}
+                <div className="hidden md:block container-custom relative z-20 mb-6">
+                    <Link
+                        href="/"
+                        className="group inline-flex items-center gap-2 text-slate-400 hover:text-white transition-colors font-medium border-none shadow-none"
+                    >
+                        <div className="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-colors shrink-0">
+                            <ArrowLeft className="w-3 h-3" />
+                        </div>
+                        <span>Voltar para eventos</span>
+                    </Link>
                 </div>
 
-                <div className="w-full max-w-[1280px] mx-auto px-0 sm:px-6 relative z-10">
-                    <div className="overflow-hidden shadow-2xl ring-1 ring-white/10 sm:rounded-2xl">
+                <div className="w-full max-w-[1280px] mx-auto px-0 md:px-6 relative z-10">
+                    <div className="w-full overflow-hidden shadow-sm md:shadow-2xl md:ring-1 md:ring-white/10 md:rounded-[2rem] bg-slate-100 md:bg-slate-800">
                         {bannerImagemUrl ? (
                             <Image
                                 src={bannerImagemUrl}
@@ -183,12 +204,12 @@ export function EventHero({
                                 width={1280}
                                 height={720}
                                 priority
-                                className="w-full h-auto object-contain"
+                                className="w-full h-auto object-cover"
                                 sizes="100vw"
                             />
                         ) : (
-                            <div className="aspect-[16/9] bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center">
-                                <span className="text-slate-600 font-bold text-xl uppercase tracking-widest">Sem imagem de capa</span>
+                            <div className="aspect-[16/9] md:aspect-[21/9] bg-gradient-to-br from-slate-200 to-slate-300 md:from-slate-800 md:to-slate-900 flex items-center justify-center">
+                                <span className="text-slate-500 md:text-slate-600 font-bold text-sm md:text-xl uppercase tracking-widest">Sem imagem de capa</span>
                             </div>
                         )}
                     </div>
@@ -206,7 +227,7 @@ export function EventHero({
 
                         <div className="lg:col-span-8 flex flex-wrap items-center gap-6 text-sm md:text-base text-slate-700">
                             <div className="flex items-center gap-2.5">
-                                <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-500">
+                                <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-[#274BB5]">
                                     <Calendar className="w-4 h-4" />
                                 </div>
                                 <span className="font-medium">
@@ -219,7 +240,7 @@ export function EventHero({
 
                             {horarioLargada && (
                                 <div className="flex items-center gap-2.5">
-                                    <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-500">
+                                    <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-[#274BB5]">
                                         <Clock className="w-4 h-4" />
                                     </div>
                                     <span className="font-medium">
@@ -232,7 +253,7 @@ export function EventHero({
                             <div className="hidden md:block w-px h-8 bg-slate-200" />
 
                             <div className="flex items-center gap-2.5">
-                                <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-500">
+                                <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-[#274BB5]">
                                     <MapPin className="w-4 h-4" />
                                 </div>
                                 <span className="font-medium">
@@ -249,7 +270,7 @@ export function EventHero({
                                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all text-sm font-medium shadow-sm ${
                                     copiado
                                         ? "border-emerald-400 bg-emerald-50 text-emerald-600"
-                                        : "border-slate-200 bg-white text-slate-600 hover:text-[#ed7424] hover:border-[#ed7424]"
+                                        : "border-slate-200 bg-white text-slate-600 hover:text-[#274BB5] hover:border-[#274BB5]"
                                 }`}
                             >
                                 {copiado ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}

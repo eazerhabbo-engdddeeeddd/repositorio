@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
-import { Info, AlertCircle, MapPin, Users, Trophy, ScrollText, X, Play, Pause, Volume2, VolumeX, Maximize, Minimize } from "lucide-react";
+import { Info, AlertCircle, MapPin, Users, Trophy, ScrollText, X, Play, Pause, Volume2, VolumeX, Maximize, Minimize, Calendar, Clock } from "lucide-react";
 
 interface TamanhoItem {
     id: string;
@@ -178,7 +178,7 @@ function VideoPlayer({ src }: { src: string }) {
                         onClick={handleSeek}
                     >
                         <div
-                            className="h-full bg-[#ed7424] rounded-full relative transition-all"
+                            className="h-full bg-[#274BB5] rounded-full relative transition-all"
                             style={{ width: `${progress}%` }}
                         >
                             <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-3 h-3 bg-white rounded-full shadow-md opacity-0 group-hover/bar:opacity-100 transition-opacity" />
@@ -190,7 +190,7 @@ function VideoPlayer({ src }: { src: string }) {
                         {/* Play/Pause */}
                         <button
                             onClick={togglePlay}
-                            className="text-white hover:text-[#ed7424] transition-colors p-1 rounded-lg hover:bg-white/10"
+                            className="text-white hover:text-[#274BB5] transition-colors p-1 rounded-lg hover:bg-white/10"
                         >
                             {isPlaying
                                 ? <Pause className="w-5 h-5 fill-current" />
@@ -208,7 +208,7 @@ function VideoPlayer({ src }: { src: string }) {
                         {/* Volume */}
                         <button
                             onClick={toggleMute}
-                            className="text-white hover:text-[#ed7424] transition-colors p-1 rounded-lg hover:bg-white/10"
+                            className="text-white hover:text-[#274BB5] transition-colors p-1 rounded-lg hover:bg-white/10"
                         >
                             {isMuted
                                 ? <VolumeX className="w-4 h-4" />
@@ -219,7 +219,7 @@ function VideoPlayer({ src }: { src: string }) {
                         {/* Fullscreen */}
                         <button
                             onClick={toggleFullscreen}
-                            className="text-white hover:text-[#ed7424] transition-colors p-1 rounded-lg hover:bg-white/10"
+                            className="text-white hover:text-[#274BB5] transition-colors p-1 rounded-lg hover:bg-white/10"
                         >
                             {isFullscreen
                                 ? <Minimize className="w-4 h-4" />
@@ -272,7 +272,7 @@ export function EventContent({
                     >
                         <div className="flex items-center justify-between p-6 border-b border-slate-100">
                             <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                                <ScrollText className="w-5 h-5 text-[#ed7424]" />
+                                <ScrollText className="w-5 h-5 text-[#274BB5]" />
                                 Regulamento Oficial
                             </h3>
                             <button
@@ -292,7 +292,7 @@ export function EventContent({
             )}
 
             {/* Modern Segmented Control Tabs */}
-            <div className="bg-slate-100/80 p-1.5 rounded-2xl flex w-full">
+            <div className="bg-white/60 backdrop-blur-xl p-1.5 rounded-2xl flex w-full max-w-md shadow-sm border border-slate-200/50">
                 {[
                     { id: "info", label: "Informações", icon: Info },
                     { id: "categorias", label: "Categorias", icon: Trophy },
@@ -303,12 +303,12 @@ export function EventContent({
                         <button
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                            className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-2.5 sm:px-4 sm:py-3 md:px-6 rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 whitespace-nowrap ${isActive
-                                ? "bg-white text-slate-900 shadow-md shadow-slate-200"
-                                : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"
+                            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all duration-500 whitespace-nowrap ${isActive
+                                ? "bg-[#041235] text-white shadow-lg shadow-[#041235]/20 scale-100"
+                                : "text-slate-500 hover:text-slate-900 hover:bg-slate-100 scale-95"
                                 }`}
                         >
-                            <Icon className={`hidden sm:block w-4 h-4 ${isActive ? 'text-[#ed7424]' : 'text-slate-400'}`} />
+                            <Icon className={`w-4 h-4 ${isActive ? 'text-[#60A5FA]' : 'text-slate-400'}`} />
                             {tab.label}
                         </button>
                     );
@@ -321,10 +321,10 @@ export function EventContent({
                 {activeTab === "info" && (
                     <div className="space-y-8 animate-enter">
                         {/* Description Card */}
-                        <section className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100">
-                            <h3 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <section className="bg-white rounded-[2rem] p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_60px_rgb(0,0,0,0.06)] transition-all duration-500">
+                            <h3 className="text-2xl font-black text-slate-900 mb-6 flex items-center gap-3">
+                                <div className="w-1.5 h-6 bg-[#274BB5] rounded-full" />
                                 Sobre o Evento
-                                <span className="w-full h-px bg-slate-100 flex-1 ml-4" />
                             </h3>
                             <div className="prose prose-slate prose-lg max-w-none text-slate-600 leading-relaxed">
                                 <p className="whitespace-pre-line">{descricao}</p>
@@ -332,7 +332,7 @@ export function EventContent({
                             {regulamento && (
                                 <button
                                     onClick={() => setShowRegulamento(true)}
-                                    className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white text-sm font-semibold rounded-xl shadow-sm hover:shadow-md hover:brightness-105 transition-all"
+                                    className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 bg-[#274BB5] text-white text-sm font-semibold rounded-xl shadow-sm hover:shadow-md hover:bg-[#1C3A94] transition-all"
                                 >
                                     <ScrollText className="w-4 h-4" />
                                     Ler Regulamento
@@ -341,10 +341,10 @@ export function EventContent({
                         </section>
 
                         {/* Location Card */}
-                        <section className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100">
-                            <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
+                        <section className="bg-white rounded-[2rem] p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_60px_rgb(0,0,0,0.06)] transition-all duration-500">
+                            <h3 className="text-2xl font-black text-slate-900 mb-8 flex items-center gap-3">
+                                <div className="w-1.5 h-6 bg-[#274BB5] rounded-full" />
                                 Percurso e Localização
-                                <span className="w-full h-px bg-slate-100 flex-1 ml-4" />
                             </h3>
 
                             <div className="flex flex-col md:flex-row gap-6">
@@ -370,7 +370,7 @@ export function EventContent({
                                             href={coordenadas.startsWith("http") ? coordenadas : `https://${coordenadas}`}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="mt-6 inline-flex self-start items-center gap-2 text-[#ed7424] font-semibold hover:underline decoration-2 underline-offset-4"
+                                            className="mt-6 inline-flex self-start items-center gap-2 text-[#274BB5] font-semibold hover:underline decoration-2 underline-offset-4"
                                         >
                                             Ver no mapa <span className="text-lg">↗</span>
                                         </a>
@@ -381,10 +381,10 @@ export function EventContent({
 
                         {/* Kit Section */}
                         {(kitImagemUrl || descricaoKit || kits.length > 0) && (
-                            <section className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100">
-                                <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
+                            <section className="bg-white rounded-[2rem] p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_60px_rgb(0,0,0,0.06)] transition-all duration-500">
+                                <h3 className="text-2xl font-black text-slate-900 mb-8 flex items-center gap-3">
+                                    <div className="w-1.5 h-6 bg-[#274BB5] rounded-full" />
                                     Kit do Atleta
-                                    <span className="w-full h-px bg-slate-100 flex-1 ml-4" />
                                 </h3>
 
                                 {kitImagemUrl && (
@@ -405,36 +405,58 @@ export function EventContent({
                                 )}
 
                                 {(localRetirada || dataRetiradaInicio || horarioRetirada || informacoesEntregaKit) && (
-                                    <div className="mt-2 rounded-2xl bg-orange-50 border border-orange-100 p-5 space-y-3">
-                                        <p className="text-sm font-bold text-orange-800 uppercase tracking-wide">Retirada do Kit</p>
-                                        {localRetirada && (
-                                            <div className="flex items-start gap-2 text-sm text-slate-700">
-                                                <MapPin className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
-                                                <span>{localRetirada}</span>
-                                            </div>
-                                        )}
-                                        {(dataRetiradaInicio || dataRetiradaFim) && (
-                                            <div className="flex items-start gap-2 text-sm text-slate-700">
-                                                <Info className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
-                                                <span>
-                                                    {dataRetiradaInicio && new Date(dataRetiradaInicio).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" })}
-                                                    {dataRetiradaInicio && dataRetiradaFim && " até "}
-                                                    {dataRetiradaFim && new Date(dataRetiradaFim).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" })}
-                                                </span>
-                                            </div>
-                                        )}
-                                        {horarioRetirada && (
-                                            <div className="flex items-start gap-2 text-sm text-slate-700">
-                                                <Info className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
-                                                <span>{horarioRetirada}</span>
-                                            </div>
-                                        )}
-                                        {informacoesEntregaKit && (
-                                            <div className="flex items-start gap-2 text-sm text-slate-700">
-                                                <Info className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
-                                                <span className="whitespace-pre-line">{informacoesEntregaKit}</span>
-                                            </div>
-                                        )}
+                                    <div className="mt-10 pt-10 border-t border-slate-100">
+                                        <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] mb-8">Informações de Retirada</h4>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-8 gap-x-6">
+                                            {localRetirada && (
+                                                <div className="flex gap-4">
+                                                    <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center shrink-0 border border-slate-100 shadow-sm">
+                                                        <MapPin className="w-5 h-5 text-[#274BB5]" />
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Local</p>
+                                                        <p className="text-sm font-semibold text-slate-900 leading-snug">{localRetirada}</p>
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {(dataRetiradaInicio || dataRetiradaFim) && (
+                                                <div className="flex gap-4">
+                                                    <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center shrink-0 border border-slate-100 shadow-sm">
+                                                        <Calendar className="w-5 h-5 text-[#274BB5]" />
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Data</p>
+                                                        <p className="text-sm font-semibold text-slate-900 leading-snug">
+                                                            {dataRetiradaInicio && new Date(dataRetiradaInicio).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long" })}
+                                                            {dataRetiradaInicio && dataRetiradaFim && " até "}
+                                                            {dataRetiradaFim && new Date(dataRetiradaFim).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long" })}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {horarioRetirada && (
+                                                <div className="flex gap-4">
+                                                    <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center shrink-0 border border-slate-100 shadow-sm">
+                                                        <Clock className="w-5 h-5 text-[#274BB5]" />
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Horário</p>
+                                                        <p className="text-sm font-semibold text-slate-900 leading-snug">{horarioRetirada}</p>
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {informacoesEntregaKit && (
+                                                <div className="flex gap-4 sm:col-span-2 mt-2">
+                                                    <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center shrink-0 border border-slate-100 shadow-sm">
+                                                        <Info className="w-5 h-5 text-[#274BB5]" />
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Detalhes Adicionais</p>
+                                                        <p className="text-sm font-semibold text-slate-900 leading-relaxed whitespace-pre-line">{informacoesEntregaKit}</p>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
                                     </div>
                                 )}
                             </section>
@@ -442,15 +464,15 @@ export function EventContent({
 
                         {/* Observações */}
                         {observacoes && (
-                            <div className="bg-amber-50 rounded-2xl p-6 border border-amber-100 flex gap-4">
-                                <div className="shrink-0">
-                                    <AlertCircle className="w-6 h-6 text-amber-500" />
+                            <section className="bg-white rounded-[2rem] p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_60px_rgb(0,0,0,0.06)] transition-all duration-500">
+                                <h3 className="text-2xl font-black text-slate-900 mb-6 flex items-center gap-3">
+                                    <div className="w-1.5 h-6 bg-[#274BB5] rounded-full" />
+                                    Observações Importantes
+                                </h3>
+                                <div className="prose prose-slate prose-lg max-w-none text-slate-600 leading-relaxed">
+                                    <p className="whitespace-pre-line">{observacoes}</p>
                                 </div>
-                                <div>
-                                    <h4 className="font-bold text-amber-800 mb-2">Observações Importantes</h4>
-                                    <p className="text-amber-700/80 text-sm whitespace-pre-line">{observacoes}</p>
-                                </div>
-                            </div>
+                            </section>
                         )}
                     </div>
                 )}
@@ -479,7 +501,7 @@ export function EventContent({
                                         key={cat.id}
                                         className={`group relative bg-white rounded-3xl p-5 sm:p-7 border transition-all duration-300 hover:shadow-lg hover:shadow-slate-200/50 ${esgotada
                                             ? 'border-slate-200 bg-slate-50 opacity-80 cursor-not-allowed'
-                                            : 'border-slate-100 hover:border-[#ed7424]/30 hover:-translate-y-1 cursor-pointer'
+                                            : 'border-slate-100 hover:border-[#274BB5]/30 hover:-translate-y-1 cursor-pointer'
                                             }`}
                                     >
                                         <div className="flex flex-col md:flex-row md:items-center gap-4 justify-between">
@@ -487,13 +509,13 @@ export function EventContent({
                                                 <div className="flex flex-wrap items-center gap-3 mb-3">
                                                     <span className={`px-3 py-1.5 rounded-[12px] text-[11px] font-black tracking-widest shadow-sm border ${esgotada
                                                         ? 'bg-slate-200 text-slate-500 border-slate-300 shadow-none'
-                                                        : 'bg-gradient-to-br from-[#ed7424]/10 to-[#ed7424]/5 text-[#ed7424] border-[#ed7424]/10 uppercase'
+                                                        : 'bg-gradient-to-br from-[#274BB5]/10 to-[#274BB5]/5 text-[#274BB5] border-[#274BB5]/10 uppercase'
                                                         }`}>
                                                         {formatText(cat.distancia)}
                                                     </span>
                                                     <h3 className={`text-xl font-extrabold truncate ${esgotada
                                                         ? 'text-slate-500'
-                                                        : 'text-slate-900 group-hover:text-[#ed7424] transition-colors duration-300'
+                                                        : 'text-slate-900 group-hover:text-[#274BB5] transition-colors duration-300'
                                                         }`}>
                                                         {formatText(cat.nome)}
                                                     </h3>
@@ -521,7 +543,7 @@ export function EventContent({
                                                         </span>
                                                     )}
                                                     {!esgotada && vagasRestantes !== null && vagasRestantes <= 10 && (
-                                                        <span className="flex items-center gap-1.5 bg-orange-50 text-orange-600 px-3 py-2 rounded-xl border border-orange-100/50 tracking-wide">
+                                                        <span className="flex items-center gap-1.5 bg-blue-50 text-[#274BB5] px-3 py-2 rounded-xl border border-blue-100/50 tracking-wide">
                                                             Restam apenas {vagasRestantes} vagas!
                                                         </span>
                                                     )}

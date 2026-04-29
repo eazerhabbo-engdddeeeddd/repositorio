@@ -447,7 +447,7 @@ export default function PerfilPage() {
                 onChange={handleInputChange}
                 required
                 minLength={3}
-                className="w-full px-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
+                className="w-full px-4 py-3 h-[50px] appearance-none text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                 placeholder="Seu nome completo"
               />
             </div>
@@ -466,7 +466,7 @@ export default function PerfilPage() {
                   type="email"
                   value={user.email}
                   readOnly
-                  className="w-full pl-11 pr-4 py-3 text-base bg-slate-50 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed shadow-sm"
+                  className="w-full pl-11 pr-4 py-3 h-[50px] appearance-none text-base bg-slate-50 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed shadow-sm"
                 />
               </div>
             </div>
@@ -483,7 +483,7 @@ export default function PerfilPage() {
                 type="text"
                 value={user.cpf ? formatCPF(user.cpf) : 'Não cadastrado'}
                 readOnly
-                className="w-full px-4 py-3 text-base bg-slate-50 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed shadow-sm"
+                className="w-full px-4 py-3 h-[50px] appearance-none text-base bg-slate-50 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed shadow-sm"
               />
             </div>
 
@@ -498,7 +498,7 @@ export default function PerfilPage() {
                   value={formData.telefone}
                   onChange={handlePhoneChange}
                   maxLength={15}
-                  className="w-full pl-11 pr-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
+                  className="w-full pl-11 pr-4 py-3 h-[50px] appearance-none text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                   placeholder="(00) 00000-0000"
                 />
               </div>
@@ -516,7 +516,7 @@ export default function PerfilPage() {
                   name="dataNascimento"
                   value={formData.dataNascimento}
                   onChange={handleInputChange}
-                  className="w-full pl-11 pr-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
+                  className="w-full pl-11 pr-4 py-3 h-[50px] appearance-none text-base bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                 />
               </div>
             </div>
@@ -528,7 +528,7 @@ export default function PerfilPage() {
                 name="sexo"
                 value={formData.sexo}
                 onChange={handleInputChange}
-                className="w-full px-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all appearance-none cursor-pointer shadow-sm"
+                className="w-full px-4 py-3 h-[50px] appearance-none text-base bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all appearance-none cursor-pointer shadow-sm"
               >
                 <option value="">Selecione...</option>
                 <option value="M">Masculino</option>
@@ -560,7 +560,7 @@ export default function PerfilPage() {
                   value={formData.cep}
                   onChange={handleCEPChange}
                   maxLength={9}
-                  className="w-full px-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
+                  className="w-full px-4 py-3 h-[50px] appearance-none text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                   placeholder="00000-000"
                 />
                 {buscandoCep && (
@@ -579,7 +579,7 @@ export default function PerfilPage() {
                   name="logradouro"
                   value={formData.logradouro}
                   onChange={handleInputChange}
-                  className="w-full pl-11 pr-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
+                  className="w-full pl-11 pr-4 py-3 h-[50px] appearance-none text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                   placeholder="Rua, Avenida, etc."
                 />
               </div>
@@ -593,7 +593,7 @@ export default function PerfilPage() {
                 name="numero"
                 value={formData.numero}
                 onChange={handleInputChange}
-                className="w-full px-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
+                className="w-full px-4 py-3 h-[50px] appearance-none text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                 placeholder="123"
               />
             </div>
@@ -606,7 +606,7 @@ export default function PerfilPage() {
                 name="complemento"
                 value={formData.complemento}
                 onChange={handleInputChange}
-                className="w-full px-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
+                className="w-full px-4 py-3 h-[50px] appearance-none text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                 placeholder="Apto, Bloco, etc."
               />
             </div>
@@ -619,7 +619,7 @@ export default function PerfilPage() {
                 name="bairro"
                 value={formData.bairro}
                 onChange={handleInputChange}
-                className="w-full px-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
+                className="w-full px-4 py-3 h-[50px] appearance-none text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                 placeholder="Bairro"
               />
             </div>
@@ -634,7 +634,7 @@ export default function PerfilPage() {
                   name="cidade"
                   value={formData.cidade}
                   onChange={handleInputChange}
-                  className="w-full pl-11 pr-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
+                  className="w-full pl-11 pr-4 py-3 h-[50px] appearance-none text-base bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all shadow-sm"
                   placeholder="Cidade"
                 />
               </div>
@@ -647,7 +647,7 @@ export default function PerfilPage() {
                 name="estado"
                 value={formData.estado}
                 onChange={handleInputChange}
-                className="w-full px-4 py-3 text-base bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all appearance-none cursor-pointer shadow-sm"
+                className="w-full px-4 py-3 h-[50px] appearance-none text-base bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all appearance-none cursor-pointer shadow-sm"
               >
                 <option value="">Selecione...</option>
                 {estadosBrasileiros.map((estado) => (

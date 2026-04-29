@@ -649,11 +649,15 @@ function InscricaoContent() {
           {tipoDestino === 'eu' && usuario ? (
             <div className="space-y-5 pt-2">
               <div className="p-6 bg-slate-50 rounded-2xl border border-slate-100 shadow-sm">
-                <p className="font-black text-xl text-slate-900">{usuario.nome}</p>
-                <div className="flex flex-wrap gap-4 mt-3">
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-white border border-slate-200 text-sm font-semibold text-slate-600">{usuario.email}</span>
+                <p className="font-black text-xl text-slate-900 truncate">{usuario.nome}</p>
+                <div className="flex flex-col sm:flex-row gap-3 mt-4">
+                  <span className="inline-flex items-center px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-600 max-w-full">
+                    <span className="truncate">{usuario.email}</span>
+                  </span>
                   {usuario.cpf && (
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-white border border-slate-200 text-sm font-semibold text-slate-600">CPF: <span className="ml-1 text-slate-900 font-bold">{formatarCPF(usuario.cpf)}</span></span>
+                    <span className="inline-flex items-center px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-600 max-w-max">
+                      CPF: <span className="ml-1 text-slate-900 font-bold">{formatarCPF(usuario.cpf)}</span>
+                    </span>
                   )}
                 </div>
               </div>
@@ -703,7 +707,7 @@ function InscricaoContent() {
                           const digits = masked.replace(/\D/g, '');
                           if (digits.length < 11) resetCpfStatus();
                         }}
-                        className={`w-full bg-white border rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all ${formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) ? 'border-red-400 bg-red-50 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-200'}`}
+                        className={`w-full appearance-none h-12 sm:h-14 bg-white border rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all ${formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) ? 'border-red-400 bg-red-50 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-200'}`}
                       />
                       {formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) && (
                         <p className="text-xs font-semibold text-red-500 mt-1.5">CPF inválido</p>
@@ -713,25 +717,25 @@ function InscricaoContent() {
                   {!usuario.dataNascimento && (
                     <div>
                       <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Data de nascimento</label>
-                      <input type="date" value={formBenef.dataNascimento} onChange={e => setFormBenef(prev => ({ ...prev, dataNascimento: e.target.value }))} className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all" />
+                      <input type="date" value={formBenef.dataNascimento} onChange={e => setFormBenef(prev => ({ ...prev, dataNascimento: e.target.value }))} className="w-full appearance-none h-12 sm:h-14 bg-white border border-slate-200 rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all" />
                     </div>
                   )}
                   {!usuario.telefone && (
                     <div>
                       <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Telefone</label>
-                      <input type="tel" placeholder="(00) 00000-0000" value={formBenef.telefone} onChange={e => setFormBenef(prev => ({ ...prev, telefone: e.target.value }))} className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all" />
+                      <input type="tel" placeholder="(00) 00000-0000" value={formBenef.telefone} onChange={e => setFormBenef(prev => ({ ...prev, telefone: e.target.value }))} className="w-full appearance-none h-12 sm:h-14 bg-white border border-slate-200 rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all" />
                     </div>
                   )}
                   {!usuario.cidade && (
                     <div>
                       <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Cidade</label>
-                      <input type="text" value={formBenef.cidade} onChange={e => setFormBenef(prev => ({ ...prev, cidade: e.target.value }))} className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all" />
+                      <input type="text" value={formBenef.cidade} onChange={e => setFormBenef(prev => ({ ...prev, cidade: e.target.value }))} className="w-full appearance-none h-12 sm:h-14 bg-white border border-slate-200 rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all" />
                     </div>
                   )}
                   {!usuario.estado && (
                     <div>
                       <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Estado</label>
-                      <select value={formBenef.estado} onChange={e => setFormBenef(prev => ({ ...prev, estado: e.target.value }))} className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"><option value="">UF</option>{ESTADOS_BR.map(uf => <option key={uf} value={uf}>{uf}</option>)}</select>
+                      <select value={formBenef.estado} onChange={e => setFormBenef(prev => ({ ...prev, estado: e.target.value }))} className="w-full appearance-none h-12 sm:h-14 bg-white border border-slate-200 rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"><option value="">UF</option>{ESTADOS_BR.map(uf => <option key={uf} value={uf}>{uf}</option>)}</select>
                     </div>
                   )}
                 </div>
@@ -742,7 +746,7 @@ function InscricaoContent() {
               {([
                 { key: 'nome', label: 'Nome completo', type: 'text', full: true },
                 { key: 'email', label: 'Email', type: 'email', full: true },
-                { key: 'dataNascimento', label: 'Nascimento', type: 'date' },
+                { key: 'dataNascimento', label: 'Data de nascimento', type: 'date' },
                 { key: 'telefone', label: 'Telefone', type: 'tel', placeholder: '(00) 00000-0000' },
                 { key: 'cidade', label: 'Cidade', type: 'text' },
               ] as { key: keyof BeneficiarioForm; label: string; type: string; full?: boolean; placeholder?: string }[]).map(({ key, label, type, full, placeholder }) => (
@@ -753,7 +757,7 @@ function InscricaoContent() {
                     placeholder={placeholder}
                     value={formBenef[key]}
                     onChange={e => setFormBenef(prev => ({ ...prev, [key]: e.target.value }))}
-                    className="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-4 py-3.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"
+                    className="w-full appearance-none h-12 sm:h-14 border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"
                   />
                 </div>
               ))}
@@ -792,7 +796,7 @@ function InscricaoContent() {
                     const digits = masked.replace(/\D/g, '');
                     if (digits.length < 11) resetCpfStatus();
                   }}
-                  className={`w-full bg-slate-50 focus:bg-white border rounded-xl px-4 py-3.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all ${formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) ? 'border-red-400 bg-red-50 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-200'}`}
+                  className={`w-full appearance-none h-12 sm:h-14 bg-slate-50 focus:bg-white border rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all ${formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) ? 'border-red-400 bg-red-50 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-200'}`}
                 />
                 {formBenef.cpf.replace(/\D/g,'').length === 11 && !validarCPF(formBenef.cpf) && (
                   <p className="text-xs font-semibold text-red-500 mt-1.5">CPF inválido</p>
@@ -803,7 +807,7 @@ function InscricaoContent() {
                 <select
                   value={formBenef.sexo}
                   onChange={e => setFormBenef(prev => ({ ...prev, sexo: e.target.value }))}
-                  className="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-4 py-3.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"
+                  className="w-full appearance-none h-12 sm:h-14 border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"
                 >
                   <option value="">Selecionar</option>
                   <option value="M">Masculino</option>
@@ -816,7 +820,7 @@ function InscricaoContent() {
                 <select
                   value={formBenef.estado}
                   onChange={e => setFormBenef(prev => ({ ...prev, estado: e.target.value }))}
-                  className="w-full border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-4 py-3.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"
+                  className="w-full appearance-none h-12 sm:h-14 border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"
                 >
                   <option value="">UF</option>
                   {ESTADOS_BR.map(uf => <option key={uf} value={uf}>{uf}</option>)}
@@ -1050,18 +1054,18 @@ function InscricaoContent() {
             </button>
           </div>
         ) : (
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-3">
             <input
               type="text"
               placeholder="Digite seu cupom"
               value={cupomCodigo}
               onChange={e => setCupomCodigo(e.target.value.toUpperCase())}
-              className="flex-1 bg-white border border-slate-200 rounded-xl px-5 py-4 text-sm font-bold placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all uppercase shadow-sm"
+              className="w-full sm:flex-1 bg-white border border-slate-200 rounded-xl px-5 h-[50px] sm:h-14 sm:py-0 text-sm font-bold placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all uppercase shadow-sm text-center sm:text-left"
             />
             <button
               onClick={aplicarCupom}
               disabled={aplicandoCupom || !cupomCodigo.trim()}
-              className="px-8 py-4 bg-[#274BB5] hover:bg-[#163FB8] disabled:opacity-50 disabled:bg-slate-300 text-white text-sm font-black rounded-xl transition-all shadow-md shadow-[#274BB5]/20 cursor-pointer disabled:cursor-not-allowed"
+              className="w-full sm:w-auto px-8 h-[50px] sm:h-14 flex items-center justify-center bg-[#274BB5] hover:bg-[#163FB8] disabled:opacity-50 disabled:bg-slate-300 text-white text-sm font-black rounded-xl transition-all shadow-md shadow-[#274BB5]/20 cursor-pointer disabled:cursor-not-allowed"
             >
               {aplicandoCupom ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Aplicar'}
             </button>
@@ -1275,7 +1279,7 @@ function InscricaoContent() {
   if (!evento) return null;
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20">
+    <div className="min-h-screen bg-slate-50 pb-20 overflow-x-hidden">
       {/* Top Header Simplificado */}
       <div className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm shadow-slate-200/50">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
@@ -1420,7 +1424,10 @@ function InscricaoContent() {
                   {fase === 'carrinho' && (
                     <div className="pt-6">
                       <button
-                        onClick={() => setFase('checkout')}
+                        onClick={() => {
+                          setFase('checkout');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
                         className="w-full flex items-center justify-center gap-3 bg-slate-900 hover:bg-slate-800 text-white font-black text-lg rounded-2xl py-4 transition-all shadow-[0_8px_20px_rgb(15,23,42,0.2)] active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed"
                       >
                         Avançar Pagamento <ArrowRight className="w-5 h-5" />

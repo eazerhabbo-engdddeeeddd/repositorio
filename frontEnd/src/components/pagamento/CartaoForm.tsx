@@ -224,7 +224,7 @@ export function CartaoForm({
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-[#ed7424] mb-4" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#274BB5] mb-4" />
         <p className="text-slate-600">Carregando sistema de pagamento...</p>
       </div>
     );
@@ -266,7 +266,7 @@ export function CartaoForm({
             value={cardNumber}
             onChange={(e) => handleCardNumberChange(e.target.value)}
             placeholder="0000 0000 0000 0000"
-            className="w-full pl-12 pr-24 py-3.5 bg-white border border-slate-200 rounded-xl text-slate-900 font-medium placeholder-slate-300 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
+            className="w-full pl-12 pr-24 h-[50px] appearance-none bg-white border border-slate-200 rounded-xl text-slate-900 font-medium placeholder-slate-300 focus:outline-none focus:border-[#274BB5] focus:ring-2 focus:ring-[#274BB5]/20 transition-all"
             disabled={disabled || submitting}
             autoComplete="cc-number"
           />
@@ -292,7 +292,7 @@ export function CartaoForm({
             value={cardholderName}
             onChange={(e) => setCardholderName(e.target.value.toUpperCase())}
             placeholder="NOME COMPLETO"
-            className="w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200 rounded-xl text-slate-900 font-medium placeholder-slate-300 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] uppercase transition-all"
+            className="w-full pl-12 pr-4 h-[50px] appearance-none bg-white border border-slate-200 rounded-xl text-slate-900 font-medium placeholder-slate-300 focus:outline-none focus:border-[#274BB5] focus:ring-2 focus:ring-[#274BB5]/20 uppercase transition-all"
             disabled={disabled || submitting}
             autoComplete="cc-name"
           />
@@ -308,7 +308,7 @@ export function CartaoForm({
           <select
             value={expirationMonth}
             onChange={(e) => setExpirationMonth(e.target.value)}
-            className="w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl text-slate-900 font-medium focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all appearance-none"
+            className="w-full px-4 h-[50px] appearance-none bg-white border border-slate-200 rounded-xl text-slate-900 font-medium focus:outline-none focus:border-[#274BB5] focus:ring-2 focus:ring-[#274BB5]/20 transition-all"
             disabled={disabled || submitting}
             autoComplete="cc-exp-month"
           >
@@ -328,7 +328,7 @@ export function CartaoForm({
           <select
             value={expirationYear}
             onChange={(e) => setExpirationYear(e.target.value)}
-            className="w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl text-slate-900 font-medium focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all appearance-none"
+            className="w-full px-4 h-[50px] appearance-none bg-white border border-slate-200 rounded-xl text-slate-900 font-medium focus:outline-none focus:border-[#274BB5] focus:ring-2 focus:ring-[#274BB5]/20 transition-all"
             disabled={disabled || submitting}
             autoComplete="cc-exp-year"
           >
@@ -356,7 +356,7 @@ export function CartaoForm({
               onChange={(e) => setSecurityCode(formatCVV(e.target.value))}
               placeholder="000"
               maxLength={4}
-              className="w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl text-slate-900 font-medium placeholder-slate-300 focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
+              className="w-full pl-4 pr-10 h-[50px] appearance-none bg-white border border-slate-200 rounded-xl text-slate-900 font-medium placeholder-slate-300 focus:outline-none focus:border-[#274BB5] focus:ring-2 focus:ring-[#274BB5]/20 transition-all"
               disabled={disabled || submitting}
               autoComplete="cc-csc"
             />
@@ -371,7 +371,7 @@ export function CartaoForm({
           Número de Parcelas
         </label>
         {loadingInstallments ? (
-          <div className="flex items-center gap-2 py-3.5 px-4 bg-slate-50 border border-slate-200 rounded-xl text-slate-500">
+          <div className="flex items-center gap-2 h-[50px] px-4 bg-slate-50 border border-slate-200 rounded-xl text-slate-500">
             <Loader2 className="w-4 h-4 animate-spin" />
             <span className="text-sm font-medium">Buscando condições...</span>
           </div>
@@ -379,7 +379,7 @@ export function CartaoForm({
           <select
             value={parcelas}
             onChange={(e) => setParcelas(Number(e.target.value))}
-            className="w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl text-slate-900 font-medium focus:outline-none focus:border-[#ed7424] focus:ring-1 focus:ring-[#ed7424] transition-all"
+            className="w-full px-4 h-[50px] appearance-none bg-white border border-slate-200 rounded-xl text-slate-900 font-medium focus:outline-none focus:border-[#274BB5] focus:ring-2 focus:ring-[#274BB5]/20 transition-all"
             disabled={disabled || submitting}
           >
             {installments.map((inst) => (
@@ -390,29 +390,21 @@ export function CartaoForm({
             ))}
           </select>
         ) : (
-          <div className="px-4 py-3.5 bg-slate-50/50 border border-slate-200 border-dashed rounded-xl text-slate-400 text-sm font-medium text-center">
+          <div className="flex items-center justify-center px-4 h-[50px] bg-slate-50/50 border border-slate-200 border-dashed rounded-xl text-slate-400 text-sm font-medium text-center">
             {cardNumber.replace(/\D/g, '').length >= 6
               ? 'Não foi possível carregar o parcelamento.'
-              : 'Preencha o número do cartão para ver o parcelamento'}
+              : 'Preencha o cartão para ver opções'}
           </div>
         )}
       </div>
 
       <div className="pt-2">
         {/* Botões */}
-        <div className="flex flex-col-reverse md:flex-row gap-3">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={submitting}
-            className="w-full md:w-auto px-6 py-4 border border-slate-200 rounded-xl text-slate-600 font-bold hover:bg-slate-50 transition-colors disabled:opacity-50"
-          >
-            Voltar
-          </button>
+        <div className="flex flex-col gap-3">
           <button
             type="submit"
             disabled={disabled || submitting || !sdkReady}
-            className="flex-1 py-4 bg-gradient-to-r from-[#ed7424] to-[#de5a1a] text-white font-bold rounded-xl shadow-[0_4px_20px_-4px_rgba(237,116,36,0.5)] hover:shadow-[0_8px_25px_-5px_rgba(237,116,36,0.6)] hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:hover:translate-y-0 flex items-center justify-center gap-2.5 text-lg"
+            className="w-full h-14 bg-[#274BB5] hover:bg-[#163FB8] text-white font-black rounded-xl shadow-[0_8px_20px_rgb(39,75,181,0.2)] hover:shadow-[0_10px_25px_rgb(39,75,181,0.3)] transition-all disabled:opacity-50 disabled:bg-slate-300 disabled:shadow-none flex items-center justify-center gap-2.5 text-[15px] tracking-wide uppercase active:scale-[0.98]"
           >
             {submitting ? (
               <>
@@ -421,10 +413,18 @@ export function CartaoForm({
               </>
             ) : (
               <>
-                <Lock className="w-5 h-5" strokeWidth={2.5} />
+                <Lock className="w-4 h-4" strokeWidth={2.5} />
                 Pagar {formatCurrency(valorReais)}
               </>
             )}
+          </button>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={submitting}
+            className="w-full h-14 border border-slate-200 bg-white rounded-xl text-slate-500 font-bold hover:bg-slate-50 transition-colors disabled:opacity-50 text-[15px] uppercase tracking-wide"
+          >
+            Voltar
           </button>
         </div>
       </div>

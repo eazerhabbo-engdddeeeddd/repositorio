@@ -424,21 +424,24 @@ async function encerrarInscricoesPorData(): Promise<number> {
 
     console.log(`[Worker] Encerrando inscrições de ${eventos.length} evento(s) por data`);
 
+    let encerrados = 0;
     for (const evento of eventos) {
       try {
         await prisma.evento.update({
           where: { id: evento.id },
           data: { status: 'INSCRICOES_ENCERRADAS' },
         });
-        await cacheService.del('eventos:publicos').catch(() => {});
-        await cacheService.del(`evento:slug:${evento.slug}`).catch(() => {});
+        if (evento.slug) await cacheService.del(`evento:slug:${evento.slug}`).catch(() => {});
         console.log(`[Worker] Evento ${evento.id} (${evento.slug}) → INSCRICOES_ENCERRADAS por data`);
+        encerrados++;
       } catch (error) {
         console.error(`[Worker] Erro ao encerrar evento ${evento.id}:`, error);
       }
     }
 
-    return eventos.length;
+    if (encerrados > 0) await cacheService.del('eventos:publicos').catch(() => {});
+
+    return encerrados;
   } catch (error) {
     console.error('[Worker] Erro em encerrarInscricoesPorData:', error);
     return 0;

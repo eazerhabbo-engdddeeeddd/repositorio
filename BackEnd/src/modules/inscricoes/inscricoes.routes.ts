@@ -187,6 +187,10 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         });
       }
 
+      if (evento.dataEncerramentoInscricoes && evento.dataEncerramentoInscricoes <= new Date()) {
+        return reply.status(409).send({ error: 'Inscrições encerradas', code: 'INSCRICOES_ENCERRADAS', statusCode: 409 });
+      }
+
       // Validar CPF matematicamente
       if (!validarCPF(body.cpf)) {
         return reply.status(400).send({

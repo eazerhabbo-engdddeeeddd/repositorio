@@ -169,6 +169,7 @@ model Categoria {
   evento                Evento         @relation(fields: [eventoId], references: [id], onDelete: Cascade)
   inscricoes            Inscricao[]
   filas                 Fila[]
+  kitLinks              KitCategoria[]
 
   @@index([eventoId])
   @@index([eventoId, ativo])
@@ -391,22 +392,36 @@ model LogAuditoria {
 }
 
 model Kit {
-  id              String      @id @default(cuid())
-  eventoId        String      @map("evento_id")
+  id              String         @id @default(cuid())
+  eventoId        String         @map("evento_id")
   nome            String
   descricao       String?
   quantidade      Int?
-  quantidadeUsada Int         @default(0) @map("quantidade_usada")
-  ordem           Int         @default(0)
-  ativo           Boolean     @default(true)
-  criadoEm        DateTime    @default(now()) @map("criado_em")
-  atualizadoEm    DateTime    @updatedAt @map("atualizado_em")
+  quantidadeUsada Int            @default(0) @map("quantidade_usada")
+  ordem           Int            @default(0)
+  ativo           Boolean        @default(true)
+  criadoEm        DateTime       @default(now()) @map("criado_em")
+  atualizadoEm    DateTime       @updatedAt @map("atualizado_em")
   itens           ItemKit[]
   inscricoes      Inscricao[]
-  evento          Evento      @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  evento          Evento         @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  categoriaLinks  KitCategoria[]
 
   @@index([eventoId])
   @@map("kits")
+}
+
+model KitCategoria {
+  kitId       String   @map("kit_id")
+  categoriaId String   @map("categoria_id")
+  criadoEm    DateTime @default(now()) @map("criado_em")
+
+  kit       Kit       @relation(fields: [kitId],       references: [id], onDelete: Cascade)
+  categoria Categoria @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
+
+  @@id([kitId, categoriaId])
+  @@index([categoriaId])
+  @@map("kit_categorias")
 }
 
 model ItemKit {

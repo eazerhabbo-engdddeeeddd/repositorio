@@ -250,6 +250,46 @@ export async function categoriasRoutes(app: FastifyInstance) {
     }
   );
 
+  // GET /api/eventos/:eventoId/kit-categorias — retorna links kit↔categoria do evento (admin)
+  app.get<{ Params: { eventoId: string } }>(
+    '/eventos/:eventoId/kit-categorias',
+    { preHandler: [adminMiddleware] },
+    async (request, reply) => {
+      const { eventoId } = request.params;
+      const links = await prisma.kitCategoria.findMany({
+        where: { kit: { eventoId } },
+        select: { kitId: true, categoriaId: true },
+      });
+      const mapa: Record<string, string[]> = {};
+      for (const { categoriaId, kitId } of links) {
+        (mapa[categoriaId] ??= []).push(kitId);
+      }
+      return reply.send({ kitLinks: mapa });
+    }
+  );
+
+  // PUT /api/eventos/:eventoId/kit-categorias — substitui todos os links do evento (admin)
+  app.put<{ Params: { eventoId: string }; Body: { links: { categoriaId: string; kitIds: string[] }[] } }>(
+    '/eventos/:eventoId/kit-categorias',
+    { preHandler: [adminMiddleware] },
+    async (request, reply) => {
+      const { eventoId } = request.params;
+      const { links } = request.body;
+
+      await prisma.$transaction(async (tx) => {
+        await tx.kitCategoria.deleteMany({ where: { kit: { eventoId } } });
+        const registros = links.flatMap(({ categoriaId, kitIds }) =>
+          kitIds.map((kitId) => ({ kitId, categoriaId }))
+        );
+        if (registros.length > 0) {
+          await tx.kitCategoria.createMany({ data: registros, skipDuplicates: true });
+        }
+      });
+
+      return reply.send({ ok: true });
+    }
+  );
+
   // DELETE /api/categorias/:id - Deletar categoria
   app.delete<{ Params: { id: string } }>(
     '/categorias/:id',

@@ -153,6 +153,9 @@ export default function EditarEventoPage() {
   const [kits, setKits] = useState<Kit[]>([]);
   const [kitsOriginais, setKitsOriginais] = useState<Kit[]>([]);
 
+  // ── Kit↔Categoria links
+  const [kitLinks, setKitLinks] = useState<Record<string, string[]>>({});
+
   // ── Upload states
   const [uploadingImage, setUploadingImage] = useState<{ card: boolean; kit: boolean; banner: boolean }>({ card: false, kit: false, banner: false });
   const [uploadingVideo, setUploadingVideo] = useState(false);
@@ -270,6 +273,14 @@ export default function EditarEventoPage() {
               setKits(loaded);
               setKitsOriginais(loaded);
             }
+          }
+        } catch { }
+
+        try {
+          const linksRes = await apiFetch(`/eventos/${eventoId}/kit-categorias`);
+          if (linksRes.ok) {
+            const linksData = await linksRes.json();
+            setKitLinks(linksData.kitLinks ?? {});
           }
         } catch { }
         setLoading(false);
@@ -437,18 +448,30 @@ export default function EditarEventoPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        // Gerenciar categorias
+        // Gerenciar categorias — captura IDs reais de categorias novas para salvar kit links
+        const catIdMap = new Map<string, string>();
         for (const catId of categoriasParaDeletar) {
           try { await apiFetch(`/categorias/${catId}`, { method: "DELETE" }); } catch { }
         }
         for (const m of modalidades) {
           const idx = modalidades.findIndex(x => x.id === m.id);
           if (m.isNew) {
-            try { await apiFetch(`/eventos/${eventoId}/categorias`, { method: "POST", body: JSON.stringify({ nome: m.nome, distancia: m.distancia, tipo: m.tipo, valor: m.valor, vagasTotal: m.vagasTotal ?? undefined, genero: "MISTO", ativo: true, ordem: idx }) }); } catch { }
+            try {
+              const r = await apiFetch(`/eventos/${eventoId}/categorias`, { method: "POST", body: JSON.stringify({ nome: m.nome, distancia: m.distancia, tipo: m.tipo, valor: m.valor, vagasTotal: m.vagasTotal ?? undefined, genero: "MISTO", ativo: true, ordem: idx }) });
+              if (r.ok) { const body = await r.json(); catIdMap.set(m.id, body.categoria.id); }
+            } catch { }
           } else {
+            catIdMap.set(m.id, m.id);
             try { await apiFetch(`/categorias/${m.id}`, { method: "PUT", body: JSON.stringify({ nome: m.nome, distancia: m.distancia, tipo: m.tipo, valor: m.valor, vagasTotal: m.vagasTotal ?? null, ordem: idx }) }); } catch { }
           }
         }
+        // Salvar vínculos kit↔categoria
+        try {
+          const linksPayload = Object.entries(kitLinks)
+            .filter(([catId]) => !categoriasParaDeletar.includes(catId))
+            .map(([catId, kitIds]) => ({ categoriaId: catIdMap.get(catId) ?? catId, kitIds }));
+          await apiFetch(`/eventos/${eventoId}/kit-categorias`, { method: "PUT", body: JSON.stringify({ links: linksPayload }) });
+        } catch { }
         // Cupons
         for (const cupomId of cuponsParaDeletar) { try { await apiFetch(`/cupons/${cupomId}`, { method: "DELETE" }); } catch { } }
         for (const cupom of cupons) {
@@ -688,6 +711,9 @@ export default function EditarEventoPage() {
                 setModalidades={setModalidades}
                 categoriasParaDeletar={categoriasParaDeletar}
                 setCategoriasParaDeletar={setCategoriasParaDeletar}
+                kitsEvento={kits.map(k => ({ id: k.id, nome: k.nome }))}
+                kitLinks={kitLinks}
+                onKitLinksChange={setKitLinks}
               />
             )}
             {step === 6 && (

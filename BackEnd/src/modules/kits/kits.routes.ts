@@ -135,12 +135,13 @@ export async function kitsRoutes(app: FastifyInstance) {
   });
 
   // GET /api/kits/evento/:eventoId - Listar kits de um evento
-  app.get<{ Params: { eventoId: string }; Querystring: { minimal?: string } }>(
+  app.get<{ Params: { eventoId: string }; Querystring: { minimal?: string; categoriaId?: string } }>(
     '/evento/:eventoId',
     async (request, reply) => {
       try {
         const { eventoId } = request.params;
         const minimal = request.query.minimal === 'true';
+        const { categoriaId } = request.query;
 
         // Cache-Control: CDN cacheia por 60s, browser por 30s
         reply.header('Cache-Control', 'public, s-maxage=60, max-age=30, stale-while-revalidate=300');
@@ -167,11 +168,19 @@ export async function kitsRoutes(app: FastifyInstance) {
           return { kits };
         }
 
+        const whereKits = categoriaId
+          ? {
+              eventoId,
+              ativo: true,
+              OR: [
+                { categoriaLinks: { some: { categoriaId } } },
+                { categoriaLinks: { none: {} } },
+              ],
+            }
+          : { eventoId, ativo: true };
+
         const kits = await prisma.kit.findMany({
-          where: {
-            eventoId,
-            ativo: true,
-          },
+          where: whereKits,
           include: {
             itens: {
               include: {

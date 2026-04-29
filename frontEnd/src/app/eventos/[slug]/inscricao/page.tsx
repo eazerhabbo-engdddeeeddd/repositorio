@@ -321,7 +321,10 @@ function InscricaoContent() {
     setBeneficiarioCache(data.cache);
     setSalvando(true);
     try {
-      const res = await apiFetch(`/kits/evento/${evento.id}`);
+      const url = categoriaSelec
+        ? `/kits/evento/${evento.id}?categoriaId=${categoriaSelec.id}`
+        : `/kits/evento/${evento.id}`;
+      const res = await apiFetch(url);
       if (res.ok) {
         const body = await res.json();
         setKitsDisponiveis(body.kits ?? body);
@@ -332,7 +335,7 @@ function InscricaoContent() {
       setSalvando(false);
     }
     setStep("kit");
-  }, [evento]);
+  }, [evento, categoriaSelec]);
 
   // Callback quando usuário adiciona inscrição direto do Beneficiário (sem kit)
   const handleAdicionarSemKit = useCallback(async (data: BeneficiarioSubmitData) => {

@@ -256,7 +256,7 @@ export async function pedidosRoutes(app: FastifyInstance) {
       // ── Validar pedido ────────────────────────────────────────────────────
       const pedido = await prisma.pedido.findUnique({
         where: { id: pedidoId },
-        include: { evento: { select: { id: true, status: true, idadeMinima: true, permiteIdoso: true, titulo: true } } },
+        include: { evento: { select: { id: true, status: true, idadeMinima: true, permiteIdoso: true, titulo: true, dataEncerramentoInscricoes: true } } },
       });
       if (!pedido) return reply.status(404).send({ error: 'Pedido não encontrado', statusCode: 404 });
       if (pedido.status !== 'RASCUNHO') {
@@ -264,6 +264,9 @@ export async function pedidosRoutes(app: FastifyInstance) {
       }
       if (pedido.expiraEm && pedido.expiraEm < new Date()) {
         return reply.status(400).send({ error: 'Pedido expirado', code: 'PEDIDO_EXPIRADO', statusCode: 400 });
+      }
+      if (pedido.evento.dataEncerramentoInscricoes && pedido.evento.dataEncerramentoInscricoes <= new Date()) {
+        return reply.status(409).send({ error: 'Inscrições encerradas', code: 'INSCRICOES_ENCERRADAS', statusCode: 409 });
       }
 
       // ── Validar CPF ───────────────────────────────────────────────────────
@@ -548,7 +551,7 @@ export async function pedidosRoutes(app: FastifyInstance) {
       // ── Validar pedido ────────────────────────────────────────────────────
       const pedido = await prisma.pedido.findUnique({
         where: { id: pedidoId },
-        include: { evento: { select: { id: true, status: true, idadeMinima: true, permiteIdoso: true, titulo: true } } },
+        include: { evento: { select: { id: true, status: true, idadeMinima: true, permiteIdoso: true, titulo: true, dataEncerramentoInscricoes: true } } },
       });
       if (!pedido) return reply.status(404).send({ error: 'Pedido não encontrado', statusCode: 404 });
       if (pedido.status !== 'RASCUNHO') {
@@ -556,6 +559,9 @@ export async function pedidosRoutes(app: FastifyInstance) {
       }
       if (pedido.expiraEm && pedido.expiraEm < new Date()) {
         return reply.status(400).send({ error: 'Pedido expirado', code: 'PEDIDO_EXPIRADO', statusCode: 400 });
+      }
+      if (pedido.evento.dataEncerramentoInscricoes && pedido.evento.dataEncerramentoInscricoes <= new Date()) {
+        return reply.status(409).send({ error: 'Inscrições encerradas', code: 'INSCRICOES_ENCERRADAS', statusCode: 409 });
       }
 
       // ── Validar propriedade do pedido ─────────────────────────────────────

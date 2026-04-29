@@ -817,10 +817,23 @@ export async function pedidosRoutes(app: FastifyInstance) {
           data: { status: 'CANCELADA', canceladaEm: new Date() },
         });
         await reservationService.liberarVagaReservada(inscricao.categoriaId, tx);
+        
         if (inscricao.kitId) {
           await tx.kit.update({ where: { id: inscricao.kitId }, data: { quantidadeUsada: { decrement: 1 } } });
         }
-        await tx.inscricaoItemKit.deleteMany({ where: { inscricaoId } });
+        
+        // Devolver estoque dos itens opcionais (Extras)
+        const itens = await tx.inscricaoItemKit.findMany({ where: { inscricaoId } });
+        if (itens.length > 0) {
+          for (const item of itens) {
+            await tx.itemKit.updateMany({
+              where: { id: item.itemKitId },
+              data: { quantidadeUsada: { decrement: 1 } }
+            });
+          }
+          await tx.inscricaoItemKit.deleteMany({ where: { inscricaoId } });
+        }
+        
         await recalcularTotaisPedido(pedidoId, tx);
       });
 

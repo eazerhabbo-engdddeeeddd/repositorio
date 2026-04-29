@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
-import { Info, AlertCircle, MapPin, Users, Trophy, ScrollText, X, Play, Pause, Volume2, VolumeX, Maximize, Minimize, Calendar, Clock } from "lucide-react";
+import { Info, MapPin, Users, Trophy, ScrollText, X, Play, Pause, Volume2, VolumeX, Maximize, Minimize, Calendar, Clock } from "lucide-react";
 
 interface TamanhoItem {
     id: string;
@@ -46,12 +46,10 @@ interface EventContentProps {
     percursoVideoUrl?: string | null;
     kitImagemUrl: string | null;
     descricaoKit: string | null;
-    tamanhosDisponiveis: string[];
     kits: KitGrupo[];
     categorias: Categoria[];
     coordenadas: string | null;
     observacoes: string | null;
-    contatoEvento: string | null;
     localRetirada?: string | null;
     dataRetiradaInicio?: string | null;
     dataRetiradaFim?: string | null;
@@ -243,12 +241,10 @@ export function EventContent({
     percursoVideoUrl,
     kitImagemUrl,
     descricaoKit,
-    tamanhosDisponiveis,
     kits,
     categorias,
     coordenadas,
     observacoes,
-    contatoEvento,
     localRetirada,
     dataRetiradaInicio,
     dataRetiradaFim,
@@ -260,10 +256,10 @@ export function EventContent({
 
     return (
         <div className="space-y-8">
-            {/* Modal de Regulamento */}
+            {/* Modal de Regulamento — bg sólido (sem backdrop-blur que disparava 25fps em GPU integrada) */}
             {showRegulamento && (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
                     onClick={() => setShowRegulamento(false)}
                 >
                     <div
@@ -282,7 +278,7 @@ export function EventContent({
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
-                        <div className="overflow-y-auto p-6 md:p-8">
+                        <div className="overflow-y-auto overscroll-contain p-6 md:p-8 [content-visibility:auto]">
                             <div className="prose prose-slate max-w-none text-slate-600">
                                 <p className="whitespace-pre-line">{regulamento}</p>
                             </div>
@@ -291,8 +287,8 @@ export function EventContent({
                 </div>
             )}
 
-            {/* Modern Segmented Control Tabs */}
-            <div className="bg-white/60 backdrop-blur-xl p-1.5 rounded-2xl flex w-full max-w-md shadow-sm border border-slate-200/50">
+            {/* Modern Segmented Control Tabs — sem backdrop-blur (compositing GPU); sem scale (cria layer extra) */}
+            <div className="bg-white p-1.5 rounded-2xl flex w-full max-w-md shadow-sm border border-slate-200/50">
                 {[
                     { id: "info", label: "Informações", icon: Info },
                     { id: "categorias", label: "Categorias", icon: Trophy },
@@ -303,9 +299,9 @@ export function EventContent({
                         <button
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all duration-500 whitespace-nowrap ${isActive
-                                ? "bg-[#041235] text-white shadow-lg shadow-[#041235]/20 scale-100"
-                                : "text-slate-500 hover:text-slate-900 hover:bg-slate-100 scale-95"
+                            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-colors duration-200 whitespace-nowrap ${isActive
+                                ? "bg-[#041235] text-white shadow-lg shadow-[#041235]/20"
+                                : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
                                 }`}
                         >
                             <Icon className={`w-4 h-4 ${isActive ? 'text-[#60A5FA]' : 'text-slate-400'}`} />
@@ -321,7 +317,7 @@ export function EventContent({
                 {activeTab === "info" && (
                     <div className="space-y-8 animate-enter">
                         {/* Description Card */}
-                        <section className="bg-white rounded-[2rem] p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_60px_rgb(0,0,0,0.06)] transition-all duration-500">
+                        <section className="bg-white rounded-[2rem] p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_60px_rgb(0,0,0,0.06)] transition-shadow duration-300">
                             <h3 className="text-2xl font-black text-slate-900 mb-6 flex items-center gap-3">
                                 <div className="w-1.5 h-6 bg-[#274BB5] rounded-full" />
                                 Sobre o Evento
@@ -341,7 +337,7 @@ export function EventContent({
                         </section>
 
                         {/* Location Card */}
-                        <section className="bg-white rounded-[2rem] p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_60px_rgb(0,0,0,0.06)] transition-all duration-500">
+                        <section className="bg-white rounded-[2rem] p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_60px_rgb(0,0,0,0.06)] transition-shadow duration-300">
                             <h3 className="text-2xl font-black text-slate-900 mb-8 flex items-center gap-3">
                                 <div className="w-1.5 h-6 bg-[#274BB5] rounded-full" />
                                 Percurso e Localização
@@ -381,7 +377,7 @@ export function EventContent({
 
                         {/* Kit Section */}
                         {(kitImagemUrl || descricaoKit || kits.length > 0) && (
-                            <section className="bg-white rounded-[2rem] p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_60px_rgb(0,0,0,0.06)] transition-all duration-500">
+                            <section className="bg-white rounded-[2rem] p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_60px_rgb(0,0,0,0.06)] transition-shadow duration-300">
                                 <h3 className="text-2xl font-black text-slate-900 mb-8 flex items-center gap-3">
                                     <div className="w-1.5 h-6 bg-[#274BB5] rounded-full" />
                                     Kit do Atleta
@@ -464,7 +460,7 @@ export function EventContent({
 
                         {/* Observações */}
                         {observacoes && (
-                            <section className="bg-white rounded-[2rem] p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_60px_rgb(0,0,0,0.06)] transition-all duration-500">
+                            <section className="bg-white rounded-[2rem] p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_60px_rgb(0,0,0,0.06)] transition-shadow duration-300">
                                 <h3 className="text-2xl font-black text-slate-900 mb-6 flex items-center gap-3">
                                     <div className="w-1.5 h-6 bg-[#274BB5] rounded-full" />
                                     Observações Importantes

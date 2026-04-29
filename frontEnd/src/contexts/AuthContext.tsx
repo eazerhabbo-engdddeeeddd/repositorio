@@ -4,7 +4,23 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { useRouter } from "next/navigation";
 import { API_BASE } from "@/lib/api";
 
-type User = { id: string; nome: string; email: string; tipo: string; avatar?: string | null; isColaboradorPdv?: boolean } | null;
+type User = {
+  id: string;
+  nome: string;
+  email: string;
+  tipo: string;
+  avatar?: string | null;
+  isColaboradorPdv?: boolean;
+  // Campos adicionais retornados por /auth/me — usados em fluxos que precisam
+  // do perfil completo (ex: inscrição). Mantemos opcionais para compatibilidade
+  // com caches antigos no sessionStorage.
+  cpf?: string | null;
+  dataNascimento?: string | null;
+  telefone?: string | null;
+  sexo?: string | null;
+  cidade?: string | null;
+  estado?: string | null;
+} | null;
 
 interface AuthCtx {
   user: User;

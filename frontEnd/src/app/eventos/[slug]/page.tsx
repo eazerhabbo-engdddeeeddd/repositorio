@@ -5,7 +5,7 @@ import type { EventoDetalhes } from "@/components/eventos/EventoDetalhesClient";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 interface KitGrupo { id: string; nome: string; itens: any[]; }
 
-// Busca evento + kits em paralelo no servidor — zero fetch no cliente.
+// Busca evento, depois kits (sequencial — kits dependem do eventoId).
 // revalidate: 60 = ISR: CDN/Vercel cacheia por 60s e serve stale enquanto revalida.
 async function fetchEventoComKits(slug: string): Promise<{
   evento: EventoDetalhes;
@@ -13,16 +13,9 @@ async function fetchEventoComKits(slug: string): Promise<{
 } | null> {
   const backendUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api";
 
-  const [eventoRes, kitsRes] = await Promise.all([
-    fetch(`${backendUrl}/eventos/${slug}`, {
-      next: { revalidate: 60 },
-    }),
-    // kits só podem ser buscados depois do evento, mas vamos buscar pelo slug
-    // e ignorar erro se não tiver kits ainda
-    fetch(`${backendUrl}/eventos/${slug}`, {
-      next: { revalidate: 60 },
-    }),
-  ]);
+  const eventoRes = await fetch(`${backendUrl}/eventos/${slug}`, {
+    next: { revalidate: 60 },
+  });
 
   if (!eventoRes.ok) {
     if (eventoRes.status === 404) return null;
@@ -32,14 +25,13 @@ async function fetchEventoComKits(slug: string): Promise<{
   const eventoData = await eventoRes.json();
   const evento: EventoDetalhes = eventoData.evento;
 
-  // Busca kits separado (precisa do eventoId)
   let kits: KitGrupo[] = [];
   if (evento?.id) {
-    const kitsRes2 = await fetch(`${backendUrl}/kits/evento/${evento.id}`, {
+    const kitsRes = await fetch(`${backendUrl}/kits/evento/${evento.id}`, {
       next: { revalidate: 60 },
     });
-    if (kitsRes2.ok) {
-      const kitsData = await kitsRes2.json();
+    if (kitsRes.ok) {
+      const kitsData = await kitsRes.json();
       kits = kitsData.kits ?? [];
     }
   }

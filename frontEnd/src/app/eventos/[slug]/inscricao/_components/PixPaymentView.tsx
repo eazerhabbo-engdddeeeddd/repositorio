@@ -1,0 +1,81 @@
+"use client";
+
+import { memo } from "react";
+import { Copy, Loader2, QrCode } from "lucide-react";
+import { Timer } from "./Timer";
+
+interface PixPagamento {
+  pixQrCodeBase64: string | null;
+  pixCopiaECola: string | null;
+  valor: number;
+}
+
+interface PixPaymentViewProps {
+  pagamento: PixPagamento;
+  expiraEm: string | null;
+  onExpire: () => void;
+}
+
+function formatarPreco(centavos: number): string {
+  return `R$ ${(centavos / 100).toFixed(2).replace(".", ",")}`;
+}
+
+function PixPaymentViewInternal({ pagamento, expiraEm, onExpire }: PixPaymentViewProps) {
+  return (
+    <div className="space-y-8 animate-in fade-in slide-in-from-right-8 duration-500">
+      <div className="text-center">
+        <div className="w-20 h-20 bg-[#274BB5]/10 rounded-full flex items-center justify-center mx-auto mb-5">
+          <QrCode className="w-10 h-10 text-[#274BB5]" />
+        </div>
+        <h2 className="text-3xl font-black text-slate-900 tracking-tight">Pague com PIX</h2>
+        <p className="text-slate-500 font-medium mt-2">
+          Valor total: <span className="font-black text-slate-900">{formatarPreco(pagamento.valor)}</span>
+        </p>
+      </div>
+
+      {pagamento.pixQrCodeBase64 && (
+        <div className="flex justify-center">
+          <div className="bg-white p-4 rounded-[2rem] shadow-[0_8px_30px_rgb(39,75,181,0.12)] border border-slate-100">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`data:image/png;base64,${pagamento.pixQrCodeBase64}`}
+              alt="QR Code PIX"
+              className="w-56 h-56 rounded-2xl"
+            />
+          </div>
+        </div>
+      )}
+
+      {pagamento.pixCopiaECola && (
+        <div className="bg-slate-50 border border-slate-100 rounded-[2rem] p-6 shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#274BB5] to-[#60A5FA]" />
+          <p className="text-xs font-black text-[#274BB5] mb-3 uppercase tracking-widest text-center">Copia e Cola</p>
+          <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-2xl p-2 pl-4">
+            <p className="text-xs font-medium text-slate-600 break-all flex-1 font-mono">
+              {pagamento.pixCopiaECola.slice(0, 45)}...
+            </p>
+            <button
+              onClick={() => navigator.clipboard.writeText(pagamento.pixCopiaECola!)}
+              className="shrink-0 flex items-center justify-center gap-2 px-4 py-3 bg-[#274BB5] hover:bg-[#163FB8] text-white rounded-xl transition-colors shadow-md shadow-[#274BB5]/20 font-bold text-xs uppercase tracking-wider cursor-pointer"
+            >
+              <Copy className="w-4 h-4" /> Copiar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {expiraEm && (
+        <div className="flex justify-center">
+          <Timer expiraEm={expiraEm} onExpire={onExpire} variant="expira-em" />
+        </div>
+      )}
+
+      <div className="flex items-center justify-center gap-3 text-slate-500 font-medium text-sm pt-4">
+        <Loader2 className="w-4 h-4 animate-spin text-[#274BB5]" />
+        Aguardando confirmação do pagamento...
+      </div>
+    </div>
+  );
+}
+
+export const PixPaymentView = memo(PixPaymentViewInternal);

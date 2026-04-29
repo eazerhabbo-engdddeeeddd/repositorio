@@ -100,7 +100,10 @@ export async function authRoutes(app: FastifyInstance) {
           tipo: 'ATLETA',
           status: 'ATIVO',
         },
-        select: { id: true, nome: true, email: true, tipo: true, criadoEm: true },
+        select: { 
+          id: true, nome: true, email: true, tipo: true, criadoEm: true,
+          cpf: true, telefone: true, dataNascimento: true, sexo: true, cidade: true, estado: true
+        },
       });
 
       await emitirSessao(
@@ -134,7 +137,11 @@ export async function authRoutes(app: FastifyInstance) {
 
       const usuario = await prisma.usuario.findUnique({
         where: { email: body.email },
-        select: { id: true, nome: true, email: true, senha: true, tipo: true, status: true, avatar: true, colaboradorPdv: { select: { id: true } } },
+        select: { 
+          id: true, nome: true, email: true, senha: true, tipo: true, status: true, avatar: true, 
+          cpf: true, telefone: true, dataNascimento: true, sexo: true, cidade: true, estado: true,
+          colaboradorPdv: { select: { id: true } } 
+        },
       });
 
       if (!usuario) {
@@ -284,7 +291,10 @@ export async function authRoutes(app: FastifyInstance) {
       // 6. Buscar usuário
       const usuario = await prisma.usuario.findUnique({
         where: { id: sessao.usuarioId },
-        select: { id: true, nome: true, email: true, tipo: true, status: true, avatar: true },
+        select: { 
+          id: true, nome: true, email: true, tipo: true, status: true, avatar: true,
+          cpf: true, telefone: true, dataNascimento: true, sexo: true, cidade: true, estado: true
+        },
       });
 
       if (!usuario || usuario.status !== 'ATIVO') {

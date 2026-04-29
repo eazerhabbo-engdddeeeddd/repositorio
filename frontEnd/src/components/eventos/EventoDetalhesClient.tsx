@@ -92,10 +92,8 @@ export function EventoDetalhesClient({ evento, kits }: EventoDetalhesClientProps
               percursoVideoUrl={evento.percursoVideoUrl}
               kitImagemUrl={evento.kitImagemUrl}
               descricaoKit={evento.descricaoKit}
-              tamanhosDisponiveis={evento.tamanhosDisponiveis}
               categorias={evento.categorias}
               observacoes={evento.observacoes}
-              contatoEvento={evento.contatoEvento}
               kits={kits}
               localRetirada={evento.localRetirada}
               dataRetiradaInicio={evento.dataRetiradaInicio}

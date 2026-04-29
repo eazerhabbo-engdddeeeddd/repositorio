@@ -72,7 +72,10 @@ export async function consumirMagicLink(
     where: { tokenHash },
     include: {
       usuario: {
-        select: { id: true, nome: true, email: true, tipo: true, status: true },
+        select: { 
+          id: true, nome: true, email: true, tipo: true, status: true,
+          cpf: true, telefone: true, dataNascimento: true, sexo: true, cidade: true, estado: true
+        },
       },
     },
   });

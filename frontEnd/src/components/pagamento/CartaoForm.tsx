@@ -404,7 +404,7 @@ export function CartaoForm({
           <button
             type="submit"
             disabled={disabled || submitting || !sdkReady}
-            className="w-full h-14 bg-[#274BB5] hover:bg-[#163FB8] text-white font-black rounded-xl shadow-[0_8px_20px_rgb(39,75,181,0.2)] hover:shadow-[0_10px_25px_rgb(39,75,181,0.3)] transition-all disabled:opacity-50 disabled:bg-slate-300 disabled:shadow-none flex items-center justify-center gap-2.5 text-[15px] tracking-wide uppercase active:scale-[0.98]"
+            className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl shadow-[0_8px_20px_rgb(5,150,105,0.25)] hover:shadow-[0_10px_25px_rgb(5,150,105,0.35)] transition-all disabled:opacity-50 disabled:bg-slate-300 disabled:shadow-none flex items-center justify-center gap-2.5 text-[15px] tracking-wide uppercase active:scale-[0.98]"
           >
             {submitting ? (
               <>

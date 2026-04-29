@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef, Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { apiFetch, API_BASE } from "@/lib/api";
 import {
   ArrowLeft, ArrowRight, Plus, Trash2, ShoppingCart,
@@ -1127,7 +1128,7 @@ function InscricaoContent() {
         <button
           onClick={finalizarCompra}
           disabled={salvando || (metodoPag === 'CARTAO_CREDITO' && !tokenCartao)}
-          className="w-full flex items-center justify-center gap-3 bg-[#274BB5] hover:bg-[#163FB8] disabled:opacity-50 disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:active:scale-100 text-white font-black rounded-2xl py-4 text-lg transition-all shadow-[0_8px_20px_rgb(39,75,181,0.25)] hover:shadow-[0_12px_25px_rgb(39,75,181,0.35)] active:scale-[0.98] outline-none focus:outline-none cursor-pointer disabled:cursor-not-allowed"
+          className="w-full flex items-center justify-center gap-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:active:scale-100 text-white font-black rounded-2xl py-4 text-lg transition-all shadow-[0_8px_20px_rgb(5,150,105,0.25)] hover:shadow-[0_12px_25px_rgb(5,150,105,0.35)] active:scale-[0.98] outline-none focus:outline-none cursor-pointer disabled:cursor-not-allowed"
         >
           {salvando ? <Loader2 className="w-6 h-6 animate-spin" /> : <>Pagar {formatarPreco(pedido?.valorFinal ?? 0)}</>}
         </button>
@@ -1282,16 +1283,28 @@ function InscricaoContent() {
     <div className="min-h-screen bg-slate-50 pb-20 overflow-x-hidden">
       {/* Top Header Simplificado */}
       <div className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm shadow-slate-200/50">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between relative">
           <Link
             href={`/eventos/${slug}`}
-            className="flex items-center gap-2.5 text-sm font-extrabold text-slate-500 hover:text-slate-900 transition-colors uppercase tracking-wider"
+            className="absolute left-4 z-10 flex items-center justify-center w-10 h-10 text-slate-500 hover:text-[#274BB5] transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Voltar para</span> evento
+            <ArrowLeft className="w-6 h-6" />
           </Link>
+          
+          <div className="w-full flex justify-center">
+            <Image
+              src="/CP_Horizontal.png"
+              alt="Conta Passos"
+              width={160}
+              height={36}
+              className="h-7 w-auto object-contain"
+              style={{ filter: "brightness(0) saturate(100%) invert(18%) sepia(56%) saturate(2059%) hue-rotate(211deg) brightness(97%) contrast(92%)" }}
+              priority
+            />
+          </div>
+
           {pedido && (
-            <div className="hidden sm:block">
+            <div className="hidden sm:block absolute right-4 z-10">
               {renderTimer()}
             </div>
           )}
@@ -1321,6 +1334,54 @@ function InscricaoContent() {
               </div>
             )}
 
+            {/* ── Cart Banner (Mobile Only) ─── Aparece no Step 1 quando já há inscrições */}
+            {fase === 'carrinho' && step === 'categoria' && inscricoesAtivas.length > 0 && (
+              <div className="lg:hidden bg-white rounded-[2rem] border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-5 sm:p-6 relative overflow-hidden">
+                <div className="absolute top-0 left-0 w-full h-1.5 bg-[#274BB5]" />
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center shrink-0">
+                    <CheckCircle className="w-4 h-4 text-emerald-600" />
+                  </div>
+                  <p className="text-sm font-black text-slate-900 tracking-tight">
+                    {inscricoesAtivas.length} {inscricoesAtivas.length === 1 ? 'inscrição adicionada' : 'inscrições adicionadas'}
+                  </p>
+                </div>
+
+                <div className="space-y-2.5 mb-4">
+                  {inscricoesAtivas.map(insc => (
+                    <div key={insc.id} className="flex items-center justify-between bg-slate-50 rounded-xl px-4 py-3 border border-slate-100">
+                      <div className="flex-1 min-w-0 mr-3">
+                        <p className="text-sm font-bold text-slate-900 truncate">{insc.nomeAtleta}</p>
+                        <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-widest mt-0.5">{insc.categoria.nome}</p>
+                      </div>
+                      <p className="text-sm font-black text-[#274BB5] shrink-0">{formatarPreco(insc.valorFinal)}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between mb-5 px-1">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Total</span>
+                  <span className="text-lg font-black text-slate-900 tracking-tight">{formatarPreco(pedido?.valorFinal ?? 0)}</span>
+                </div>
+
+                <button
+                  onClick={() => {
+                    setFase('checkout');
+                    setTimeout(() => {
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }, 100);
+                  }}
+                  className="w-full flex items-center justify-center gap-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[15px] rounded-2xl py-4 transition-all shadow-[0_8px_20px_rgb(5,150,105,0.25)] active:scale-[0.98] cursor-pointer"
+                >
+                  Avançar Pagamento <ArrowRight className="w-5 h-5" />
+                </button>
+
+                <p className="text-center text-[11px] font-semibold text-slate-400 mt-4 tracking-wide">
+                  ou adicione mais ingressos abaixo
+                </p>
+              </div>
+            )}
+
             <div className="bg-white rounded-[2rem] border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6 sm:p-10 transition-all">
               {fase === 'carrinho' && step === 'categoria' && renderFase1Categoria()}
               {fase === 'carrinho' && step === 'beneficiario' && renderFase1Beneficiario()}
@@ -1334,7 +1395,7 @@ function InscricaoContent() {
           {/* Sticky Sidebar (Cart) */}
           <div className="lg:col-span-4 sticky top-24 space-y-6">
             <div className="bg-white rounded-[2rem] border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6 sm:p-8 relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-1.5 bg-slate-900" />
+              <div className="absolute top-0 left-0 w-full h-1.5 bg-[#274BB5]" />
               <h3 className="text-xl font-black text-slate-900 mb-6 flex items-center justify-between tracking-tight pt-2">
                 Resumo do Pedido
                 <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center shadow-sm border border-slate-100">
@@ -1426,9 +1487,11 @@ function InscricaoContent() {
                       <button
                         onClick={() => {
                           setFase('checkout');
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                          setTimeout(() => {
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }, 100);
                         }}
-                        className="w-full flex items-center justify-center gap-3 bg-slate-900 hover:bg-slate-800 text-white font-black text-lg rounded-2xl py-4 transition-all shadow-[0_8px_20px_rgb(15,23,42,0.2)] active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed"
+                        className="w-full flex items-center justify-center gap-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg rounded-2xl py-4 transition-all shadow-[0_8px_20px_rgb(5,150,105,0.25)] active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed"
                       >
                         Avançar Pagamento <ArrowRight className="w-5 h-5" />
                       </button>

@@ -154,14 +154,21 @@ export function EventHero({
             )}
 
             {/* ── Barra Superior (Mobile) com design do Header ───────────────────────── */}
-            <div className="md:hidden w-full h-[76px] bg-gradient-to-r from-[#0C307A] via-[#041235] to-[#0C307A] flex items-center px-5">
+            <div className="md:hidden w-full h-[76px] bg-gradient-to-r from-[#0C307A] via-[#041235] to-[#0C307A] flex items-center justify-center px-5 relative">
                 <Link
                     href="/"
-                    className="flex items-center gap-2 text-white/80 hover:text-white transition-colors text-sm font-semibold"
+                    className="absolute left-5 flex items-center justify-center w-10 h-10 text-white/80 hover:text-white transition-colors"
                 >
-                    <ArrowLeft className="w-5 h-5" />
-                    Voltar para eventos
+                    <ArrowLeft className="w-6 h-6" />
                 </Link>
+                <Image
+                    src="/CP_Logo_Texto.png"
+                    alt="Conta Passos"
+                    width={180}
+                    height={40}
+                    className="w-[140px] h-auto object-contain"
+                    priority
+                />
             </div>
 
             {/* ── Responsive Banner Section ───────────────────────── */}

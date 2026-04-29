@@ -46,7 +46,7 @@ export default function AtletaPdvPage() {
   if (loading) return <Loading />;
 
   return (
-    <div className="space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6">
       <div>
         <h2 className="text-2xl font-bold text-slate-900">Inscrições PDV</h2>
         <p className="text-slate-500 text-sm mt-1">Eventos nos quais você pode registrar inscrições</p>

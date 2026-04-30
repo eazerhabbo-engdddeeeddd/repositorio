@@ -10,7 +10,6 @@ interface Props {
     handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
     kits: Kit[];
     setKits: React.Dispatch<React.SetStateAction<Kit[]>>;
-    totalVagas: number | null;
 }
 
 const inputCls = "w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ed7424]/20 focus:border-[#ed7424] transition-all";
@@ -25,7 +24,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
     );
 }
 
-export function KitsStep({ formData, handleChange, kits, setKits, totalVagas }: Props) {
+export function KitsStep({ formData, handleChange, kits, setKits }: Props) {
     return (
         <div className="space-y-6">
             {/* Kits */}
@@ -47,7 +46,7 @@ export function KitsStep({ formData, handleChange, kits, setKits, totalVagas }: 
                     )}
                 </div>
                 <div className="p-6 sm:p-8 bg-slate-50/30">
-                    <GerenciadorKits kits={kits} onChange={setKits} totalVagas={totalVagas} />
+                    <GerenciadorKits kits={kits} onChange={setKits} />
                 </div>
             </div>
 

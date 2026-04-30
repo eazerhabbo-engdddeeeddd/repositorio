@@ -19,7 +19,7 @@ import {
   ChevronLeft,
   Eye,
 } from "lucide-react";
-import { GerenciadorKits, Kit } from "@/components/eventos/GerenciadorKits";
+import { Kit } from "@/components/eventos/GerenciadorKits";
 import { apiFetch, API_BASE } from "@/lib/api";
 import Loading from "@/app/loading";
 
@@ -29,8 +29,6 @@ export interface Modalidade {
   nome: string;
   distancia: string;
   tipo: "UNISSEX" | "SENIOR" | "PCD";
-  valor: number;
-  vagasTotal: number | null;
   isNew?: boolean;
 }
 
@@ -106,7 +104,7 @@ const STEPS = [
   { id: 2, label: "Datas e Inscrições", icon: Users, short: "Datas" },
   { id: 3, label: "Localização", icon: MapPin, short: "Local" },
   { id: 4, label: "Kits e Retirada", icon: Package, short: "Kits" },
-  { id: 5, label: "Categorias", icon: ChevronRight, short: "Categ." },
+  { id: 5, label: "Modalidades", icon: ChevronRight, short: "Modal." },
   { id: 6, label: "Cupons", icon: Ticket, short: "Cupons" },
   { id: 7, label: "Mídia e Imagens", icon: ImageIcon, short: "Mídia" },
   { id: 8, label: "Configurações", icon: Settings, short: "Config" },
@@ -248,8 +246,6 @@ export default function EditarEventoPage() {
             nome: cat.nome,
             distancia: cat.distancia,
             tipo: cat.tipo ?? "UNISSEX",
-            valor: cat.valor ?? 0,
-            vagasTotal: cat.vagasTotal ?? null,
             isNew: false,
           })));
         }
@@ -261,6 +257,7 @@ export default function EditarEventoPage() {
             if (kitsData.kits?.length > 0) {
               const loaded = kitsData.kits.map((k: any) => ({
                 id: k.id, nome: k.nome, descricao: k.descricao || "",
+                valor: k.valor ?? 0,
                 quantidade: k.quantidade ?? null, ordem: k.ordem,
                 itens: k.itens.map((item: any) => ({
                   id: item.id, nome: item.nome, descricao: item.descricao || "",
@@ -457,12 +454,12 @@ export default function EditarEventoPage() {
           const idx = modalidades.findIndex(x => x.id === m.id);
           if (m.isNew) {
             try {
-              const r = await apiFetch(`/eventos/${eventoId}/categorias`, { method: "POST", body: JSON.stringify({ nome: m.nome, distancia: m.distancia, tipo: m.tipo, valor: m.valor, vagasTotal: m.vagasTotal ?? undefined, genero: "MISTO", ativo: true, ordem: idx }) });
+              const r = await apiFetch(`/eventos/${eventoId}/categorias`, { method: "POST", body: JSON.stringify({ nome: m.nome, distancia: m.distancia, tipo: m.tipo, genero: "MISTO", ativo: true, ordem: idx }) });
               if (r.ok) { const body = await r.json(); catIdMap.set(m.id, body.categoria.id); }
             } catch { }
           } else {
             catIdMap.set(m.id, m.id);
-            try { await apiFetch(`/categorias/${m.id}`, { method: "PUT", body: JSON.stringify({ nome: m.nome, distancia: m.distancia, tipo: m.tipo, valor: m.valor, vagasTotal: m.vagasTotal ?? null, ordem: idx }) }); } catch { }
+            try { await apiFetch(`/categorias/${m.id}`, { method: "PUT", body: JSON.stringify({ nome: m.nome, distancia: m.distancia, tipo: m.tipo, ordem: idx }) }); } catch { }
           }
         }
         // Salvar vínculos kit↔categoria
@@ -489,7 +486,7 @@ export default function EditarEventoPage() {
         for (const kitId of kitsOriginaisIds) { if (!kitsAtuaisIds.includes(kitId)) { try { await apiFetch(`/kits/${kitId}`, { method: "DELETE" }); } catch { } } }
         for (const kit of kits) {
           try {
-            const payload = { eventoId, kit: { nome: kit.nome, descricao: kit.descricao || undefined, quantidade: kit.quantidade ?? undefined, ordem: kit.ordem, itens: kit.itens.map(item => ({ id: item.id, nome: item.nome, descricao: item.descricao || undefined, temTamanhos: item.temTamanhos, isOpcional: item.isOpcional, preco: item.preco ?? null, quantidade: item.quantidade ?? null, quantidadeExtra: item.quantidadeExtra ?? 0, ordem: item.ordem, tamanhos: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem })) })) } };
+            const payload = { eventoId, kit: { nome: kit.nome, descricao: kit.descricao || undefined, valor: kit.valor ?? 0, quantidade: kit.quantidade ?? undefined, ordem: kit.ordem, itens: kit.itens.map(item => ({ id: item.id, nome: item.nome, descricao: item.descricao || undefined, temTamanhos: item.temTamanhos, isOpcional: item.isOpcional, preco: item.preco ?? null, quantidade: item.quantidade ?? null, quantidadeExtra: item.quantidadeExtra ?? 0, ordem: item.ordem, tamanhos: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem })) })) } };
             if (!kitsOriginaisIds.includes(kit.id)) { await apiFetch("/kits", { method: "POST", body: JSON.stringify(payload) }); }
             else { await apiFetch(`/kits/${kit.id}`, { method: "PUT", body: JSON.stringify(payload) }); }
           } catch { }
@@ -698,11 +695,6 @@ export default function EditarEventoPage() {
                 handleChange={handleChange}
                 kits={kits}
                 setKits={setKits}
-                totalVagas={
-                  modalidades.some(m => m.vagasTotal !== null)
-                    ? modalidades.filter(m => m.vagasTotal !== null).reduce((a, m) => a + (m.vagasTotal ?? 0), 0)
-                    : null
-                }
               />
             )}
             {step === 5 && (

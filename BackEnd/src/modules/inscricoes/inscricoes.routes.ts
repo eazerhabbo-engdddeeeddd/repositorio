@@ -242,12 +242,11 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         });
       }
 
-      // Verificar vagas disponiveis na categoria (usando contadores atomicos)
-      const disponibilidade = await reservationService.verificarDisponibilidade(body.categoriaId);
+      // Verificar vagas disponiveis no kit selecionado
+      const disponibilidade = await reservationService.verificarDisponibilidade(body.kitId ?? null);
       if (!disponibilidade.disponivel) {
-        // Sem vagas - oferecer entrada na fila
         return reply.status(400).send({
-          error: 'Categoria sem vagas disponiveis',
+          error: 'Kit sem vagas disponíveis',
           statusCode: 400,
           vagasInfo: {
             total: disponibilidade.vagasTotal,
@@ -302,10 +301,11 @@ export async function inscricoesRoutes(app: FastifyInstance) {
 
       // Verificar disponibilidade do kit
       let kitParaUsarId: string | null = null;
+      let kitEncontrado: { id: string; quantidade: number | null; quantidadeUsada: number; valor: number } | null = null;
       if (body.kitId) {
         const kit = await prisma.kit.findFirst({
           where: { id: body.kitId, eventoId: body.eventoId },
-          select: { id: true, quantidade: true, quantidadeUsada: true },
+          select: { id: true, quantidade: true, quantidadeUsada: true, valor: true },
         });
         if (!kit) {
           return reply.status(404).send({ error: 'Kit não encontrado.', statusCode: 404 });
@@ -313,11 +313,12 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         if (kit.quantidade !== null && kit.quantidadeUsada >= kit.quantidade) {
           return reply.status(400).send({ error: 'Kit esgotado para este evento.', statusCode: 400 });
         }
+        kitEncontrado = kit;
         kitParaUsarId = kit.id;
       }
 
-      // RESERVA ATOMICA: Tentar reservar vaga
-      const vagaReservada = await reservationService.reservarVagaAtomica(body.categoriaId);
+      // RESERVA ATOMICA: Tentar reservar vaga no kit
+      const vagaReservada = await reservationService.reservarVagaAtomica(kitParaUsarId);
       if (!vagaReservada) {
         return reply.status(400).send({
           error: 'Nao foi possivel reservar vaga. Tente novamente.',
@@ -325,8 +326,8 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         });
       }
 
-      // Calcular valor a partir da categoria
-      let valorInscricao = categoria.valor;
+      // Calcular valor a partir do kit
+      let valorInscricao = kitEncontrado?.valor ?? 0;
 
       let valorDesconto = 0;
       let cupomId: string | null = null;
@@ -384,7 +385,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
       const decorrido = Date.now() - inicioMs;
 
       if (decorrido >= JANELA_MS) {
-        await reservationService.liberarVagaReservada(body.categoriaId);
+        await reservationService.liberarVagaReservada(kitParaUsarId);
         return reply.status(400).send({
           error: 'Tempo de reserva expirado. Inicie uma nova inscrição.',
           code: 'RESERVA_EXPIRADA',
@@ -453,7 +454,6 @@ export async function inscricoesRoutes(app: FastifyInstance) {
                   nome: true,
                   distancia: true,
                   tipo: true,
-                  valor: true,
                 },
               },
             },
@@ -475,7 +475,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         }, { maxWait: 30000, timeout: 30000 });
       } catch (error) {
         // Se falhou ao criar inscricao, liberar a vaga reservada
-        await reservationService.liberarVagaReservada(body.categoriaId);
+        await reservationService.liberarVagaReservada(kitParaUsarId);
         throw error;
       }
 
@@ -911,9 +911,9 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         },
       });
 
-      // Atualizar contadores da categoria (se estava reservada)
+      // Atualizar contadores do kit (se estava reservada)
       if (['RESERVADA', 'PENDENTE_PAGAMENTO'].includes(inscricao.status)) {
-        await reservationService.confirmarInscricao(inscricao.categoriaId);
+        await reservationService.confirmarInscricao(inscricao.kitId);
       }
 
       invalidarCacheRelatorio(inscricao.eventoId);
@@ -1006,10 +1006,10 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         return reply.status(404).send({ error: 'Categoria não encontrada', statusCode: 404 });
       }
 
-      // 3. Verificar disponibilidade de vagas
-      const disponibilidade = await reservationService.verificarDisponibilidade(body.categoriaId);
+      // 3. Verificar disponibilidade de vagas no kit
+      const disponibilidade = await reservationService.verificarDisponibilidade(body.kitId ?? null);
       if (!disponibilidade.disponivel) {
-        return reply.status(400).send({ error: 'Sem vagas disponíveis nesta categoria', statusCode: 400 });
+        return reply.status(400).send({ error: 'Sem vagas disponíveis neste kit', statusCode: 400 });
       }
 
       // 4. Resolver usuário (encontrar ou criar)
@@ -1090,8 +1090,8 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         }
       }
 
-      // 7. Reservar vaga atomicamente
-      const vagaReservada = await reservationService.reservarVagaAtomica(body.categoriaId);
+      // 7. Reservar vaga atomicamente no kit
+      const vagaReservada = await reservationService.reservarVagaAtomica(body.kitId ?? null);
       if (!vagaReservada) {
         return reply.status(400).send({ error: 'Sem vagas disponíveis. Tente novamente.', statusCode: 400 });
       }
@@ -1139,16 +1139,17 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           });
         }, { maxWait: 30000, timeout: 30000 });
       } catch (err) {
-        await reservationService.liberarVagaReservada(body.categoriaId);
+        await reservationService.liberarVagaReservada(body.kitId ?? null);
         throw err;
       }
 
       // 9. Mover vaga de reservada para confirmada nos contadores
-      await reservationService.confirmarInscricao(body.categoriaId);
+      await reservationService.confirmarInscricao(body.kitId ?? null);
       invalidarCacheRelatorio(body.eventoId);
 
-      // Verificar se categoria/evento deve ser fechado por esgotamento
-      reservationService.verificarEFecharCategoria(
+      // Verificar se kit/categoria/evento deve ser fechado por esgotamento
+      reservationService.verificarEFecharKit(
+        body.kitId ?? null,
         body.categoriaId,
         body.eventoId
       ).catch(err => console.error('[Inscricoes] Erro ao verificar fechamento:', err));
@@ -1371,10 +1372,10 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         return reply.status(404).send({ error: 'Categoria não encontrada', statusCode: 404 });
       }
 
-      // 4. Verificar disponibilidade de vagas
-      const disponibilidade = await reservationService.verificarDisponibilidade(body.categoriaId);
+      // 4. Verificar disponibilidade de vagas no kit
+      const disponibilidade = await reservationService.verificarDisponibilidade(body.kitId ?? null);
       if (!disponibilidade.disponivel) {
-        return reply.status(400).send({ error: 'Sem vagas disponíveis nesta categoria', statusCode: 400 });
+        return reply.status(400).send({ error: 'Sem vagas disponíveis neste kit', statusCode: 400 });
       }
 
       // 5. Resolver usuário (encontrar ou criar)
@@ -1455,8 +1456,8 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         }
       }
 
-      // 8. Reservar vaga atomicamente
-      const vagaReservada = await reservationService.reservarVagaAtomica(body.categoriaId);
+      // 8. Reservar vaga atomicamente no kit
+      const vagaReservada = await reservationService.reservarVagaAtomica(body.kitId ?? null);
       if (!vagaReservada) {
         return reply.status(400).send({ error: 'Sem vagas disponíveis. Tente novamente.', statusCode: 400 });
       }
@@ -1504,16 +1505,17 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           });
         }, { maxWait: 30000, timeout: 30000 });
       } catch (err) {
-        await reservationService.liberarVagaReservada(body.categoriaId);
+        await reservationService.liberarVagaReservada(body.kitId ?? null);
         throw err;
       }
 
       // 10. Mover vaga de reservada para confirmada
-      await reservationService.confirmarInscricao(body.categoriaId);
+      await reservationService.confirmarInscricao(body.kitId ?? null);
       invalidarCacheRelatorio(body.eventoId);
 
-      // Verificar se categoria/evento deve ser fechado por esgotamento
-      reservationService.verificarEFecharCategoria(
+      // Verificar se kit/categoria/evento deve ser fechado por esgotamento
+      reservationService.verificarEFecharKit(
+        body.kitId ?? null,
         body.categoriaId,
         body.eventoId
       ).catch(err => console.error('[Inscricoes] Erro ao verificar fechamento:', err));

@@ -39,6 +39,7 @@ const kitSchema = z.object({
   id: z.string().optional(),
   nome: z.string().min(3, 'Nome do kit deve ter pelo menos 3 caracteres'),
   descricao: z.string().optional().nullable(),
+  valor: z.number().int().min(0).default(0),
   quantidade: z.number().int().positive().optional().nullable(),
   itens: z.array(itemKitSchema).min(1, 'Kit deve ter pelo menos 1 item'),
   ordem: z.number().default(0),
@@ -81,6 +82,7 @@ export async function kitsRoutes(app: FastifyInstance) {
           eventoId: data.eventoId,
           nome: data.kit.nome,
           descricao: data.kit.descricao,
+          valor: data.kit.valor ?? 0,
           quantidade: data.kit.quantidade ?? null,
           ordem: data.kit.ordem,
           itens: {
@@ -435,6 +437,7 @@ export async function kitsRoutes(app: FastifyInstance) {
             data: {
               nome: data.kit.nome,
               descricao: data.kit.descricao,
+              valor: data.kit.valor ?? 0,
               quantidade: data.kit.quantidade ?? null,
               ordem: data.kit.ordem,
             },

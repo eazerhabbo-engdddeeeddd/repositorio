@@ -22,6 +22,7 @@ export interface KitDisponivel {
   id: string;
   nome: string;
   descricao?: string | null;
+  valor?: number;
   itens?: KitItem[];
 }
 
@@ -101,6 +102,9 @@ function KitSelectorInternal({
               <div>
                 <p className={`font-black text-xl transition-colors ${kitSelecionado === kit.id ? "text-[#274BB5]" : "text-slate-900"}`}>{kit.nome}</p>
                 {kit.descricao && <p className="text-sm font-medium text-slate-500 mt-2">{kit.descricao}</p>}
+                {kit.valor !== undefined && kit.valor > 0 && (
+                  <p className="text-lg font-black text-[#274BB5] mt-2">{formatarPreco(kit.valor)}</p>
+                )}
               </div>
               <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
                 kitSelecionado === kit.id ? "border-[#274BB5] bg-[#274BB5]" : "border-slate-300"

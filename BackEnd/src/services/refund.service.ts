@@ -100,7 +100,7 @@ export async function refundInscricao(params: {
   });
 
   // 7. Liberar vaga
-  await reservationService.cancelarInscricaoConfirmada(inscricao.categoriaId);
+  await reservationService.cancelarInscricaoConfirmada(inscricao.kitId);
 
   // 8. Enfileirar email de reembolso para o atleta
   await prisma.emailJob.create({

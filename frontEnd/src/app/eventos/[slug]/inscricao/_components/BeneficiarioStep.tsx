@@ -47,7 +47,7 @@ interface BeneficiarioFormState {
 interface CategoriaSelec {
   id: string;
   nome: string;
-  valor: number;
+  tipo: string;
 }
 
 export interface BeneficiarioFormCache {
@@ -85,6 +85,15 @@ const ESTADOS_BR = [
   "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO",
 ];
 
+function calcularIdade(dataNascimento: string): number {
+  const hoje = new Date();
+  const nasc = new Date(dataNascimento);
+  let idade = hoje.getFullYear() - nasc.getFullYear();
+  const m = hoje.getMonth() - nasc.getMonth();
+  if (m < 0 || (m === 0 && hoje.getDate() < nasc.getDate())) idade--;
+  return idade;
+}
+
 function aplicarMascaraCPF(value: string): string {
   const c = value.replace(/\D/g, "").slice(0, 11);
   if (c.length <= 3) return c;
@@ -113,9 +122,6 @@ function formatarCPF(cpf: string): string {
   return c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
 }
 
-function formatarPreco(centavos: number): string {
-  return `R$ ${(centavos / 100).toFixed(2).replace(".", ",")}`;
-}
 
 // ─── Componente ──────────────────────────────────────────────────────────────
 
@@ -164,6 +170,11 @@ function BeneficiarioStepInternal({
       if (!formBenef.cidade.trim()) return { ok: false, erro: "Cidade é obrigatória" };
       if (!formBenef.estado) return { ok: false, erro: "Estado é obrigatório" };
 
+      if (categoriaSelec.tipo === "SENIOR") {
+        const idade = calcularIdade(formBenef.dataNascimento);
+        if (idade < 60) return { ok: false, erro: "Esta modalidade é exclusiva para atletas com 60 anos ou mais. A pessoa informada não tem idade mínima para essa categoria." };
+      }
+
       return {
         ok: true,
         vincularCpf: false,
@@ -192,6 +203,14 @@ function BeneficiarioStepInternal({
     if (!usuario.telefone && !formBenef.telefone.trim()) return { ok: false, erro: "WhatsApp é obrigatório" };
     if (!usuario.cidade && !formBenef.cidade.trim()) return { ok: false, erro: "Cidade é obrigatória" };
     if (!usuario.estado && !formBenef.estado) return { ok: false, erro: "Estado é obrigatório" };
+
+    if (categoriaSelec.tipo === "SENIOR") {
+      const dataNasc = usuario.dataNascimento || formBenef.dataNascimento;
+      if (dataNasc) {
+        const idade = calcularIdade(dataNasc);
+        if (idade < 60) return { ok: false, erro: "Esta modalidade é exclusiva para atletas com 60 anos ou mais. Você não tem idade mínima para essa categoria." };
+      }
+    }
 
     const vincularCpf = !usuario.cpf;
     return {
@@ -245,10 +264,7 @@ function BeneficiarioStepInternal({
         <div>
           <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#60A5FA] mb-1 block">Passo 2</span>
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Para quem é a vaga?</h2>
-          <p className="text-sm font-semibold text-slate-500 mt-1">
-            {categoriaSelec.nome} <span className="mx-2">•</span>
-            <span className="text-[#274BB5] font-black">{formatarPreco(categoriaSelec.valor)}</span>
-          </p>
+          <p className="text-sm font-semibold text-slate-500 mt-1">{categoriaSelec.nome}</p>
         </div>
       </div>
 

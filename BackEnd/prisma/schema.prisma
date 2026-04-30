@@ -148,28 +148,22 @@ model Evento {
 }
 
 model Categoria {
-  id                    String         @id @default(cuid())
-  eventoId              String         @map("evento_id")
-  nome                  String
-  descricao             String?
-  distancia             String
-  tipo                  TipoModalidade @default(UNISSEX)
-  valor                 Int            @default(0)
-  genero                String         @default("MISTO")
-  idadeMinima           Int?           @map("idade_minima")
-  idadeMaxima           Int?           @map("idade_maxima")
-  vagasTotal            Int?           @map("vagas_total")
-  vagasOcupadas         Int            @default(0) @map("vagas_ocupadas")
-  // Contadores atômicos para controle de concorrência
-  vagasConfirmadas      Int            @default(0) @map("vagas_confirmadas")
-  vagasReservadasAtivas Int            @default(0) @map("vagas_reservadas_ativas")
-  ordem                 Int            @default(0)
-  ativo                 Boolean        @default(true)
-  criadoEm              DateTime       @default(now()) @map("criado_em")
-  evento                Evento         @relation(fields: [eventoId], references: [id], onDelete: Cascade)
-  inscricoes            Inscricao[]
-  filas                 Fila[]
-  kitLinks              KitCategoria[]
+  id          String         @id @default(cuid())
+  eventoId    String         @map("evento_id")
+  nome        String
+  descricao   String?
+  distancia   String
+  tipo        TipoModalidade @default(UNISSEX)
+  genero      String         @default("MISTO")
+  idadeMinima Int?           @map("idade_minima")
+  idadeMaxima Int?           @map("idade_maxima")
+  ordem       Int            @default(0)
+  ativo       Boolean        @default(true)
+  criadoEm    DateTime       @default(now()) @map("criado_em")
+  evento      Evento         @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  inscricoes  Inscricao[]
+  filas       Fila[]
+  kitLinks    KitCategoria[]
 
   @@index([eventoId])
   @@index([eventoId, ativo])
@@ -392,20 +386,25 @@ model LogAuditoria {
 }
 
 model Kit {
-  id              String         @id @default(cuid())
-  eventoId        String         @map("evento_id")
-  nome            String
-  descricao       String?
-  quantidade      Int?
-  quantidadeUsada Int            @default(0) @map("quantidade_usada")
-  ordem           Int            @default(0)
-  ativo           Boolean        @default(true)
-  criadoEm        DateTime       @default(now()) @map("criado_em")
-  atualizadoEm    DateTime       @updatedAt @map("atualizado_em")
-  itens           ItemKit[]
-  inscricoes      Inscricao[]
-  evento          Evento         @relation(fields: [eventoId], references: [id], onDelete: Cascade)
-  categoriaLinks  KitCategoria[]
+  id                    String         @id @default(cuid())
+  eventoId              String         @map("evento_id")
+  nome                  String
+  descricao             String?
+  valor                 Int            @default(0)
+  quantidade            Int?
+  quantidadeUsada       Int            @default(0) @map("quantidade_usada")
+  // Contadores atômicos para controle de concorrência
+  vagasOcupadas         Int            @default(0) @map("vagas_ocupadas")
+  vagasConfirmadas      Int            @default(0) @map("vagas_confirmadas")
+  vagasReservadasAtivas Int            @default(0) @map("vagas_reservadas_ativas")
+  ordem                 Int            @default(0)
+  ativo                 Boolean        @default(true)
+  criadoEm              DateTime       @default(now()) @map("criado_em")
+  atualizadoEm          DateTime       @updatedAt @map("atualizado_em")
+  itens                 ItemKit[]
+  inscricoes            Inscricao[]
+  evento                Evento         @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  categoriaLinks        KitCategoria[]
 
   @@index([eventoId])
   @@map("kits")

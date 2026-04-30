@@ -1,51 +1,36 @@
 import { prisma } from '../config/database.js';
 import { cacheService } from './cache.service.js';
 
-// Tipo compatível com o cliente de transação do Prisma ($transaction callback)
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type TxClient = any;
+type TxClient = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 // ============================================
-// RESERVATION SERVICE (ATOMIC UPDATES)
-// Resolve o problema de overselling com UPDATE condicional
+// RESERVATION SERVICE — Kit-level atomic slot tracking
 // ============================================
 
 export class ReservationService {
 
-  /**
-   * RESERVA ATOMICA DE VAGA (O(1) - SEM RACE CONDITION)
-   *
-   * Esta funcao usa UPDATE condicional atomico do PostgreSQL.
-   * E impossivel ter overselling porque:
-   * 1. Uma unica query decide se tem vaga
-   * 2. O banco garante atomicidade (ACID)
-   * 3. Nao fazemos contagem lenta de inscricoes
-   */
-  async reservarVagaAtomica(categoriaId: string): Promise<boolean> {
+  async reservarVagaAtomica(kitId: string | null): Promise<boolean> {
+    if (!kitId) return true; // sem kit = sem limite de vagas
+
     try {
-      // UPDATE ATOMICO COM CONDICAO
-      // So incrementa se ainda tem vaga disponivel
       const resultado = await prisma.$executeRaw`
-        UPDATE categorias
-        SET
-          "vagas_reservadas_ativas" = "vagas_reservadas_ativas" + 1
+        UPDATE kits
+        SET "vagas_reservadas_ativas" = "vagas_reservadas_ativas" + 1
         WHERE
-          id = ${categoriaId}
+          id = ${kitId}
+          AND ativo = true
           AND (
-            "vagas_total" IS NULL
-            OR ("vagas_confirmadas" + "vagas_reservadas_ativas") < "vagas_total"
+            quantidade IS NULL
+            OR ("vagas_confirmadas" + "vagas_reservadas_ativas") < quantidade
           )
       `;
 
-      // resultado = 1 (sucesso) ou 0 (sem vaga)
       const sucesso = resultado > 0;
-
       if (sucesso) {
-        console.log(`[Reserva Atomica] Vaga reservada na categoria ${categoriaId}`);
+        console.log(`[Reserva Atomica] Vaga reservada no kit ${kitId}`);
       } else {
-        console.log(`[Reserva Atomica] SEM VAGAS na categoria ${categoriaId}`);
+        console.log(`[Reserva Atomica] SEM VAGAS no kit ${kitId}`);
       }
-
       return sucesso;
 
     } catch (error) {
@@ -54,69 +39,56 @@ export class ReservationService {
     }
   }
 
-  /**
-   * Liberar vaga reservada (quando reserva expira ou e cancelada).
-   * Aceita um cliente de transação opcional para ser executado dentro de uma tx maior.
-   */
-  async liberarVagaReservada(categoriaId: string, tx?: TxClient): Promise<void> {
+  async liberarVagaReservada(kitId: string | null, tx?: TxClient): Promise<void> {
+    if (!kitId) return;
+
     try {
       const client = tx ?? prisma;
       await client.$executeRaw`
-        UPDATE categorias
-        SET
-          "vagas_reservadas_ativas" = GREATEST("vagas_reservadas_ativas" - 1, 0)
-        WHERE id = ${categoriaId}
+        UPDATE kits
+        SET "vagas_reservadas_ativas" = GREATEST("vagas_reservadas_ativas" - 1, 0)
+        WHERE id = ${kitId}
       `;
-
-      console.log(`[Liberar Vaga] Vaga reservada liberada na categoria ${categoriaId}`);
-
+      console.log(`[Liberar Vaga] Vaga reservada liberada no kit ${kitId}`);
     } catch (error) {
       console.error('[Liberar Vaga] Erro:', error);
       throw error;
     }
   }
 
-  /**
-   * Confirmar inscricao (move de reservada para confirmada).
-   * Aceita um cliente de transação opcional para ser executado dentro de uma tx maior.
-   */
-  async confirmarInscricao(categoriaId: string, tx?: TxClient): Promise<void> {
+  async confirmarInscricao(kitId: string | null, tx?: TxClient): Promise<void> {
+    if (!kitId) return;
+
     try {
       const client = tx ?? prisma;
       await client.$executeRaw`
-        UPDATE categorias
+        UPDATE kits
         SET
           "vagas_reservadas_ativas" = GREATEST("vagas_reservadas_ativas" - 1, 0),
           "vagas_confirmadas" = "vagas_confirmadas" + 1,
           "vagas_ocupadas" = "vagas_ocupadas" + 1
-        WHERE id = ${categoriaId}
+        WHERE id = ${kitId}
       `;
-
-      console.log(`[Confirmar] Inscricao confirmada na categoria ${categoriaId}`);
-
+      console.log(`[Confirmar] Inscricao confirmada no kit ${kitId}`);
     } catch (error) {
       console.error('[Confirmar] Erro:', error);
       throw error;
     }
   }
 
-  /**
-   * Cancelar inscricao confirmada (libera vaga confirmada).
-   * Aceita um cliente de transação opcional para ser executado dentro de uma tx maior.
-   */
-  async cancelarInscricaoConfirmada(categoriaId: string, tx?: TxClient): Promise<void> {
+  async cancelarInscricaoConfirmada(kitId: string | null, tx?: TxClient): Promise<void> {
+    if (!kitId) return;
+
     try {
       const client = tx ?? prisma;
       await client.$executeRaw`
-        UPDATE categorias
+        UPDATE kits
         SET
           "vagas_confirmadas" = GREATEST("vagas_confirmadas" - 1, 0),
           "vagas_ocupadas" = GREATEST("vagas_ocupadas" - 1, 0)
-        WHERE id = ${categoriaId}
+        WHERE id = ${kitId}
       `;
-
-      console.log(`[Cancelar] Inscricao cancelada na categoria ${categoriaId}`);
-
+      console.log(`[Cancelar] Inscricao cancelada no kit ${kitId}`);
     } catch (error) {
       console.error('[Cancelar] Erro:', error);
       throw error;
@@ -124,33 +96,35 @@ export class ReservationService {
   }
 
   /**
-   * Verifica se a categoria esgotou e, se sim, fecha-a (ativo: false).
-   * Se todas as categorias do evento estiverem fechadas, marca evento como INSCRICOES_ENCERRADAS.
-   * Deve ser chamado após confirmarInscricao.
+   * Fecha o kit quando esgotado e, se necessário, fecha a categoria e o evento.
+   * Chamado após confirmarInscricao.
    */
-  async verificarEFecharCategoria(categoriaId: string, eventoId: string): Promise<void> {
+  async verificarEFecharKit(kitId: string | null, categoriaId: string, eventoId: string): Promise<void> {
+    if (!kitId) return;
+
     try {
-      const cat = await prisma.categoria.findUnique({
-        where: { id: categoriaId },
-        select: { vagasTotal: true, vagasConfirmadas: true, ativo: true },
+      const kit = await prisma.kit.findUnique({
+        where: { id: kitId },
+        select: { quantidade: true, vagasConfirmadas: true, ativo: true },
       });
 
-      // Sem limite ou já fechada: nada a fazer
-      if (!cat || !cat.ativo || cat.vagasTotal == null) return;
-      if (cat.vagasConfirmadas < cat.vagasTotal) return;
+      if (!kit || !kit.ativo || kit.quantidade == null) return;
+      if (kit.vagasConfirmadas < kit.quantidade) return;
 
-      // Fechar categoria
-      await prisma.categoria.update({
-        where: { id: categoriaId },
-        data: { ativo: false },
-      });
-      console.log(`[Capacidade] Categoria ${categoriaId} esgotada — fechada automaticamente`);
+      await prisma.kit.update({ where: { id: kitId }, data: { ativo: false } });
+      console.log(`[Capacidade] Kit ${kitId} esgotado — fechado automaticamente`);
 
-      // Verificar se todas as categorias do evento estão fechadas
-      const abertasCount = await prisma.categoria.count({
-        where: { eventoId, ativo: true },
+      // Verificar se a categoria ainda tem kits ativos com vagas
+      const kitsAtivos = await prisma.kitCategoria.count({
+        where: { categoriaId, kit: { ativo: true } },
       });
 
+      if (kitsAtivos === 0) {
+        await prisma.categoria.update({ where: { id: categoriaId }, data: { ativo: false } });
+        console.log(`[Capacidade] Categoria ${categoriaId} sem kits disponíveis — fechada`);
+      }
+
+      const abertasCount = await prisma.categoria.count({ where: { eventoId, ativo: true } });
       if (abertasCount === 0) {
         const evento = await prisma.evento.findUnique({
           where: { id: eventoId },
@@ -168,82 +142,66 @@ export class ReservationService {
         }
       }
     } catch (error) {
-      console.error('[Capacidade] Erro em verificarEFecharCategoria:', error);
+      console.error('[Capacidade] Erro em verificarEFecharKit:', error);
     }
   }
 
   /**
-   * Verifica se a categoria pode ser reaberta após cancelamento de inscrição confirmada.
-   * O status do evento NÃO é revertido automaticamente — reabertura do evento é sempre manual pelo admin.
-   * Deve ser chamado após cancelarInscricaoConfirmada.
+   * Reabre o kit após cancelamento se houver vagas disponíveis.
+   * Chamado após cancelarInscricaoConfirmada.
    */
-  async verificarEReaverturaCategoria(categoriaId: string, eventoId: string): Promise<void> {
+  async verificarEReaverturaKit(kitId: string | null, categoriaId: string): Promise<void> {
+    if (!kitId) return;
+
     try {
-      const cat = await prisma.categoria.findUnique({
-        where: { id: categoriaId },
-        select: { vagasTotal: true, vagasConfirmadas: true, ativo: true },
+      const kit = await prisma.kit.findUnique({
+        where: { id: kitId },
+        select: { quantidade: true, vagasConfirmadas: true, ativo: true },
       });
 
-      if (!cat) return;
+      if (!kit) return;
+      const temVaga = kit.quantidade == null || kit.vagasConfirmadas < kit.quantidade;
+      if (kit.ativo || !temVaga) return;
 
-      // Só reabre se estava fechada E agora tem vaga
-      const temVaga = cat.vagasTotal == null || cat.vagasConfirmadas < cat.vagasTotal;
-      if (cat.ativo || !temVaga) return;
+      await prisma.kit.update({ where: { id: kitId }, data: { ativo: true } });
+      console.log(`[Capacidade] Kit ${kitId} reaberto automaticamente`);
 
-      // Reabrir categoria
-      await prisma.categoria.update({
-        where: { id: categoriaId },
-        data: { ativo: true },
-      });
-      console.log(`[Capacidade] Categoria ${categoriaId} reaberta automaticamente`);
-
+      // Reabrir a categoria se estava fechada
+      await prisma.categoria.update({ where: { id: categoriaId }, data: { ativo: true } });
     } catch (error) {
-      console.error('[Capacidade] Erro em verificarEReaverturaCategoria:', error);
+      console.error('[Capacidade] Erro em verificarEReaverturaKit:', error);
     }
   }
 
-  /**
-   * Verificar disponibilidade de vagas
-   */
-  async verificarDisponibilidade(categoriaId: string): Promise<{
+  async verificarDisponibilidade(kitId: string | null): Promise<{
     disponivel: boolean;
     vagasTotal: number;
     vagasConfirmadas: number;
     vagasReservadasAtivas: number;
     vagasDisponiveis: number;
   }> {
-    // Lê do primário quando disponível, senão usa o cliente padrão.
-    // A reserva atômica (reservarVagaAtomica) é a verdadeira guarda — este check é apenas para UX.
-    const db = typeof (prisma as any).$primary === 'function'
-      ? (prisma as any).$primary()
-      : prisma;
-    const categoria = await db.categoria.findUnique({
-      where: { id: categoriaId },
-      select: {
-        vagasTotal: true,
-        vagasConfirmadas: true,
-        vagasReservadasAtivas: true,
-      }
-    });
-
-    if (!categoria || !categoria.vagasTotal) {
-      return {
-        disponivel: true,  // Sem limite de vagas
-        vagasTotal: 0,
-        vagasConfirmadas: 0,
-        vagasReservadasAtivas: 0,
-        vagasDisponiveis: 999999,
-      };
+    if (!kitId) {
+      return { disponivel: true, vagasTotal: 0, vagasConfirmadas: 0, vagasReservadasAtivas: 0, vagasDisponiveis: 999999 };
     }
 
-    const ocupadas = categoria.vagasConfirmadas + categoria.vagasReservadasAtivas;
-    const disponiveis = Math.max(0, categoria.vagasTotal - ocupadas);
+    const db = typeof (prisma as any).$primary === 'function' ? (prisma as any).$primary() : prisma;
+    const kit = await db.kit.findUnique({
+      where: { id: kitId },
+      select: { quantidade: true, vagasConfirmadas: true, vagasReservadasAtivas: true },
+    });
+
+    if (!kit || !kit.quantidade) {
+      return { disponivel: true, vagasTotal: 0, vagasConfirmadas: 0, vagasReservadasAtivas: 0, vagasDisponiveis: 999999 };
+    }
+
+    const ocupadas = kit.vagasConfirmadas + kit.vagasReservadasAtivas;
+    const disponiveis = Math.max(0, kit.quantidade - ocupadas);
 
     return {
       disponivel: disponiveis > 0,
-      vagasTotal: categoria.vagasTotal,
-      vagasConfirmadas: categoria.vagasConfirmadas,
-      vagasReservadasAtivas: categoria.vagasReservadasAtivas,
+      vagasTotal: kit.quantidade,
+      vagasConfirmadas: kit.vagasConfirmadas,
+      vagasReservadasAtivas: kit.vagasReservadasAtivas,
       vagasDisponiveis: disponiveis,
     };
   }

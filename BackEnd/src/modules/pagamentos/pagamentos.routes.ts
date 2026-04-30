@@ -339,12 +339,13 @@ export async function pagamentosRoutes(app: FastifyInstance) {
           }
         });
 
-        // Atualizar contadores da categoria (reserva -> confirmada)
-        await reservationService.confirmarInscricao(inscricao.categoriaId);
+        // Atualizar contadores do kit (reserva -> confirmada)
+        await reservationService.confirmarInscricao(inscricao.kitId);
         invalidarCacheRelatorio(inscricao.eventoId);
 
-        // Verificar se categoria/evento deve ser fechado por esgotamento
-        reservationService.verificarEFecharCategoria(
+        // Verificar se kit/categoria/evento deve ser fechado por esgotamento
+        reservationService.verificarEFecharKit(
+          inscricao.kitId,
           inscricao.categoriaId,
           inscricao.eventoId
         ).catch(err => console.error('[Pagamentos] Erro ao verificar fechamento:', err));

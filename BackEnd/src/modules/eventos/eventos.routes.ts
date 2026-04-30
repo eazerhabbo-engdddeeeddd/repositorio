@@ -120,8 +120,6 @@ export async function eventosRoutes(app: FastifyInstance) {
             id: true,
             nome: true,
             distancia: true,
-            vagasTotal: true,
-            vagasOcupadas: true,
           },
           where: {
             ativo: true,
@@ -604,20 +602,11 @@ export async function eventosRoutes(app: FastifyInstance) {
     try {
       const { id } = request.params;
 
-      const evento = await prisma.evento.findUnique({ where: { id }, select: { id: true } });
-      if (!evento) {
-        return reply.status(404).send({ error: 'Evento não encontrado', statusCode: 404 });
-      }
-
-      const [categorias, confirmadasPorCategoria] = await Promise.all([
+      const [evento, categorias, confirmadasPorCategoria] = await Promise.all([
+        prisma.evento.findUnique({ where: { id }, select: { id: true, limiteInscricoes: true } }),
         prisma.categoria.findMany({
           where: { eventoId: id, ativo: true },
-          select: {
-            id: true,
-            nome: true,
-            distancia: true,
-            vagasTotal: true,
-          },
+          select: { id: true, nome: true, distancia: true },
           orderBy: { ordem: 'asc' },
         }),
         prisma.inscricao.groupBy({
@@ -627,26 +616,20 @@ export async function eventosRoutes(app: FastifyInstance) {
         }),
       ]);
 
+      if (!evento) {
+        return reply.status(404).send({ error: 'Evento não encontrado', statusCode: 404 });
+      }
+
       const getConfirmadas = (catId: string) =>
         confirmadasPorCategoria.find((g) => g.categoriaId === catId)?._count.id ?? 0;
 
       const categoriasComVagas = categorias.map((cat) => {
         const confirmadas = getConfirmadas(cat.id);
-        return {
-          id: cat.id,
-          nome: cat.nome,
-          distancia: cat.distancia,
-          vagas: cat.vagasTotal,
-          confirmadas,
-          restantes: cat.vagasTotal != null ? Math.max(0, cat.vagasTotal - confirmadas) : null,
-        };
+        return { id: cat.id, nome: cat.nome, distancia: cat.distancia, confirmadas };
       });
 
-      // Totais (só soma categorias com limite definido)
-      const categoriasComLimite = categoriasComVagas.filter((c) => c.vagas != null);
-      const totalVagas = categoriasComLimite.length > 0
-        ? categoriasComLimite.reduce((s, c) => s + (c.vagas ?? 0), 0)
-        : null;
+      // Totais usando limiteInscricoes do evento
+      const totalVagas = evento?.limiteInscricoes ?? null;
       const totalConfirmadas = categoriasComVagas.reduce((s, c) => s + c.confirmadas, 0);
       const totalRestantes = totalVagas != null ? Math.max(0, totalVagas - totalConfirmadas) : null;
 

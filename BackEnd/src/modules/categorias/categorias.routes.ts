@@ -9,11 +9,9 @@ const categoriaSchema = z.object({
   descricao:   z.string().optional(),
   distancia:   z.string().min(1, 'Distância é obrigatória'),
   tipo:        z.enum(['UNISSEX', 'SENIOR', 'PCD']).default('UNISSEX'),
-  valor:       z.number().int().min(0, 'Valor deve ser 0 ou mais'),
   genero:      z.enum(['MASCULINO', 'FEMININO', 'MISTO']).optional().default('MISTO'),
   idadeMinima: z.number().int().min(0).optional(),
   idadeMaxima: z.number().int().positive().optional(),
-  vagasTotal:  z.number().int().positive().optional(),
   ordem:       z.number().int().optional(),
   ativo:       z.boolean().optional(),
 });
@@ -59,11 +57,9 @@ export async function categoriasRoutes(app: FastifyInstance) {
             descricao:   body.descricao,
             distancia:   body.distancia,
             tipo:        body.tipo,
-            valor:       body.valor,
             genero:      body.genero ?? 'MISTO',
             idadeMinima: body.idadeMinima,
             idadeMaxima: body.idadeMaxima,
-            vagasTotal:  body.vagasTotal,
             ordem,
             ativo: body.ativo ?? true,
           },
@@ -128,18 +124,7 @@ export async function categoriasRoutes(app: FastifyInstance) {
           },
         });
 
-        // Calcular vagas disponíveis para cada categoria
-        const categoriasComVagas = categorias.map((categoria) => ({
-          ...categoria,
-          vagasDisponiveis: categoria.vagasTotal
-            ? categoria.vagasTotal - categoria.vagasOcupadas
-            : null,
-          esgotada: categoria.vagasTotal
-            ? categoria.vagasOcupadas >= categoria.vagasTotal
-            : false,
-        }));
-
-        return { categorias: categoriasComVagas };
+        return { categorias };
       } catch (error) {
         console.error('Erro ao listar categorias:', error);
         return reply.status(500).send({
@@ -182,17 +167,7 @@ export async function categoriasRoutes(app: FastifyInstance) {
           });
         }
 
-        return {
-          categoria: {
-            ...categoria,
-            vagasDisponiveis: categoria.vagasTotal
-              ? categoria.vagasTotal - categoria.vagasOcupadas
-              : null,
-            esgotada: categoria.vagasTotal
-              ? categoria.vagasOcupadas >= categoria.vagasTotal
-              : false,
-          },
-        };
+        return { categoria };
       } catch (error) {
         console.error('Erro ao buscar categoria:', error);
         return reply.status(500).send({

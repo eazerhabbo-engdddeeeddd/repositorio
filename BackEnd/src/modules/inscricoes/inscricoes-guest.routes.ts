@@ -154,10 +154,10 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
           });
         }
 
-        // ── 5. Verificar disponibilidade ──────────────────────────────────────
-        const disponibilidade = await reservationService.verificarDisponibilidade(body.categoriaId);
+        // ── 5. Verificar disponibilidade no kit ───────────────────────────────
+        const disponibilidade = await reservationService.verificarDisponibilidade(body.kitId ?? null);
         if (!disponibilidade.disponivel) {
-          return reply.status(400).send({ error: 'Categoria sem vagas disponíveis', statusCode: 400 });
+          return reply.status(400).send({ error: 'Kit sem vagas disponíveis', statusCode: 400 });
         }
 
         // ── 7. Resolver usuário (criar se não existe) ─────────────────────────
@@ -253,10 +253,11 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
 
         // ── 8b. Verificar disponibilidade do kit ──────────────────────────────
         let kitParaUsarId: string | null = null;
+        let kitEncontrado: { id: string; quantidade: number | null; quantidadeUsada: number; valor: number } | null = null;
         if (body.kitId) {
           const kit = await prisma.kit.findFirst({
             where: { id: body.kitId, eventoId: body.eventoId },
-            select: { id: true, quantidade: true, quantidadeUsada: true },
+            select: { id: true, quantidade: true, quantidadeUsada: true, valor: true },
           });
           if (!kit) {
             return reply.status(404).send({ error: 'Kit não encontrado.', statusCode: 404 });
@@ -264,17 +265,18 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
           if (kit.quantidade !== null && kit.quantidadeUsada >= kit.quantidade) {
             return reply.status(400).send({ error: 'Kit esgotado para este evento.', statusCode: 400 });
           }
+          kitEncontrado = kit;
           kitParaUsarId = kit.id;
         }
 
-        // ── 9. Reservar vaga atomicamente ─────────────────────────────────────
-        const vagaReservada = await reservationService.reservarVagaAtomica(body.categoriaId);
+        // ── 9. Reservar vaga atomicamente no kit ──────────────────────────────
+        const vagaReservada = await reservationService.reservarVagaAtomica(kitParaUsarId);
         if (!vagaReservada) {
           return reply.status(400).send({ error: 'Não foi possível reservar vaga. Tente novamente.', statusCode: 400 });
         }
 
-        // ── 10. Calcular valor a partir da categoria ──────────────────────────
-        let valorInscricao = categoria.valor;
+        // ── 10. Calcular valor a partir do kit ────────────────────────────────
+        let valorInscricao = kitEncontrado?.valor ?? 0;
 
         let valorDesconto = 0;
         let cupomId: string | null = null;
@@ -320,7 +322,7 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
         const decorrido = Date.now() - inicioMs;
 
         if (decorrido >= JANELA_MS) {
-          await reservationService.liberarVagaReservada(body.categoriaId);
+          await reservationService.liberarVagaReservada(kitParaUsarId);
           return reply.status(400).send({
             error: 'Tempo de reserva expirado. Inicie uma nova inscrição.',
             code: 'RESERVA_EXPIRADA',
@@ -375,7 +377,7 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
               },
               include: {
                 evento: { select: { id: true, titulo: true, slug: true, dataEvento: true } },
-                categoria: { select: { id: true, nome: true, distancia: true, tipo: true, valor: true } },
+                categoria: { select: { id: true, nome: true, distancia: true, tipo: true } },
               },
             });
 
@@ -429,7 +431,7 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
             return nova;
           }, { maxWait: 30000, timeout: 30000 });
         } catch (err) {
-          await reservationService.liberarVagaReservada(body.categoriaId);
+          await reservationService.liberarVagaReservada(kitParaUsarId);
           throw err;
         }
 

@@ -110,8 +110,23 @@ export function DatesStep({ formData, handleChange }: Props) {
                 </div>
             </div>
 
+            {/* Capacidade */}
+            <SectionCard title="Capacidade do Evento" description="Limite geral de inscrições. Deixe em branco para sem limite.">
+                <Field label="Limite de Inscrições" hint="Número máximo de inscrições confirmadas no evento. Cada kit também pode ter sua própria cota.">
+                    <input
+                        type="number"
+                        name="limiteInscricoes"
+                        value={formData.limiteInscricoes}
+                        onChange={handleChange}
+                        min="1"
+                        placeholder="Sem limite"
+                        className={inputCls}
+                    />
+                </Field>
+            </SectionCard>
+
             {/* Restrições de Idade */}
-            <SectionCard title="Restrições de Idade" description="O total de vagas é calculado automaticamente pela soma das categorias ativas">
+            <SectionCard title="Restrições de Idade">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Field label="Idade Mínima">
                         <input type="number" name="idadeMinima" value={formData.idadeMinima} onChange={handleChange} min="0" className={inputCls} />

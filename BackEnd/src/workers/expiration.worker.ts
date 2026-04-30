@@ -284,20 +284,17 @@ async function expirarPedidos(): Promise<number> {
               data: { status: 'EXPIRADA' },
             });
 
-            // Liberar vagas por categoria (uma atualização por categoria única)
-            const categorias = [...new Set(pedido.inscricoes.map(i => i.categoriaId))];
-            for (const categoriaId of categorias) {
-              const count = pedido.inscricoes.filter(i => i.categoriaId === categoriaId).length;
-              await tx.categoria.update({
-                where: { id: categoriaId },
-                data: { vagasReservadasAtivas: { decrement: count } },
-              });
-            }
-
-            // Reverter kits
-            const kitsUsados = pedido.inscricoes.filter(i => i.kitId).map(i => i.kitId!);
-            for (const kitId of kitsUsados) {
-              await tx.kit.update({ where: { id: kitId }, data: { quantidadeUsada: { decrement: 1 } } });
+            // Liberar vagas e reverter kits
+            for (const inscricao of pedido.inscricoes) {
+              if (inscricao.kitId) {
+                await tx.kit.update({
+                  where: { id: inscricao.kitId },
+                  data: {
+                    vagasReservadasAtivas: { decrement: 1 },
+                    quantidadeUsada: { decrement: 1 },
+                  },
+                });
+              }
             }
           }
 

@@ -109,7 +109,7 @@ async function processarJob(job: {
       include: {
         inscricao: {
           select: {
-            id: true, categoriaId: true, eventoId: true, status: true,
+            id: true, categoriaId: true, kitId: true, eventoId: true, status: true,
             email: true, nomeAtleta: true, usuarioId: true,
             evento: { select: { titulo: true } },
           },
@@ -119,7 +119,7 @@ async function processarJob(job: {
             inscricoes: {
               where: { status: { in: ['RESERVADA', 'PENDENTE_PAGAMENTO', 'AGUARDANDO_CONFIRMACAO'] } },
               select: {
-                id: true, categoriaId: true, eventoId: true,
+                id: true, categoriaId: true, kitId: true, eventoId: true,
                 email: true, nomeAtleta: true, usuarioId: true,
               },
             },
@@ -157,7 +157,7 @@ async function processarJob(job: {
               where: { id: inscricao.id },
               data: { status: 'CONFIRMADA', confirmadaEm: new Date() },
             });
-            await reservationService.confirmarInscricao(inscricao.categoriaId, tx);
+            await reservationService.confirmarInscricao(inscricao.kitId, tx);
           }
 
           await tx.pedido.update({ where: { id: pedido.id }, data: { status: 'CONFIRMADO' } });
@@ -165,9 +165,9 @@ async function processarJob(job: {
 
         invalidarCacheRelatorio(pedido.evento.id);
 
-        // Verificar fechamento de categorias/evento por esgotamento (best-effort, como no fluxo legado)
+        // Verificar fechamento de kits/categorias/evento por esgotamento
         for (const inscricao of pedido.inscricoes) {
-          reservationService.verificarEFecharCategoria(inscricao.categoriaId, pedido.evento.id)
+          reservationService.verificarEFecharKit(inscricao.kitId, inscricao.categoriaId, pedido.evento.id)
             .catch(err => console.error('[WebhookWorker] Erro ao verificar fechamento:', err));
         }
 
@@ -226,7 +226,7 @@ async function processarJob(job: {
           await tx.pagamento.update({ where: { id: pagamento.id }, data: { status: mpStatus === 'cancelled' ? 'CANCELADO' : 'RECUSADO', gatewayStatus: mpStatus, webhookProcessadoEm: new Date() } });
           for (const inscricao of pedido.inscricoes) {
             await tx.inscricao.update({ where: { id: inscricao.id }, data: { status: 'CANCELADA', canceladaEm: new Date() } });
-            await reservationService.liberarVagaReservada(inscricao.categoriaId, tx);
+            await reservationService.liberarVagaReservada(inscricao.kitId, tx);
           }
           await tx.pedido.update({ where: { id: pedido.id }, data: { status: 'CANCELADO' } });
         });
@@ -257,13 +257,14 @@ async function processarJob(job: {
             data: { status: 'CONFIRMADA', confirmadaEm: new Date() },
           });
 
-          await reservationService.confirmarInscricao(pagamento.inscricao!.categoriaId, tx);
+          await reservationService.confirmarInscricao(pagamento.inscricao!.kitId, tx);
         });
 
         invalidarCacheRelatorio(pagamento.inscricao.eventoId);
 
-        // Verificar se categoria/evento deve ser fechado por esgotamento
-        reservationService.verificarEFecharCategoria(
+        // Verificar se kit/categoria/evento deve ser fechado por esgotamento
+        reservationService.verificarEFecharKit(
+          pagamento.inscricao.kitId,
           pagamento.inscricao.categoriaId,
           pagamento.inscricao.eventoId
         ).catch(err => console.error('[WebhookWorker] Erro ao verificar fechamento:', err));
@@ -318,7 +319,7 @@ async function processarJob(job: {
               where: { id: pagamento.inscricao!.id },
               data: { status: 'CANCELADA', canceladaEm: new Date() },
             });
-            await reservationService.liberarVagaReservada(pagamento.inscricao!.categoriaId, tx);
+            await reservationService.liberarVagaReservada(pagamento.inscricao!.kitId, tx);
           });
         }
       }
@@ -341,13 +342,13 @@ async function processarJob(job: {
               where: { id: pagamento.inscricao!.id },
               data: { status: 'REEMBOLSADA', canceladaEm: new Date() },
             });
-            await reservationService.cancelarInscricaoConfirmada(pagamento.inscricao!.categoriaId, tx);
+            await reservationService.cancelarInscricaoConfirmada(pagamento.inscricao!.kitId, tx);
           });
 
-          // Verificar se categoria/evento pode ser reaberto
-          reservationService.verificarEReaverturaCategoria(
-            pagamento.inscricao.categoriaId,
-            pagamento.inscricao.eventoId
+          // Verificar se kit/categoria pode ser reaberto
+          reservationService.verificarEReaverturaKit(
+            pagamento.inscricao.kitId,
+            pagamento.inscricao.categoriaId
           ).catch(err => console.error('[WebhookWorker] Erro ao verificar reabertura:', err));
         }
       }

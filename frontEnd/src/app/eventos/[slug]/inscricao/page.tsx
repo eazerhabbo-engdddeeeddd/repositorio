@@ -37,10 +37,6 @@ interface Categoria {
   nome: string;
   distancia: string;
   tipo: string;
-  valor: number;
-  vagasTotal: number | null;
-  vagasOcupadas: number;
-  vagasReservadasAtivas: number;
   idadeMinima: number | null;
   idadeMaxima: number | null;
 }
@@ -53,6 +49,7 @@ interface Evento {
   possuiKit: boolean;
   idadeMinima: number;
   permiteIdoso: boolean;
+  regulamento: string;
   categorias: Categoria[];
 }
 
@@ -557,7 +554,7 @@ function InscricaoContent() {
               {fase === "carrinho" && step === "beneficiario" && categoriaSelec && (
                 <BeneficiarioStep
                   usuario={usuario}
-                  categoriaSelec={{ id: categoriaSelec.id, nome: categoriaSelec.nome, valor: categoriaSelec.valor }}
+                  categoriaSelec={{ id: categoriaSelec.id, nome: categoriaSelec.nome, tipo: categoriaSelec.tipo }}
                   slug={slug}
                   possuiKit={evento.possuiKit}
                   salvando={salvando}
@@ -597,6 +594,7 @@ function InscricaoContent() {
                   nomeUsuario={usuario?.nome ?? ""}
                   salvando={salvando}
                   erroForm={erroForm}
+                  regulamento={evento?.regulamento ?? ""}
                   onBack={() => setFase("carrinho")}
                   onAplicarCupom={aplicarCupom}
                   onRemoverCupom={removerCupom}

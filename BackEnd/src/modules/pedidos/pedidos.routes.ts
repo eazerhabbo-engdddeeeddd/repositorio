@@ -374,23 +374,25 @@ export async function pedidosRoutes(app: FastifyInstance) {
         });
       }
 
-      // ── Validar disponibilidade ───────────────────────────────────────────
-      const disponibilidade = await reservationService.verificarDisponibilidade(body.categoriaId);
+      // ── Validar disponibilidade no kit ───────────────────────────────────
+      const disponibilidade = await reservationService.verificarDisponibilidade(body.kitId ?? null);
       if (!disponibilidade.disponivel) {
-        return reply.status(400).send({ error: 'Categoria sem vagas disponíveis', statusCode: 400 });
+        return reply.status(400).send({ error: 'Kit sem vagas disponíveis', statusCode: 400 });
       }
 
       // ── Validar kit ───────────────────────────────────────────────────────
       let kitId: string | null = null;
+      let kitEncontrado: { id: string; quantidade: number | null; quantidadeUsada: number; valor: number } | null = null;
       if (body.kitId) {
         const kit = await prisma.kit.findFirst({
           where: { id: body.kitId, eventoId: pedido.eventoId },
-          select: { id: true, quantidade: true, quantidadeUsada: true },
+          select: { id: true, quantidade: true, quantidadeUsada: true, valor: true },
         });
         if (!kit) return reply.status(404).send({ error: 'Kit não encontrado.', statusCode: 404 });
         if (kit.quantidade !== null && kit.quantidadeUsada >= kit.quantidade) {
           return reply.status(400).send({ error: 'Kit esgotado.', statusCode: 400 });
         }
+        kitEncontrado = kit;
         kitId = kit.id;
       }
 
@@ -405,8 +407,8 @@ export async function pedidosRoutes(app: FastifyInstance) {
         valorExtras += preco;
       }
 
-      // ── Reservar vaga atomicamente ────────────────────────────────────────
-      const vagaReservada = await reservationService.reservarVagaAtomica(body.categoriaId);
+      // ── Reservar vaga atomicamente no kit ────────────────────────────────
+      const vagaReservada = await reservationService.reservarVagaAtomica(kitId);
       if (!vagaReservada) {
         return reply.status(400).send({ error: 'Não foi possível reservar vaga. Tente novamente.', statusCode: 400 });
       }
@@ -424,7 +426,7 @@ export async function pedidosRoutes(app: FastifyInstance) {
             },
           });
 
-          const valorInscricao = categoria.valor;
+          const valorInscricao = kitEncontrado?.valor ?? 0;
           const { valorFinal } = calcularTotais({ valorInscricao, valorDesconto: 0, valorExtras });
 
           const novaInscricao = await tx.inscricao.create({
@@ -511,7 +513,7 @@ export async function pedidosRoutes(app: FastifyInstance) {
         }, { maxWait: 30000, timeout: 30000 });
       } catch (err: any) {
         // Best-effort: liberar vaga reservada; ignora falha para não esconder o erro original
-        await reservationService.liberarVagaReservada(body.categoriaId).catch(() => {});
+        await reservationService.liberarVagaReservada(kitId).catch(() => {});
         if (err?.code === 'P2002') {
           return reply.status(409).send({ error: 'Inscrição duplicada.', code: 'INSCRICAO_DUPLICADA', statusCode: 409 });
         }
@@ -665,23 +667,25 @@ export async function pedidosRoutes(app: FastifyInstance) {
         return reply.status(409).send({ error: 'Este participante já possui inscrição ativa nesta categoria.', code: 'INSCRICAO_DUPLICADA', statusCode: 409 });
       }
 
-      // ── Validar disponibilidade ───────────────────────────────────────────
-      const disponibilidade = await reservationService.verificarDisponibilidade(body.categoriaId);
+      // ── Validar disponibilidade no kit ───────────────────────────────────
+      const disponibilidade = await reservationService.verificarDisponibilidade(body.kitId ?? null);
       if (!disponibilidade.disponivel) {
-        return reply.status(400).send({ error: 'Categoria sem vagas disponíveis', statusCode: 400 });
+        return reply.status(400).send({ error: 'Kit sem vagas disponíveis', statusCode: 400 });
       }
 
       // ── Validar kit ───────────────────────────────────────────────────────
       let kitId: string | null = null;
+      let kitEncontrado: { id: string; quantidade: number | null; quantidadeUsada: number; valor: number } | null = null;
       if (body.kitId) {
         const kit = await prisma.kit.findFirst({
           where: { id: body.kitId, eventoId: pedido.eventoId },
-          select: { id: true, quantidade: true, quantidadeUsada: true },
+          select: { id: true, quantidade: true, quantidadeUsada: true, valor: true },
         });
         if (!kit) return reply.status(404).send({ error: 'Kit não encontrado.', statusCode: 404 });
         if (kit.quantidade !== null && kit.quantidadeUsada >= kit.quantidade) {
           return reply.status(400).send({ error: 'Kit esgotado.', statusCode: 400 });
         }
+        kitEncontrado = kit;
         kitId = kit.id;
       }
 
@@ -696,8 +700,8 @@ export async function pedidosRoutes(app: FastifyInstance) {
         valorExtras += preco;
       }
 
-      // ── Reservar vaga atomicamente ────────────────────────────────────────
-      const vagaReservada = await reservationService.reservarVagaAtomica(body.categoriaId);
+      // ── Reservar vaga atomicamente no kit ────────────────────────────────
+      const vagaReservada = await reservationService.reservarVagaAtomica(kitId);
       if (!vagaReservada) {
         return reply.status(400).send({ error: 'Não foi possível reservar vaga. Tente novamente.', statusCode: 400 });
       }
@@ -714,7 +718,7 @@ export async function pedidosRoutes(app: FastifyInstance) {
             },
           });
 
-          const valorInscricao = categoria.valor;
+          const valorInscricao = kitEncontrado?.valor ?? 0;
           const { valorFinal } = calcularTotais({ valorInscricao, valorDesconto: 0, valorExtras });
 
           const novaInscricao = await tx.inscricao.create({
@@ -775,7 +779,7 @@ export async function pedidosRoutes(app: FastifyInstance) {
           await recalcularTotaisPedido(pedidoId, tx);
         }, { maxWait: 30000, timeout: 30000 });
       } catch (err: any) {
-        await reservationService.liberarVagaReservada(body.categoriaId).catch(() => {});
+        await reservationService.liberarVagaReservada(kitId).catch(() => {});
         if (err?.code === 'P2002') {
           return reply.status(409).send({ error: 'Inscrição duplicada.', code: 'INSCRICAO_DUPLICADA', statusCode: 409 });
         }
@@ -829,7 +833,7 @@ export async function pedidosRoutes(app: FastifyInstance) {
           where: { id: inscricaoId },
           data: { status: 'CANCELADA', canceladaEm: new Date() },
         });
-        await reservationService.liberarVagaReservada(inscricao.categoriaId, tx);
+        await reservationService.liberarVagaReservada(inscricao.kitId, tx);
         
         if (inscricao.kitId) {
           await tx.kit.update({ where: { id: inscricao.kitId }, data: { quantidadeUsada: { decrement: 1 } } });

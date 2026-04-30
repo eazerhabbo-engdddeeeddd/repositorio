@@ -13,10 +13,13 @@ const ITEM_COPO   = 'cmmiazmgr008152yeet7z9blc';
 async function main() {
   // Pegar categoria e evento existentes
   const cat = await prisma.categoria.findFirst({
-    select: { id: true, nome: true, distancia: true, eventoId: true, valor: true },
+    select: { id: true, nome: true, distancia: true, eventoId: true },
   });
   if (!cat) throw new Error('Nenhuma categoria encontrada');
   console.log(`Categoria: ${cat.nome} (${cat.distancia})`);
+
+  const kit = await prisma.kit.findUnique({ where: { id: KIT_ID }, select: { valor: true } });
+  const valorKit = kit?.valor ?? 0;
 
   // Usar usuário de teste existente ou criar um
   let usuario = await prisma.usuario.findFirst({
@@ -51,8 +54,8 @@ async function main() {
       cidade: 'São Paulo',
       estado: 'SP',
       kitId: KIT_ID,
-      valorInscricao: cat.valor,
-      valorFinal: cat.valor,
+      valorInscricao: valorKit,
+      valorFinal: valorKit,
       status: 'CONFIRMADA',
       confirmadaEm: new Date(),
     },

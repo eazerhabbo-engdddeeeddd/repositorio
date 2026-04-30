@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, Trash2, ChevronDown, ChevronUp, Package, Users, DollarSign, Info } from 'lucide-react';
+import { Plus, Trash2, ChevronDown, ChevronUp, Package, Users, DollarSign } from 'lucide-react';
 
 // Tipos
 export interface Tamanho {
@@ -28,6 +28,7 @@ export interface Kit {
   id: string;
   nome: string;
   descricao: string;
+  valor: number;
   quantidade: number | null;
   itens: ItemKit[];
   ordem: number;
@@ -36,13 +37,12 @@ export interface Kit {
 interface GerenciadorKitsProps {
   kits: Kit[];
   onChange: (kits: Kit[]) => void;
-  totalVagas: number | null;
 }
 
 const inputClass = "w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-[#ed7424]/10 focus:border-[#ed7424] transition-all";
 const labelClass = "block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5";
 
-export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsProps) {
+export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
   const [kitExpandido, setKitExpandido] = useState<string | null>(null);
   const [novoTamanho, setNovoTamanho] = useState<Record<string, string>>({});
 
@@ -53,6 +53,7 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
       id: Date.now().toString(),
       nome: '',
       descricao: '',
+      valor: 0,
       quantidade: null,
       itens: [],
       ordem: kits.length,
@@ -281,33 +282,51 @@ export function GerenciadorKits({ kits, onChange, totalVagas }: GerenciadorKitsP
                 <div className="p-4 sm:p-6 border-t border-slate-100 space-y-8 bg-slate-50/50">
 
                   {/* Configurações básicas do kit */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div>
-                      <label className={labelClass}>Descrição do Kit</label>
-                      <input
-                        type="text"
-                        placeholder="Ex: Camiseta, medalha, chip, viseira..."
-                        value={kit.descricao}
-                        onChange={e => atualizarKit(kit.id, 'descricao', e.target.value)}
-                        className={inputClass}
-                      />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                    <div className="sm:col-span-1">
+                      <label className={labelClass}>Valor da Inscrição</label>
+                      <div className="relative">
+                        <DollarSign className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <input
+                          type="number"
+                          placeholder="0,00"
+                          value={kit.valor > 0 ? kit.valor / 100 : ''}
+                          min={0}
+                          step="0.01"
+                          onChange={e => {
+                            const reais = parseFloat(e.target.value.replace(',', '.'));
+                            atualizarKit(kit.id, 'valor', isNaN(reais) ? 0 : Math.round(reais * 100));
+                          }}
+                          className={`${inputClass} pl-10`}
+                        />
+                      </div>
                     </div>
-                    <div>
+                    <div className="sm:col-span-1">
                       <label className={labelClass}>
-                        Limite de Kits Disponíveis
+                        Vagas do Kit
                         <span className="text-slate-400 ml-1 font-normal">(opcional)</span>
                       </label>
                       <div className="relative">
                         <Users className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                         <input
                           type="number"
-                          placeholder="Sem limite de vagas"
+                          placeholder="Sem limite"
                           value={kit.quantidade ?? ''}
                           min={1}
                           onChange={e => atualizarKit(kit.id, 'quantidade', e.target.value ? parseInt(e.target.value) : null)}
                           className={`${inputClass} pl-10`}
                         />
                       </div>
+                    </div>
+                    <div className="sm:col-span-1">
+                      <label className={labelClass}>Descrição do Kit</label>
+                      <input
+                        type="text"
+                        placeholder="Ex: Camiseta, medalha, chip..."
+                        value={kit.descricao}
+                        onChange={e => atualizarKit(kit.id, 'descricao', e.target.value)}
+                        className={inputClass}
+                      />
                     </div>
                   </div>
 

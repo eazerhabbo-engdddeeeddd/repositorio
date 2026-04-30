@@ -14,6 +14,7 @@ import { uploadsService } from '../uploads/uploads.service.js';
 import { notificarInscricaoConfirmada } from '../notificacoes/notificacoes.service.js';
 import { criarTokenMagicLink } from '../auth/magic-link.service.js';
 import { passwordResetService } from '../auth/password-reset.service.js';
+import { enqueueEmailJob } from '../../queues/email.queue.js';
 
 const minhasKey = (userId: string) => `inscricoes:usuario:${userId}`;
 
@@ -1208,17 +1209,15 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           });
         } else {
           const linkAcesso = await criarTokenMagicLink(usuarioId, `/atleta/inscricoes/${inscricao.id}`);
-          await prisma.emailJob.create({
-            data: {
-              type: 'INSCRICAO_CONFIRMADA',
-              to: body.email,
-              dedupeKey: dedupeKeyAdmin,
-              payloadJson: {
-                nome: body.nomeAtleta,
-                nomeEvento: evento.titulo,
-                numeroPeito: inscricaoFinal?.numero ?? null,
-                linkAcesso,
-              },
+          await enqueueEmailJob({
+            type: 'INSCRICAO_CONFIRMADA',
+            to: body.email,
+            dedupeKey: dedupeKeyAdmin,
+            payloadJson: {
+              nome: body.nomeAtleta,
+              nomeEvento: evento.titulo,
+              numeroPeito: inscricaoFinal?.numero ?? null,
+              linkAcesso,
             },
           });
         }
@@ -1572,17 +1571,15 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           });
         } else {
           const linkAcesso = await criarTokenMagicLink(usuarioId, `/atleta/inscricoes/${inscricao.id}`);
-          await prisma.emailJob.create({
-            data: {
-              type: 'INSCRICAO_CONFIRMADA',
-              to: body.email,
-              dedupeKey: dedupeKeyPdv,
-              payloadJson: {
-                nome: body.nomeAtleta,
-                nomeEvento: evento.titulo,
-                numeroPeito: inscricaoFinal?.numero ?? null,
-                linkAcesso,
-              },
+          await enqueueEmailJob({
+            type: 'INSCRICAO_CONFIRMADA',
+            to: body.email,
+            dedupeKey: dedupeKeyPdv,
+            payloadJson: {
+              nome: body.nomeAtleta,
+              nomeEvento: evento.titulo,
+              numeroPeito: inscricaoFinal?.numero ?? null,
+              linkAcesso,
             },
           });
         }

@@ -64,7 +64,7 @@ async function start() {
       console.log('⏸️  Workers desativados (DISABLE_WORKERS=true)');
     } else {
       iniciarWorker(60000);
-      iniciarEmailWorker(2_000);
+      iniciarEmailWorker();
       iniciarWebhookWorker(3_000);
       iniciarAlertEngine();
       iniciarNotificacoesWorker(60 * 60 * 1000); // verifica a cada 1h

@@ -11,6 +11,7 @@ import { addMinutes } from 'date-fns';
 import { criarTokenMagicLink } from '../auth/magic-link.service.js';
 import { invalidarCacheRelatorio } from '../../services/kits-cache.js';
 import { subcontaService } from '../../services/asaas-subconta.service.js';
+import { enqueueEmailJob } from '../../queues/email.queue.js';
 
 // Helper: campos de gateway a salvar no Pagamento
 function camposGatewayPix(gatewayId: string) {
@@ -182,20 +183,18 @@ export async function pagamentosRoutes(app: FastifyInstance) {
       }
 
       // 8. Enfileirar email com QR code e copia e cola
-      await prisma.emailJob.create({
-        data: {
-          type: 'PIX_GERADO',
-          to: inscricao.email,
-          payloadJson: {
-            nome: inscricao.nomeAtleta,
-            nomeEvento: inscricao.evento.titulo,
-            valor: pagamento.valor,
-            pixCopiaECola: pagamento.pixCopiaECola ?? '',
-            pixQrCodeBase64: pagamento.pixQrCodeBase64 ?? '',
-            pixExpiresEm: pagamento.pixExpiresEm?.toISOString() ?? null,
-          },
-          dedupeKey: `pix-gerado-${pagamento.id}`,
+      await enqueueEmailJob({
+        type: 'PIX_GERADO',
+        to: inscricao.email,
+        payloadJson: {
+          nome: inscricao.nomeAtleta,
+          nomeEvento: inscricao.evento.titulo,
+          valor: pagamento.valor,
+          pixCopiaECola: pagamento.pixCopiaECola ?? '',
+          pixQrCodeBase64: pagamento.pixQrCodeBase64 ?? '',
+          pixExpiresEm: pagamento.pixExpiresEm?.toISOString() ?? null,
         },
+        dedupeKey: `pix-gerado-${pagamento.id}`,
       }).catch((e) => console.error('[Pagamento PIX] Erro ao enfileirar email:', e));
 
       console.log(`[Pagamento PIX] Criado: ${pagamento.id} - gateway: ${pixResult.gatewayId}`);
@@ -366,17 +365,15 @@ export async function pagamentosRoutes(app: FastifyInstance) {
             inscricao.usuarioId,
             `/atleta/inscricoes/${inscricao.id}`
           );
-          await prisma.emailJob.create({
-            data: {
-              type: 'INSCRICAO_CONFIRMADA',
-              to: inscricao.email,
-              dedupeKey,
-              payloadJson: {
-                nome: inscricao.nomeAtleta,
-                nomeEvento: inscricao.evento.titulo,
-                numeroPeito: proximoNumero,
-                linkAcesso,
-              },
+          await enqueueEmailJob({
+            type: 'INSCRICAO_CONFIRMADA',
+            to: inscricao.email,
+            dedupeKey,
+            payloadJson: {
+              nome: inscricao.nomeAtleta,
+              nomeEvento: inscricao.evento.titulo,
+              numeroPeito: proximoNumero,
+              linkAcesso,
             },
           });
         }

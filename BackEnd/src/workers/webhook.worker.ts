@@ -30,6 +30,7 @@ import { numeroPeitoService } from '../services/numero-peito.service.js';
 import { notificarInscricaoConfirmada } from '../modules/notificacoes/notificacoes.service.js';
 import { criarTokenMagicLink } from '../modules/auth/magic-link.service.js';
 import { invalidarCacheRelatorio } from '../services/kits-cache.js';
+import { enqueueEmailJob } from '../queues/email.queue.js';
 
 const MAX_ATTEMPTS = 5;
 const BATCH_SIZE = 5;
@@ -190,32 +191,28 @@ async function processarJob(job: {
                 inscricao.usuarioId,
                 `/atleta/inscricoes/${inscricao.id}`
               );
-              await prisma.emailJob.create({
-                data: {
-                  type: 'INSCRICAO_CONFIRMADA_NOVA_CONTA',
-                  to: inscricao.email,
-                  dedupeKey,
-                  payloadJson: {
-                    nome: inscricao.nomeAtleta,
-                    nomeEvento: pedido.evento.titulo,
-                    numeroPeito,
-                    linkDefinirSenha,
-                  },
+              await enqueueEmailJob({
+                type: 'INSCRICAO_CONFIRMADA_NOVA_CONTA',
+                to: inscricao.email,
+                dedupeKey,
+                payloadJson: {
+                  nome: inscricao.nomeAtleta,
+                  nomeEvento: pedido.evento.titulo,
+                  numeroPeito,
+                  linkDefinirSenha,
                 },
               });
             } else {
               const linkAcesso = await criarTokenMagicLink(inscricao.usuarioId, `/atleta/inscricoes/${inscricao.id}`);
-              await prisma.emailJob.create({
-                data: {
-                  type: 'INSCRICAO_CONFIRMADA',
-                  to: inscricao.email,
-                  dedupeKey,
-                  payloadJson: {
-                    nome: inscricao.nomeAtleta,
-                    nomeEvento: pedido.evento.titulo,
-                    numeroPeito,
-                    linkAcesso,
-                  },
+              await enqueueEmailJob({
+                type: 'INSCRICAO_CONFIRMADA',
+                to: inscricao.email,
+                dedupeKey,
+                payloadJson: {
+                  nome: inscricao.nomeAtleta,
+                  nomeEvento: pedido.evento.titulo,
+                  numeroPeito,
+                  linkAcesso,
                 },
               });
             }
@@ -288,17 +285,15 @@ async function processarJob(job: {
             pagamento.inscricao.usuarioId,
             `/atleta/inscricoes/${pagamento.inscricao.id}`
           );
-          await prisma.emailJob.create({
-            data: {
-              type: 'INSCRICAO_CONFIRMADA',
-              to: pagamento.inscricao.email,
-              dedupeKey,
-              payloadJson: {
-                nome: pagamento.inscricao.nomeAtleta,
-                nomeEvento: pagamento.inscricao.evento!.titulo,
-                numeroPeito: proximoNumero,
-                linkAcesso,
-              },
+          await enqueueEmailJob({
+            type: 'INSCRICAO_CONFIRMADA',
+            to: pagamento.inscricao.email,
+            dedupeKey,
+            payloadJson: {
+              nome: pagamento.inscricao.nomeAtleta,
+              nomeEvento: pagamento.inscricao.evento!.titulo,
+              numeroPeito: proximoNumero,
+              linkAcesso,
             },
           });
         }

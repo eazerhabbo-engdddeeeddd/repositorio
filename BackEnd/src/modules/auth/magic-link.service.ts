@@ -2,6 +2,7 @@ import { prisma } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import { generateOpaqueToken, hashToken } from '../../utils/crypto.js';
 import { emitirSessao } from './session.service.js';
+import { enqueueEmailJob } from '../../queues/email.queue.js';
 
 const TTL_MINUTOS = 15;
 
@@ -56,12 +57,10 @@ export async function gerarMagicLink(
     },
   });
 
-  await prisma.emailJob.create({
-    data: {
-      type: 'MAGIC_LINK',
-      to: email,
-      payloadJson: { link },
-    },
+  await enqueueEmailJob({
+    type: 'MAGIC_LINK',
+    to: email,
+    payloadJson: { link },
   });
 }
 

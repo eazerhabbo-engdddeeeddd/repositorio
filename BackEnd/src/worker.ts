@@ -17,7 +17,7 @@ async function start() {
   }
 
   iniciarWorker(60_000);
-  iniciarEmailWorker(2_000);
+  iniciarEmailWorker();
 
   console.log('✅ Worker standalone iniciado (sem API HTTP)');
 }

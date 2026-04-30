@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, Trash2, ChevronDown, ChevronUp, Package, Users, DollarSign } from 'lucide-react';
+import { Plus, Trash2, ChevronDown, ChevronUp, Package, Users, DollarSign, Check } from 'lucide-react';
+import type { Modalidade } from '@/app/admin/eventos/[id]/editar/page';
 
 // Tipos
 export interface Tamanho {
@@ -16,10 +17,10 @@ export interface ItemKit {
   nome: string;
   descricao: string;
   temTamanhos: boolean;
-  isOpcional: boolean; // false = sempre incluso no kit; true = atleta seleciona durante inscrição
-  preco: number | null; // null = incluso no kit; valor em centavos = item opcional pago
-  quantidade: number | null; // espelha kit.quantidade; null = sem limite
-  quantidadeExtra: number; // unidades extras produzidas individualmente
+  isOpcional: boolean;
+  preco: number | null;
+  quantidade: number | null;
+  quantidadeExtra: number;
   tamanhos: Tamanho[];
   ordem: number;
 }
@@ -37,12 +38,15 @@ export interface Kit {
 interface GerenciadorKitsProps {
   kits: Kit[];
   onChange: (kits: Kit[]) => void;
+  modalidades?: Modalidade[];
+  kitCatLinks?: Record<string, string[]>;
+  onKitCatLinksChange?: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
 }
 
 const inputClass = "w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-[#ed7424]/10 focus:border-[#ed7424] transition-all";
 const labelClass = "block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5";
 
-export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
+export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks = {}, onKitCatLinksChange }: GerenciadorKitsProps) {
   const [kitExpandido, setKitExpandido] = useState<string | null>(null);
   const [novoTamanho, setNovoTamanho] = useState<Record<string, string>>({});
 
@@ -66,7 +70,6 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
     onChange(kits.map(k => {
       if (k.id !== kitId) return k;
       const atualizado = { ...k, [campo]: valor };
-      // Espelhar quantidade nos itens quando kit.quantidade muda
       if (campo === 'quantidade') {
         atualizado.itens = k.itens.map(item => ({ ...item, quantidade: valor ?? null }));
       }
@@ -78,6 +81,27 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
     const novos = kits.filter(k => k.id !== kitId).map((k, i) => ({ ...k, ordem: i }));
     onChange(novos);
     if (kitExpandido === kitId) setKitExpandido(null);
+    // Remove os vínculos do kit excluído
+    if (onKitCatLinksChange) {
+      onKitCatLinksChange(prev => {
+        const next = { ...prev };
+        delete next[kitId];
+        return next;
+      });
+    }
+  };
+
+  // ── Modalidades vinculadas ────────────────────────────────────────────────
+
+  const toggleModalidade = (kitId: string, catId: string) => {
+    if (!onKitCatLinksChange) return;
+    onKitCatLinksChange(prev => {
+      const atual = prev[kitId] ?? [];
+      const next = atual.includes(catId)
+        ? atual.filter(id => id !== catId)
+        : [...atual, catId];
+      return { ...prev, [kitId]: next };
+    });
   };
 
   // ── Itens ─────────────────────────────────────────────────────────────────
@@ -215,6 +239,7 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
       {kits.map((kit) => {
         const expandido = kitExpandido === kit.id;
         const itensPageados = kit.itens.filter(i => i.preco !== null && i.preco > 0).length;
+        const catsSelecionadas = kitCatLinks[kit.id] ?? [];
 
         return (
           <div
@@ -251,6 +276,11 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                   {itensPageados > 0 && (
                     <span className="inline-flex items-center px-2.5 py-1 bg-emerald-50 border border-emerald-100 text-emerald-600 rounded-lg text-xs font-semibold">
                       {itensPageados} pago{itensPageados > 1 ? 's' : ''}
+                    </span>
+                  )}
+                  {catsSelecionadas.length > 0 && (
+                    <span className="inline-flex items-center px-2.5 py-1 bg-blue-50 border border-blue-100 text-blue-600 rounded-lg text-xs font-semibold">
+                      {catsSelecionadas.length} modalidade{catsSelecionadas.length > 1 ? 's' : ''}
                     </span>
                   )}
                   {kit.quantidade !== null && (
@@ -330,6 +360,46 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                     </div>
                   </div>
 
+                  {/* ── Modalidades vinculadas ao kit ─────────── */}
+                  {modalidades.length > 0 && (
+                    <>
+                      <hr className="border-slate-200" />
+                      <div className="space-y-3">
+                        <div>
+                          <p className={labelClass}>Modalidades vinculadas</p>
+                          <p className="text-xs text-slate-400 -mt-1">
+                            Kits sem vínculo aparecem para todas as modalidades.
+                            Selecione para restringir a modalidades específicas.
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {modalidades.map(m => {
+                            const selecionada = catsSelecionadas.includes(m.id);
+                            return (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onClick={() => toggleModalidade(kit.id, m.id)}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+                                  selecionada
+                                    ? 'bg-[#274BB5] text-white border-[#274BB5] shadow-sm'
+                                    : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400 hover:text-slate-800'
+                                }`}
+                              >
+                                {selecionada && <Check className="w-3 h-3 shrink-0" strokeWidth={3} />}
+                                <span>{m.nome}</span>
+                                <span className={`${selecionada ? 'opacity-70' : 'text-slate-400'}`}>{m.distancia}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {catsSelecionadas.length === 0 && (
+                          <p className="text-xs text-slate-400 italic">Nenhuma selecionada — kit disponível para todas as modalidades</p>
+                        )}
+                      </div>
+                    </>
+                  )}
+
                   <hr className="border-slate-200" />
 
                   {/* Itens do kit */}
@@ -370,7 +440,6 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                           {/* Item Body */}
                           <div className="p-4 sm:p-5 space-y-6">
 
-                            {/* Descrição e Controle Simplificado */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                               <div>
                                 <label className="block text-xs font-semibold text-slate-500 mb-1.5">Descrição Curta</label>
@@ -417,10 +486,9 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
 
                             <hr className="border-slate-100" />
 
-                            {/* Options Toggles - Grid Moderno */}
+                            {/* Toggles */}
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 
-                              {/* Option 1: Venda Adicional */}
                               <div className={`p-4 rounded-xl border transition-colors ${item.preco !== null ? 'bg-orange-50/50 border-[#ed7424]/30' : 'bg-slate-50 border-transparent'}`}>
                                 <div className="flex items-start justify-between mb-3">
                                   <div>
@@ -436,7 +504,7 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                                   </button>
                                 </div>
                                 {item.preco !== null && (
-                                  <div className="relative mt-2 animate-enter">
+                                  <div className="relative mt-2">
                                     <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                                     <input
                                       type="number"
@@ -454,7 +522,6 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                                 )}
                               </div>
 
-                              {/* Option 2: Opcional (Seleção) */}
                               <div className={`p-4 rounded-xl border transition-colors ${item.isOpcional ? 'bg-orange-50/50 border-[#ed7424]/30' : 'bg-slate-50 border-transparent'}`}>
                                 <div className="flex items-start justify-between">
                                   <div>
@@ -471,7 +538,6 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                                 </div>
                               </div>
 
-                              {/* Option 3: Tamanhos */}
                               <div className={`p-4 rounded-xl border transition-colors ${item.temTamanhos ? 'bg-orange-50/50 border-[#ed7424]/30' : 'bg-slate-50 border-transparent'}`}>
                                 <div className="flex items-start justify-between">
                                   <div>
@@ -489,9 +555,9 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                               </div>
                             </div>
 
-                            {/* Box de Tamanhos */}
+                            {/* Tamanhos */}
                             {item.temTamanhos && (
-                              <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 animate-enter mt-2">
+                              <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 mt-2">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                                   <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Tamanhos Disponíveis</p>
                                   <button
@@ -503,7 +569,6 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                                   </button>
                                 </div>
 
-                                {/* Distribuição por tamanho */}
                                 {item.tamanhos.length > 0 && (() => {
                                   const totalDistribuido = item.tamanhos.reduce((s, t) => s + (t.quantidade || 0), 0);
                                   const totalItem = item.quantidade || 0;
@@ -557,7 +622,6 @@ export function GerenciadorKits({ kits, onChange }: GerenciadorKitsProps) {
                                   );
                                 })()}
 
-                                {/* Input para adicionar novo tamanho */}
                                 <div className="flex items-center shrink-0">
                                   <input
                                     type="text"

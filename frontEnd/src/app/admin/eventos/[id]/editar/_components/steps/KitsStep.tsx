@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormData } from "../../page";
+import type { FormData, Modalidade } from "../../page";
 import { GerenciadorKits, Kit } from "@/components/eventos/GerenciadorKits";
 import { Package } from "lucide-react";
 
@@ -10,6 +10,9 @@ interface Props {
     handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
     kits: Kit[];
     setKits: React.Dispatch<React.SetStateAction<Kit[]>>;
+    modalidades: Modalidade[];
+    kitCatLinks: Record<string, string[]>;
+    onKitCatLinksChange: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
 }
 
 const inputCls = "w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ed7424]/20 focus:border-[#ed7424] transition-all";
@@ -24,7 +27,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
     );
 }
 
-export function KitsStep({ formData, handleChange, kits, setKits }: Props) {
+export function KitsStep({ formData, handleChange, kits, setKits, modalidades, kitCatLinks, onKitCatLinksChange }: Props) {
     return (
         <div className="space-y-6">
             {/* Kits */}
@@ -32,7 +35,7 @@ export function KitsStep({ formData, handleChange, kits, setKits }: Props) {
                 <div className="px-6 sm:px-8 py-5 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div>
                         <h2 className="text-base font-bold text-slate-800">Kits do Evento</h2>
-                        <p className="text-xs sm:text-sm text-slate-500 mt-1">Configure os kits que serão entregues aos participantes</p>
+                        <p className="text-xs sm:text-sm text-slate-500 mt-1">Configure os kits e defina quais modalidades cada um contempla</p>
                     </div>
                     {kits.length > 0 && (
                         <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
@@ -46,7 +49,13 @@ export function KitsStep({ formData, handleChange, kits, setKits }: Props) {
                     )}
                 </div>
                 <div className="p-6 sm:p-8 bg-slate-50/30">
-                    <GerenciadorKits kits={kits} onChange={setKits} />
+                    <GerenciadorKits
+                        kits={kits}
+                        onChange={setKits}
+                        modalidades={modalidades}
+                        kitCatLinks={kitCatLinks}
+                        onKitCatLinksChange={onKitCatLinksChange}
+                    />
                 </div>
             </div>
 

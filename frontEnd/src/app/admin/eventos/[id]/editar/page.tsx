@@ -151,8 +151,8 @@ export default function EditarEventoPage() {
   const [kits, setKits] = useState<Kit[]>([]);
   const [kitsOriginais, setKitsOriginais] = useState<Kit[]>([]);
 
-  // ── Kit↔Categoria links
-  const [kitLinks, setKitLinks] = useState<Record<string, string[]>>({});
+  // ── Kit↔Categoria links  (kitId → catIds[])
+  const [kitCatLinks, setKitCatLinks] = useState<Record<string, string[]>>({});
 
   // ── Upload states
   const [uploadingImage, setUploadingImage] = useState<{ card: boolean; kit: boolean; banner: boolean }>({ card: false, kit: false, banner: false });
@@ -278,7 +278,15 @@ export default function EditarEventoPage() {
           const linksRes = await apiFetch(`/eventos/${eventoId}/kit-categorias`);
           if (linksRes.ok) {
             const linksData = await linksRes.json();
-            setKitLinks(linksData.kitLinks ?? {});
+            // API retorna catId→kitIds[]; invertemos para kitId→catIds[]
+            const catToKits = (linksData.kitLinks ?? {}) as Record<string, string[]>;
+            const kitToCats: Record<string, string[]> = {};
+            for (const [catId, kitIds] of Object.entries(catToKits)) {
+              for (const kitId of kitIds) {
+                (kitToCats[kitId] ??= []).push(catId);
+              }
+            }
+            setKitCatLinks(kitToCats);
           }
         } catch { }
         setLoading(false);
@@ -422,9 +430,13 @@ export default function EditarEventoPage() {
       }
     }
     setModalidades(prev => prev.filter(x => x.id !== m.id));
-    setKitLinks(prev => {
-      const next = { ...prev };
-      delete next[m.id];
+    // Remove a categoria excluída de todos os kits em kitCatLinks
+    setKitCatLinks(prev => {
+      const next: Record<string, string[]> = {};
+      for (const [kitId, catIds] of Object.entries(prev)) {
+        const filtered = catIds.filter(id => id !== m.id);
+        if (filtered.length > 0) next[kitId] = filtered;
+      }
       return next;
     });
   }
@@ -481,12 +493,6 @@ export default function EditarEventoPage() {
             try { await apiFetch(`/categorias/${m.id}`, { method: "PUT", body: JSON.stringify({ nome: m.nome, distancia: m.distancia, tipo: m.tipo, ordem: idx, descricao: m.descricao || undefined }) }); } catch { }
           }
         }
-        // Salvar vínculos kit↔categoria
-        try {
-          const linksPayload = Object.entries(kitLinks)
-            .map(([catId, kitIds]) => ({ categoriaId: catIdMap.get(catId) ?? catId, kitIds }));
-          await apiFetch(`/eventos/${eventoId}/kit-categorias`, { method: "PUT", body: JSON.stringify({ links: linksPayload }) });
-        } catch { }
         // Cupons
         for (const cupomId of cuponsParaDeletar) { try { await apiFetch(`/cupons/${cupomId}`, { method: "DELETE" }); } catch { } }
         for (const cupom of cupons) {
@@ -498,11 +504,15 @@ export default function EditarEventoPage() {
             }
           } catch { }
         }
-        // Kits
+
+        // ── Kits ──────────────────────────────────────────────────────────────
+        // kitIdMap mapeia tempId (Date.now()) → id real do banco após POST
+        const kitIdMap = new Map<string, string>();
         const kitErros: string[] = [];
         const kitsOriginaisIds = kitsOriginais.map(k => k.id);
         const kitsAtuaisIds = kits.map(k => k.id);
 
+        // Excluir kits removidos pelo admin
         for (const kitId of kitsOriginaisIds) {
           if (!kitsAtuaisIds.includes(kitId)) {
             const r = await apiFetch(`/kits/${kitId}`, { method: "DELETE" }).catch(() => null);
@@ -513,17 +523,10 @@ export default function EditarEventoPage() {
           }
         }
 
+        // Criar ou atualizar kits, rastreando IDs reais
         for (const kit of kits) {
-          if (kit.nome.trim().length < 3) {
-            kitErros.push(`Kit "${kit.nome || 'sem nome'}": nome deve ter ao menos 3 caracteres`);
-            continue;
-          }
-          if (kit.itens.length === 0) {
-            kitErros.push(`Kit "${kit.nome}": adicione ao menos 1 item`);
-            continue;
-          }
-          if (kit.itens.some(i => !i.nome.trim())) {
-            kitErros.push(`Kit "${kit.nome}": todos os itens precisam de nome`);
+          if (!kit.nome.trim()) {
+            kitErros.push(`Kit sem nome: informe um nome para continuar`);
             continue;
           }
           const payload = {
@@ -548,19 +551,31 @@ export default function EditarEventoPage() {
               })),
             },
           };
-          const r = await (
-            kitsOriginaisIds.includes(kit.id)
-              ? apiFetch(`/kits/${kit.id}`, { method: "PUT", body: JSON.stringify(payload) })
-              : apiFetch("/kits", { method: "POST", body: JSON.stringify(payload) })
-          ).catch(() => null);
-          if (!r || !r.ok) {
-            const b = await r?.json().catch(() => ({})) ?? {};
-            kitErros.push(b.error || `Erro ao salvar kit "${kit.nome}"`);
+          if (kitsOriginaisIds.includes(kit.id)) {
+            // Kit existente → PUT
+            const r = await apiFetch(`/kits/${kit.id}`, { method: "PUT", body: JSON.stringify(payload) }).catch(() => null);
+            if (r?.ok) {
+              kitIdMap.set(kit.id, kit.id);
+            } else {
+              const b = await r?.json().catch(() => ({})) ?? {};
+              kitErros.push(b.error || `Erro ao salvar kit "${kit.nome}"`);
+            }
+          } else {
+            // Kit novo → POST; captura ID real do banco
+            const r = await apiFetch("/kits", { method: "POST", body: JSON.stringify(payload) }).catch(() => null);
+            if (r?.ok) {
+              const body = await r.json().catch(() => null);
+              kitIdMap.set(kit.id, body?.kit?.id ?? kit.id);
+            } else {
+              const b = await r?.json().catch(() => ({})) ?? {};
+              kitErros.push(b.error || `Erro ao criar kit "${kit.nome}"`);
+            }
           }
         }
 
         if (kitErros.length > 0) {
           setErro(kitErros[0]);
+          // Reload kits do banco para sincronizar IDs reais dos kits já salvos
           try {
             const kr = await apiFetch(`/kits/evento/${eventoId}`);
             if (kr.ok) {
@@ -578,10 +593,36 @@ export default function EditarEventoPage() {
               }));
               setKits(loaded);
               setKitsOriginais(loaded);
+              // Remapear kitCatLinks para usar IDs reais dos kits salvos com sucesso
+              setKitCatLinks(prev => {
+                const next: Record<string, string[]> = {};
+                for (const [tempId, catIds] of Object.entries(prev)) {
+                  const realId = kitIdMap.get(tempId) ?? tempId;
+                  next[realId] = catIds;
+                }
+                return next;
+              });
             }
           } catch { }
           return;
         }
+
+        // ── Vínculos kit↔categoria usando IDs reais ───────────────────────────
+        // Inverte kitCatLinks (kitId→catIds) para o formato da API (catId→kitIds)
+        const catToKitsMap: Record<string, string[]> = {};
+        for (const [tempKitId, catIds] of Object.entries(kitCatLinks)) {
+          const realKitId = kitIdMap.get(tempKitId) ?? tempKitId;
+          for (const tempCatId of catIds) {
+            const realCatId = catIdMap.get(tempCatId) ?? tempCatId;
+            (catToKitsMap[realCatId] ??= []).push(realKitId);
+          }
+        }
+        const linksPayload = Object.entries(catToKitsMap)
+          .map(([categoriaId, kitIds]) => ({ categoriaId, kitIds }));
+        await apiFetch(`/eventos/${eventoId}/kit-categorias`, {
+          method: "PUT",
+          body: JSON.stringify({ links: linksPayload }),
+        }).catch(() => null);
 
         router.push("/admin/eventos");
       } else { setErro(data.error || "Erro ao atualizar evento"); }
@@ -787,6 +828,9 @@ export default function EditarEventoPage() {
                 handleChange={handleChange}
                 kits={kits}
                 setKits={setKits}
+                modalidades={modalidades}
+                kitCatLinks={kitCatLinks}
+                onKitCatLinksChange={setKitCatLinks}
               />
             )}
             {step === 5 && (
@@ -794,9 +838,6 @@ export default function EditarEventoPage() {
                 modalidades={modalidades}
                 setModalidades={setModalidades}
                 onDeletar={deletarCategoria}
-                kitsEvento={kits.map(k => ({ id: k.id, nome: k.nome }))}
-                kitLinks={kitLinks}
-                onKitLinksChange={setKitLinks}
               />
             )}
             {step === 6 && (

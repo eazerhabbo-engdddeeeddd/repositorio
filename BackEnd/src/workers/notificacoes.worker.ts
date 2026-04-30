@@ -1,7 +1,8 @@
+import { Worker } from 'bullmq';
 import { prisma } from '../config/database.js';
 import { criarNotificacao } from '../modules/notificacoes/notificacoes.service.js';
-
-let intervalo: NodeJS.Timeout | null = null;
+import { getNotificacoesGeradorQueue } from '../queues/schedulers.queue.js';
+import { createWorkerConnection } from '../config/bullmq.js';
 
 async function verificarEventosProximos() {
   const agora = new Date();
@@ -88,16 +89,35 @@ async function verificarEventosProximos() {
   }
 }
 
-export function iniciarNotificacoesWorker(intervalMs = 60 * 60 * 1000) {
-  console.log('[NotificacoesWorker] Iniciado — verificando a cada', intervalMs / 60000, 'min');
-  intervalo = setInterval(verificarEventosProximos, intervalMs);
-  // Roda imediatamente também
-  verificarEventosProximos();
+let _worker: Worker | null = null;
+
+export async function iniciarNotificacoesWorker(): Promise<void> {
+  if (_worker) return;
+
+  // Register repeatable job (every 1 hour)
+  await getNotificacoesGeradorQueue().upsertJobScheduler(
+    'verificar-eventos-proximos',
+    { every: 60 * 60 * 1000 }, // 1 hour in ms
+    { name: 'verificar-eventos-proximos', opts: { removeOnComplete: 10, removeOnFail: 5 } },
+  );
+
+  _worker = new Worker('notificacoes-gerador', async () => {
+    await verificarEventosProximos();
+  }, {
+    connection: createWorkerConnection(),
+    concurrency: 1,
+  });
+
+  _worker.on('failed', (job, err) => {
+    console.error(`[NotificacoesWorker] Erro:`, err.message);
+  });
+
+  console.log('NotificacoesWorker BullMQ: ativo (every 1h)');
 }
 
-export function pararNotificacoesWorker() {
-  if (intervalo) {
-    clearInterval(intervalo);
-    intervalo = null;
+export async function pararNotificacoesWorker(): Promise<void> {
+  if (_worker) {
+    await _worker.close();
+    _worker = null;
   }
 }

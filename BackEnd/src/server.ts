@@ -67,8 +67,8 @@ async function start() {
       iniciarEmailWorker();
       iniciarWebhookWorker();
       iniciarAlertEngine();
-      iniciarNotificacoesWorker(60 * 60 * 1000); // verifica a cada 1h
-      iniciarNotificacaoClaudeWorker(5_000);
+      await iniciarNotificacoesWorker();
+      iniciarNotificacaoClaudeWorker();
       iniciarTransferWorker(60_000);
       iniciarPixExecWorker(5_000);
     }
@@ -89,8 +89,8 @@ process.on('SIGINT', async () => {
   pararEmailWorker();
   await pararWebhookWorker();
   pararAlertEngine();
-  pararNotificacoesWorker();
-  pararNotificacaoClaudeWorker();
+  await pararNotificacoesWorker();
+  await pararNotificacaoClaudeWorker();
   pararTransferWorker();
   pararPixExecWorker();
 
@@ -104,8 +104,8 @@ process.on('SIGTERM', async () => {
   pararEmailWorker();
   await pararWebhookWorker();
   pararAlertEngine();
-  pararNotificacoesWorker();
-  pararNotificacaoClaudeWorker();
+  await pararNotificacoesWorker();
+  await pararNotificacaoClaudeWorker();
   pararTransferWorker();
   pararPixExecWorker();
 

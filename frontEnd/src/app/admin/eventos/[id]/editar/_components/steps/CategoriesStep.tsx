@@ -2,12 +2,14 @@
 
 import { Plus, Trash2, Users, GripVertical } from "lucide-react";
 import { useState } from "react";
-import type { Modalidade } from "../../page";
+import type { Modalidade, FormData } from "../../page";
 
 interface Props {
     modalidades: Modalidade[];
     setModalidades: React.Dispatch<React.SetStateAction<Modalidade[]>>;
     onDeletar: (m: Modalidade) => Promise<void>;
+    formData: FormData;
+    handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
 }
 
 const tipoLabel: Record<string, string> = {
@@ -21,7 +23,7 @@ const inputCls = "w-full px-3 py-2 bg-white border border-slate-200 rounded-lg t
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export function CategoriesStep({ modalidades, setModalidades, onDeletar }: Props) {
+export function CategoriesStep({ modalidades, setModalidades, onDeletar, formData, handleChange }: Props) {
     const [showAddForm, setShowAddForm] = useState(false);
     const [novaNome, setNovaNome] = useState("");
     const [novaDistancia, setNovaDistancia] = useState("");
@@ -278,6 +280,29 @@ export function CategoriesStep({ modalidades, setModalidades, onDeletar }: Props
                         </div>
                     </div>
                 )}
+            </div>
+
+            {/* Capacidade */}
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-100">
+                    <h2 className="text-sm font-semibold text-slate-800">Capacidade do Evento</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">Limite geral de inscrições. Deixe em branco para sem limite.</p>
+                </div>
+                <div className="p-6">
+                    <div className="space-y-1.5">
+                        <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wide">Limite de Inscrições</label>
+                        <input
+                            type="number"
+                            name="limiteInscricoes"
+                            value={formData.limiteInscricoes}
+                            onChange={handleChange}
+                            min="1"
+                            placeholder="Sem limite"
+                            className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ed7424]/20 focus:border-[#ed7424] transition-all"
+                        />
+                        <p className="text-xs text-slate-400 mt-1">Número máximo de inscrições confirmadas no evento. Cada kit também pode ter sua própria cota.</p>
+                    </div>
+                </div>
             </div>
         </div>
     );

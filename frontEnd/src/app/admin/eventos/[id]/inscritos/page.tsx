@@ -312,8 +312,6 @@ export default function InscritosEventoPage() {
       telefone: telFormatado,
       dataNascimento: nascFormatado,
       sexo: usuario.sexo ?? "",
-      cidade: usuario.cidade ?? "",
-      estado: usuario.estado ?? "",
     }));
   }
 
@@ -323,7 +321,7 @@ export default function InscritosEventoPage() {
     setFormCriar(prev => ({
       ...prev,
       nomeAtleta: "", cpf: "", email: "", telefone: "",
-      dataNascimento: "", sexo: "", cidade: "", estado: "",
+      dataNascimento: "", sexo: "",
     }));
   }
 
@@ -578,8 +576,7 @@ export default function InscritosEventoPage() {
 
   async function handleCriarInscricao() {
     if (!formCriar.nomeAtleta || !formCriar.cpf || !formCriar.email || !formCriar.telefone ||
-      !formCriar.dataNascimento || !formCriar.sexo || !formCriar.cidade || !formCriar.estado ||
-      !formCriar.categoriaId) {
+      !formCriar.dataNascimento || !formCriar.sexo || !formCriar.categoriaId) {
       setErroCriar("Preencha todos os campos obrigatórios.");
       return;
     }
@@ -608,8 +605,6 @@ export default function InscritosEventoPage() {
           telefone: formCriar.telefone.replace(/\D/g, ""),
           dataNascimento: formCriar.dataNascimento,
           sexo: formCriar.sexo,
-          cidade: formCriar.cidade,
-          estado: formCriar.estado,
           extras: extrasPayload.length > 0 ? extrasPayload : undefined,
         }),
       });
@@ -623,7 +618,7 @@ export default function InscritosEventoPage() {
         return;
       }
       setModalCriar(false);
-      setFormCriar({ categoriaId: "", nomeAtleta: "", cpf: "", email: "", telefone: "", dataNascimento: "", sexo: "", cidade: "", estado: "" });
+      setFormCriar({ categoriaId: "", nomeAtleta: "", cpf: "", email: "", telefone: "", dataNascimento: "", sexo: "" });
       resetCpfStatus();
       setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({});
       setContaVinculada(null); setBuscarContaAberto(false); setBuscaQuery(""); setBuscaResultados([]);

@@ -826,6 +826,8 @@ export default function EditarEventoPage() {
                 modalidades={modalidades}
                 setModalidades={setModalidades}
                 onDeletar={deletarCategoria}
+                formData={formData}
+                handleChange={handleChange}
               />
             )}
             {step === 5 && (

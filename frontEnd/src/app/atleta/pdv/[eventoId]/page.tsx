@@ -599,7 +599,7 @@ export default function AtletaPdvEventoPage() {
 
   async function salvarInscricao() {
     if (!form.categoriaId || !form.nomeAtleta || !form.cpf || !form.email ||
-        !form.telefone || !form.dataNascimento || !form.sexo || !form.cidade || !form.estado) {
+        !form.telefone || !form.dataNascimento || !form.sexo) {
       setErro("Preencha todos os campos obrigatórios.");
       return;
     }
@@ -633,8 +633,6 @@ export default function AtletaPdvEventoPage() {
           telefone: form.telefone.replace(/\D/g, ""),
           dataNascimento: form.dataNascimento,
           sexo: form.sexo,
-          cidade: form.cidade,
-          estado: form.estado,
           extras: extras.length > 0 ? extras : [],
         }),
       });
@@ -658,8 +656,8 @@ export default function AtletaPdvEventoPage() {
         telefone: form.telefone.replace(/\D/g, ""),
         sexo: form.sexo,
         dataNascimento: form.dataNascimento,
-        cidade: form.cidade,
-        estado: form.estado,
+        cidade: "",
+        estado: "",
         tamanhoKit: data.inscricao.tamanhoKit ?? null,
         status: data.inscricao.status ?? "CONFIRMADA",
         criadoEm: data.inscricao.criadoEm ?? new Date().toISOString(),

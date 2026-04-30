@@ -142,7 +142,6 @@ export default function EditarEventoPage() {
 
   // ── Modalidades
   const [modalidades, setModalidades] = useState<Modalidade[]>([]);
-  const [categoriasParaDeletar, setCategoriasParaDeletar] = useState<string[]>([]);
 
   // ── Cupons
   const [cupons, setCupons] = useState<Cupom[]>([]);
@@ -412,8 +411,27 @@ export default function EditarEventoPage() {
     } catch (err: any) { setErro(err.message || "Erro ao fazer upload do vídeo"); } finally { setUploadingVideo(false); }
   }
 
+  async function deletarCategoria(m: Modalidade) {
+    if (!m.isNew) {
+      setErro("");
+      const r = await apiFetch(`/categorias/${m.id}`, { method: "DELETE" });
+      if (!r.ok) {
+        const data = await r.json().catch(() => ({}));
+        setErro(data.error || "Erro ao excluir modalidade");
+        return;
+      }
+    }
+    setModalidades(prev => prev.filter(x => x.id !== m.id));
+    setKitLinks(prev => {
+      const next = { ...prev };
+      delete next[m.id];
+      return next;
+    });
+  }
+
   async function handleSubmit(e?: React.FormEvent) {
     if (e) e.preventDefault();
+    if (autoSaveTimeoutRef.current) { clearTimeout(autoSaveTimeoutRef.current); autoSaveTimeoutRef.current = null; }
     setSaving(true); setErro("");
     try {
       const enderecoCompleto = formData.numero ? `${formData.endereco}, ${formData.numero}` : formData.endereco;
@@ -451,9 +469,6 @@ export default function EditarEventoPage() {
       if (res.ok) {
         // Gerenciar categorias — captura IDs reais de categorias novas para salvar kit links
         const catIdMap = new Map<string, string>();
-        for (const catId of categoriasParaDeletar) {
-          try { await apiFetch(`/categorias/${catId}`, { method: "DELETE" }); } catch { }
-        }
         for (const m of modalidades) {
           const idx = modalidades.findIndex(x => x.id === m.id);
           if (m.isNew) {
@@ -469,7 +484,6 @@ export default function EditarEventoPage() {
         // Salvar vínculos kit↔categoria
         try {
           const linksPayload = Object.entries(kitLinks)
-            .filter(([catId]) => !categoriasParaDeletar.includes(catId))
             .map(([catId, kitIds]) => ({ categoriaId: catIdMap.get(catId) ?? catId, kitIds }));
           await apiFetch(`/eventos/${eventoId}/kit-categorias`, { method: "PUT", body: JSON.stringify({ links: linksPayload }) });
         } catch { }
@@ -705,8 +719,7 @@ export default function EditarEventoPage() {
               <CategoriesStep
                 modalidades={modalidades}
                 setModalidades={setModalidades}
-                categoriasParaDeletar={categoriasParaDeletar}
-                setCategoriasParaDeletar={setCategoriasParaDeletar}
+                onDeletar={deletarCategoria}
                 kitsEvento={kits.map(k => ({ id: k.id, nome: k.nome }))}
                 kitLinks={kitLinks}
                 onKitLinksChange={setKitLinks}

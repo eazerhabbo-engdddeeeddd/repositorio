@@ -12,8 +12,7 @@ interface KitResumido {
 interface Props {
     modalidades: Modalidade[];
     setModalidades: React.Dispatch<React.SetStateAction<Modalidade[]>>;
-    categoriasParaDeletar?: string[];
-    setCategoriasParaDeletar?: React.Dispatch<React.SetStateAction<string[]>>;
+    onDeletar: (m: Modalidade) => Promise<void>;
     kitsEvento?: KitResumido[];
     kitLinks?: Record<string, string[]>;
     onKitLinksChange?: (links: Record<string, string[]>) => void;
@@ -158,8 +157,7 @@ function KitLinkButton({ categoriaId, categoriaNome, kitsEvento, kitsSelecionado
 export function CategoriesStep({
     modalidades,
     setModalidades,
-    categoriasParaDeletar,
-    setCategoriasParaDeletar,
+    onDeletar,
     kitsEvento = [],
     kitLinks = {},
     onKitLinksChange,
@@ -201,16 +199,8 @@ export function CategoriesStep({
         setNovaDescricao("");
     }
 
-    function deletar(m: Modalidade) {
-        if (!m.isNew && setCategoriasParaDeletar) {
-            setCategoriasParaDeletar(prev => [...prev, m.id]);
-        }
-        if (onKitLinksChange) {
-            const next = { ...kitLinks };
-            delete next[m.id];
-            onKitLinksChange(next);
-        }
-        setModalidades(prev => prev.filter(x => x.id !== m.id));
+    async function deletar(m: Modalidade) {
+        await onDeletar(m);
     }
 
     function setNome(id: string, nome: string) {

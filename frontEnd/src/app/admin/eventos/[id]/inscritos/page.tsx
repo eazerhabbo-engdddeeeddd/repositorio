@@ -94,7 +94,6 @@ interface CategoriaEvento {
   distancia: string;
 }
 
-const UFS = ["AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO"];
 
 interface Estatisticas {
   status: string;
@@ -338,6 +337,10 @@ export default function InscritosEventoPage() {
   const categoriasVisiveis = categoriasEvento
     .filter((c) => !c.nome.includes("21"))
     .sort((a, b) => parseFloat(a.distancia) - parseFloat(b.distancia));
+  const kitAtualAdmin = kitsEvento.find((k) => k.id === kitSelecionadoId);
+  const categoriasParaKit = kitAtualAdmin?.categoriaLinks?.length
+    ? categoriasVisiveis.filter((c) => kitAtualAdmin.categoriaLinks!.some((l) => l.categoriaId === c.id))
+    : categoriasVisiveis;
   const categoriaLabel = filtroCategoria === "TODAS" ? "Todas as categorias" : (categoriasVisiveis.find((c) => c.id === filtroCategoria)?.nome ?? "Todas as categorias");
 
   useEffect(() => {
@@ -1827,55 +1830,7 @@ export default function InscritosEventoPage() {
                 </div>
               )}
 
-              {/* Categoria */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Categoria</label>
-                <div ref={categoriaCriarRef} className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setCategoriaCriarAberta((v) => !v)}
-                    className={`w-full flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all ${categoriaCriarAberta
-                      ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
-                      : formCriar.categoriaId
-                        ? "border-[#ed7424]/50 text-slate-700"
-                        : "border-slate-200 text-slate-700 hover:border-slate-300"
-                      }`}
-                  >
-                    <span className="flex-1 text-left truncate">
-                      {formCriar.categoriaId
-                        ? categoriasVisiveis.find((c) => c.id === formCriar.categoriaId)?.nome ?? "Selecione uma categoria"
-                        : "Selecione uma categoria"}
-                    </span>
-                    <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${categoriaCriarAberta ? "rotate-180" : ""}`} />
-                  </button>
-                  {categoriaCriarAberta && (
-                    <div className="absolute left-0 top-full mt-2 w-full bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-                      <div className="p-1.5">
-                        {categoriasVisiveis.map((cat, idx) => (
-                          <div key={cat.id}>
-                            {idx > 0 && <div className="mx-3 border-t border-slate-100" />}
-                            <button
-                              type="button"
-                              onClick={() => { setFormCriar(f => ({ ...f, categoriaId: cat.id })); setCategoriaCriarAberta(false); }}
-                              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${formCriar.categoriaId === cat.id
-                                ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold"
-                                : "text-slate-700 hover:bg-slate-50"
-                                }`}
-                            >
-                              {formCriar.categoriaId === cat.id && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />
-                              )}
-                              <span className={formCriar.categoriaId === cat.id ? "" : "pl-3.5"}>{cat.nome}</span>
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Kit */}
+              {/* Kit — primeiro campo, opcional no admin */}
               {kitsEvento.length > 0 && (
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">
@@ -1904,9 +1859,8 @@ export default function InscritosEventoPage() {
                         <div className="p-1.5">
                           <button
                             type="button"
-                            onClick={() => { setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({}); setKitAberto(false); }}
-                            className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${!kitSelecionadoId ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
-                              }`}
+                            onClick={() => { setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({}); setKitAberto(false); setFormCriar(f => ({ ...f, categoriaId: "" })); }}
+                            className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${!kitSelecionadoId ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"}`}
                           >
                             {!kitSelecionadoId
                               ? <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />
@@ -1918,9 +1872,8 @@ export default function InscritosEventoPage() {
                               <div className="mx-3 border-t border-slate-100" />
                               <button
                                 type="button"
-                                onClick={() => { setKitSelecionadoId(kit.id); setKitSelecoes({}); setExtrasSelecao(Object.fromEntries(kit.itens.map(i => [i.id, true]))); setKitAberto(false); }}
-                                className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${kitSelecionadoId === kit.id ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
-                                  }`}
+                                onClick={() => { setKitSelecionadoId(kit.id); setKitSelecoes({}); setExtrasSelecao(Object.fromEntries(kit.itens.map(i => [i.id, true]))); setKitAberto(false); setFormCriar(f => ({ ...f, categoriaId: "" })); }}
+                                className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${kitSelecionadoId === kit.id ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"}`}
                               >
                                 {kitSelecionadoId === kit.id
                                   ? <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />
@@ -1945,8 +1898,7 @@ export default function InscritosEventoPage() {
                           return (
                             <div
                               key={item.id}
-                              className={`px-4 py-3 transition-colors ${checked ? "bg-white" : "bg-slate-50"
-                                } ${idx > 0 ? "border-t border-slate-100" : ""}`}
+                              className={`px-4 py-3 transition-colors ${checked ? "bg-white" : "bg-slate-50"} ${idx > 0 ? "border-t border-slate-100" : ""}`}
                             >
                               <div className="flex items-center justify-between gap-3">
                                 <div className="flex items-center gap-2.5 min-w-0">
@@ -1956,18 +1908,12 @@ export default function InscritosEventoPage() {
                                     onClick={() => { if (!obrigatorio) setExtrasSelecao((s) => ({ ...s, [item.id]: !checked })); }}
                                     className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${obrigatorio ? "cursor-not-allowed opacity-70" : "cursor-pointer"} ${checked ? "bg-[#ed7424]" : "bg-slate-300"}`}
                                   >
-                                    <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-4" : "translate-x-0.5"
-                                      }`} />
+                                    <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-4" : "translate-x-0.5"}`} />
                                   </button>
-                                  <span className={`text-sm font-medium truncate transition-colors ${checked ? "text-slate-800" : "text-slate-400"
-                                    }`}>{item.nome}</span>
+                                  <span className={`text-sm font-medium truncate transition-colors ${checked ? "text-slate-800" : "text-slate-400"}`}>{item.nome}</span>
                                 </div>
-                                {obrigatorio && (
-                                  <span className="text-xs px-2 py-0.5 bg-blue-50 text-blue-600 rounded-full font-medium shrink-0">incluído</span>
-                                )}
-                                {item.isOpcional && (!item.preco || item.preco === 0) && (
-                                  <span className="text-xs px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-full font-medium shrink-0">gratuito</span>
-                                )}
+                                {obrigatorio && <span className="text-xs px-2 py-0.5 bg-blue-50 text-blue-600 rounded-full font-medium shrink-0">incluído</span>}
+                                {item.isOpcional && (!item.preco || item.preco === 0) && <span className="text-xs px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-full font-medium shrink-0">gratuito</span>}
                                 {item.isOpcional && item.preco != null && item.preco > 0 && (
                                   <span className="text-xs px-2 py-0.5 bg-amber-50 text-amber-700 rounded-full font-medium shrink-0">
                                     {(item.preco / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
@@ -1981,10 +1927,7 @@ export default function InscritosEventoPage() {
                                       key={t.id}
                                       type="button"
                                       onClick={() => setKitSelecoes((s) => ({ ...s, [item.id]: t.nome }))}
-                                      className={`h-8 min-w-[2rem] px-2 rounded-lg text-xs font-semibold border transition-all ${kitSelecoes[item.id] === t.nome
-                                        ? "border-[#ed7424] bg-[#ed7424]/10 text-[#ed7424]"
-                                        : "border-slate-200 text-slate-500 hover:border-slate-300 bg-white"
-                                        }`}
+                                      className={`h-8 min-w-[2rem] px-2 rounded-lg text-xs font-semibold border transition-all ${kitSelecoes[item.id] === t.nome ? "border-[#ed7424] bg-[#ed7424]/10 text-[#ed7424]" : "border-slate-200 text-slate-500 hover:border-slate-300 bg-white"}`}
                                     >{t.nome}</button>
                                   ))}
                                 </div>
@@ -1997,6 +1940,54 @@ export default function InscritosEventoPage() {
                   })()}
                 </div>
               )}
+
+              {/* Categoria — filtrada pelo kit selecionado */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Categoria</label>
+                <div ref={categoriaCriarRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setCategoriaCriarAberta((v) => !v)}
+                    className={`w-full flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all ${categoriaCriarAberta
+                      ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
+                      : formCriar.categoriaId
+                        ? "border-[#ed7424]/50 text-slate-700"
+                        : "border-slate-200 text-slate-700 hover:border-slate-300"
+                      }`}
+                  >
+                    <span className="flex-1 text-left truncate">
+                      {formCriar.categoriaId
+                        ? categoriasParaKit.find((c) => c.id === formCriar.categoriaId)?.nome ?? "Selecione uma categoria"
+                        : "Selecione uma categoria"}
+                    </span>
+                    <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${categoriaCriarAberta ? "rotate-180" : ""}`} />
+                  </button>
+                  {categoriaCriarAberta && (
+                    <div className="absolute left-0 top-full mt-2 w-full bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                      <div className="p-1.5">
+                        {categoriasParaKit.map((cat, idx) => (
+                          <div key={cat.id}>
+                            {idx > 0 && <div className="mx-3 border-t border-slate-100" />}
+                            <button
+                              type="button"
+                              onClick={() => { setFormCriar(f => ({ ...f, categoriaId: cat.id })); setCategoriaCriarAberta(false); }}
+                              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${formCriar.categoriaId === cat.id
+                                ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold"
+                                : "text-slate-700 hover:bg-slate-50"
+                                }`}
+                            >
+                              {formCriar.categoriaId === cat.id && (
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />
+                              )}
+                              <span className={formCriar.categoriaId === cat.id ? "" : "pl-3.5"}>{cat.nome}</span>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
 
               {/* CPF + Nome */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

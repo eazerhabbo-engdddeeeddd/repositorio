@@ -399,6 +399,7 @@ model Kit {
   vagasReservadasAtivas Int            @default(0) @map("vagas_reservadas_ativas")
   ordem                 Int            @default(0)
   ativo                 Boolean        @default(true)
+  habilitadoParaPdv     Boolean        @default(false) @map("habilitado_para_pdv")
   criadoEm              DateTime       @default(now()) @map("criado_em")
   atualizadoEm          DateTime       @updatedAt @map("atualizado_em")
   itens                 ItemKit[]

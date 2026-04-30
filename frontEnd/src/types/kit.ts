@@ -27,6 +27,8 @@ export interface Kit {
   itens: ItemKit[];
   ordem: number;
   ativo?: boolean;
+  habilitadoParaPdv?: boolean;
+  categoriaLinks?: { categoriaId: string }[];
   criadoEm?: string;
   atualizadoEm?: string;
 }

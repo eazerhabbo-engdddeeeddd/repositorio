@@ -31,6 +31,7 @@ export interface Kit {
   descricao: string;
   valor: number;
   quantidade: number | null;
+  habilitadoParaPdv: boolean;
   itens: ItemKit[];
   ordem: number;
 }
@@ -81,6 +82,7 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
       descricao: '',
       valor: 0,
       quantidade: null,
+      habilitadoParaPdv: false,
       itens: [],
       ordem: kits.length,
     };
@@ -303,6 +305,11 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
                       {kit.quantidade} un. max
                     </span>
                   )}
+                  {kit.habilitadoParaPdv && (
+                    <span className="inline-flex items-center px-2.5 py-1 bg-blue-50 border border-blue-100 text-blue-600 rounded-lg text-xs font-semibold">
+                      PDV
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
@@ -366,6 +373,23 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
                         className={inputClass}
                       />
                     </div>
+                  </div>
+
+                  {/* ── Habilitar para PDV ───────────────────── */}
+                  <div className={`flex items-center justify-between gap-4 p-4 rounded-xl border transition-colors ${kit.habilitadoParaPdv ? 'bg-blue-50/50 border-blue-200' : 'bg-slate-50 border-slate-200'}`}>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">Habilitar kit para PDV</p>
+                      <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
+                        Somente kits habilitados aparecem para colaboradores
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={e => { e.stopPropagation(); atualizarKit(kit.id, 'habilitadoParaPdv', !kit.habilitadoParaPdv); }}
+                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${kit.habilitadoParaPdv ? 'bg-blue-600' : 'bg-slate-300'}`}
+                    >
+                      <span className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${kit.habilitadoParaPdv ? 'translate-x-6' : 'translate-x-1'}`} />
+                    </button>
                   </div>
 
                   {/* ── Modalidades vinculadas ao kit ─────────── */}

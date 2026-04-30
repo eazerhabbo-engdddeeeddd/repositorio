@@ -39,6 +39,8 @@ interface ItemKit {
 interface Kit {
   id: string;
   nome: string;
+  habilitadoParaPdv: boolean;
+  categoriaLinks: { categoriaId: string }[];
   itens: ItemKit[];
 }
 
@@ -96,10 +98,6 @@ const STATUS_CONFIG: Record<string, { label: string; cls: string; icon: React.El
   PENDENTE_PAGAMENTO: { label: "Pendente",   cls: "bg-orange-100 text-orange-700",   icon: Clock },
 };
 
-const UFS = [
-  "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG",
-  "PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO",
-];
 
 const FORM_VAZIO = {
   categoriaId: "", nomeAtleta: "", cpf: "", email: "", telefone: "",
@@ -349,9 +347,12 @@ export default function AtletaPdvEventoPage() {
         const data = await res.json();
         setEvento(data.evento);
         setInscricoes(data.inscricoes);
+      } else {
+        const body = await res.json().catch(() => ({}));
+        console.error(`PDV fetch error ${res.status}:`, body);
       }
-    } catch {
-      // silencia
+    } catch (e) {
+      console.error("PDV fetch exception:", e);
     } finally {
       setLoading(false);
     }
@@ -599,7 +600,8 @@ export default function AtletaPdvEventoPage() {
 
   async function salvarInscricao() {
     if (!form.categoriaId || !form.nomeAtleta || !form.cpf || !form.email ||
-        !form.telefone || !form.dataNascimento || !form.sexo) {
+        !form.telefone || !form.dataNascimento || !form.sexo ||
+        (kitsEvento.length > 0 && !kitSelecionadoId)) {
       setErro("Preencha todos os campos obrigatórios.");
       return;
     }
@@ -683,6 +685,10 @@ export default function AtletaPdvEventoPage() {
       return a.nome.localeCompare(b.nome, 'pt-BR');
     });
   const kitsEvento = evento?.kits ?? [];
+  const kitAtual = kitsEvento.find((k) => k.id === kitSelecionadoId);
+  const categoriasParaKit = kitAtual?.categoriaLinks?.length
+    ? categoriasVisiveis.filter((c) => kitAtual.categoriaLinks.some((l) => l.categoriaId === c.id))
+    : categoriasVisiveis;
 
   // ─── Render ────────────────────────────────────────────────────────────────
 
@@ -877,62 +883,10 @@ export default function AtletaPdvEventoPage() {
                 </div>
               )}
 
-              {/* Categoria */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Categoria</label>
-                <div ref={categoriaCriarRef} className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setCategoriaCriarAberta((v) => !v)}
-                    className={`w-full flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all ${
-                      categoriaCriarAberta
-                        ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
-                        : form.categoriaId
-                        ? "border-[#ed7424]/50 text-slate-700"
-                        : "border-slate-200 text-slate-700 hover:border-slate-300"
-                    }`}
-                  >
-                    <span className="flex-1 text-left truncate">
-                      {form.categoriaId
-                        ? categoriasVisiveis.find((c) => c.id === form.categoriaId)?.nome ?? "Selecione uma categoria"
-                        : "Selecione uma categoria"}
-                    </span>
-                    <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${categoriaCriarAberta ? "rotate-180" : ""}`} />
-                  </button>
-                  {categoriaCriarAberta && (
-                    <div className="absolute left-0 top-full mt-2 w-full bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-                      <div className="p-1.5">
-                        {categoriasVisiveis.map((cat, idx) => (
-                          <div key={cat.id}>
-                            {idx > 0 && <div className="mx-3 border-t border-slate-100" />}
-                            <button
-                              type="button"
-                              onClick={() => { setForm((f) => ({ ...f, categoriaId: cat.id })); setCategoriaCriarAberta(false); }}
-                              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
-                                form.categoriaId === cat.id
-                                  ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold"
-                                  : "text-slate-700 hover:bg-slate-50"
-                              }`}
-                            >
-                              {form.categoriaId === cat.id && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />
-                              )}
-                              <span className={form.categoriaId === cat.id ? "" : "pl-3.5"}>{cat.nome}</span>
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Kit */}
+              {/* Kit — primeiro campo obrigatório no PDV */}
               {kitsEvento.length > 0 && (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Kit <span className="text-slate-400 font-normal text-xs">(opcional)</span>
-                  </label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Kit</label>
                   <div ref={kitRef} className="relative">
                     <button
                       type="button"
@@ -948,31 +902,19 @@ export default function AtletaPdvEventoPage() {
                       <span className="flex-1 text-left truncate">
                         {kitSelecionadoId
                           ? kitsEvento.find((k) => k.id === kitSelecionadoId)?.nome
-                          : "Selecione um kit (opcional)"}
+                          : "Selecione um kit"}
                       </span>
                       <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${kitAberto ? "rotate-180" : ""}`} />
                     </button>
                     {kitAberto && (
                       <div className="absolute left-0 top-full mt-2 w-full bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
                         <div className="p-1.5">
-                          <button
-                            type="button"
-                            onClick={() => { setKitSelecionadoId(""); setKitSelecoes({}); setExtrasSelecao({}); setKitAberto(false); }}
-                            className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
-                              !kitSelecionadoId ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
-                            }`}
-                          >
-                            {!kitSelecionadoId
-                              ? <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />
-                              : <span className="w-1.5 h-1.5 flex-shrink-0" />}
-                            <span className="pl-2">Nenhum kit</span>
-                          </button>
-                          {kitsEvento.map((kit) => (
+                          {kitsEvento.map((kit, idx) => (
                             <div key={kit.id}>
-                              <div className="mx-3 border-t border-slate-100" />
+                              {idx > 0 && <div className="mx-3 border-t border-slate-100" />}
                               <button
                                 type="button"
-                                onClick={() => { setKitSelecionadoId(kit.id); setKitSelecoes({}); setExtrasSelecao(Object.fromEntries(kit.itens.map(i => [i.id, true]))); setKitAberto(false); }}
+                                onClick={() => { setKitSelecionadoId(kit.id); setKitSelecoes({}); setExtrasSelecao(Object.fromEntries(kit.itens.map(i => [i.id, true]))); setKitAberto(false); setForm((f) => ({ ...f, categoriaId: "" })); }}
                                 className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
                                   kitSelecionadoId === kit.id ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold" : "text-slate-700 hover:bg-slate-50"
                                 }`}
@@ -1058,6 +1000,56 @@ export default function AtletaPdvEventoPage() {
                   })()}
                 </div>
               )}
+
+              {/* Categoria — filtrada pelo kit selecionado */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Categoria</label>
+                <div ref={categoriaCriarRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setCategoriaCriarAberta((v) => !v)}
+                    className={`w-full flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all ${
+                      categoriaCriarAberta
+                        ? "border-[#ed7424] ring-1 ring-[#ed7424] text-[#ed7424]"
+                        : form.categoriaId
+                        ? "border-[#ed7424]/50 text-slate-700"
+                        : "border-slate-200 text-slate-700 hover:border-slate-300"
+                    }`}
+                  >
+                    <span className="flex-1 text-left truncate">
+                      {form.categoriaId
+                        ? categoriasParaKit.find((c) => c.id === form.categoriaId)?.nome ?? "Selecione uma categoria"
+                        : "Selecione uma categoria"}
+                    </span>
+                    <ChevronDown className={`w-4 h-4 flex-shrink-0 text-slate-400 transition-transform ${categoriaCriarAberta ? "rotate-180" : ""}`} />
+                  </button>
+                  {categoriaCriarAberta && (
+                    <div className="absolute left-0 top-full mt-2 w-full bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                      <div className="p-1.5">
+                        {categoriasParaKit.map((cat, idx) => (
+                          <div key={cat.id}>
+                            {idx > 0 && <div className="mx-3 border-t border-slate-100" />}
+                            <button
+                              type="button"
+                              onClick={() => { setForm((f) => ({ ...f, categoriaId: cat.id })); setCategoriaCriarAberta(false); }}
+                              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-left ${
+                                form.categoriaId === cat.id
+                                  ? "bg-[#ed7424]/10 text-[#ed7424] font-semibold"
+                                  : "text-slate-700 hover:bg-slate-50"
+                              }`}
+                            >
+                              {form.categoriaId === cat.id && (
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#ed7424] flex-shrink-0" />
+                              )}
+                              <span className={form.categoriaId === cat.id ? "" : "pl-3.5"}>{cat.nome}</span>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
 
               {/* CPF + Nome */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

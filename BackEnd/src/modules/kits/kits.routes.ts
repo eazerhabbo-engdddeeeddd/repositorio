@@ -37,12 +37,13 @@ const itemKitSchema = z.object({
 
 const kitSchema = z.object({
   id: z.string().optional(),
-  nome: z.string().min(3, 'Nome do kit deve ter pelo menos 3 caracteres'),
+  nome: z.string().min(1, 'Nome do kit é obrigatório'),
   descricao: z.string().optional().nullable(),
   valor: z.number().int().min(0).default(0),
   quantidade: z.number().int().positive().optional().nullable(),
-  itens: z.array(itemKitSchema).min(1, 'Kit deve ter pelo menos 1 item'),
+  itens: z.array(itemKitSchema).default([]),
   ordem: z.number().default(0),
+  habilitadoParaPdv: z.boolean().default(false),
 });
 
 const criarKitSchema = z.object({
@@ -85,6 +86,7 @@ export async function kitsRoutes(app: FastifyInstance) {
           valor: data.kit.valor ?? 0,
           quantidade: data.kit.quantidade ?? null,
           ordem: data.kit.ordem,
+          habilitadoParaPdv: data.kit.habilitadoParaPdv ?? false,
           itens: {
             create: data.kit.itens.map((item) => ({
               nome: item.nome,
@@ -447,6 +449,7 @@ export async function kitsRoutes(app: FastifyInstance) {
               valor: data.kit.valor ?? 0,
               quantidade: data.kit.quantidade ?? null,
               ordem: data.kit.ordem,
+              habilitadoParaPdv: data.kit.habilitadoParaPdv ?? false,
             },
           });
 
@@ -611,6 +614,7 @@ export async function kitsRoutes(app: FastifyInstance) {
                 nome: kitData.nome,
                 descricao: kitData.descricao,
                 ordem: kitData.ordem,
+                habilitadoParaPdv: kitData.habilitadoParaPdv ?? false,
                 itens: {
                   create: kitData.itens.map((item) => ({
                     nome: item.nome,

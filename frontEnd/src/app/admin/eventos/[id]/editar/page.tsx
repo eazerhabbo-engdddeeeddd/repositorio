@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -124,7 +124,6 @@ function statusLabel(s: string) {
 
 // ─── MAIN PAGE ───────────────────────────────────────────────────────────────
 export default function EditarEventoPage() {
-  const router = useRouter();
   const params = useParams();
   const eventoId = params.id as string;
 
@@ -134,6 +133,10 @@ export default function EditarEventoPage() {
   const [erro, setErro] = useState("");
   const [step, setStep] = useState(1);
   const autoSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const kitAutoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const skipNextKitSaveRef = useRef(false);
+  const kitsRef = useRef<Kit[]>([]);
+  const kitsOriginaisRef = useRef<Kit[]>([]);
 
   // ── Status toggle
   const [isAtivo, setIsAtivo] = useState(false);
@@ -260,6 +263,7 @@ export default function EditarEventoPage() {
                 id: k.id, nome: k.nome, descricao: k.descricao || "",
                 valor: k.valor ?? 0,
                 quantidade: k.quantidade ?? null, ordem: k.ordem,
+                habilitadoParaPdv: k.habilitadoParaPdv ?? false,
                 itens: k.itens.map((item: any) => ({
                   id: item.id, nome: item.nome, descricao: item.descricao || "",
                   temTamanhos: item.temTamanhos, isOpcional: item.isOpcional ?? false,
@@ -322,6 +326,108 @@ export default function EditarEventoPage() {
       }
     } catch { }
   }
+
+  // Manter refs sempre atualizados para evitar closures stale
+  useEffect(() => { kitsRef.current = kits; }, [kits]);
+  useEffect(() => { kitsOriginaisRef.current = kitsOriginais; }, [kitsOriginais]);
+
+  async function salvarKitsAuto() {
+    const kitsSnap = kitsRef.current;
+    const kitsOrigSnap = kitsOriginaisRef.current;
+    const kitsOrigIds = kitsOrigSnap.map(k => k.id);
+    const kitsSnapIds = kitsSnap.map(k => k.id);
+    const kitIdMap = new Map<string, string>();
+
+    setSaving(true);
+    try {
+      // 1. Excluir kits removidos
+      for (const kitId of kitsOrigIds) {
+        if (!kitsSnapIds.includes(kitId)) {
+          await apiFetch(`/kits/${kitId}`, { method: "DELETE" }).catch(() => null);
+        }
+      }
+
+      // 2. Criar ou atualizar kits válidos
+      for (const kit of kitsSnap) {
+        if (!kit.nome.trim()) continue;
+        const payload = {
+          eventoId,
+          kit: {
+            nome: kit.nome,
+            descricao: kit.descricao || undefined,
+            valor: kit.valor ?? 0,
+            quantidade: kit.quantidade ?? null,
+            ordem: kit.ordem,
+            habilitadoParaPdv: kit.habilitadoParaPdv ?? false,
+            itens: kit.itens.filter(i => i.nome.trim()).map(item => ({
+              id: kitsOrigIds.includes(kit.id) ? item.id : undefined,
+              nome: item.nome,
+              descricao: item.descricao || undefined,
+              temTamanhos: item.temTamanhos,
+              isOpcional: item.isOpcional,
+              preco: item.preco ?? null,
+              quantidade: item.quantidade ?? null,
+              quantidadeExtra: item.quantidadeExtra ?? 0,
+              ordem: item.ordem,
+              tamanhos: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem })),
+            })),
+          },
+        };
+        if (kitsOrigIds.includes(kit.id)) {
+          const r = await apiFetch(`/kits/${kit.id}`, { method: "PUT", body: JSON.stringify(payload) }).catch(() => null);
+          if (r?.ok) kitIdMap.set(kit.id, kit.id);
+        } else {
+          const r = await apiFetch("/kits", { method: "POST", body: JSON.stringify(payload) }).catch(() => null);
+          if (r?.ok) {
+            const body = await r.json().catch(() => null);
+            const realId = body?.kit?.id;
+            if (realId) kitIdMap.set(kit.id, realId);
+          }
+        }
+      }
+
+      // 3. Atualizar IDs temporários para IDs reais no state
+      const hasNewIds = [...kitIdMap.entries()].some(([temp, real]) => temp !== real);
+      if (hasNewIds) {
+        skipNextKitSaveRef.current = true;
+        setKits(prev => prev.map(k => ({ ...k, id: kitIdMap.get(k.id) ?? k.id })));
+        setKitCatLinks(prev => {
+          const next: Record<string, string[]> = {};
+          for (const [tempId, catIds] of Object.entries(prev)) {
+            next[kitIdMap.get(tempId) ?? tempId] = catIds;
+          }
+          return next;
+        });
+      }
+
+      // 4. Sincronizar kitsOriginais com o que foi salvo
+      setKitsOriginais(
+        kitsSnap
+          .filter(k => kitIdMap.has(k.id))
+          .map(k => ({ ...k, id: kitIdMap.get(k.id)! }))
+      );
+
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // Auto-save kits com debounce de 800ms
+  useEffect(() => {
+    if (loading) return;
+    if (skipNextKitSaveRef.current) {
+      skipNextKitSaveRef.current = false;
+      return;
+    }
+    if (kitAutoSaveTimerRef.current) clearTimeout(kitAutoSaveTimerRef.current);
+    kitAutoSaveTimerRef.current = setTimeout(salvarKitsAuto, 800);
+    return () => {
+      if (kitAutoSaveTimerRef.current) clearTimeout(kitAutoSaveTimerRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kits]);
 
   const autoSave = useCallback(async (data: FormData) => {
     try {
@@ -537,7 +643,8 @@ export default function EditarEventoPage() {
               valor: kit.valor ?? 0,
               quantidade: kit.quantidade ?? null,
               ordem: kit.ordem,
-              itens: kit.itens.map(item => ({
+              habilitadoParaPdv: kit.habilitadoParaPdv ?? false,
+              itens: kit.itens.filter(i => i.nome.trim()).map(item => ({
                 id: item.id,
                 nome: item.nome,
                 descricao: item.descricao || undefined,
@@ -583,6 +690,7 @@ export default function EditarEventoPage() {
               const loaded: Kit[] = (kd.kits ?? []).map((k: any) => ({
                 id: k.id, nome: k.nome, descricao: k.descricao || "",
                 valor: k.valor ?? 0, quantidade: k.quantidade ?? null, ordem: k.ordem,
+                habilitadoParaPdv: k.habilitadoParaPdv ?? false,
                 itens: k.itens.map((item: any) => ({
                   id: item.id, nome: item.nome, descricao: item.descricao || "",
                   temTamanhos: item.temTamanhos, isOpcional: item.isOpcional ?? false,
@@ -624,7 +732,8 @@ export default function EditarEventoPage() {
           body: JSON.stringify({ links: linksPayload }),
         }).catch(() => null);
 
-        router.push("/admin/eventos");
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2500);
       } else { setErro(data.error || "Erro ao atualizar evento"); }
     } catch { setErro("Erro ao conectar com o servidor"); } finally { setSaving(false); }
   }

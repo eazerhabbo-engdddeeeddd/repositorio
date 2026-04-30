@@ -46,6 +46,28 @@ interface GerenciadorKitsProps {
 const inputClass = "w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-[#ed7424]/10 focus:border-[#ed7424] transition-all";
 const labelClass = "block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5";
 
+function PriceInput({ value, onChange, className = "" }: { value: number; onChange: (centavos: number) => void; className?: string }) {
+  const [display, setDisplay] = useState(() => value > 0 ? (value / 100).toFixed(2).replace('.', ',') : '');
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      placeholder="0,00"
+      value={display}
+      onChange={e => {
+        setDisplay(e.target.value);
+        const reais = parseFloat(e.target.value.replace(',', '.'));
+        onChange(isNaN(reais) ? 0 : Math.round(reais * 100));
+      }}
+      onBlur={() => {
+        const reais = parseFloat(display.replace(',', '.'));
+        setDisplay(isNaN(reais) || reais === 0 ? '' : reais.toFixed(2).replace('.', ','));
+      }}
+      className={className}
+    />
+  );
+}
+
 export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks = {}, onKitCatLinksChange }: GerenciadorKitsProps) {
   const [kitExpandido, setKitExpandido] = useState<string | null>(null);
   const [novoTamanho, setNovoTamanho] = useState<Record<string, string>>({});
@@ -67,14 +89,7 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
   };
 
   const atualizarKit = (kitId: string, campo: keyof Kit, valor: any) => {
-    onChange(kits.map(k => {
-      if (k.id !== kitId) return k;
-      const atualizado = { ...k, [campo]: valor };
-      if (campo === 'quantidade') {
-        atualizado.itens = k.itens.map(item => ({ ...item, quantidade: valor ?? null }));
-      }
-      return atualizado;
-    }));
+    onChange(kits.map(k => k.id !== kitId ? k : { ...k, [campo]: valor }));
   };
 
   const removerKit = (kitId: string) => {
@@ -116,7 +131,7 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
       temTamanhos: false,
       isOpcional: false,
       preco: null,
-      quantidade: kit.quantidade ?? null,
+      quantidade: null,
       quantidadeExtra: 0,
       tamanhos: [],
       ordem: kit.itens.length,
@@ -317,16 +332,9 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
                       <label className={labelClass}>Valor da Inscrição</label>
                       <div className="relative">
                         <DollarSign className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                        <input
-                          type="number"
-                          placeholder="0,00"
-                          value={kit.valor > 0 ? kit.valor / 100 : ''}
-                          min={0}
-                          step="0.01"
-                          onChange={e => {
-                            const reais = parseFloat(e.target.value.replace(',', '.'));
-                            atualizarKit(kit.id, 'valor', isNaN(reais) ? 0 : Math.round(reais * 100));
-                          }}
+                        <PriceInput
+                          value={kit.valor}
+                          onChange={val => atualizarKit(kit.id, 'valor', val)}
                           className={`${inputClass} pl-10`}
                         />
                       </div>
@@ -441,7 +449,7 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
                           <div className="p-4 sm:p-5 space-y-6">
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                              <div>
+                              <div className={item.temTamanhos ? "md:col-span-2" : ""}>
                                 <label className="block text-xs font-semibold text-slate-500 mb-1.5">Descrição Curta</label>
                                 <input
                                   type="text"
@@ -452,13 +460,16 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
                                 />
                               </div>
 
-                              <div className="flex gap-4">
-                                <div className="flex-1">
-                                  <label className="block text-xs font-semibold text-slate-500 mb-1.5">Unidades totais</label>
+                              {!item.temTamanhos && (
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-500 mb-1.5">
+                                    Unidades totais <span className="text-red-500">*</span>
+                                  </label>
                                   <input
                                     type="number"
-                                    placeholder="Padrão"
-                                    min="0"
+                                    placeholder="Obrigatório"
+                                    min="1"
+                                    required
                                     value={item.quantidade ?? ''}
                                     onChange={e => {
                                       const val = parseInt(e.target.value);
@@ -467,21 +478,7 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
                                     className={inputClass}
                                   />
                                 </div>
-                                <div className="flex-1">
-                                  <label className="block text-xs font-semibold text-slate-500 mb-1.5">Unidades extras</label>
-                                  <input
-                                    type="number"
-                                    placeholder="0"
-                                    min="0"
-                                    value={item.quantidadeExtra > 0 ? item.quantidadeExtra : ''}
-                                    onChange={e => {
-                                      const val = parseInt(e.target.value);
-                                      atualizarItem(kit.id, item.id, 'quantidadeExtra', isNaN(val) ? 0 : val);
-                                    }}
-                                    className={inputClass}
-                                  />
-                                </div>
-                              </div>
+                              )}
                             </div>
 
                             <hr className="border-slate-100" />
@@ -506,16 +503,9 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
                                 {item.preco !== null && (
                                   <div className="relative mt-2">
                                     <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                                    <input
-                                      type="number"
-                                      placeholder="0,00"
-                                      min="0"
-                                      step="0.01"
-                                      value={item.preco > 0 ? item.preco / 100 : ''}
-                                      onChange={e => {
-                                        const reais = parseFloat(e.target.value.replace(',', '.'));
-                                        atualizarItem(kit.id, item.id, 'preco', isNaN(reais) ? 0 : Math.round(reais * 100));
-                                      }}
+                                    <PriceInput
+                                      value={item.preco}
+                                      onChange={val => atualizarItem(kit.id, item.id, 'preco', val)}
                                       className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-900 focus:outline-none focus:border-[#ed7424] focus:ring-2 focus:ring-[#ed7424]/20 transition-all"
                                     />
                                   </div>
@@ -571,30 +561,13 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
 
                                 {item.tamanhos.length > 0 && (() => {
                                   const totalDistribuido = item.tamanhos.reduce((s, t) => s + (t.quantidade || 0), 0);
-                                  const totalItem = item.quantidade || 0;
-                                  const excede = totalItem > 0 && totalDistribuido > totalItem;
                                   return (
                                     <div className="mb-4 space-y-2">
-                                      <div className="flex items-center justify-between text-xs">
+                                      <div className="flex items-center justify-between text-xs mb-3">
                                         <span className="font-semibold text-slate-600 uppercase tracking-wide">Distribuição por Tamanho</span>
-                                        <span className={`font-bold ${excede ? 'text-red-500' : 'text-slate-500'}`}>
-                                          {totalDistribuido} / {totalItem || '∞'} un.
-                                        </span>
+                                        <span className="font-bold text-slate-500">{totalDistribuido} un.</span>
                                       </div>
-                                      {totalItem > 0 && (
-                                        <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                          <div
-                                            className={`h-full rounded-full transition-all ${excede ? 'bg-red-400' : 'bg-[#ed7424]'}`}
-                                            style={{ width: `${Math.min((totalDistribuido / totalItem) * 100, 100)}%` }}
-                                          />
-                                        </div>
-                                      )}
-                                      {excede && (
-                                        <p className="text-xs text-red-500 font-medium">
-                                          ⚠ Total distribuído excede a quantidade do item ({totalDistribuido} &gt; {totalItem})
-                                        </p>
-                                      )}
-                                      <div className="grid grid-cols-3 gap-3 pt-1">
+                                      <div className="grid grid-cols-3 gap-3">
                                         {item.tamanhos.map(t => (
                                           <div key={t.id} className="flex flex-col gap-1 bg-white border border-slate-200 rounded-xl p-2.5">
                                             <span className="text-xs font-bold text-slate-700 truncate leading-tight">{t.nome}</span>

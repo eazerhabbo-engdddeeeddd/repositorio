@@ -23,3 +23,6 @@ summary.json
 
 # Dados de teste de escrita (gerado pelo seed — contém tokens JWT)
 BackEnd/k6/test-data.json
+
+# Git worktrees
+.worktrees/

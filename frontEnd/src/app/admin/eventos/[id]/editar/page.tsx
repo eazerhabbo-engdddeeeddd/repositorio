@@ -499,16 +499,90 @@ export default function EditarEventoPage() {
           } catch { }
         }
         // Kits
+        const kitErros: string[] = [];
         const kitsOriginaisIds = kitsOriginais.map(k => k.id);
         const kitsAtuaisIds = kits.map(k => k.id);
-        for (const kitId of kitsOriginaisIds) { if (!kitsAtuaisIds.includes(kitId)) { try { await apiFetch(`/kits/${kitId}`, { method: "DELETE" }); } catch { } } }
-        for (const kit of kits) {
-          try {
-            const payload = { eventoId, kit: { nome: kit.nome, descricao: kit.descricao || undefined, valor: kit.valor ?? 0, quantidade: kit.quantidade ?? undefined, ordem: kit.ordem, itens: kit.itens.map(item => ({ id: item.id, nome: item.nome, descricao: item.descricao || undefined, temTamanhos: item.temTamanhos, isOpcional: item.isOpcional, preco: item.preco ?? null, quantidade: item.quantidade ?? null, quantidadeExtra: item.quantidadeExtra ?? 0, ordem: item.ordem, tamanhos: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem })) })) } };
-            if (!kitsOriginaisIds.includes(kit.id)) { await apiFetch("/kits", { method: "POST", body: JSON.stringify(payload) }); }
-            else { await apiFetch(`/kits/${kit.id}`, { method: "PUT", body: JSON.stringify(payload) }); }
-          } catch { }
+
+        for (const kitId of kitsOriginaisIds) {
+          if (!kitsAtuaisIds.includes(kitId)) {
+            const r = await apiFetch(`/kits/${kitId}`, { method: "DELETE" }).catch(() => null);
+            if (!r || !r.ok) {
+              const b = await r?.json().catch(() => ({})) ?? {};
+              kitErros.push(b.error || "Erro ao excluir kit");
+            }
+          }
         }
+
+        for (const kit of kits) {
+          if (kit.nome.trim().length < 3) {
+            kitErros.push(`Kit "${kit.nome || 'sem nome'}": nome deve ter ao menos 3 caracteres`);
+            continue;
+          }
+          if (kit.itens.length === 0) {
+            kitErros.push(`Kit "${kit.nome}": adicione ao menos 1 item`);
+            continue;
+          }
+          if (kit.itens.some(i => !i.nome.trim())) {
+            kitErros.push(`Kit "${kit.nome}": todos os itens precisam de nome`);
+            continue;
+          }
+          const payload = {
+            eventoId,
+            kit: {
+              nome: kit.nome,
+              descricao: kit.descricao || undefined,
+              valor: kit.valor ?? 0,
+              quantidade: kit.quantidade ?? null,
+              ordem: kit.ordem,
+              itens: kit.itens.map(item => ({
+                id: item.id,
+                nome: item.nome,
+                descricao: item.descricao || undefined,
+                temTamanhos: item.temTamanhos,
+                isOpcional: item.isOpcional,
+                preco: item.preco ?? null,
+                quantidade: item.quantidade ?? null,
+                quantidadeExtra: item.quantidadeExtra ?? 0,
+                ordem: item.ordem,
+                tamanhos: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem })),
+              })),
+            },
+          };
+          const r = await (
+            kitsOriginaisIds.includes(kit.id)
+              ? apiFetch(`/kits/${kit.id}`, { method: "PUT", body: JSON.stringify(payload) })
+              : apiFetch("/kits", { method: "POST", body: JSON.stringify(payload) })
+          ).catch(() => null);
+          if (!r || !r.ok) {
+            const b = await r?.json().catch(() => ({})) ?? {};
+            kitErros.push(b.error || `Erro ao salvar kit "${kit.nome}"`);
+          }
+        }
+
+        if (kitErros.length > 0) {
+          setErro(kitErros[0]);
+          try {
+            const kr = await apiFetch(`/kits/evento/${eventoId}`);
+            if (kr.ok) {
+              const kd = await kr.json();
+              const loaded: Kit[] = (kd.kits ?? []).map((k: any) => ({
+                id: k.id, nome: k.nome, descricao: k.descricao || "",
+                valor: k.valor ?? 0, quantidade: k.quantidade ?? null, ordem: k.ordem,
+                itens: k.itens.map((item: any) => ({
+                  id: item.id, nome: item.nome, descricao: item.descricao || "",
+                  temTamanhos: item.temTamanhos, isOpcional: item.isOpcional ?? false,
+                  preco: item.preco ?? null, quantidade: item.quantidade ?? null,
+                  quantidadeExtra: item.quantidadeExtra ?? 0, ordem: item.ordem,
+                  tamanhos: item.tamanhos.map((t: any) => ({ id: t.id, nome: t.nome, ordem: t.ordem })),
+                })),
+              }));
+              setKits(loaded);
+              setKitsOriginais(loaded);
+            }
+          } catch { }
+          return;
+        }
+
         router.push("/admin/eventos");
       } else { setErro(data.error || "Erro ao atualizar evento"); }
     } catch { setErro("Erro ao conectar com o servidor"); } finally { setSaving(false); }

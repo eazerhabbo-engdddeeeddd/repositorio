@@ -63,14 +63,14 @@ async function start() {
     if (disableWorkers) {
       console.log('⏸️  Workers desativados (DISABLE_WORKERS=true)');
     } else {
-      iniciarWorker(60000);
+      await iniciarWorker();
       iniciarEmailWorker();
       iniciarWebhookWorker();
       iniciarAlertEngine();
       await iniciarNotificacoesWorker();
       iniciarNotificacaoClaudeWorker();
-      iniciarTransferWorker(60_000);
-      iniciarPixExecWorker(5_000);
+      await iniciarTransferWorker();
+      await iniciarPixExecWorker();
     }
 
     console.log(`🚀 Servidor rodando em http://localhost:${env.PORT}`);
@@ -85,14 +85,14 @@ async function start() {
 // Graceful shutdown
 process.on('SIGINT', async () => {
   console.log('\n🛑 Encerrando servidor...');
-  pararWorker();
+  await pararWorker();
   pararEmailWorker();
   await pararWebhookWorker();
   pararAlertEngine();
   await pararNotificacoesWorker();
   await pararNotificacaoClaudeWorker();
-  pararTransferWorker();
-  pararPixExecWorker();
+  await pararTransferWorker();
+  await pararPixExecWorker();
 
   await disconnectDatabase();
   process.exit(0);
@@ -100,14 +100,14 @@ process.on('SIGINT', async () => {
 
 process.on('SIGTERM', async () => {
   console.log('\n🛑 Encerrando servidor...');
-  pararWorker();
+  await pararWorker();
   pararEmailWorker();
   await pararWebhookWorker();
   pararAlertEngine();
   await pararNotificacoesWorker();
   await pararNotificacaoClaudeWorker();
-  pararTransferWorker();
-  pararPixExecWorker();
+  await pararTransferWorker();
+  await pararPixExecWorker();
 
   await disconnectDatabase();
   process.exit(0);

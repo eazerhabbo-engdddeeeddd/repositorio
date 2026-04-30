@@ -16,7 +16,7 @@ async function start() {
     console.log(`🔄 ${count} EmailJob(s) orphanizados em PROCESSING → recolocados em PENDING`);
   }
 
-  iniciarWorker(60_000);
+  await iniciarWorker();
   iniciarEmailWorker();
 
   console.log('✅ Worker standalone iniciado (sem API HTTP)');
@@ -24,7 +24,7 @@ async function start() {
 
 async function shutdown() {
   console.log('\n🛑 Encerrando worker...');
-  pararWorker();
+  await pararWorker();
   pararEmailWorker();
   await disconnectDatabase();
   process.exit(0);

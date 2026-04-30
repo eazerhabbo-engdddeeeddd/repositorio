@@ -47,6 +47,15 @@ export async function gerarMagicLink(
 ): Promise<void> {
   const link = await criarTokenMagicLink(usuarioId, redirect, ip, userAgent);
 
+  // Cancelar jobs de magic link anteriores ainda não enviados (evita envio duplo)
+  await prisma.emailJob.deleteMany({
+    where: {
+      type: 'MAGIC_LINK',
+      to: email,
+      status: { in: ['PENDING', 'PROCESSING'] },
+    },
+  });
+
   await prisma.emailJob.create({
     data: {
       type: 'MAGIC_LINK',

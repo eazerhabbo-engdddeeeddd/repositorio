@@ -42,6 +42,15 @@ export const passwordResetService = {
 
     const link = `${env.FRONTEND_URL}/reset-password?token=${token}`;
 
+    // Cancelar jobs de reset anteriores ainda não enviados (evita envio duplo)
+    await prisma.emailJob.deleteMany({
+      where: {
+        type: 'RESET_PASSWORD',
+        to: usuario.email,
+        status: { in: ['PENDING', 'PROCESSING'] },
+      },
+    });
+
     // Criar EmailJob PENDING — worker envia de forma assíncrona
     await prisma.emailJob.create({
       data: {

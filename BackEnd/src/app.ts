@@ -14,6 +14,18 @@ import { ipBanMiddleware } from './middlewares/ip-ban.middleware.js';
 import { metricsCollector } from './services/metrics.service.js';
 import { recordActiveUser } from './services/active-users.service.js';
 import { startInstanceMetricsSync } from './services/instance.service.js';
+import { createBullBoard } from '@bull-board/api';
+import { BullMQAdapter } from '@bull-board/api/bullMQAdapter';
+import { FastifyAdapter } from '@bull-board/fastify';
+import {
+  getEmailQueue,
+  getWebhookQueue,
+  getNotificacoesQueue,
+  getNotificacoesGeradorQueue,
+  getPixExecQueue,
+  getTransferStatusQueue,
+  getExpirationQueue,
+} from './queues/index.js';
 
 // Modulos
 import { authRoutes } from './modules/auth/auth.routes.js';
@@ -247,6 +259,27 @@ app.setNotFoundHandler((request, reply) => {
     error: 'Rota nao encontrada',
     statusCode: 404,
   });
+});
+
+// Bull-Board — monitoramento de filas (apenas admin)
+const serverAdapter = new FastifyAdapter();
+serverAdapter.setBasePath('/admin/queues');
+
+createBullBoard({
+  queues: [
+    new BullMQAdapter(getEmailQueue()),
+    new BullMQAdapter(getWebhookQueue()),
+    new BullMQAdapter(getNotificacoesQueue()),
+    new BullMQAdapter(getNotificacoesGeradorQueue()),
+    new BullMQAdapter(getPixExecQueue()),
+    new BullMQAdapter(getTransferStatusQueue()),
+    new BullMQAdapter(getExpirationQueue()),
+  ],
+  serverAdapter,
+});
+
+app.register(serverAdapter.registerPlugin(), {
+  prefix: '/admin/queues',
 });
 
 // Iniciar sync de métricas entre réplicas via Redis

@@ -99,6 +99,7 @@ export class UploadsService {
         bannerImagemKey: true,
         kitImagemKey: true,
         cardImagemKey: true,
+        percursoVideoKey: true,
       },
     });
 

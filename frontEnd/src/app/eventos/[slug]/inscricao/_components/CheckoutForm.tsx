@@ -6,6 +6,14 @@ import {
 } from "lucide-react";
 import { CartaoForm } from "@/components/pagamento/CartaoForm";
 
+function renderComNegrito(text: string): React.ReactNode {
+  return text.split(/(\*\*[\s\S]*?\*\*)/g).map((part, i) =>
+    part.startsWith("**") && part.endsWith("**") && part.length > 4
+      ? <strong key={i}>{part.slice(2, -2)}</strong>
+      : part
+  );
+}
+
 export type MetodoPagamento = "PIX" | "CARTAO_CREDITO";
 
 interface CheckoutFormProps {
@@ -83,7 +91,7 @@ function CheckoutFormInternal({
             </div>
             <div className="overflow-y-auto flex-1 px-6 py-5">
               <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
-                {regulamento || "Regulamento não disponível."}
+                {regulamento ? renderComNegrito(regulamento) : "Regulamento não disponível."}
               </p>
             </div>
             <div className="px-6 py-4 border-t border-slate-100 shrink-0">

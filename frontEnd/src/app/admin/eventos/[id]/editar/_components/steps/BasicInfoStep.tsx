@@ -1,6 +1,6 @@
 "use client";
 
-import { Link as LinkIcon } from "lucide-react";
+import { useRef } from "react";
 import type { FormData } from "../../page";
 
 interface Props {
@@ -48,7 +48,77 @@ function Field({ label, hint, required, error, children }: {
 const inputCls = "w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ed7424]/20 focus:border-[#ed7424] transition-all";
 const textareaCls = `${inputCls} resize-none`;
 
-export function BasicInfoStep({ formData, handleChange }: Props) {
+function BoldTextarea({
+    name, value, setFormData, rows = 4, placeholder,
+}: {
+    name: keyof FormData;
+    value: string;
+    setFormData: React.Dispatch<React.SetStateAction<FormData>>;
+    rows?: number;
+    placeholder?: string;
+}) {
+    const ref = useRef<HTMLTextAreaElement>(null);
+
+    function aplicarNegrito() {
+        const el = ref.current;
+        if (!el) return;
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+        const sel = value.slice(start, end);
+        let novoValor: string;
+        let novoStart: number;
+        let novoEnd: number;
+
+        if (!sel) {
+            novoValor = value.slice(0, start) + "****" + value.slice(end);
+            novoStart = start + 2;
+            novoEnd = start + 2;
+        } else if (sel.startsWith("**") && sel.endsWith("**") && sel.length > 4) {
+            const inner = sel.slice(2, -2);
+            novoValor = value.slice(0, start) + inner + value.slice(end);
+            novoStart = start;
+            novoEnd = start + inner.length;
+        } else {
+            novoValor = value.slice(0, start) + "**" + sel + "**" + value.slice(end);
+            novoStart = start + 2;
+            novoEnd = end + 2;
+        }
+
+        setFormData(prev => ({ ...prev, [name]: novoValor }));
+        requestAnimationFrame(() => {
+            if (ref.current) {
+                ref.current.focus();
+                ref.current.setSelectionRange(novoStart, novoEnd);
+            }
+        });
+    }
+
+    return (
+        <div>
+            <div className="flex gap-1.5 mb-1.5">
+                <button
+                    type="button"
+                    onClick={aplicarNegrito}
+                    title="Negrito — selecione o texto e clique"
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-black text-sm transition-colors shadow-sm select-none"
+                >
+                    N
+                </button>
+            </div>
+            <textarea
+                ref={ref}
+                name={name as string}
+                value={value}
+                onChange={e => setFormData(prev => ({ ...prev, [name]: e.target.value }))}
+                rows={rows}
+                placeholder={placeholder}
+                className={textareaCls}
+            />
+        </div>
+    );
+}
+
+export function BasicInfoStep({ formData, setFormData, handleChange }: Props) {
     return (
         <div className="space-y-5">
             <SectionCard title="Informações do Evento" description="Título publico e URL de acesso">
@@ -78,20 +148,22 @@ export function BasicInfoStep({ formData, handleChange }: Props) {
 
             <SectionCard title="Descrição e Regulamento" description="Textos exibidos na página pública do evento">
                 <Field label="Descrição" required hint="Aparece nos cards de listagem do evento">
-                    <textarea
-                        name="descricao" value={formData.descricao}
-                        onChange={handleChange} required rows={3}
+                    <BoldTextarea
+                        name="descricao"
+                        value={formData.descricao}
+                        setFormData={setFormData}
+                        rows={3}
                         placeholder="Uma descrição curta e atrativa sobre o evento…"
-                        className={textareaCls}
                     />
                 </Field>
 
                 <Field label="Regulamento" required hint="Texto completo com regras do evento">
-                    <textarea
-                        name="regulamento" value={formData.regulamento}
-                        onChange={handleChange} required rows={7}
+                    <BoldTextarea
+                        name="regulamento"
+                        value={formData.regulamento}
+                        setFormData={setFormData}
+                        rows={7}
                         placeholder="1. Todos os participantes devem…"
-                        className={textareaCls}
                     />
                 </Field>
             </SectionCard>

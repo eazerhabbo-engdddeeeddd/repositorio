@@ -29,6 +29,7 @@ export interface Modalidade {
   nome: string;
   distancia: string;
   tipo: "UNISSEX" | "SENIOR" | "PCD";
+  descricao?: string;
   isNew?: boolean;
 }
 
@@ -246,6 +247,7 @@ export default function EditarEventoPage() {
             nome: cat.nome,
             distancia: cat.distancia,
             tipo: cat.tipo ?? "UNISSEX",
+            descricao: cat.descricao || "",
             isNew: false,
           })));
         }
@@ -389,10 +391,12 @@ export default function EditarEventoPage() {
   }
 
   async function uploadVideo(file: File) {
-    setUploadingVideo(true); setVideoProgress(0);
+    setUploadingVideo(true); setVideoProgress(0); setErro("");
     try {
       const presignRes = await apiFetch("/uploads/presign", { method: "POST", body: JSON.stringify({ eventoId, tipo: "percurso", fileName: file.name, contentType: file.type }) });
+      if (!presignRes.ok) { const e = await presignRes.json(); throw new Error(e.error || "Falha ao obter URL de upload"); }
       const { key, uploadUrl } = await presignRes.json();
+      if (!uploadUrl) throw new Error("URL de upload inválida");
       await new Promise<void>((res, rej) => {
         const xhr = new XMLHttpRequest();
         xhr.open("PUT", uploadUrl);
@@ -454,12 +458,12 @@ export default function EditarEventoPage() {
           const idx = modalidades.findIndex(x => x.id === m.id);
           if (m.isNew) {
             try {
-              const r = await apiFetch(`/eventos/${eventoId}/categorias`, { method: "POST", body: JSON.stringify({ nome: m.nome, distancia: m.distancia, tipo: m.tipo, genero: "MISTO", ativo: true, ordem: idx }) });
+              const r = await apiFetch(`/eventos/${eventoId}/categorias`, { method: "POST", body: JSON.stringify({ nome: m.nome, distancia: m.distancia, tipo: m.tipo, genero: "MISTO", ativo: true, ordem: idx, descricao: m.descricao || undefined }) });
               if (r.ok) { const body = await r.json(); catIdMap.set(m.id, body.categoria.id); }
             } catch { }
           } else {
             catIdMap.set(m.id, m.id);
-            try { await apiFetch(`/categorias/${m.id}`, { method: "PUT", body: JSON.stringify({ nome: m.nome, distancia: m.distancia, tipo: m.tipo, ordem: idx }) }); } catch { }
+            try { await apiFetch(`/categorias/${m.id}`, { method: "PUT", body: JSON.stringify({ nome: m.nome, distancia: m.distancia, tipo: m.tipo, ordem: idx, descricao: m.descricao || undefined }) }); } catch { }
           }
         }
         // Salvar vínculos kit↔categoria

@@ -4,6 +4,14 @@ import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { Info, MapPin, Users, Trophy, ScrollText, X, Play, Pause, Volume2, VolumeX, Maximize, Minimize, Calendar, Clock } from "lucide-react";
 
+function renderComNegrito(text: string): React.ReactNode {
+    return text.split(/(\*\*[\s\S]*?\*\*)/g).map((part, i) =>
+        part.startsWith("**") && part.endsWith("**") && part.length > 4
+            ? <strong key={i}>{part.slice(2, -2)}</strong>
+            : part
+    );
+}
+
 interface TamanhoItem {
     id: string;
     nome: string;
@@ -280,7 +288,7 @@ export function EventContent({
                         </div>
                         <div className="overflow-y-auto overscroll-contain p-6 md:p-8 [content-visibility:auto]">
                             <div className="prose prose-slate max-w-none text-slate-600">
-                                <p className="whitespace-pre-line">{regulamento}</p>
+                                <p className="whitespace-pre-line">{renderComNegrito(regulamento)}</p>
                             </div>
                         </div>
                     </div>
@@ -323,7 +331,7 @@ export function EventContent({
                                 Sobre o Evento
                             </h3>
                             <div className="prose prose-slate prose-lg max-w-none text-slate-600 leading-relaxed">
-                                <p className="whitespace-pre-line">{descricao}</p>
+                                <p className="whitespace-pre-line">{renderComNegrito(descricao)}</p>
                             </div>
                             {regulamento && (
                                 <button

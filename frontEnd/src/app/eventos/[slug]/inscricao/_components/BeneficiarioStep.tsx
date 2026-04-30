@@ -191,8 +191,42 @@ function BeneficiarioStepInternal({
       };
     }
 
-    // tipoDestino === "eu"
-    if (!usuario) return { ok: false, erro: "Sessão expirada. Faça login novamente." };
+    // tipoDestino === "eu" sem usuário logado → tratar como "outro" (guest preencheu o form)
+    if (!usuario) {
+      if (!formBenef.nome.trim()) return { ok: false, erro: "Nome completo é obrigatório" };
+      if (formBenef.nome.trim().length < 3) return { ok: false, erro: "Nome deve ter pelo menos 3 caracteres" };
+      if (!formBenef.email.trim()) return { ok: false, erro: "Email é obrigatório" };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formBenef.email.trim())) return { ok: false, erro: "Email inválido" };
+      const cpfLimpo = formBenef.cpf.replace(/\D/g, "");
+      if (!cpfLimpo) return { ok: false, erro: "CPF é obrigatório" };
+      if (!validarCPF(cpfLimpo)) return { ok: false, erro: "CPF inválido" };
+      if (!formBenef.dataNascimento) return { ok: false, erro: "Data de nascimento é obrigatória" };
+      if (!formBenef.telefone.trim()) return { ok: false, erro: "WhatsApp é obrigatório" };
+      if (formBenef.telefone.replace(/\D/g, "").length < 10) return { ok: false, erro: "WhatsApp deve ter pelo menos 10 dígitos (inclua o DDD)" };
+      if (!formBenef.sexo) return { ok: false, erro: "Sexo é obrigatório" };
+      if (!formBenef.cidade.trim()) return { ok: false, erro: "Cidade é obrigatória" };
+      if (!formBenef.estado) return { ok: false, erro: "Estado é obrigatório" };
+      if (categoriaSelec.tipo === "SENIOR") {
+        const idade = calcularIdade(formBenef.dataNascimento);
+        if (idade < 60) return { ok: false, erro: "Esta modalidade é exclusiva para atletas com 60 anos ou mais. A pessoa informada não tem idade mínima para essa categoria." };
+      }
+      return {
+        ok: true,
+        vincularCpf: false,
+        beneficiario: {
+          nome: formBenef.nome,
+          email: formBenef.email,
+          cpf: cpfLimpo,
+          dataNascimento: formBenef.dataNascimento,
+          telefone: formBenef.telefone,
+          sexo: formBenef.sexo,
+          cidade: formBenef.cidade,
+          estado: formBenef.estado,
+        },
+      };
+    }
+
+    // tipoDestino === "eu" com usuário logado
 
     if (!usuario.cpf) {
       const cpfLimpo = formBenef.cpf.replace(/\D/g, "");
@@ -325,7 +359,7 @@ function BeneficiarioStepInternal({
               buscarPorCpf={buscarPorCpf}
               resetCpfStatus={resetCpfStatus}
             />
-          ) : tipoDestino === "outro" ? (
+          ) : tipoDestino ? (
             <FormOutro
               formBenef={formBenef}
               setFormBenef={setFormBenef}

@@ -18,8 +18,6 @@ import { pixRateLimiter } from '../lib/rate-limiters.js';
 const BATCH_SIZE = 10;
 const MIN_AGE_MS = 2 * 60 * 1000; // 2 minutos
 
-let intervalId: NodeJS.Timeout | null = null;
-
 async function processarLote(): Promise<void> {
   const cutoff = new Date(Date.now() - MIN_AGE_MS);
 
@@ -69,22 +67,41 @@ async function processarLote(): Promise<void> {
   }
 }
 
-export function iniciarTransferWorker(intervalMs = 60_000): void {
-  if (intervalId) return;
-  intervalId = setInterval(async () => {
-    try {
-      await processarLote();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Erro desconhecido';
-      console.error('[TransferWorker] Erro no loop:', message);
-    }
-  }, intervalMs);
-  console.log(`⚡ Worker de transferências: ativo (${intervalMs}ms)`);
+// ============================================
+// BullMQ scheduling
+// ============================================
+import { Worker } from 'bullmq';
+import { getTransferStatusQueue } from '../queues/schedulers.queue.js';
+import { createWorkerConnection } from '../config/bullmq.js';
+
+let _worker: Worker | null = null;
+
+export async function iniciarTransferWorker(): Promise<void> {
+  if (_worker) return;
+
+  await getTransferStatusQueue().upsertJobScheduler(
+    'transfer-status-periodica',
+    { every: 60_000 },
+    { name: 'transfer-status-periodica', opts: { removeOnComplete: 5, removeOnFail: 10 } },
+  );
+
+  _worker = new Worker('transfer-status', async () => {
+    await processarLote();
+  }, {
+    connection: createWorkerConnection(),
+    concurrency: 1,
+  });
+
+  _worker.on('failed', (job, err) => {
+    console.error('[TransferWorker] Erro:', err.message);
+  });
+
+  console.log('⚡ TransferWorker BullMQ: ativo (every 60s)');
 }
 
-export function pararTransferWorker(): void {
-  if (intervalId) {
-    clearInterval(intervalId);
-    intervalId = null;
+export async function pararTransferWorker(): Promise<void> {
+  if (_worker) {
+    await _worker.close();
+    _worker = null;
   }
 }

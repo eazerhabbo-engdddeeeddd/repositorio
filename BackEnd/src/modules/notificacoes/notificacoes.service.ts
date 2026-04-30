@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { env } from '../../config/env.js';
 import { prisma } from '../../config/database.js';
 import { claudeRateLimiter } from '../../lib/rate-limiters.js';
+import { getNotificacoesQueue } from '../../queues/notificacoes.queue.js';
 
 const client = env.ANTHROPIC_API_KEY
   ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY })
@@ -125,8 +126,9 @@ export async function criarNotificacao(
   linkUrl?: string,
   dedupeKey?: string,
 ) {
+  let createdJobId: string | undefined;
   try {
-    await prisma.notificacaoJob.create({
+    const dbJob = await prisma.notificacaoJob.create({
       data: {
         usuarioId,
         tipo,
@@ -135,6 +137,7 @@ export async function criarNotificacao(
         dedupeKey: dedupeKey ?? null,
       },
     });
+    createdJobId = dbJob.id;
   } catch (err: any) {
     if (err?.code === 'P2002') {
       // Dedup: job já existe para esta chave — ignorar silenciosamente
@@ -142,6 +145,10 @@ export async function criarNotificacao(
     }
     throw err;
   }
+  // Enqueue to BullMQ (non-fatal if fails — startup recovery handles it)
+  getNotificacoesQueue().add('process-notificacao', { notificacaoJobId: createdJobId }, {
+    jobId: createdJobId,
+  }).catch(() => {});
 }
 
 export async function notificarInscricaoConfirmada(inscricaoId: string) {

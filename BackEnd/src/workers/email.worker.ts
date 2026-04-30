@@ -1,18 +1,4 @@
-/**
- * Worker de emails — processa EmailJobs PENDING e envia via Resend.
- *
- * Estratégia anti-duplicação:
- *   1. Busca jobs PENDING
- *   2. Tenta marcar como PROCESSING (updateMany com where status=PENDING)
- *      → apenas os que ainda estão PENDING são efetivamente marcados
- *   3. Busca novamente apenas os que estão PROCESSING (pelo nosso lote)
- *   4. Processa e atualiza para SENT ou FAILED
- *
- * Backoff: 10s, 30s, 2min, 10min, 30min por tentativa
- * Timeout por envio: 30 segundos
- * Recovery de orphaned jobs: feita no startup (server.ts)
- */
-
+import { Worker, type Processor } from 'bullmq';
 import { prisma } from '../config/database.js';
 import {
   sendResetPasswordEmail,
@@ -23,16 +9,13 @@ import {
   sendReembolsoEmail,
 } from '../services/email.service.js';
 import { emailRateLimiter } from '../lib/rate-limiters.js';
+import { createWorkerConnection } from '../config/bullmq.js';
+import type { EmailJobData } from '../queues/email.queue.js';
 
-const MAX_ATTEMPTS = 5;
-const BATCH_SIZE = 10;
-const BACKOFF_SECONDS = [10, 30, 120, 600, 1800]; // 10s, 30s, 2min, 10min, 30min
-const SEND_TIMEOUT_MS = 30_000; // 30s por envio
+const MAX_ATTEMPTS_DB = 5;
+const SEND_TIMEOUT_MS = 30_000;
+const BACKOFF_SECONDS = [10, 30, 120, 600, 1800];
 
-let intervalId: NodeJS.Timeout | null = null;
-let running = false;
-
-/** Wrapper que lança erro se a Promise demorar mais que `ms` ms. */
 function comTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return Promise.race([
     promise,
@@ -42,134 +25,112 @@ function comTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   ]);
 }
 
-async function processarLote() {
-  if (running) return;
-  running = true;
+const processor: Processor<EmailJobData> = async (job) => {
+  const { emailJobId } = job.data;
   const startedAt = new Date();
-  const startMs = Date.now();
+
+  const emailJob = await prisma.emailJob.findUnique({ where: { id: emailJobId } });
+  if (!emailJob) {
+    console.log(`[EmailWorker] Job ${emailJobId} não encontrado (já processado?)`);
+    return;
+  }
+  if (emailJob.status === 'SENT') {
+    console.log(`[EmailWorker] Job ${emailJobId} já enviado — ignorando`);
+    return;
+  }
+
+  // Mark as PROCESSING
+  await prisma.emailJob.update({
+    where: { id: emailJobId },
+    data: { status: 'PROCESSING' },
+  });
+
+  // Rate limit
+  const waitedMs = await emailRateLimiter.waitForToken();
+  if (waitedMs > 0) {
+    console.log(`[EmailWorker] Rate limit: aguardou ${waitedMs}ms`);
+  }
 
   try {
-    // 1. Buscar jobs PENDING prontos para envio
-    const candidatos = await prisma.emailJob.findMany({
-      where: {
-        status: 'PENDING',
-        scheduledAt: { lte: new Date() },
-      },
-      orderBy: { createdAt: 'asc' },
-      take: BATCH_SIZE,
-      select: { id: true },
-    });
+    let providerId: string | null = null;
 
-    if (candidatos.length === 0) return;
-
-    const ids = candidatos.map((j) => j.id);
-
-    // 2. Marcar atomicamente como PROCESSING (evita corrida entre múltiplos workers)
-    await prisma.emailJob.updateMany({
-      where: { id: { in: ids }, status: 'PENDING' },
-      data: { status: 'PROCESSING' },
-    });
-
-    // 3. Buscar apenas os que efetivamente ficaram PROCESSING
-    const jobs = await prisma.emailJob.findMany({
-      where: { id: { in: ids }, status: 'PROCESSING' },
-    });
-
-    if (jobs.length === 0) return;
-
-    for (const job of jobs) {
-      try {
-        // Rate limiting: aguarda token antes de chamar Resend API
-        const waitedMs = await emailRateLimiter.waitForToken();
-        if (waitedMs > 0) {
-          console.log(`[EmailWorker] Rate limit: aguardou ${waitedMs}ms antes de enviar ${job.type}`);
-        }
-
-        let providerId: string | null = null;
-
-        if (job.type === 'RESET_PASSWORD') {
-          const p = job.payloadJson as { nome: string; link: string };
-          providerId = await comTimeout(sendResetPasswordEmail(job.to, p.nome, p.link), SEND_TIMEOUT_MS);
-        } else if (job.type === 'MAGIC_LINK') {
-          const p = job.payloadJson as { link: string };
-          providerId = await comTimeout(sendMagicLinkEmail(job.to, p.link), SEND_TIMEOUT_MS);
-        } else if (job.type === 'INSCRICAO_CONFIRMADA') {
-          const p = job.payloadJson as { nome: string; nomeEvento: string; numeroPeito: number | null; linkAcesso: string };
-          providerId = await comTimeout(sendInscricaoConfirmadaEmail(job.to, p.nome, p.nomeEvento, p.numeroPeito, p.linkAcesso), SEND_TIMEOUT_MS);
-        } else if (job.type === 'INSCRICAO_CONFIRMADA_NOVA_CONTA') {
-          const p = job.payloadJson as { nome: string; nomeEvento: string; numeroPeito: number | null; link: string };
-          providerId = await comTimeout(sendInscricaoConfirmadaNovaConta(job.to, p.nome, p.nomeEvento, p.numeroPeito, p.link), SEND_TIMEOUT_MS);
-        } else if (job.type === 'PIX_GERADO') {
-          const p = job.payloadJson as { nome: string; nomeEvento: string; valor: number; pixCopiaECola: string; pixQrCodeBase64: string; pixExpiresEm: string | null };
-          providerId = await comTimeout(sendPixGeradoEmail(job.to, p.nome, p.nomeEvento, p.valor, p.pixCopiaECola, p.pixQrCodeBase64, p.pixExpiresEm), SEND_TIMEOUT_MS);
-        } else if (job.type === 'REEMBOLSO_PROCESSADO') {
-          const p = job.payloadJson as { nome: string; nomeEvento: string; valorReembolsado: number };
-          providerId = await comTimeout(sendReembolsoEmail(job.to, p.nome, p.nomeEvento, p.valorReembolsado), SEND_TIMEOUT_MS);
-        }
-
-        await prisma.emailJob.update({
-          where: { id: job.id },
-          data: {
-            status: 'SENT',
-            sentAt: new Date(),
-            providerId,
-          },
-        });
-
-        console.log(`[EmailWorker] Enviado: ${job.type} → ${job.to} (id: ${providerId})`);
-      } catch (err: any) {
-        const novasAttempts = job.attempts + 1;
-        const falhou = novasAttempts >= MAX_ATTEMPTS;
-        const backoffSec = BACKOFF_SECONDS[Math.min(novasAttempts - 1, BACKOFF_SECONDS.length - 1)];
-        const nextScheduledAt = new Date(Date.now() + backoffSec * 1000);
-
-        await prisma.emailJob.update({
-          where: { id: job.id },
-          data: {
-            status: falhou ? 'FAILED' : 'PENDING',
-            attempts: novasAttempts,
-            lastError: err.message ?? 'Erro desconhecido',
-            scheduledAt: falhou ? job.scheduledAt : nextScheduledAt,
-          },
-        });
-
-        console.error(
-          `[EmailWorker] Falha (tentativa ${novasAttempts}/${MAX_ATTEMPTS}): ${job.type} → ${job.to} — ${err.message}`
-        );
-      }
+    if (emailJob.type === 'RESET_PASSWORD') {
+      const p = emailJob.payloadJson as { nome: string; link: string };
+      providerId = await comTimeout(sendResetPasswordEmail(emailJob.to, p.nome, p.link), SEND_TIMEOUT_MS);
+    } else if (emailJob.type === 'MAGIC_LINK') {
+      const p = emailJob.payloadJson as { link: string };
+      providerId = await comTimeout(sendMagicLinkEmail(emailJob.to, p.link), SEND_TIMEOUT_MS);
+    } else if (emailJob.type === 'INSCRICAO_CONFIRMADA') {
+      const p = emailJob.payloadJson as { nome: string; nomeEvento: string; numeroPeito: number | null; linkAcesso: string };
+      providerId = await comTimeout(sendInscricaoConfirmadaEmail(emailJob.to, p.nome, p.nomeEvento, p.numeroPeito, p.linkAcesso), SEND_TIMEOUT_MS);
+    } else if (emailJob.type === 'INSCRICAO_CONFIRMADA_NOVA_CONTA') {
+      const p = emailJob.payloadJson as { nome: string; nomeEvento: string; numeroPeito: number | null; link: string };
+      providerId = await comTimeout(sendInscricaoConfirmadaNovaConta(emailJob.to, p.nome, p.nomeEvento, p.numeroPeito, p.link), SEND_TIMEOUT_MS);
+    } else if (emailJob.type === 'PIX_GERADO') {
+      const p = emailJob.payloadJson as { nome: string; nomeEvento: string; valor: number; pixCopiaECola: string; pixQrCodeBase64: string; pixExpiresEm: string | null };
+      providerId = await comTimeout(sendPixGeradoEmail(emailJob.to, p.nome, p.nomeEvento, p.valor, p.pixCopiaECola, p.pixQrCodeBase64, p.pixExpiresEm), SEND_TIMEOUT_MS);
+    } else if (emailJob.type === 'REEMBOLSO_PROCESSADO') {
+      const p = emailJob.payloadJson as { nome: string; nomeEvento: string; valorReembolsado: number };
+      providerId = await comTimeout(sendReembolsoEmail(emailJob.to, p.nome, p.nomeEvento, p.valorReembolsado), SEND_TIMEOUT_MS);
     }
+
+    await prisma.emailJob.update({
+      where: { id: emailJobId },
+      data: { status: 'SENT', sentAt: new Date(), providerId },
+    });
 
     prisma.workerLog.create({
       data: {
         jobName: 'email_worker',
         startedAt,
         finishedAt: new Date(),
-        durationMs: Date.now() - startMs,
+        durationMs: Date.now() - startedAt.getTime(),
         result: 'success',
-        itemsProcessed: jobs.length,
+        itemsProcessed: 1,
         service: 'worker',
       },
     }).catch(() => {});
-  } finally {
-    running = false;
+
+    console.log(`[EmailWorker] Enviado: ${emailJob.type} → ${emailJob.to} (id: ${providerId})`);
+  } catch (err: any) {
+    const novasAttempts = emailJob.attempts + 1;
+    const falhou = novasAttempts >= MAX_ATTEMPTS_DB;
+    const backoffSec = BACKOFF_SECONDS[Math.min(novasAttempts - 1, BACKOFF_SECONDS.length - 1)];
+    const nextScheduledAt = new Date(Date.now() + backoffSec * 1000);
+
+    await prisma.emailJob.update({
+      where: { id: emailJobId },
+      data: {
+        status: falhou ? 'FAILED' : 'PENDING',
+        attempts: novasAttempts,
+        lastError: err.message ?? 'Erro desconhecido',
+        scheduledAt: falhou ? emailJob.scheduledAt : nextScheduledAt,
+      },
+    });
+
+    console.error(`[EmailWorker] Falha (tentativa ${novasAttempts}/${MAX_ATTEMPTS_DB}): ${emailJob.type} → ${emailJob.to} — ${err.message}`);
+    // Re-throw so BullMQ handles retry via its backoff config
+    throw err;
   }
+};
+
+let _worker: Worker<EmailJobData> | null = null;
+
+export function iniciarEmailWorker() {
+  if (_worker) return;
+  _worker = new Worker<EmailJobData>('emails', processor, {
+    connection: createWorkerConnection(),
+    concurrency: 5,
+  });
+  _worker.on('failed', (job, err) => {
+    console.error(`[EmailWorker] BullMQ job ${job?.id} falhou:`, err.message);
+  });
+  console.log('⚡ Email Worker BullMQ: ativo (concurrency: 5)');
 }
 
-export function iniciarEmailWorker(intervalMs = 2_000) {
-  if (intervalId) return; // já iniciado
-  intervalId = setInterval(async () => {
-    try {
-      await processarLote();
-    } catch (err: any) {
-      console.error('[EmailWorker] Erro no loop:', err.message);
-    }
-  }, intervalMs);
-  console.log(`⚡ Worker de email: ativo (${intervalMs}ms)`);
-}
-
-export function pararEmailWorker() {
-  if (intervalId) {
-    clearInterval(intervalId);
-    intervalId = null;
+export async function pararEmailWorker() {
+  if (_worker) {
+    await _worker.close();
+    _worker = null;
   }
 }

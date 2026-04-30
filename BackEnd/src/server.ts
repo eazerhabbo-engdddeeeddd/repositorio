@@ -9,6 +9,7 @@ import { iniciarWebhookWorker, pararWebhookWorker } from './workers/webhook.work
 import { iniciarTransferWorker, pararTransferWorker } from './workers/transfer-status.worker.js';
 import { iniciarPixExecWorker, pararPixExecWorker } from './workers/pix-execution.worker.js';
 import { iniciarNotificacaoClaudeWorker, pararNotificacaoClaudeWorker } from './workers/notificacoes-claude.worker.js';
+import { getEmailQueue, getWebhookQueue, getNotificacoesQueue, closeEmailQueue, closeWebhookQueue, closeNotificacoesQueue, closeAllSchedulerQueues } from './queues/index.js';
 
 
 async function start() {
@@ -16,7 +17,9 @@ async function start() {
     // Conectar ao banco de dados
     await connectDatabase();
 
-    // Recuperar EmailJobs travados em PROCESSING de um restart/crash anterior
+    // Startup recovery: re-enqueue any PENDING jobs into BullMQ
+    // (handles crash recovery and first startup with existing data)
+
     const { count: emailCount } = await prisma.emailJob.updateMany({
       where: { status: 'PROCESSING' },
       data: { status: 'PENDING' },
@@ -24,8 +27,22 @@ async function start() {
     if (emailCount > 0) {
       console.log(`🔄 ${emailCount} EmailJob(s) orphanizados → recolocados em PENDING`);
     }
+    // Re-enqueue all PENDING email jobs
+    const pendingEmails = await prisma.emailJob.findMany({
+      where: { status: 'PENDING' },
+      select: { id: true },
+    });
+    if (pendingEmails.length > 0) {
+      await Promise.all(
+        pendingEmails.map(j =>
+          getEmailQueue().add('send-email', { emailJobId: j.id }, {
+            jobId: j.id,
+          }).catch(() => {}),
+        ),
+      );
+      console.log(`📬 ${pendingEmails.length} EmailJob(s) pendentes → enfileirados no BullMQ`);
+    }
 
-    // Recuperar WebhookJobs travados em PROCESSING de um restart/crash anterior
     const { count: webhookCount } = await prisma.webhookJob.updateMany({
       where: { status: 'PROCESSING' },
       data: { status: 'PENDING' },
@@ -33,14 +50,41 @@ async function start() {
     if (webhookCount > 0) {
       console.log(`🔄 ${webhookCount} WebhookJob(s) orphanizados → recolocados em PENDING`);
     }
+    const pendingWebhooks = await prisma.webhookJob.findMany({
+      where: { status: 'PENDING' },
+      select: { id: true },
+    });
+    if (pendingWebhooks.length > 0) {
+      await Promise.all(
+        pendingWebhooks.map(j =>
+          getWebhookQueue().add('process-webhook', { webhookJobId: j.id }, {
+            jobId: j.id,
+          }).catch(() => {}),
+        ),
+      );
+      console.log(`🔔 ${pendingWebhooks.length} WebhookJob(s) pendentes → enfileirados no BullMQ`);
+    }
 
-    // Recuperar NotificacaoJobs travados em PROCESSING de um restart/crash anterior
     const { count: notifCount } = await prisma.notificacaoJob.updateMany({
       where: { status: 'PROCESSING' },
       data: { status: 'PENDING' },
     });
     if (notifCount > 0) {
       console.log(`🔄 ${notifCount} NotificacaoJob(s) orphanizados → recolocados em PENDING`);
+    }
+    const pendingNotifs = await prisma.notificacaoJob.findMany({
+      where: { status: 'PENDING' },
+      select: { id: true },
+    });
+    if (pendingNotifs.length > 0) {
+      await Promise.all(
+        pendingNotifs.map(j =>
+          getNotificacoesQueue().add('process-notificacao', { notificacaoJobId: j.id }, {
+            jobId: j.id,
+          }).catch(() => {}),
+        ),
+      );
+      console.log(`🔔 ${pendingNotifs.length} NotificacaoJob(s) pendentes → enfileirados no BullMQ`);
     }
 
     // Recuperar Transferencias travadas em PROCESSANDO sem gatewayTransfId (crash antes de chamar API)
@@ -63,14 +107,14 @@ async function start() {
     if (disableWorkers) {
       console.log('⏸️  Workers desativados (DISABLE_WORKERS=true)');
     } else {
-      iniciarWorker(60000);
-      iniciarEmailWorker(2_000);
-      iniciarWebhookWorker(3_000);
+      await iniciarWorker();
+      iniciarEmailWorker();
+      iniciarWebhookWorker();
       iniciarAlertEngine();
-      iniciarNotificacoesWorker(60 * 60 * 1000); // verifica a cada 1h
-      iniciarNotificacaoClaudeWorker(5_000);
-      iniciarTransferWorker(60_000);
-      iniciarPixExecWorker(5_000);
+      await iniciarNotificacoesWorker();
+      iniciarNotificacaoClaudeWorker();
+      await iniciarTransferWorker();
+      await iniciarPixExecWorker();
     }
 
     console.log(`🚀 Servidor rodando em http://localhost:${env.PORT}`);
@@ -85,30 +129,32 @@ async function start() {
 // Graceful shutdown
 process.on('SIGINT', async () => {
   console.log('\n🛑 Encerrando servidor...');
-  pararWorker();
-  pararEmailWorker();
-  pararWebhookWorker();
+  await pararWorker();
+  await pararEmailWorker();
+  await pararWebhookWorker();
   pararAlertEngine();
-  pararNotificacoesWorker();
-  pararNotificacaoClaudeWorker();
-  pararTransferWorker();
-  pararPixExecWorker();
+  await pararNotificacoesWorker();
+  await pararNotificacaoClaudeWorker();
+  await pararTransferWorker();
+  await pararPixExecWorker();
 
+  await Promise.all([closeEmailQueue(), closeWebhookQueue(), closeNotificacoesQueue(), closeAllSchedulerQueues()]);
   await disconnectDatabase();
   process.exit(0);
 });
 
 process.on('SIGTERM', async () => {
   console.log('\n🛑 Encerrando servidor...');
-  pararWorker();
-  pararEmailWorker();
-  pararWebhookWorker();
+  await pararWorker();
+  await pararEmailWorker();
+  await pararWebhookWorker();
   pararAlertEngine();
-  pararNotificacoesWorker();
-  pararNotificacaoClaudeWorker();
-  pararTransferWorker();
-  pararPixExecWorker();
+  await pararNotificacoesWorker();
+  await pararNotificacaoClaudeWorker();
+  await pararTransferWorker();
+  await pararPixExecWorker();
 
+  await Promise.all([closeEmailQueue(), closeWebhookQueue(), closeNotificacoesQueue(), closeAllSchedulerQueues()]);
   await disconnectDatabase();
   process.exit(0);
 });

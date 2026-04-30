@@ -1,6 +1,7 @@
 import { prisma } from '../config/database.js';
 import { gatewayParaPagamento } from './gateway/index.js';
 import { reservationService } from './reservation.service.js';
+import { enqueueEmailJob } from '../queues/email.queue.js';
 
 export async function refundInscricao(params: {
   inscricaoId: string;
@@ -103,17 +104,15 @@ export async function refundInscricao(params: {
   await reservationService.cancelarInscricaoConfirmada(inscricao.kitId);
 
   // 8. Enfileirar email de reembolso para o atleta
-  await prisma.emailJob.create({
-    data: {
-      type: 'REEMBOLSO_PROCESSADO',
-      to: inscricao.email,
-      payloadJson: {
-        nome: inscricao.nomeAtleta,
-        nomeEvento: inscricao.evento.titulo,
-        valorReembolsado: params.amountCentavos ?? pagamento.valor,
-      },
-      dedupeKey: `reembolso-${inscricao.id}`,
+  await enqueueEmailJob({
+    type: 'REEMBOLSO_PROCESSADO',
+    to: inscricao.email,
+    payloadJson: {
+      nome: inscricao.nomeAtleta,
+      nomeEvento: inscricao.evento.titulo,
+      valorReembolsado: params.amountCentavos ?? pagamento.valor,
     },
+    dedupeKey: `reembolso-${inscricao.id}`,
   }).catch((e) => console.error('[Reembolso] Erro ao enfileirar email:', e));
 
   // 9. LogAuditoria

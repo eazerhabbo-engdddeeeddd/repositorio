@@ -23,9 +23,6 @@ import { env } from '../config/env.js';
 
 const BATCH_SIZE = 5;
 
-let timeoutId: NodeJS.Timeout | null = null;
-let running = false;
-
 async function processarLote(): Promise<void> {
   // Buscar transferencias PENDENTE que ainda nao foram enviadas ao gateway
   const transferencias = await prisma.transferencia.findMany({
@@ -143,39 +140,41 @@ async function processarLote(): Promise<void> {
   }
 }
 
-/**
- * Usa setTimeout recursivo em vez de setInterval para evitar overlapping batches.
- *
- * Com setInterval, se processarLote() demora mais que intervalMs (ex: rate limiting
- * faz cada item esperar 3s, 5 items = 15s > 5s de intervalo), multiplas execucoes
- * concorrentes se acumulam. Com setTimeout recursivo, a proxima execucao so e
- * agendada APOS a conclusao da anterior.
- */
-export function iniciarPixExecWorker(intervalMs = 5_000): void {
-  if (running) return;
-  running = true;
+// ============================================
+// BullMQ scheduling
+// ============================================
+import { Worker } from 'bullmq';
+import { getPixExecQueue } from '../queues/schedulers.queue.js';
+import { createWorkerConnection } from '../config/bullmq.js';
 
-  async function loop(): Promise<void> {
-    if (!running) return;
-    try {
-      await processarLote();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Erro desconhecido';
-      console.error('[PixExecWorker] Erro no loop:', message);
-    }
-    if (running) {
-      timeoutId = setTimeout(loop, intervalMs);
-    }
-  }
+let _worker: Worker | null = null;
 
-  timeoutId = setTimeout(loop, intervalMs);
-  console.log(`⚡ Worker de execucao PIX: ativo (${intervalMs}ms)`);
+export async function iniciarPixExecWorker(): Promise<void> {
+  if (_worker) return;
+
+  await getPixExecQueue().upsertJobScheduler(
+    'pix-execution-periodica',
+    { every: 5_000 },
+    { name: 'pix-execution-periodica', opts: { removeOnComplete: 5, removeOnFail: 10 } },
+  );
+
+  _worker = new Worker('pix-execution', async () => {
+    await processarLote();
+  }, {
+    connection: createWorkerConnection(),
+    concurrency: 1,
+  });
+
+  _worker.on('failed', (job, err) => {
+    console.error('[PixExecWorker] Erro:', err.message);
+  });
+
+  console.log('⚡ PixExecWorker BullMQ: ativo (every 5s)');
 }
 
-export function pararPixExecWorker(): void {
-  running = false;
-  if (timeoutId) {
-    clearTimeout(timeoutId);
-    timeoutId = null;
+export async function pararPixExecWorker(): Promise<void> {
+  if (_worker) {
+    await _worker.close();
+    _worker = null;
   }
 }

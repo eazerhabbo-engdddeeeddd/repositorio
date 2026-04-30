@@ -11,7 +11,6 @@ import { env } from '../config/env.js';
 // ============================================
 
 let isRunning = false;
-let intervalId: NodeJS.Timeout | null = null;
 let lastCleanupDate: string | null = null; // "YYYY-MM-DD" do último cleanup
 
 /**
@@ -504,30 +503,6 @@ async function executarCiclo(): Promise<void> {
 }
 
 /**
- * Iniciar worker
- */
-export function iniciarWorker(intervaloMs: number = 60000): void {
-  console.log(`[Worker] Iniciando com intervalo de ${intervaloMs / 1000}s`);
-
-  // Executar imediatamente
-  executarCiclo();
-
-  // Agendar execucoes periodicas
-  intervalId = setInterval(executarCiclo, intervaloMs);
-}
-
-/**
- * Parar worker
- */
-export function pararWorker(): void {
-  if (intervalId) {
-    clearInterval(intervalId);
-    intervalId = null;
-    console.log('[Worker] Parado');
-  }
-}
-
-/**
  * Executar worker uma vez (para testes ou execucao manual)
  */
 export async function executarWorkerUmaVez(): Promise<{
@@ -555,8 +530,45 @@ export async function executarWorkerUmaVez(): Promise<{
   };
 }
 
-// Para executar o worker em modo standalone, use:
-// npx tsx src/workers/expiration.worker.ts
+// ============================================
+// BullMQ scheduling
+// ============================================
+import { Worker } from 'bullmq';
+import { getExpirationQueue } from '../queues/schedulers.queue.js';
+import { createWorkerConnection } from '../config/bullmq.js';
+
+let _worker: Worker | null = null;
+
+export async function iniciarWorker(): Promise<void> {
+  if (_worker) return;
+
+  await getExpirationQueue().upsertJobScheduler(
+    'expiracao-periodica',
+    { every: 60_000 },
+    { name: 'expiracao-periodica', opts: { removeOnComplete: 5, removeOnFail: 10 } },
+  );
+
+  _worker = new Worker('expiration', async () => {
+    await executarCiclo();
+  }, {
+    connection: createWorkerConnection(),
+    concurrency: 1,
+  });
+
+  _worker.on('failed', (job, err) => {
+    console.error('[ExpirationWorker] Erro:', err.message);
+  });
+
+  console.log('⏱️ ExpirationWorker BullMQ: ativo (every 60s)');
+}
+
+export async function pararWorker(): Promise<void> {
+  if (_worker) {
+    await _worker.close();
+    _worker = null;
+  }
+}
+
 export function executarStandalone() {
   console.log('[Worker] Executando em modo standalone');
   iniciarWorker();

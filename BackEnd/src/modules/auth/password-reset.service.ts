@@ -2,6 +2,7 @@ import { prisma } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import { hashToken, generateOpaqueToken } from '../../utils/crypto.js';
 import { hashPassword } from '../../utils/hash.js';
+import { enqueueEmailJob } from '../../queues/email.queue.js';
 
 export const passwordResetService = {
   /**
@@ -52,12 +53,10 @@ export const passwordResetService = {
     });
 
     // Criar EmailJob PENDING — worker envia de forma assíncrona
-    await prisma.emailJob.create({
-      data: {
-        type: 'RESET_PASSWORD',
-        to: usuario.email,
-        payloadJson: { nome: usuario.nome, link },
-      },
+    await enqueueEmailJob({
+      type: 'RESET_PASSWORD',
+      to: usuario.email,
+      payloadJson: { nome: usuario.nome, link },
     });
     // IMPORTANTE: nunca logar o token em nenhuma circunstância
   },
@@ -98,17 +97,15 @@ export const passwordResetService = {
     const redirect = encodeURIComponent(`/atleta/inscricoes/${params.inscricaoId}`);
     const link = `${env.FRONTEND_URL}/definir-senha?token=${token}&redirect=${redirect}`;
 
-    await prisma.emailJob.create({
-      data: {
-        type: 'INSCRICAO_CONFIRMADA_NOVA_CONTA',
-        to: params.email,
-        dedupeKey: params.dedupeKey,
-        payloadJson: {
-          nome: params.nome,
-          nomeEvento: params.nomeEvento,
-          numeroPeito: params.numeroPeito,
-          link,
-        },
+    await enqueueEmailJob({
+      type: 'INSCRICAO_CONFIRMADA_NOVA_CONTA',
+      to: params.email,
+      dedupeKey: params.dedupeKey,
+      payloadJson: {
+        nome: params.nome,
+        nomeEvento: params.nomeEvento,
+        numeroPeito: params.numeroPeito,
+        link,
       },
     });
   },

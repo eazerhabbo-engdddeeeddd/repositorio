@@ -1,15 +1,4 @@
-/**
- * notificacoes-claude.worker.ts
- *
- * Processa NotificacaoJobs: chama Claude API (rate-limited) para gerar
- * mensagem personalizada e cria o registro Notificacao no banco.
- *
- * Em caso de falha após MAX_ATTEMPTS, usa mensagemFallback para garantir
- * que o usuário sempre receba a notificação.
- *
- * Backoff: 1, 5, 15, 30, 60 minutos por tentativa.
- */
-
+import { Worker, type Processor } from 'bullmq';
 import { prisma } from '../config/database.js';
 import {
   type TipoNotificacao,
@@ -18,108 +7,102 @@ import {
   gerarMensagemClaude,
   mensagemFallback,
 } from '../modules/notificacoes/notificacoes.service.js';
+import { createWorkerConnection } from '../config/bullmq.js';
+import type { NotificacaoJobData } from '../queues/notificacoes.queue.js';
 
 const MAX_ATTEMPTS = 5;
-const BATCH_SIZE = 5; // respeita rate limit de Claude (50/min, burst 3)
 const BACKOFF_MINUTES = [1, 5, 15, 30, 60];
-
-let intervalId: NodeJS.Timeout | null = null;
 
 function proximoScheduledAt(attempts: number): Date {
   const minutes = BACKOFF_MINUTES[Math.min(attempts, BACKOFF_MINUTES.length - 1)];
   return new Date(Date.now() + minutes * 60_000);
 }
 
-async function processarLote(): Promise<void> {
-  const candidatos = await prisma.notificacaoJob.findMany({
-    where: { status: 'PENDING', scheduledAt: { lte: new Date() } },
-    orderBy: { createdAt: 'asc' },
-    take: BATCH_SIZE,
-    select: { id: true },
-  });
+const processor: Processor<NotificacaoJobData> = async (job) => {
+  const { notificacaoJobId } = job.data;
 
-  if (candidatos.length === 0) return;
-
-  const ids = candidatos.map(j => j.id);
-
-  await prisma.notificacaoJob.updateMany({
-    where: { id: { in: ids }, status: 'PENDING' },
-    data: { status: 'PROCESSING' },
-  });
-
-  const jobs = await prisma.notificacaoJob.findMany({
-    where: { id: { in: ids }, status: 'PROCESSING' },
-  });
-
-  for (const job of jobs) {
-    const tipo = job.tipo as TipoNotificacao;
-    const dados = job.dadosJson as unknown as DadosNotificacao;
-
-    try {
-      const mensagem = await gerarMensagemClaude(tipo, dados);
-      const titulo = TITULOS[tipo];
-
-      await prisma.notificacao.create({
-        data: {
-          usuarioId: job.usuarioId,
-          tipo,
-          titulo,
-          mensagem,
-          linkUrl: job.linkUrl ?? null,
-        },
-      });
-
-      await prisma.notificacaoJob.update({
-        where: { id: job.id },
-        data: { status: 'DONE', processedAt: new Date() },
-      });
-
-      console.log(`[NotificacaoClaudeWorker] DONE: ${tipo} → usuário ${job.usuarioId}`);
-    } catch (err: any) {
-      const novasAttempts = job.attempts + 1;
-      const falhou = novasAttempts >= MAX_ATTEMPTS;
-
-      console.error(`[NotificacaoClaudeWorker] Erro (tentativa ${novasAttempts}): ${err.message}`);
-
-      if (falhou) {
-        // Fallback: garante que o usuário receba notificação mesmo sem Claude
-        try {
-          const titulo = TITULOS[tipo];
-          const mensagem = mensagemFallback(tipo, dados);
-          await prisma.notificacao.create({
-            data: { usuarioId: job.usuarioId, tipo, titulo, mensagem, linkUrl: job.linkUrl ?? null },
-          });
-        } catch (fbErr) {
-          console.error('[NotificacaoClaudeWorker] Fallback create failed:', fbErr);
-        }
-      }
-
-      await prisma.notificacaoJob.update({
-        where: { id: job.id },
-        data: {
-          status: falhou ? 'FAILED' : 'PENDING',
-          attempts: novasAttempts,
-          lastError: err.message ?? String(err),
-          scheduledAt: falhou ? undefined : proximoScheduledAt(novasAttempts),
-        },
-      });
-    }
+  const dbJob = await prisma.notificacaoJob.findUnique({ where: { id: notificacaoJobId } });
+  if (!dbJob) {
+    console.log(`[NotificacaoClaudeWorker] Job ${notificacaoJobId} não encontrado`);
+    return;
   }
-}
+  if (dbJob.status === 'DONE') {
+    console.log(`[NotificacaoClaudeWorker] Job ${notificacaoJobId} já processado — ignorando`);
+    return;
+  }
 
-export function iniciarNotificacaoClaudeWorker(intervalMs = 5_000): void {
-  if (intervalId) return;
-  intervalId = setInterval(async () => {
-    try { await processarLote(); } catch (err: any) {
-      console.error('[NotificacaoClaudeWorker] Erro no loop:', err.message);
+  const tipo = dbJob.tipo as TipoNotificacao;
+  const dados = dbJob.dadosJson as unknown as DadosNotificacao;
+
+  try {
+    const mensagem = await gerarMensagemClaude(tipo, dados);
+    const titulo = TITULOS[tipo];
+
+    await prisma.notificacao.create({
+      data: {
+        usuarioId: dbJob.usuarioId,
+        tipo,
+        titulo,
+        mensagem,
+        linkUrl: dbJob.linkUrl ?? null,
+      },
+    });
+
+    await prisma.notificacaoJob.update({
+      where: { id: dbJob.id },
+      data: { status: 'DONE', processedAt: new Date() },
+    });
+
+    console.log(`[NotificacaoClaudeWorker] DONE: ${tipo} → usuário ${dbJob.usuarioId}`);
+  } catch (err: any) {
+    const novasAttempts = dbJob.attempts + 1;
+    const falhou = novasAttempts >= MAX_ATTEMPTS;
+
+    console.error(`[NotificacaoClaudeWorker] Erro (tentativa ${novasAttempts}): ${err.message}`);
+
+    if (falhou) {
+      try {
+        const titulo = TITULOS[tipo];
+        const mensagem = mensagemFallback(tipo, dados);
+        await prisma.notificacao.create({
+          data: { usuarioId: dbJob.usuarioId, tipo, titulo, mensagem, linkUrl: dbJob.linkUrl ?? null },
+        });
+      } catch (fbErr) {
+        console.error('[NotificacaoClaudeWorker] Fallback create failed:', fbErr);
+      }
     }
-  }, intervalMs);
-  console.log(`🤖 Worker de notificações Claude: ativo (${intervalMs}ms)`);
+
+    await prisma.notificacaoJob.update({
+      where: { id: dbJob.id },
+      data: {
+        status: falhou ? 'FAILED' : 'PENDING',
+        attempts: novasAttempts,
+        lastError: err.message ?? String(err),
+        scheduledAt: falhou ? undefined : proximoScheduledAt(novasAttempts),
+      },
+    });
+
+    if (!falhou) throw err;
+  }
+};
+
+let _worker: Worker<NotificacaoJobData> | null = null;
+
+export function iniciarNotificacaoClaudeWorker(): void {
+  if (_worker) return;
+  _worker = new Worker<NotificacaoJobData>('notificacoes', processor, {
+    connection: createWorkerConnection(),
+    concurrency: 3, // Claude rate limit: 50/min, burst 3
+  });
+  _worker.on('failed', (job, err) => {
+    console.error(`[NotificacaoClaudeWorker] BullMQ job ${job?.id} falhou:`, err.message);
+  });
+  console.log('NotificacaoClaudeWorker BullMQ: ativo (concurrency: 3)');
 }
 
-export function pararNotificacaoClaudeWorker(): void {
-  if (intervalId) {
-    clearInterval(intervalId);
-    intervalId = null;
+export async function pararNotificacaoClaudeWorker(): Promise<void> {
+  if (_worker) {
+    await _worker.close();
+    _worker = null;
   }
 }

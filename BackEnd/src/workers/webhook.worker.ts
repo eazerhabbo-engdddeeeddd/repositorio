@@ -24,6 +24,7 @@
  *   - source=ASAAS:       busca pagamento por gatewayId
  */
 
+import { Worker, type Processor } from 'bullmq';
 import { prisma } from '../config/database.js';
 import { reservationService } from '../services/reservation.service.js';
 import { numeroPeitoService } from '../services/numero-peito.service.js';
@@ -31,12 +32,11 @@ import { notificarInscricaoConfirmada } from '../modules/notificacoes/notificaco
 import { criarTokenMagicLink } from '../modules/auth/magic-link.service.js';
 import { invalidarCacheRelatorio } from '../services/kits-cache.js';
 import { enqueueEmailJob } from '../queues/email.queue.js';
+import { createWorkerConnection } from '../config/bullmq.js';
+import type { WebhookJobData } from '../queues/webhook.queue.js';
 
 const MAX_ATTEMPTS = 5;
-const BATCH_SIZE = 5;
 const BACKOFF_MINUTES = [1, 5, 15, 30, 60];
-
-let intervalId: NodeJS.Timeout | null = null;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -406,57 +406,50 @@ async function processarJob(job: {
   }
 }
 
-// ─── Loop do worker ───────────────────────────────────────────────────────────
+// ─── BullMQ Worker ────────────────────────────────────────────────────────────
 
-async function processarLote(): Promise<void> {
-  const candidatos = await prisma.webhookJob.findMany({
-    where: { status: 'PENDING', scheduledAt: { lte: new Date() } },
-    orderBy: { createdAt: 'asc' },
-    take: BATCH_SIZE,
-    select: { id: true },
-  });
+const processor: Processor<WebhookJobData> = async (job) => {
+  const { webhookJobId } = job.data;
 
-  if (candidatos.length === 0) return;
-
-  const ids = candidatos.map(j => j.id);
-
-  // Marca atomicamente como PROCESSING (apenas os que ainda estão PENDING)
-  await prisma.webhookJob.updateMany({
-    where: { id: { in: ids }, status: 'PENDING' },
-    data: { status: 'PROCESSING' },
-  });
-
-  const jobs = await prisma.webhookJob.findMany({
-    where: { id: { in: ids }, status: 'PROCESSING' },
-  });
-
-  for (const job of jobs) {
-    await processarJob({
-      id: job.id,
-      source: job.source,
-      mercadopagoId: job.mercadopagoId,
-      gatewayPaymentId: job.gatewayPaymentId,
-      mpStatus: job.mpStatus,
-      payload: job.payload,
-      attempts: job.attempts,
-    });
+  const dbJob = await prisma.webhookJob.findUnique({ where: { id: webhookJobId } });
+  if (!dbJob) {
+    console.log(`[WebhookWorker] Job ${webhookJobId} não encontrado (já processado?)`);
+    return;
   }
+  if (dbJob.status === 'DONE') {
+    console.log(`[WebhookWorker] Job ${webhookJobId} já processado — ignorando`);
+    return;
+  }
+
+  await processarJob({
+    id: dbJob.id,
+    source: dbJob.source,
+    mercadopagoId: dbJob.mercadopagoId,
+    gatewayPaymentId: dbJob.gatewayPaymentId,
+    mpStatus: dbJob.mpStatus,
+    payload: dbJob.payload,
+    attempts: dbJob.attempts,
+  });
+};
+
+let _worker: Worker<WebhookJobData> | null = null;
+
+export function iniciarWebhookWorker(): void {
+  if (_worker) return;
+  _worker = new Worker<WebhookJobData>('webhooks', processor, {
+    connection: createWorkerConnection(),
+    concurrency: 5,
+  });
+  _worker.on('failed', (job, err) => {
+    console.error(`[WebhookWorker] BullMQ job ${job?.id} falhou:`, err.message);
+  });
+  console.log('🔔 WebhookWorker BullMQ: ativo (concurrency: 5)');
 }
 
-export function iniciarWebhookWorker(intervalMs = 3_000): void {
-  if (intervalId) return;
-  console.log(`🔔 WebhookWorker iniciado (intervalo: ${intervalMs}ms)`);
-  intervalId = setInterval(async () => {
-    try { await processarLote(); } catch (err: any) {
-      console.error('[WebhookWorker] Erro no loop:', err.message);
-    }
-  }, intervalMs);
-}
-
-export function pararWebhookWorker(): void {
-  if (intervalId) {
-    clearInterval(intervalId);
-    intervalId = null;
+export async function pararWebhookWorker(): Promise<void> {
+  if (_worker) {
+    await _worker.close();
+    _worker = null;
     console.log('🔔 WebhookWorker parado');
   }
 }

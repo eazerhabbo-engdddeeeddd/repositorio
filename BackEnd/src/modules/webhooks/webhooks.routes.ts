@@ -20,6 +20,7 @@ import { mpGateway } from '../../services/gateway/index.js';
 import { mapearEventoAsaasParaCanonico, mapearEventoTransferenciaAsaas } from '../../services/gateway/asaas.gateway.js';
 import { StatusTransferencia } from '@prisma/client';
 import { mpCircuitBreaker, CircuitOpenError } from '../../services/circuit-breaker.service.js';
+import { enqueueWebhookJob } from '../../queues/webhook.queue.js';
 
 // ─── HMAC-SHA256 (Mercado Pago) ───────────────────────────────────────────────
 
@@ -234,7 +235,7 @@ export async function webhooksRoutes(app: FastifyInstance) {
       // dedupeKey UNIQUE garante que INSERT falha silenciosamente se job já existe
       const dedupeKey = `mp:${mercadopagoId}:${mpPayment.status}`;
       try {
-        await prisma.webhookJob.create({
+        const job = await prisma.webhookJob.create({
           data: {
             mercadopagoId,
             mpStatus: mpPayment.status,
@@ -247,6 +248,7 @@ export async function webhooksRoutes(app: FastifyInstance) {
             status: 'PENDING',
           },
         });
+        await enqueueWebhookJob(job.id);
         console.log(`[Webhook MP] Job enfileirado: ${dedupeKey}`);
       } catch (err: any) {
         if (err?.code === 'P2002') {
@@ -399,7 +401,7 @@ export async function webhooksRoutes(app: FastifyInstance) {
 
       // ── 5. Enfileirar WebhookJob ────────────────────────────────────────────
       try {
-        await prisma.webhookJob.create({
+        const job = await prisma.webhookJob.create({
           data: {
             source:          'ASAAS',
             gatewayPaymentId: asaasPaymentId,
@@ -409,6 +411,7 @@ export async function webhooksRoutes(app: FastifyInstance) {
             status:           'PENDING',
           },
         });
+        await enqueueWebhookJob(job.id);
         console.log(`[Webhook Asaas] Job enfileirado: ${dedupeKey}`);
       } catch (err: any) {
         if (err?.code === 'P2002') {

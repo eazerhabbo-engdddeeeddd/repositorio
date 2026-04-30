@@ -65,7 +65,7 @@ async function start() {
     } else {
       iniciarWorker(60000);
       iniciarEmailWorker();
-      iniciarWebhookWorker(3_000);
+      iniciarWebhookWorker();
       iniciarAlertEngine();
       iniciarNotificacoesWorker(60 * 60 * 1000); // verifica a cada 1h
       iniciarNotificacaoClaudeWorker(5_000);
@@ -87,7 +87,7 @@ process.on('SIGINT', async () => {
   console.log('\n🛑 Encerrando servidor...');
   pararWorker();
   pararEmailWorker();
-  pararWebhookWorker();
+  await pararWebhookWorker();
   pararAlertEngine();
   pararNotificacoesWorker();
   pararNotificacaoClaudeWorker();
@@ -102,7 +102,7 @@ process.on('SIGTERM', async () => {
   console.log('\n🛑 Encerrando servidor...');
   pararWorker();
   pararEmailWorker();
-  pararWebhookWorker();
+  await pararWebhookWorker();
   pararAlertEngine();
   pararNotificacoesWorker();
   pararNotificacaoClaudeWorker();

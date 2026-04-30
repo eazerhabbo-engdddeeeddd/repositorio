@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useMemo, Suspense } from "react";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { apiFetch, API_BASE } from "@/lib/api";
@@ -14,16 +14,12 @@ import LoadingScreen from "@/app/loading";
 import { Timer } from "./_components/Timer";
 import {
   BeneficiarioStep,
-  type BeneficiarioFormCache,
   type BeneficiarioSubmitData,
   type UsuarioLogado,
 } from "./_components/BeneficiarioStep";
-import { CategoriaPicker, type CategoriaPick } from "./_components/CategoriaPicker";
-import {
-  KitSelector,
-  type KitDisponivel,
-  type ExtraSelecao,
-} from "./_components/KitSelector";
+import { type ExtraSelecao } from "./_components/KitSelector";
+import { KitStep, type KitComCategorias } from "./_components/steps/KitStep";
+import { ModalidadeStep, type ModalidadeOpcao } from "./_components/steps/ModalidadeStep";
 import { CheckoutForm, type MetodoPagamento } from "./_components/CheckoutForm";
 import { PixPaymentView } from "./_components/PixPaymentView";
 import { ConfirmadoView } from "./_components/ConfirmadoView";
@@ -32,25 +28,14 @@ import { usePixPolling } from "./_components/usePixPolling";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
-interface Categoria {
-  id: string;
-  nome: string;
-  distancia: string;
-  tipo: string;
-  idadeMinima: number | null;
-  idadeMaxima: number | null;
-}
-
 interface Evento {
   id: string;
   titulo: string;
   slug: string;
   status: string;
-  possuiKit: boolean;
   idadeMinima: number;
   permiteIdoso: boolean;
   regulamento: string;
-  categorias: Categoria[];
 }
 
 interface PedidoInscricao {
@@ -85,7 +70,7 @@ interface Pedido {
 }
 
 type Fase = "carrinho" | "checkout" | "pagamento" | "confirmado";
-type Step = "categoria" | "beneficiario" | "kit";
+type Step = "kit" | "modalidade" | "beneficiario";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -109,19 +94,14 @@ function formatarPreco(centavos: number): string {
   return `R$ ${(centavos / 100).toFixed(2).replace(".", ",")}`;
 }
 
-const FORM_VAZIO = {
-  nome: "", email: "", cpf: "", dataNascimento: "", telefone: "", sexo: "", cidade: "", estado: "",
-};
-
 // ─── Componente principal ─────────────────────────────────────────────────────
 
 function InscricaoContent() {
   const params = useParams();
-  const searchParams = useSearchParams();
   const slug = params.slug as string;
   const auth = useAuth();
 
-  // ── Auth: usuario derivado do contexto (zero fetch duplicado) ────────────
+  // ── Auth ─────────────────────────────────────────────────────────────────
   const usuario: UsuarioLogado | null = useMemo(() => {
     if (!auth.user) return null;
     return {
@@ -140,28 +120,24 @@ function InscricaoContent() {
 
   // ── Navegação ────────────────────────────────────────────────────────────
   const [fase, setFase] = useState<Fase>("carrinho");
-  const [step, setStep] = useState<Step>("categoria");
+  const [step, setStep] = useState<Step>("kit");
 
   // ── Dados ────────────────────────────────────────────────────────────────
   const [evento, setEvento] = useState<Evento | null>(null);
   const [pedido, setPedido] = useState<Pedido | null>(null);
-  const [categoriaSelec, setCategoriaSelec] = useState<Categoria | null>(null);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erroForm, setErroForm] = useState<string | null>(null);
 
-  // ── Beneficiário ─────────────────────────────────────────────────────────
-  // Cache do form é usado para preservar input ao voltar do passo de kit
-  const [beneficiarioCache, setBeneficiarioCache] = useState<BeneficiarioFormCache | undefined>(undefined);
-  // Beneficiário validado, aguardando seleção de kit
-  const [beneficiarioPendente, setBeneficiarioPendente] = useState<BeneficiarioSubmitData | null>(null);
-
   // ── Kit ──────────────────────────────────────────────────────────────────
-  const [kitsDisponiveis, setKitsDisponiveis] = useState<KitDisponivel[]>([]);
+  const [kitsDisponiveis, setKitsDisponiveis] = useState<KitComCategorias[]>([]);
   const [kitSelecionado, setKitSelecionado] = useState<string | null>(null);
   const [kitSelecoes, setKitSelecoes] = useState<Record<string, string>>({});
   const [extrasSelecao, setExtrasSelecao] = useState<ExtraSelecao[]>([]);
+
+  // ── Modalidade ───────────────────────────────────────────────────────────
+  const [modalidadeSelecionada, setModalidadeSelecionada] = useState<ModalidadeOpcao | null>(null);
 
   // ── Checkout ─────────────────────────────────────────────────────────────
   const [cupomCodigo, setCupomCodigo] = useState("");
@@ -215,21 +191,23 @@ function InscricaoContent() {
     return () => { cancelled = true; };
   }, [slug, carregarPedido]);
 
-  // ── Restaurar estado pós-login: ?categoria=<id> jumpa direto para terceiro
+  // ── Carregar kits quando evento é definido ────────────────────────────────
   useEffect(() => {
-    const categoriaId = searchParams.get("categoria");
-    if (!categoriaId || !evento || !usuario) return;
-    const cat = evento.categorias.find(c => c.id === categoriaId);
-    if (!cat) return;
-    setCategoriaSelec(cat);
-    setStep("beneficiario");
-    setBeneficiarioCache({
-      formBenef: FORM_VAZIO,
-      tipoDestino: "outro",
-    });
-  }, [evento, usuario, searchParams]);
+    if (!evento) return;
+    apiFetch(`/kits/evento/${evento.id}`)
+      .then(res => res.json())
+      .then(body => setKitsDisponiveis(body.kits ?? body))
+      .catch(() => {});
+  }, [evento]);
 
-  // ── PIX polling (Wave 5) — Page Visibility + backoff progressivo ─────────
+  // ── Modalidades derivadas do kit selecionado ──────────────────────────────
+  const modalidadesDoKit = useMemo((): ModalidadeOpcao[] => {
+    const kit = kitsDisponiveis.find(k => k.id === kitSelecionado);
+    if (!kit) return [];
+    return kit.categoriaLinks.map(cl => cl.categoria);
+  }, [kitsDisponiveis, kitSelecionado]);
+
+  // ── PIX polling ──────────────────────────────────────────────────────────
   usePixPolling({
     pedidoId: fase === "pagamento" && pedido?.pagamento?.metodoPagamento === "PIX" ? pedido.id : null,
     enabled: fase === "pagamento" && !!pedido?.pagamento && pedido.pagamento.metodoPagamento === "PIX",
@@ -246,7 +224,7 @@ function InscricaoContent() {
     clearCookiePedido(slug);
     setPedido(null);
     setFase("carrinho");
-    setStep("categoria");
+    setStep("kit");
     setErro("Seu carrinho expirou. Comece novamente.");
   }, [slug]);
 
@@ -265,10 +243,8 @@ function InscricaoContent() {
     return await carregarPedido(data.pedidoId);
   }, [evento, carregarPedido]);
 
-  const adicionarInscricaoNoPedido = useCallback(async (
-    benefData: BeneficiarioSubmitData,
-    kit: { kitId: string | null; kitSelecoes: Record<string, string>; extrasSelecao: ExtraSelecao[] } | null,
-  ) => {
+  const adicionarInscricaoNoPedido = useCallback(async (benefData: BeneficiarioSubmitData) => {
+    if (!modalidadeSelecionada) return;
     setSalvando(true);
     setErroForm(null);
     try {
@@ -283,11 +259,11 @@ function InscricaoContent() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          categoriaId: categoriaSelec!.id,
+          categoriaId: modalidadeSelecionada.id,
           beneficiario: benefData.beneficiario,
-          kitId: kit?.kitId ?? undefined,
-          kitSelecoes: kit && Object.keys(kit.kitSelecoes).length > 0 ? kit.kitSelecoes : undefined,
-          extrasSelecao: kit?.extrasSelecao ?? [],
+          kitId: kitSelecionado ?? undefined,
+          kitSelecoes: Object.keys(kitSelecoes).length > 0 ? kitSelecoes : undefined,
+          extrasSelecao,
           ...(benefData.vincularCpf ? { vincularCpfAoCadastro: true } : {}),
         }),
       });
@@ -297,58 +273,16 @@ function InscricaoContent() {
         return;
       }
 
-      // Atualiza pedido + reseta para nova inscrição (categoria)
       setPedido(data);
-      setCategoriaSelec(null);
-      setBeneficiarioCache(undefined);
-      setBeneficiarioPendente(null);
+      setStep("kit");
       setKitSelecionado(null);
       setKitSelecoes({});
       setExtrasSelecao([]);
-      setStep("categoria");
+      setModalidadeSelecionada(null);
     } finally {
       setSalvando(false);
     }
-  }, [pedido, categoriaSelec, iniciarPedido]);
-
-  // Callback quando usuário avança do passo Beneficiário para Kit
-  const handleAvancarParaKit = useCallback(async (data: BeneficiarioSubmitData) => {
-    if (!evento) return;
-    setBeneficiarioPendente(data);
-    setBeneficiarioCache(data.cache);
-    setSalvando(true);
-    try {
-      const url = categoriaSelec
-        ? `/kits/evento/${evento.id}?categoriaId=${categoriaSelec.id}`
-        : `/kits/evento/${evento.id}`;
-      const res = await apiFetch(url);
-      if (res.ok) {
-        const body = await res.json();
-        setKitsDisponiveis(body.kits ?? body);
-      }
-    } catch {
-      // sem kits disponíveis — usuário ainda pode prosseguir sem selecionar kit
-    } finally {
-      setSalvando(false);
-    }
-    setStep("kit");
-  }, [evento, categoriaSelec]);
-
-  // Callback quando usuário adiciona inscrição direto do Beneficiário (sem kit)
-  const handleAdicionarSemKit = useCallback(async (data: BeneficiarioSubmitData) => {
-    setBeneficiarioCache(data.cache);
-    await adicionarInscricaoNoPedido(data, null);
-  }, [adicionarInscricaoNoPedido]);
-
-  // Callback do botão "Adicionar Inscrição" no passo Kit
-  const handleAdicionarComKit = useCallback(() => {
-    if (!beneficiarioPendente) return;
-    return adicionarInscricaoNoPedido(beneficiarioPendente, {
-      kitId: kitSelecionado,
-      kitSelecoes,
-      extrasSelecao,
-    });
-  }, [beneficiarioPendente, kitSelecionado, kitSelecoes, extrasSelecao, adicionarInscricaoNoPedido]);
+  }, [pedido, modalidadeSelecionada, kitSelecionado, kitSelecoes, extrasSelecao, iniciarPedido]);
 
   const removerInscricao = useCallback(async (inscricaoId: string) => {
     if (!pedido) return;
@@ -395,7 +329,6 @@ function InscricaoContent() {
     }
   }, [pedido]);
 
-  // ── Wave 4: finalizar compra SEM refetch bloqueante ──────────────────────
   const finalizarCompra = useCallback(async () => {
     if (!pedido) return;
     setSalvando(true);
@@ -417,7 +350,6 @@ function InscricaoContent() {
       }
 
       if (metodoPag === "PIX") {
-        // Constrói o objeto pagamento a partir da resposta — eliminando refetch GET /pedidos/:id
         setPedido(prev => prev ? {
           ...prev,
           status: "AGUARDANDO_PAGAMENTO",
@@ -437,12 +369,10 @@ function InscricaoContent() {
         return;
       }
 
-      // CARTAO_CREDITO
       if (data.aprovado) {
         setFase("confirmado");
         clearCookiePedido(slug);
-        // Refetch em background — não bloqueia a transição visual
-        carregarPedido(pedido.id).catch(() => { /* não-crítico */ });
+        carregarPedido(pedido.id).catch(() => {});
       } else if (data.pendingChallenge && data.externalResourceUrl) {
         setCheckout3dsUrl(data.externalResourceUrl);
         setCheckout3dsCreq(data.creq ?? null);
@@ -494,7 +424,7 @@ function InscricaoContent() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-20 overflow-x-hidden">
-      {/* Header — design unificado com a página do evento */}
+      {/* Header */}
       <div className="w-full h-[76px] bg-gradient-to-r from-[#0C307A] via-[#041235] to-[#0C307A] sticky top-0 z-30 shadow-sm">
         <div className="max-w-6xl mx-auto h-full px-5 flex items-center justify-center relative">
           <Link
@@ -529,8 +459,8 @@ function InscricaoContent() {
               <StepsIndicator step={step} fase={fase} />
             )}
 
-            {/* Cart Banner Mobile no Step 1 */}
-            {fase === "carrinho" && step === "categoria" && inscricoesAtivas.length > 0 && pedido && (
+            {/* Cart Banner Mobile no Step Kit */}
+            {fase === "carrinho" && step === "kit" && inscricoesAtivas.length > 0 && pedido && (
               <MobileCartBanner
                 inscricoesAtivas={inscricoesAtivas}
                 valorFinal={pedido.valorFinal}
@@ -539,45 +469,41 @@ function InscricaoContent() {
             )}
 
             <div className="bg-white rounded-[2rem] border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6 sm:p-10">
-              {fase === "carrinho" && step === "categoria" && (
-                <CategoriaPicker
-                  categorias={evento.categorias as CategoriaPick[]}
-                  selectedId={categoriaSelec?.id}
-                  onSelecionar={(cat) => {
-                    setCategoriaSelec(cat as Categoria);
-                    setStep("beneficiario");
-                    setErroForm(null);
-                  }}
-                />
-              )}
-
-              {fase === "carrinho" && step === "beneficiario" && categoriaSelec && (
-                <BeneficiarioStep
-                  usuario={usuario}
-                  categoriaSelec={{ id: categoriaSelec.id, nome: categoriaSelec.nome, tipo: categoriaSelec.tipo }}
-                  slug={slug}
-                  possuiKit={evento.possuiKit}
-                  salvando={salvando}
-                  initialCache={beneficiarioCache}
-                  onBack={() => setStep("categoria")}
-                  onAvancarKit={handleAvancarParaKit}
-                  onAdicionarInscricao={handleAdicionarSemKit}
-                />
-              )}
-
               {fase === "carrinho" && step === "kit" && (
-                <KitSelector
+                <KitStep
                   kitsDisponiveis={kitsDisponiveis}
                   kitSelecionado={kitSelecionado}
                   kitSelecoes={kitSelecoes}
                   extrasSelecao={extrasSelecao}
-                  salvando={salvando}
+                  salvando={false}
                   erroForm={erroForm}
                   onSelecionarKit={(id) => { setKitSelecionado(id); setKitSelecoes({}); setExtrasSelecao([]); }}
                   onChangeTamanho={(itemId, tamanho) => setKitSelecoes(prev => ({ ...prev, [itemId]: tamanho }))}
                   onChangeExtras={setExtrasSelecao}
-                  onBack={() => setStep("beneficiario")}
-                  onAdicionar={handleAdicionarComKit}
+                  onAvancar={() => setStep("modalidade")}
+                />
+              )}
+
+              {fase === "carrinho" && step === "modalidade" && (
+                <ModalidadeStep
+                  modalidades={modalidadesDoKit}
+                  selectedId={modalidadeSelecionada?.id}
+                  onSelecionar={(mod) => {
+                    setModalidadeSelecionada(mod);
+                    setStep("beneficiario");
+                  }}
+                  onBack={() => setStep("kit")}
+                />
+              )}
+
+              {fase === "carrinho" && step === "beneficiario" && modalidadeSelecionada && (
+                <BeneficiarioStep
+                  usuario={usuario}
+                  categoriaSelec={{ id: modalidadeSelecionada.id, nome: modalidadeSelecionada.nome, tipo: modalidadeSelecionada.tipo }}
+                  slug={slug}
+                  salvando={salvando}
+                  onBack={() => setStep("modalidade")}
+                  onAdicionarInscricao={adicionarInscricaoNoPedido}
                 />
               )}
 
@@ -628,13 +554,13 @@ function InscricaoContent() {
                     setCheckout3dsUrl(null);
                     setFase("confirmado");
                     clearCookiePedido(slug);
-                    carregarPedido(pedido.id).catch(() => { /* não-crítico */ });
+                    carregarPedido(pedido.id).catch(() => {});
                   }}
                 />
               )}
 
               {fase === "confirmado" && pedido && (
-                <ConfirmadoView inscricoes={pedido.inscricoes} slug={slug} />
+                <ConfirmadoView inscricoes={pedido.inscricoes} />
               )}
             </div>
           </div>
@@ -665,11 +591,11 @@ function InscricaoContent() {
   );
 }
 
-// ─── Subcomponentes inline (pequenos, baixa frequência de re-render) ──────────
+// ─── Subcomponentes inline ────────────────────────────────────────────────────
 
 function StepsIndicator({ step, fase }: { step: Step; fase: Fase }) {
-  const passo1 = step === "categoria" && fase === "carrinho";
-  const passo2 = (step === "beneficiario" || step === "kit") && fase === "carrinho";
+  const passo1 = step === "kit" && fase === "carrinho";
+  const passo2 = (step === "modalidade" || step === "beneficiario") && fase === "carrinho";
   const passo3 = fase === "checkout";
 
   return (
@@ -746,7 +672,7 @@ function MobileCartBanner({ inscricoesAtivas, valorFinal, onAvancarPagamento }: 
   );
 }
 
-// ─── Boundary Suspense (necessário para useSearchParams) ─────────────────────
+// ─── Boundary Suspense ────────────────────────────────────────────────────────
 
 export default function InscricaoPage() {
   return (

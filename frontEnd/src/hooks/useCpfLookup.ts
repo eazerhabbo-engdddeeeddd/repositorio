@@ -55,9 +55,9 @@ export function useCpfLookup(options?: UseCpfLookupOptions) {
         body: JSON.stringify({ cpf: digits }),
       });
 
-      // 503 = credenciais não configuradas no servidor → silencioso
+      // 503 = credenciais não configuradas no servidor
       if (res.status === 503) {
-        setCpfStatus("idle");
+        setCpfStatus("nao_encontrado");
         return null;
       }
 
@@ -68,7 +68,7 @@ export function useCpfLookup(options?: UseCpfLookupOptions) {
       }
 
       if (!res.ok) {
-        setCpfStatus("idle");
+        setCpfStatus("nao_encontrado");
         return null;
       }
 

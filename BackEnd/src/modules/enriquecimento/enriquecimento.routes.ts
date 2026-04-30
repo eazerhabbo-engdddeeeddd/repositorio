@@ -101,11 +101,16 @@ async function consultarApiBrasil(cpf: string): Promise<CpfResult | null> {
   const rawDate: string | null = conteudo?.data_nascimento ?? null;
   const dataNascimento = rawDate ? normalizarData(rawDate) : null;
 
-  // Sexo vem como "MASCULINO" / "FEMININO" — normalizar para "M" / "F"
-  const rawSexo: string | null = conteudo?.sexo ?? null;
+  // Sexo — tenta múltiplas chaves possíveis na resposta da API Brasil
+  const rawSexo: string | null =
+    conteudo?.sexo ??
+    conteudo?.genero ??
+    data?.response?.content?.sexo?.conteudo?.sexo ??
+    data?.response?.content?.dados_cadastrais?.conteudo?.sexo ??
+    null;
   const sexo: string | null =
-    rawSexo === 'MASCULINO' ? 'M' :
-    rawSexo === 'FEMININO'  ? 'F' :
+    rawSexo === 'MASCULINO' || rawSexo === 'M' ? 'M' :
+    rawSexo === 'FEMININO'  || rawSexo === 'F' ? 'F' :
     null;
 
   return { nome, dataNascimento, sexo };

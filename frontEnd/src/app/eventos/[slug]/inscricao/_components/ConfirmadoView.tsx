@@ -1,7 +1,7 @@
 "use client";
 
-import { memo } from "react";
-import Link from "next/link";
+import { memo, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CheckCircle, Trophy } from "lucide-react";
 
 interface InscricaoConfirmada {
@@ -12,10 +12,26 @@ interface InscricaoConfirmada {
 
 interface ConfirmadoViewProps {
   inscricoes: InscricaoConfirmada[];
-  slug: string;
 }
 
-function ConfirmadoViewInternal({ inscricoes, slug }: ConfirmadoViewProps) {
+function ConfirmadoViewInternal({ inscricoes }: ConfirmadoViewProps) {
+  const router = useRouter();
+  const [segundos, setSegundos] = useState(15);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setSegundos(s => {
+        if (s <= 1) {
+          clearInterval(interval);
+          router.push("/atleta/inscricoes");
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [router]);
+
   return (
     <div className="space-y-6 text-center animate-in fade-in zoom-in-95 duration-500">
       <div className="w-24 h-24 bg-emerald-50 rounded-[2rem] flex items-center justify-center mx-auto shadow-sm border border-emerald-100">
@@ -47,13 +63,16 @@ function ConfirmadoViewInternal({ inscricoes, slug }: ConfirmadoViewProps) {
         ))}
       </div>
 
-      <div className="pt-6">
-        <Link
-          href={`/eventos/${slug}`}
+      <div className="pt-6 space-y-3">
+        <button
+          onClick={() => router.push("/atleta/inscricoes")}
           className="inline-flex items-center gap-3 bg-slate-900 hover:bg-slate-800 text-white font-black rounded-2xl px-8 py-4 transition-colors shadow-[0_8px_20px_rgb(15,23,42,0.2)] active:scale-[0.98]"
         >
-          Voltar para a página do evento
-        </Link>
+          Ver minhas inscrições
+        </button>
+        <p className="text-sm text-slate-400 font-medium">
+          Redirecionando automaticamente em {segundos}s…
+        </p>
       </div>
     </div>
   );

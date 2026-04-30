@@ -104,8 +104,8 @@ const STEPS = [
   { id: 1, label: "Informações Básicas", icon: FileText, short: "Básico" },
   { id: 2, label: "Datas e Inscrições", icon: Users, short: "Datas" },
   { id: 3, label: "Localização", icon: MapPin, short: "Local" },
-  { id: 4, label: "Kits e Retirada", icon: Package, short: "Kits" },
-  { id: 5, label: "Modalidades", icon: ChevronRight, short: "Modal." },
+  { id: 4, label: "Modalidades", icon: ChevronRight, short: "Modal." },
+  { id: 5, label: "Kits e Retirada", icon: Package, short: "Kits" },
   { id: 6, label: "Cupons", icon: Ticket, short: "Cupons" },
   { id: 7, label: "Mídia e Imagens", icon: ImageIcon, short: "Mídia" },
   { id: 8, label: "Configurações", icon: Settings, short: "Config" },
@@ -822,6 +822,13 @@ export default function EditarEventoPage() {
             {step === 2 && <DatesStep {...stepProps} />}
             {step === 3 && <LocationStep {...stepProps} handleCepChange={handleCepChange} buscarCep={buscarCep} />}
             {step === 4 && (
+              <CategoriesStep
+                modalidades={modalidades}
+                setModalidades={setModalidades}
+                onDeletar={deletarCategoria}
+              />
+            )}
+            {step === 5 && (
               <KitsStep
                 formData={formData}
                 setFormData={setFormData}
@@ -831,13 +838,6 @@ export default function EditarEventoPage() {
                 modalidades={modalidades}
                 kitCatLinks={kitCatLinks}
                 onKitCatLinksChange={setKitCatLinks}
-              />
-            )}
-            {step === 5 && (
-              <CategoriesStep
-                modalidades={modalidades}
-                setModalidades={setModalidades}
-                onDeletar={deletarCategoria}
               />
             )}
             {step === 6 && (

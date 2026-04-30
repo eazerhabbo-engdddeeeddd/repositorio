@@ -192,6 +192,13 @@ export async function kitsRoutes(app: FastifyInstance) {
               },
               orderBy: { ordem: 'asc' },
             },
+            categoriaLinks: {
+              include: {
+                categoria: {
+                  select: { id: true, nome: true, distancia: true, tipo: true },
+                },
+              },
+            },
           },
           orderBy: { ordem: 'asc' },
         });

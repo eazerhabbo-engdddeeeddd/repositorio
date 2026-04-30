@@ -2,7 +2,7 @@
 
 import { useState, memo } from "react";
 import {
-  ArrowLeft, ArrowRight, AlertCircle, Loader2, Plus, Search,
+  ArrowLeft, ArrowRight, AlertCircle, Loader2, Search,
   User, Users,
 } from "lucide-react";
 import { useCpfLookup } from "@/hooks/useCpfLookup";
@@ -29,8 +29,6 @@ export interface BeneficiarioPayload {
   dataNascimento: string;
   telefone: string;
   sexo: string;
-  cidade: string;
-  estado: string;
 }
 
 interface BeneficiarioFormState {
@@ -40,8 +38,6 @@ interface BeneficiarioFormState {
   dataNascimento: string;
   telefone: string;
   sexo: string;
-  cidade: string;
-  estado: string;
 }
 
 interface CategoriaSelec {
@@ -66,24 +62,18 @@ interface BeneficiarioStepProps {
   usuario: UsuarioLogado | null;
   categoriaSelec: CategoriaSelec;
   slug: string;
-  possuiKit: boolean;
   salvando: boolean;
-  /** Estado preservado quando o usuário volta do passo de kit. */
   initialCache?: BeneficiarioFormCache;
   onBack: () => void;
-  onAvancarKit: (data: BeneficiarioSubmitData) => void | Promise<void>;
   onAdicionarInscricao: (data: BeneficiarioSubmitData) => void | Promise<void>;
 }
 
 const FORM_VAZIO: BeneficiarioFormState = {
-  nome: "", email: "", cpf: "", dataNascimento: "", telefone: "", sexo: "", cidade: "", estado: "",
+  nome: "", email: "", cpf: "", dataNascimento: "", telefone: "", sexo: "",
 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const ESTADOS_BR = [
-  "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO",
-];
 
 function calcularIdade(dataNascimento: string): number {
   const hoje = new Date();
@@ -134,11 +124,9 @@ function BeneficiarioStepInternal({
   usuario,
   categoriaSelec,
   slug,
-  possuiKit,
   salvando,
   initialCache,
   onBack,
-  onAvancarKit,
   onAdicionarInscricao,
 }: BeneficiarioStepProps) {
   // Apenas usuários ATLETA podem usar "Para mim" — admins/devs/colaboradores
@@ -167,8 +155,6 @@ function BeneficiarioStepInternal({
       if (!formBenef.telefone.trim()) return { ok: false, erro: "WhatsApp é obrigatório" };
       if (formBenef.telefone.replace(/\D/g, "").length < 10) return { ok: false, erro: "WhatsApp deve ter pelo menos 10 dígitos (inclua o DDD)" };
       if (!formBenef.sexo) return { ok: false, erro: "Sexo é obrigatório" };
-      if (!formBenef.cidade.trim()) return { ok: false, erro: "Cidade é obrigatória" };
-      if (!formBenef.estado) return { ok: false, erro: "Estado é obrigatório" };
 
       if (categoriaSelec.tipo === "SENIOR") {
         const idade = calcularIdade(formBenef.dataNascimento);
@@ -185,8 +171,6 @@ function BeneficiarioStepInternal({
           dataNascimento: formBenef.dataNascimento,
           telefone: formBenef.telefone,
           sexo: formBenef.sexo,
-          cidade: formBenef.cidade,
-          estado: formBenef.estado,
         },
       };
     }
@@ -204,8 +188,6 @@ function BeneficiarioStepInternal({
       if (!formBenef.telefone.trim()) return { ok: false, erro: "WhatsApp é obrigatório" };
       if (formBenef.telefone.replace(/\D/g, "").length < 10) return { ok: false, erro: "WhatsApp deve ter pelo menos 10 dígitos (inclua o DDD)" };
       if (!formBenef.sexo) return { ok: false, erro: "Sexo é obrigatório" };
-      if (!formBenef.cidade.trim()) return { ok: false, erro: "Cidade é obrigatória" };
-      if (!formBenef.estado) return { ok: false, erro: "Estado é obrigatório" };
       if (categoriaSelec.tipo === "SENIOR") {
         const idade = calcularIdade(formBenef.dataNascimento);
         if (idade < 60) return { ok: false, erro: "Esta modalidade é exclusiva para atletas com 60 anos ou mais. A pessoa informada não tem idade mínima para essa categoria." };
@@ -220,8 +202,6 @@ function BeneficiarioStepInternal({
           dataNascimento: formBenef.dataNascimento,
           telefone: formBenef.telefone,
           sexo: formBenef.sexo,
-          cidade: formBenef.cidade,
-          estado: formBenef.estado,
         },
       };
     }
@@ -235,8 +215,6 @@ function BeneficiarioStepInternal({
     }
     if (!usuario.dataNascimento && !formBenef.dataNascimento) return { ok: false, erro: "Data de nascimento é obrigatória" };
     if (!usuario.telefone && !formBenef.telefone.trim()) return { ok: false, erro: "WhatsApp é obrigatório" };
-    if (!usuario.cidade && !formBenef.cidade.trim()) return { ok: false, erro: "Cidade é obrigatória" };
-    if (!usuario.estado && !formBenef.estado) return { ok: false, erro: "Estado é obrigatório" };
 
     if (categoriaSelec.tipo === "SENIOR") {
       const dataNasc = usuario.dataNascimento || formBenef.dataNascimento;
@@ -257,8 +235,6 @@ function BeneficiarioStepInternal({
         dataNascimento: usuario.dataNascimento || formBenef.dataNascimento,
         telefone: usuario.telefone || formBenef.telefone,
         sexo: usuario.sexo || formBenef.sexo || "NAO_INFORMAR",
-        cidade: usuario.cidade || formBenef.cidade,
-        estado: usuario.estado || formBenef.estado,
       },
     };
   }
@@ -267,14 +243,12 @@ function BeneficiarioStepInternal({
     const r = validarEMontar();
     if (!r.ok) { setErroForm(r.erro); return; }
     setErroForm(null);
-    const submitData: BeneficiarioSubmitData = {
+    await onAdicionarInscricao({
       beneficiario: r.beneficiario,
       vincularCpf: r.vincularCpf,
       tipoDestino: tipoDestino!,
       cache: { formBenef, tipoDestino },
-    };
-    if (possuiKit) await onAvancarKit(submitData);
-    else await onAdicionarInscricao(submitData);
+    });
   }
 
   function handleEscolherOutro() {
@@ -296,7 +270,7 @@ function BeneficiarioStepInternal({
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
-          <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#60A5FA] mb-1 block">Passo 2</span>
+          <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#60A5FA] mb-1 block">Passo 3</span>
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Para quem é a vaga?</h2>
           <p className="text-sm font-semibold text-slate-500 mt-1">{categoriaSelec.nome}</p>
         </div>
@@ -379,23 +353,13 @@ function BeneficiarioStepInternal({
       )}
 
       <div className="flex gap-4 pt-4">
-        {possuiKit ? (
-          <button
-            onClick={handleAvancar}
-            disabled={salvando}
-            className="flex-1 flex items-center justify-center gap-3 bg-[#274BB5] hover:bg-[#163FB8] disabled:opacity-50 text-white font-black text-lg rounded-2xl py-4 transition-all shadow-[0_8px_20px_rgb(39,75,181,0.25)] hover:shadow-[0_12px_25px_rgb(39,75,181,0.35)] active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed"
-          >
-            {salvando ? <Loader2 className="w-6 h-6 animate-spin" /> : <>Avançar para o Kit <ArrowRight className="w-5 h-5" /></>}
-          </button>
-        ) : (
-          <button
-            onClick={handleAvancar}
-            disabled={salvando}
-            className="flex-1 flex items-center justify-center gap-3 bg-[#274BB5] hover:bg-[#163FB8] disabled:opacity-50 text-white font-black text-lg rounded-2xl py-4 transition-all shadow-[0_8px_20px_rgb(39,75,181,0.25)] hover:shadow-[0_12px_25px_rgb(39,75,181,0.35)] active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed"
-          >
-            {salvando ? <Loader2 className="w-6 h-6 animate-spin" /> : <><Plus className="w-5 h-5" /> Adicionar Inscrição</>}
-          </button>
-        )}
+        <button
+          onClick={handleAvancar}
+          disabled={salvando}
+          className="flex-1 flex items-center justify-center gap-3 bg-[#274BB5] hover:bg-[#163FB8] disabled:opacity-50 text-white font-black text-lg rounded-2xl py-4 transition-all shadow-[0_8px_20px_rgb(39,75,181,0.25)] hover:shadow-[0_12px_25px_rgb(39,75,181,0.35)] active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed"
+        >
+          {salvando ? <Loader2 className="w-6 h-6 animate-spin" /> : <>Vincular Inscrição <ArrowRight className="w-5 h-5" /></>}
+        </button>
       </div>
     </div>
   );
@@ -414,7 +378,7 @@ interface SubformProps {
 }
 
 function FormEu({ usuario, formBenef, setFormBenef, cpfStatus, buscarPorCpf, resetCpfStatus }: SubformProps & { usuario: UsuarioLogado }) {
-  const perfilIncompleto = !usuario.cpf || !usuario.dataNascimento || !usuario.telefone || !usuario.cidade || !usuario.estado;
+  const perfilIncompleto = !usuario.cpf || !usuario.dataNascimento || !usuario.telefone;
 
   return (
     <div className="space-y-5 pt-2">
@@ -511,69 +475,24 @@ function FormEu({ usuario, formBenef, setFormBenef, cpfStatus, buscarPorCpf, res
             </div>
           )}
 
-          {!usuario.cidade && (
-            <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Cidade</label>
-              <input
-                type="text"
-                value={formBenef.cidade}
-                onChange={e => setFormBenef(prev => ({ ...prev, cidade: e.target.value }))}
-                className="w-full appearance-none h-12 sm:h-14 bg-white border border-slate-200 rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"
-              />
-            </div>
-          )}
-
-          {!usuario.estado && (
-            <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Estado</label>
-              <select
-                value={formBenef.estado}
-                onChange={e => setFormBenef(prev => ({ ...prev, estado: e.target.value }))}
-                className="w-full appearance-none h-12 sm:h-14 bg-white border border-slate-200 rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"
-              >
-                <option value="">UF</option>
-                {ESTADOS_BR.map(uf => <option key={uf} value={uf}>{uf}</option>)}
-              </select>
-            </div>
-          )}
         </div>
       )}
     </div>
   );
 }
 
-interface CampoOutro {
-  key: keyof BeneficiarioFormState;
-  label: string;
-  type: string;
-  full?: boolean;
-  placeholder?: string;
+function mascaraTelefone(v: string): string {
+  const d = v.replace(/\D/g, "").slice(0, 11);
+  if (d.length === 11) return d.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
+  return d.replace(/(\d{2})(\d{4})(\d{0,4})/, "($1) $2-$3");
 }
 
-const CAMPOS_OUTRO: CampoOutro[] = [
-  { key: "nome", label: "Nome completo", type: "text", full: true },
-  { key: "email", label: "Email", type: "email", full: true },
-  { key: "dataNascimento", label: "Data de nascimento", type: "date" },
-  { key: "telefone", label: "WhatsApp", type: "tel", placeholder: "(00) 00000-0000" },
-  { key: "cidade", label: "Cidade", type: "text" },
-];
-
 function FormOutro({ formBenef, setFormBenef, cpfStatus, buscarPorCpf, resetCpfStatus }: SubformProps) {
+  const inputCls = "w-full appearance-none h-12 sm:h-14 border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all";
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
-      {CAMPOS_OUTRO.map(({ key, label, type, full, placeholder }) => (
-        <div key={key} className={full ? "sm:col-span-2" : ""}>
-          <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">{label}</label>
-          <input
-            type={type}
-            placeholder={placeholder}
-            value={formBenef[key]}
-            onChange={e => setFormBenef(prev => ({ ...prev, [key]: e.target.value }))}
-            className="w-full appearance-none h-12 sm:h-14 border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"
-          />
-        </div>
-      ))}
-
+      {/* CPF + Buscar */}
       <div>
         <div className="flex items-center justify-between mb-1.5">
           <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">CPF</label>
@@ -591,7 +510,7 @@ function FormOutro({ formBenef, setFormBenef, cpfStatus, buscarPorCpf, resetCpfS
             className="flex items-center gap-1.5 text-xs font-bold text-[#274BB5] hover:text-[#163FB8] disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
           >
             {cpfStatus === "buscando" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" strokeWidth={2.5} />}
-            <span>Buscar</span>
+            <span>Buscar dados</span>
           </button>
         </div>
         <input
@@ -617,16 +536,52 @@ function FormOutro({ formBenef, setFormBenef, cpfStatus, buscarPorCpf, resetCpfS
           <p className="text-xs font-semibold text-amber-600 mt-1.5">CPF não encontrado. Preencha os dados manualmente.</p>
         )}
         {cpfStatus === "encontrado" && (
-          <p className="text-xs font-semibold text-emerald-600 mt-1.5">Dados encontrados! Nome e data de nascimento preenchidos.</p>
+          <p className="text-xs font-semibold text-emerald-600 mt-1.5">Dados encontrados e preenchidos automaticamente.</p>
         )}
       </div>
 
+      {/* Nome */}
+      <div>
+        <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Nome completo</label>
+        <input
+          type="text"
+          placeholder="Nome do atleta"
+          value={formBenef.nome}
+          onChange={e => setFormBenef(prev => ({ ...prev, nome: e.target.value }))}
+          className={inputCls}
+        />
+      </div>
+
+      {/* Email */}
+      <div className="sm:col-span-2">
+        <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Email</label>
+        <input
+          type="email"
+          placeholder="email@exemplo.com"
+          value={formBenef.email}
+          onChange={e => setFormBenef(prev => ({ ...prev, email: e.target.value }))}
+          className={inputCls}
+        />
+      </div>
+
+      {/* Data de nascimento */}
+      <div>
+        <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Data de nascimento</label>
+        <input
+          type="date"
+          value={formBenef.dataNascimento}
+          onChange={e => setFormBenef(prev => ({ ...prev, dataNascimento: e.target.value }))}
+          className={inputCls}
+        />
+      </div>
+
+      {/* Sexo */}
       <div>
         <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Sexo</label>
         <select
           value={formBenef.sexo}
           onChange={e => setFormBenef(prev => ({ ...prev, sexo: e.target.value }))}
-          className="w-full appearance-none h-12 sm:h-14 border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"
+          className={inputCls}
         >
           <option value="">Selecionar</option>
           <option value="M">Masculino</option>
@@ -635,17 +590,18 @@ function FormOutro({ formBenef, setFormBenef, cpfStatus, buscarPorCpf, resetCpfS
         </select>
       </div>
 
+      {/* WhatsApp — último campo */}
       <div>
-        <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">Estado</label>
-        <select
-          value={formBenef.estado}
-          onChange={e => setFormBenef(prev => ({ ...prev, estado: e.target.value }))}
-          className="w-full appearance-none h-12 sm:h-14 border border-slate-200 bg-slate-50 focus:bg-white rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#274BB5]/20 focus:border-[#274BB5] transition-all"
-        >
-          <option value="">UF</option>
-          {ESTADOS_BR.map(uf => <option key={uf} value={uf}>{uf}</option>)}
-        </select>
+        <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest">WhatsApp</label>
+        <input
+          type="tel"
+          placeholder="(00) 00000-0000"
+          value={formBenef.telefone}
+          onChange={e => setFormBenef(prev => ({ ...prev, telefone: mascaraTelefone(e.target.value) }))}
+          className={inputCls}
+        />
       </div>
+
     </div>
   );
 }

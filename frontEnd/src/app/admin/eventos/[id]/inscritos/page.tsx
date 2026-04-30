@@ -266,8 +266,6 @@ export default function InscritosEventoPage() {
     telefone: "",
     dataNascimento: "",
     sexo: "",
-    cidade: "",
-    estado: "",
   });
 
   // Vincular conta existente
@@ -2005,18 +2003,8 @@ export default function InscritosEventoPage() {
                 </div>
               )}
 
-              {/* Nome + CPF */}
+              {/* CPF + Nome */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Nome completo</label>
-                  <input
-                    type="text"
-                    value={formCriar.nomeAtleta}
-                    onChange={(e) => setFormCriar(f => ({ ...f, nomeAtleta: e.target.value }))}
-                    placeholder="Nome do atleta"
-                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                  />
-                </div>
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-sm font-medium text-slate-700">CPF</label>
@@ -2057,9 +2045,19 @@ export default function InscritosEventoPage() {
                     className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
                 </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Nome completo</label>
+                  <input
+                    type="text"
+                    value={formCriar.nomeAtleta}
+                    onChange={(e) => setFormCriar(f => ({ ...f, nomeAtleta: e.target.value }))}
+                    placeholder="Nome do atleta"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
               </div>
 
-              {/* Email + Telefone */}
+              {/* Email + Data nascimento */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">E-mail</label>
@@ -2072,7 +2070,32 @@ export default function InscritosEventoPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Telefone</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Data de nascimento</label>
+                  <input
+                    type="date"
+                    value={formCriar.dataNascimento}
+                    onChange={(e) => setFormCriar(f => ({ ...f, dataNascimento: e.target.value }))}
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
+                  />
+                </div>
+              </div>
+
+              {/* Sexo + Telefone (último) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Sexo</label>
+                  <select
+                    value={formCriar.sexo}
+                    onChange={(e) => setFormCriar(f => ({ ...f, sexo: e.target.value }))}
+                    className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
+                  >
+                    <option value="">Selecione</option>
+                    <option value="M">Masculino</option>
+                    <option value="F">Feminino</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">WhatsApp</label>
                   <input
                     type="text"
                     value={formCriar.telefone}
@@ -2086,58 +2109,6 @@ export default function InscritosEventoPage() {
                     placeholder="(00) 00000-0000"
                     className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
                   />
-                </div>
-              </div>
-
-              {/* Data nascimento + Sexo */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Data de nascimento</label>
-                  <input
-                    type="date"
-                    value={formCriar.dataNascimento}
-                    onChange={(e) => setFormCriar(f => ({ ...f, dataNascimento: e.target.value }))}
-                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Sexo</label>
-                  <select
-                    value={formCriar.sexo}
-                    onChange={(e) => setFormCriar(f => ({ ...f, sexo: e.target.value }))}
-                    className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
-                  >
-                    <option value="">Selecione</option>
-                    <option value="M">Masculino</option>
-                    <option value="F">Feminino</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Cidade + Estado */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Cidade</label>
-                  <input
-                    type="text"
-                    value={formCriar.cidade}
-                    onChange={(e) => setFormCriar(f => ({ ...f, cidade: e.target.value }))}
-                    placeholder="Cidade"
-                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Estado</label>
-                  <select
-                    value={formCriar.estado}
-                    onChange={(e) => setFormCriar(f => ({ ...f, estado: e.target.value }))}
-                    className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#ed7424]"
-                  >
-                    <option value="">Selecione</option>
-                    {UFS.map((uf) => (
-                      <option key={uf} value={uf}>{uf}</option>
-                    ))}
-                  </select>
                 </div>
               </div>
 

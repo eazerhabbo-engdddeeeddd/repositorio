@@ -166,7 +166,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
           metodoPagamento: 'PIX',
           status: 'PENDENTE',
           pixQrCode: pixResult.qrCode,
-          pixQrCodeBase64: pixResult.qrCode,   // Asaas retorna base64 em qrCode
+          pixQrCodeBase64: pixResult.qrCode,
           pixCopiaECola: pixResult.copiaECola,
           pixExpiresEm: pixResult.vencimento,
           expiresEm: pixResult.vencimento,
@@ -417,7 +417,7 @@ export async function pagamentosRoutes(app: FastifyInstance) {
           where: { id: inscricao.id },
           data: { status: 'CANCELADA', canceladaEm: new Date() },
         });
-        await reservationService.liberarVagaReservada(inscricao.categoriaId);
+        await reservationService.liberarVagaReservada(inscricao.kitId);
 
         return reply.send({
           sucesso: false,

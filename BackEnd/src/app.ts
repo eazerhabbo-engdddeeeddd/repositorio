@@ -53,6 +53,7 @@ import { suporteRoutes } from './modules/suporte/suporte.routes.js';
 import { enriquecimentoRoutes } from './modules/enriquecimento/enriquecimento.routes.js';
 import { pedidosRoutes } from './modules/pedidos/pedidos.routes.js';
 import { prestacaoDeContasRoutes } from './modules/eventos/prestacao-de-contas.routes.js';
+import { itensEventoRoutes } from './modules/itens-evento/itens-evento.routes.js';
 
 export const app = fastify({
   logger: env.NODE_ENV === 'development',
@@ -163,6 +164,7 @@ app.register(suporteRoutes, { prefix: '/api/suporte' });
 app.register(enriquecimentoRoutes, { prefix: '/api/enriquecimento' });
 app.register(pedidosRoutes, { prefix: '/api/pedidos' });
 app.register(prestacaoDeContasRoutes, { prefix: '/api/eventos' });
+app.register(itensEventoRoutes, { prefix: '/api/itens-evento' });
 
 // Métricas RED + SlowRequestLog
 app.addHook('onResponse', async (request, reply) => {

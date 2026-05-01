@@ -9,6 +9,7 @@ import { addMinutes } from 'date-fns';
 import { isCpfBanned } from '../../services/cpf-ban.service.js';
 import { calcularTotais } from '../../services/preco.service.js';
 import { cacheService } from '../../services/cache.service.js';
+import { decrementarEstoqueItemEvento } from '../../services/estoque-item.service.js';
 
 const CACHE_TTL_EVENTO    = 30; // segundos — dados de evento mudam raramente durante burst
 const CACHE_TTL_CATEGORIA = 30; // segundos — valor/limites mudam raramente durante burst
@@ -396,7 +397,7 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
               });
               const itensObrigatorios = await tx.itemKit.findMany({
                 where: { kitId: kitParaUsarId, isOpcional: false },
-                select: { id: true, temTamanhos: true },
+                select: { id: true, temTamanhos: true, itemEventoId: true },
               });
               for (const item of itensObrigatorios) {
                 await tx.inscricaoItemKit.upsert({
@@ -408,6 +409,11 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
                   },
                   update: {},
                 });
+                await decrementarEstoqueItemEvento(
+                  item.id,
+                  item.temTamanhos ? (body.tamanhoKit ?? null) : null,
+                  tx
+                );
               }
             }
 
@@ -426,6 +432,7 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
                 where: { id: extra.itemId },
                 data: { quantidadeUsada: { increment: 1 } },
               });
+              await decrementarEstoqueItemEvento(extra.itemId, extra.tamanho ?? null, tx);
             }
 
             return nova;

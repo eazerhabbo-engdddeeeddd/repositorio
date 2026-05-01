@@ -15,6 +15,8 @@ import { notificarInscricaoConfirmada } from '../notificacoes/notificacoes.servi
 import { criarTokenMagicLink } from '../auth/magic-link.service.js';
 import { passwordResetService } from '../auth/password-reset.service.js';
 import { enqueueEmailJob } from '../../queues/email.queue.js';
+import { Prisma } from '@prisma/client';
+import { decrementarEstoqueItemEvento } from '../../services/estoque-item.service.js';
 
 const minhasKey = (userId: string) => `inscricoes:usuario:${userId}`;
 
@@ -490,7 +492,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
         // Buscar itens base do kit
         const itensBase = await prisma.itemKit.findMany({
           where: { kitId: kitParaUsarId, isOpcional: false },
-          select: { id: true },
+          select: { id: true, temTamanhos: true },
         });
 
         // Gravar InscricaoItemKit para itens base
@@ -503,6 +505,14 @@ export async function inscricoesRoutes(app: FastifyInstance) {
             where: { id: { in: itensBase.map(i => i.id) } },
             data: { quantidadeUsada: { increment: 1 } },
           });
+        }
+        // Decremento de estoque compartilhado para itens base vinculados a ItemEvento
+        for (const item of itensBase) {
+          await decrementarEstoqueItemEvento(
+            item.id,
+            item.temTamanhos ? (body.tamanhoKit ?? null) : null,
+            prisma as unknown as Prisma.TransactionClient
+          );
         }
       }
 
@@ -517,6 +527,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           where: { id: extra.itemId },
           data: { quantidadeUsada: { increment: 1 } },
         });
+        await decrementarEstoqueItemEvento(extra.itemId, extra.tamanho ?? null, prisma as unknown as Prisma.TransactionClient);
       }
 
       console.log(`[Inscricao] Reservada: ${inscricao.id} - Expira em: ${reservaExpiraEm.toISOString()}`);
@@ -1174,6 +1185,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           where: { id: extra.itemId },
           data: { quantidadeUsada: { increment: 1 } },
         });
+        await decrementarEstoqueItemEvento(extra.itemId, extra.tamanho ?? null, prisma as unknown as Prisma.TransactionClient);
       }
 
       // 10. Gerar número de peito atomicamente
@@ -1538,6 +1550,7 @@ export async function inscricoesRoutes(app: FastifyInstance) {
           where: { id: extra.itemId },
           data: { quantidadeUsada: { increment: 1 } },
         });
+        await decrementarEstoqueItemEvento(extra.itemId, extra.tamanho ?? null, prisma as unknown as Prisma.TransactionClient);
       }
 
       // 11. Gerar número de peito

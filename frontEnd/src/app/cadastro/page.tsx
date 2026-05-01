@@ -220,7 +220,7 @@ export default function CadastroPage() {
   const innerInputClass = "flex-1 h-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-sm";
 
   return (
-    <div className="min-h-screen flex bg-slate-50 overflow-hidden font-sans">
+    <div className="min-h-screen flex bg-slate-50 overflow-x-hidden font-sans">
 
       {/* ── Coluna Esquerda — Formulário ───────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 relative">
@@ -274,7 +274,7 @@ export default function CadastroPage() {
         </div>
 
         {/* Área Central / Card Formulário */}
-        <div className="flex-1 flex flex-col justify-center px-6 py-10 lg:py-12 relative z-10 w-full max-w-xl mx-auto">
+        <div className="flex-1 flex flex-col justify-start lg:justify-center px-4 sm:px-6 py-6 lg:py-12 relative z-10 w-full max-w-xl mx-auto">
 
           <div className="bg-white p-6 sm:p-10 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 relative">
 
@@ -470,8 +470,8 @@ export default function CadastroPage() {
                       {buscandoCep && <Loader2 className="h-4 w-4 text-slate-400 shrink-0 animate-spin" />}
                     </div>
                   </div>
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="col-span-2">
+                  <div className="grid grid-cols-[2fr_1fr] gap-3">
+                    <div>
                       <label htmlFor="logradouro" className="block text-sm font-medium text-slate-700 mb-1.5">Logradouro</label>
                       <div className={inputClass}>
                         <Home className="h-4 w-4 text-slate-400 shrink-0" />

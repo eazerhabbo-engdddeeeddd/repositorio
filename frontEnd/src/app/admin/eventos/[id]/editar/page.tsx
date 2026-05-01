@@ -135,6 +135,7 @@ export default function EditarEventoPage() {
   const autoSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const kitAutoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
   const skipNextKitSaveRef = useRef(false);
+  const kitIsSavingRef = useRef(false);
   const kitsRef = useRef<Kit[]>([]);
   const kitsOriginaisRef = useRef<Kit[]>([]);
 
@@ -332,6 +333,9 @@ export default function EditarEventoPage() {
   useEffect(() => { kitsOriginaisRef.current = kitsOriginais; }, [kitsOriginais]);
 
   async function salvarKitsAuto() {
+    if (kitIsSavingRef.current) return; // evita execuções concorrentes
+    kitIsSavingRef.current = true;
+
     const kitsSnap = kitsRef.current;
     const kitsOrigSnap = kitsOriginaisRef.current;
     const kitsOrigIds = kitsOrigSnap.map(k => k.id);
@@ -401,16 +405,20 @@ export default function EditarEventoPage() {
       }
 
       // 4. Sincronizar kitsOriginais com o que foi salvo
-      // Mantém todos os kits do snap (inclusive os que falharam no PUT)
-      // para evitar tratá-los como novos na próxima auto-save
+      // Mantém: kits originais (mesmo se PUT falhou, para não tratar como novos)
+      // Mantém: kits novos que o POST teve sucesso (com ID real)
+      // Remove: kits novos que o POST falhou (ID temporário) → serão tentados como POST novamente
       setKitsOriginais(
-        kitsSnap.map(k => ({ ...k, id: kitIdMap.get(k.id) ?? k.id }))
+        kitsSnap
+          .filter(k => kitsOrigIds.includes(k.id) || kitIdMap.has(k.id))
+          .map(k => ({ ...k, id: kitIdMap.get(k.id) ?? k.id }))
       );
 
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } finally {
       setSaving(false);
+      kitIsSavingRef.current = false;
     }
   }
 
@@ -550,6 +558,12 @@ export default function EditarEventoPage() {
   async function handleSubmit(e?: React.FormEvent) {
     if (e) e.preventDefault();
     if (autoSaveTimeoutRef.current) { clearTimeout(autoSaveTimeoutRef.current); autoSaveTimeoutRef.current = null; }
+    // Cancela timer pendente de kits e aguarda qualquer save em progresso
+    if (kitAutoSaveTimerRef.current) { clearTimeout(kitAutoSaveTimerRef.current); kitAutoSaveTimerRef.current = null; }
+    const deadline = Date.now() + 5000;
+    while (kitIsSavingRef.current && Date.now() < deadline) {
+      await new Promise(r => setTimeout(r, 50));
+    }
     setSaving(true); setErro("");
     try {
       const enderecoCompleto = formData.numero ? `${formData.endereco}, ${formData.numero}` : formData.endereco;
@@ -684,7 +698,7 @@ export default function EditarEventoPage() {
           setErro(kitErros[0]);
           // Reload kits do banco para sincronizar IDs reais dos kits já salvos
           try {
-            const kr = await apiFetch(`/kits/evento/${eventoId}`);
+            const kr = await apiFetch(`/kits/evento/${eventoId}?admin=true`);
             if (kr.ok) {
               const kd = await kr.json();
               const loaded: Kit[] = (kd.kits ?? []).map((k: any) => ({

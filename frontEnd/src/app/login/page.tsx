@@ -79,7 +79,7 @@ function LoginContent() {
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-50 overflow-hidden font-sans">
+    <div className="min-h-screen flex bg-slate-50 overflow-x-hidden font-sans">
 
       {/* ── Coluna Esquerda — Formulário ───────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 relative">
@@ -133,9 +133,9 @@ function LoginContent() {
         </div>
 
         {/* Área Central / Card Login */}
-        <div className="flex-1 flex flex-col justify-center px-6 py-10 lg:py-12 relative z-10 w-full max-w-lg mx-auto">
+        <div className="flex-1 flex flex-col justify-start lg:justify-center px-4 sm:px-6 py-6 lg:py-12 relative z-10 w-full max-w-lg mx-auto">
 
-          <div className="bg-white p-8 sm:p-10 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 relative">
+          <div className="bg-white p-5 sm:p-10 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 relative">
 
             {/* Header Form */}
             <div className="mb-8">

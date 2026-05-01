@@ -23,17 +23,25 @@ const itemEventoSchema = z.object({
 const atualizarSchema = itemEventoSchema.omit({ eventoId: true });
 
 export async function itensEventoRoutes(app: FastifyInstance) {
+  // Fix 1: try/catch + 404 guard for nonexistent evento
   app.get<{ Params: { eventoId: string } }>(
     '/evento/:eventoId',
     { preHandler: [adminMiddleware] },
     async (request, reply) => {
-      const { eventoId } = request.params;
-      const itens = await prisma.itemEvento.findMany({
-        where: { eventoId },
-        include: { tamanhos: { orderBy: { ordem: 'asc' } } },
-        orderBy: { ordem: 'asc' },
-      });
-      return { itens };
+      try {
+        const { eventoId } = request.params;
+        const evento = await prisma.evento.findUnique({ where: { id: eventoId }, select: { id: true } });
+        if (!evento) return reply.status(404).send({ error: 'Evento não encontrado', statusCode: 404 });
+        const itens = await prisma.itemEvento.findMany({
+          where: { eventoId },
+          include: { tamanhos: { orderBy: { ordem: 'asc' } } },
+          orderBy: { ordem: 'asc' },
+        });
+        return { itens };
+      } catch (error) {
+        console.error('Erro ao listar itens:', error);
+        return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
+      }
     }
   );
 
@@ -61,10 +69,10 @@ export async function itensEventoRoutes(app: FastifyInstance) {
       return reply.status(201).send({ item });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return reply.status(400).send({ error: 'Dados inválidos', details: error.errors });
+        return reply.status(400).send({ error: 'Dados inválidos', statusCode: 400, details: error.errors });
       }
       console.error('Erro ao criar item:', error);
-      return reply.status(500).send({ error: 'Erro interno do servidor' });
+      return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
     }
   });
 
@@ -75,6 +83,10 @@ export async function itensEventoRoutes(app: FastifyInstance) {
       try {
         const { id } = request.params;
         const data = atualizarSchema.parse(request.body);
+
+        // Fix 2: 404 guard for nonexistent item before transaction
+        const existente = await prisma.itemEvento.findUnique({ where: { id }, select: { id: true } });
+        if (!existente) return reply.status(404).send({ error: 'Item não encontrado', statusCode: 404 });
 
         const item = await prisma.$transaction(async (tx) => {
           await tx.itemEvento.update({
@@ -130,10 +142,10 @@ export async function itensEventoRoutes(app: FastifyInstance) {
         return { item };
       } catch (error) {
         if (error instanceof z.ZodError) {
-          return reply.status(400).send({ error: 'Dados inválidos', details: error.errors });
+          return reply.status(400).send({ error: 'Dados inválidos', statusCode: 400, details: error.errors });
         }
         console.error('Erro ao atualizar item:', error);
-        return reply.status(500).send({ error: 'Erro interno do servidor' });
+        return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
       }
     }
   );
@@ -145,9 +157,13 @@ export async function itensEventoRoutes(app: FastifyInstance) {
       try {
         await prisma.itemEvento.delete({ where: { id: request.params.id } });
         return reply.status(204).send();
-      } catch (error) {
+      } catch (error: any) {
+        // Fix 3: detect Prisma P2025 (record not found) and return 404
+        if (error?.code === 'P2025') {
+          return reply.status(404).send({ error: 'Item não encontrado', statusCode: 404 });
+        }
         console.error('Erro ao deletar item:', error);
-        return reply.status(500).send({ error: 'Erro interno do servidor' });
+        return reply.status(500).send({ error: 'Erro interno do servidor', statusCode: 500 });
       }
     }
   );

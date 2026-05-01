@@ -112,7 +112,7 @@ export async function colaboradoresPdvRoutes(app: FastifyInstance) {
           categorias: { select: { id: true, nome: true, distancia: true, genero: true } },
           possuiKit: true, tamanhosDisponiveis: true,
           kits: {
-            where: { habilitadoParaPdv: true },
+            where: { habilitadoParaPdv: true, ativo: true },
             include: {
               itens: {
                 include: { tamanhos: { orderBy: { ordem: 'asc' } } },

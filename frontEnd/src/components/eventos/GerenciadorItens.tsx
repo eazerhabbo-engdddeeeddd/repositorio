@@ -19,12 +19,13 @@ export function GerenciadorItens({ eventoId, itens, onChange }: Props) {
   const [expandido, setExpandido] = useState<string | null>(null);
   const [salvando, setSalvando] = useState<Record<string, boolean>>({});
   const [novoTamanho, setNovoTamanho] = useState<Record<string, string>>({});
+  const [erro, setErro] = useState<string | null>(null);
 
-  function atualizar(id: string, campo: keyof ItemEvento, valor: any) {
+  function atualizar<K extends keyof ItemEvento>(id: string, campo: K, valor: ItemEvento[K]) {
     onChange(itens.map(i => i.id === id ? { ...i, [campo]: valor } : i));
   }
 
-  function atualizarTamanho(itemId: string, tamId: string, campo: keyof TamanhoItemEvento, valor: any) {
+  function atualizarTamanho<K extends keyof TamanhoItemEvento>(itemId: string, tamId: string, campo: K, valor: TamanhoItemEvento[K]) {
     onChange(itens.map(i => {
       if (i.id !== itemId) return i;
       return {
@@ -95,7 +96,11 @@ export function GerenciadorItens({ eventoId, itens, onChange }: Props) {
         });
         if (r.ok) {
           const body = await r.json();
+          setErro(null);
           onChange(itens.map(i => i.id === item.id ? body.item : i));
+        } else {
+          const body = await r.json().catch(() => ({}));
+          setErro(body.error ?? 'Erro ao salvar item');
         }
       } else {
         const r = await apiFetch(`/itens-evento/${item.id}`, {
@@ -104,7 +109,11 @@ export function GerenciadorItens({ eventoId, itens, onChange }: Props) {
         });
         if (r.ok) {
           const body = await r.json();
+          setErro(null);
           onChange(itens.map(i => i.id === item.id ? body.item : i));
+        } else {
+          const body = await r.json().catch(() => ({}));
+          setErro(body.error ?? 'Erro ao salvar item');
         }
       }
     } catch { /* silent */ } finally {
@@ -114,8 +123,13 @@ export function GerenciadorItens({ eventoId, itens, onChange }: Props) {
 
   async function removerItem(item: ItemEvento) {
     if (!item.id.startsWith('temp-')) {
-      await apiFetch(`/itens-evento/${item.id}`, { method: 'DELETE' }).catch(() => null);
+      const r = await apiFetch(`/itens-evento/${item.id}`, { method: 'DELETE' }).catch(() => null);
+      if (!r?.ok) {
+        setErro('Não foi possível remover o item');
+        return;
+      }
     }
+    setErro(null);
     onChange(itens.filter(i => i.id !== item.id));
     if (expandido === item.id) setExpandido(null);
   }
@@ -124,7 +138,7 @@ export function GerenciadorItens({ eventoId, itens, onChange }: Props) {
     const novo: ItemEvento = {
       id: `temp-${Date.now()}`,
       nome: '',
-      descricao: '',
+      descricao: null,
       temTamanhos: false,
       quantidadeTotal: null,
       quantidadeUsada: 0,
@@ -178,7 +192,7 @@ export function GerenciadorItens({ eventoId, itens, onChange }: Props) {
               <div>
                 <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Descrição</label>
                 <input
-                  value={item.descricao}
+                  value={item.descricao ?? ''}
                   onChange={e => atualizar(item.id, 'descricao', e.target.value)}
                   onBlur={() => item.nome.trim() && salvarItem(item)}
                   placeholder="Descrição curta do item"
@@ -294,6 +308,9 @@ export function GerenciadorItens({ eventoId, itens, onChange }: Props) {
         </div>
       ))}
 
+      {erro && (
+        <p className="text-sm text-red-500 text-center px-2">{erro}</p>
+      )}
       <button
         type="button"
         onClick={adicionarNovoItem}

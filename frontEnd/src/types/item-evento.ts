@@ -9,7 +9,7 @@ export interface TamanhoItemEvento {
 export interface ItemEvento {
   id: string;
   nome: string;
-  descricao: string;
+  descricao: string | null;
   temTamanhos: boolean;
   quantidadeTotal: number | null;
   quantidadeUsada: number;

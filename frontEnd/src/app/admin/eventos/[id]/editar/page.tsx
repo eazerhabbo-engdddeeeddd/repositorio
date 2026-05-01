@@ -255,7 +255,7 @@ export default function EditarEventoPage() {
         }
 
         try {
-          const kitsResponse = await apiFetch(`/kits/evento/${eventoId}`);
+          const kitsResponse = await apiFetch(`/kits/evento/${eventoId}?admin=true`);
           if (kitsResponse.ok) {
             const kitsData = await kitsResponse.json();
             if (kitsData.kits?.length > 0) {
@@ -401,10 +401,10 @@ export default function EditarEventoPage() {
       }
 
       // 4. Sincronizar kitsOriginais com o que foi salvo
+      // Mantém todos os kits do snap (inclusive os que falharam no PUT)
+      // para evitar tratá-los como novos na próxima auto-save
       setKitsOriginais(
-        kitsSnap
-          .filter(k => kitIdMap.has(k.id))
-          .map(k => ({ ...k, id: kitIdMap.get(k.id)! }))
+        kitsSnap.map(k => ({ ...k, id: kitIdMap.get(k.id) ?? k.id }))
       );
 
       setSaved(true);
@@ -449,9 +449,9 @@ export default function EditarEventoPage() {
           cep: data.cep?.replace(/\D/g, "") || undefined,
           limiteInscricoes: data.limiteInscricoes ? parseInt(data.limiteInscricoes) : undefined,
           dataAberturaInscricoes: data.dataAberturaInscricoes && data.horaAberturaInscricoes
-            ? new Date(`${data.dataAberturaInscricoes}T${data.horaAberturaInscricoes}`).toISOString() : null,
+            ? `${data.dataAberturaInscricoes}T${data.horaAberturaInscricoes}:00.000Z` : null,
           dataEncerramentoInscricoes: data.dataEncerramentoInscricoes && data.horaEncerramentoInscricoes
-            ? new Date(`${data.dataEncerramentoInscricoes}T${data.horaEncerramentoInscricoes}`).toISOString() : null,
+            ? `${data.dataEncerramentoInscricoes}T${data.horaEncerramentoInscricoes}:00.000Z` : null,
           idadeMinima: parseInt(data.idadeMinima) || 16,
           idadeMaxima: data.idadeMaxima ? parseInt(data.idadeMaxima) : undefined,
           descricaoKit: data.descricaoKit || undefined,
@@ -566,9 +566,9 @@ export default function EditarEventoPage() {
           cep: formData.cep?.replace(/\D/g, "") || undefined,
           limiteInscricoes: formData.limiteInscricoes ? parseInt(formData.limiteInscricoes) : undefined,
           dataAberturaInscricoes: formData.dataAberturaInscricoes && formData.horaAberturaInscricoes
-            ? new Date(`${formData.dataAberturaInscricoes}T${formData.horaAberturaInscricoes}`).toISOString() : null,
+            ? `${formData.dataAberturaInscricoes}T${formData.horaAberturaInscricoes}:00.000Z` : null,
           dataEncerramentoInscricoes: formData.dataEncerramentoInscricoes && formData.horaEncerramentoInscricoes
-            ? new Date(`${formData.dataEncerramentoInscricoes}T${formData.horaEncerramentoInscricoes}`).toISOString() : null,
+            ? `${formData.dataEncerramentoInscricoes}T${formData.horaEncerramentoInscricoes}:00.000Z` : null,
           idadeMinima: parseInt(formData.idadeMinima),
           idadeMaxima: formData.idadeMaxima ? parseInt(formData.idadeMaxima) : undefined,
           descricaoKit: formData.descricaoKit || undefined,

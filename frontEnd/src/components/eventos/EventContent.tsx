@@ -431,9 +431,14 @@ export function EventContent({
                                                     <div>
                                                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Data</p>
                                                         <p className="text-sm font-semibold text-slate-900 leading-snug">
-                                                            {dataRetiradaInicio && new Date(dataRetiradaInicio).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long" })}
-                                                            {dataRetiradaInicio && dataRetiradaFim && " até "}
-                                                            {dataRetiradaFim && new Date(dataRetiradaFim).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long" })}
+                                                            {(() => {
+                                                              const fmt = (d: string) => new Date(d).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "long" });
+                                                              if (!dataRetiradaInicio) return dataRetiradaFim ? fmt(dataRetiradaFim) : null;
+                                                              if (!dataRetiradaFim || dataRetiradaInicio === dataRetiradaFim) return fmt(dataRetiradaInicio);
+                                                              const diffDias = Math.round((new Date(dataRetiradaFim).getTime() - new Date(dataRetiradaInicio).getTime()) / 86400000);
+                                                              if (diffDias <= 1) return `${fmt(dataRetiradaInicio)} e ${fmt(dataRetiradaFim)}`;
+                                                              return `${fmt(dataRetiradaInicio)} até ${fmt(dataRetiradaFim)}`;
+                                                            })()}
                                                         </p>
                                                     </div>
                                                 </div>

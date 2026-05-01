@@ -97,9 +97,7 @@ function KitStepInternal({
                 {kit.descricao && (
                   <p className="text-sm font-medium text-slate-500 mt-2">{kit.descricao}</p>
                 )}
-                {kit.valor !== undefined && kit.valor > 0 && (
-                  <p className="text-lg font-black text-[#274BB5] mt-2">{formatarPreco(kit.valor)}</p>
-                )}
+                <p className="text-lg font-black text-[#274BB5] mt-2">{formatarPreco(kit.valor ?? 0)}</p>
               </div>
               <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
                 kitSelecionado === kit.id ? "border-[#274BB5] bg-[#274BB5]" : "border-slate-300"
@@ -117,7 +115,7 @@ function KitStepInternal({
           <p className="text-sm font-black text-slate-900 uppercase tracking-widest">Tamanhos do Kit</p>
           {itensObrigatorios.filter(i => i.temTamanhos).map(item => (
             <div key={item.id} className="pt-2">
-              <label className="block text-xs font-bold text-slate-500 mb-3 uppercase tracking-wider">
+              <label className="inline-flex items-center text-xs font-black text-slate-700 mb-3 uppercase tracking-[0.15em] bg-slate-100 px-2.5 py-1 rounded-lg">
                 {item.nome}
               </label>
               <div className="flex flex-wrap gap-2">

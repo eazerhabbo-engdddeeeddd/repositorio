@@ -139,16 +139,19 @@ export async function kitsRoutes(app: FastifyInstance) {
   });
 
   // GET /api/kits/evento/:eventoId - Listar kits de um evento
-  app.get<{ Params: { eventoId: string }; Querystring: { minimal?: string; categoriaId?: string } }>(
+  app.get<{ Params: { eventoId: string }; Querystring: { minimal?: string; categoriaId?: string; admin?: string } }>(
     '/evento/:eventoId',
     async (request, reply) => {
       try {
         const { eventoId } = request.params;
         const minimal = request.query.minimal === 'true';
         const { categoriaId } = request.query;
+        const isAdmin = request.query.admin === 'true';
 
-        // Cache-Control: CDN cacheia por 60s, browser por 30s
-        reply.header('Cache-Control', 'public, s-maxage=60, max-age=30, stale-while-revalidate=300');
+        // Cache-Control: CDN cacheia por 60s, browser por 30s (nunca cachear para admin)
+        if (!isAdmin) {
+          reply.header('Cache-Control', 'public, s-maxage=60, max-age=30, stale-while-revalidate=300');
+        }
 
         // Verificar se evento existe
         const evento = await prisma.evento.findUnique({
@@ -172,7 +175,10 @@ export async function kitsRoutes(app: FastifyInstance) {
           return { kits };
         }
 
-        const whereKits = categoriaId
+        // Admin bypassa o filtro de PDV para ver todos os kits do evento
+        const whereKits = isAdmin
+          ? { eventoId, ativo: true }
+          : categoriaId
           ? {
               eventoId,
               ativo: true,

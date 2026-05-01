@@ -23,6 +23,7 @@ export interface ItemKit {
   quantidadeExtra: number;
   tamanhos: Tamanho[];
   ordem: number;
+  itemEventoId?: string;
 }
 
 export interface Kit {

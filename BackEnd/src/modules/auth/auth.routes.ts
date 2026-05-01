@@ -195,6 +195,72 @@ export async function authRoutes(app: FastifyInstance) {
     }
   });
 
+  // ── POST /api/auth/verificar-cpf ──────────────────────────────────────────
+  app.post('/verificar-cpf', { config: { rateLimit: { max: 20, timeWindow: '15 minutes' } } }, async (request, reply) => {
+    const schema = z.object({ cpf: z.string().length(11, 'CPF deve ter 11 dígitos') });
+    let cpf: string;
+    try {
+      ({ cpf } = schema.parse(request.body));
+    } catch {
+      return reply.status(400).send({ error: 'CPF inválido', statusCode: 400 });
+    }
+
+    const usuario = await prisma.usuario.findUnique({
+      where: { cpf },
+      select: { id: true, status: true, senha: true },
+    });
+
+    if (!usuario || usuario.status !== 'ATIVO') {
+      return reply.send({ temCadastro: false, temSenha: false });
+    }
+
+    return reply.send({ temCadastro: true, temSenha: !!usuario.senha });
+  });
+
+  // ── POST /api/auth/login-cpf ───────────────────────────────────────────────
+  app.post('/login-cpf', { config: { rateLimit: rateLimitCritico } }, async (request, reply) => {
+    const schema = z.object({
+      cpf: z.string().length(11, 'CPF deve ter 11 dígitos'),
+      senha: z.string().min(1, 'Senha é obrigatória'),
+    });
+
+    let body: z.infer<typeof schema>;
+    try {
+      body = schema.parse(request.body);
+    } catch {
+      return reply.status(400).send({ error: 'Dados inválidos', statusCode: 400 });
+    }
+
+    const usuario = await prisma.usuario.findUnique({
+      where: { cpf: body.cpf },
+      select: {
+        id: true, nome: true, email: true, senha: true, tipo: true, status: true, avatar: true,
+        cpf: true, telefone: true, dataNascimento: true, sexo: true, cidade: true, estado: true,
+        colaboradorPdv: { select: { id: true } },
+      },
+    });
+
+    if (!usuario || usuario.status !== 'ATIVO' || !usuario.senha) {
+      logSecurityEvent({ event: 'LOGIN_FAILED', ip: request.ip, userAgent: request.headers['user-agent'], route: '/api/auth/login-cpf', details: { cpf: body.cpf } });
+      return reply.status(401).send({ error: 'CPF ou senha incorretos', statusCode: 401 });
+    }
+
+    const senhaValida = await comparePassword(body.senha, usuario.senha);
+    if (!senhaValida) {
+      logSecurityEvent({ event: 'LOGIN_FAILED', ip: request.ip, userAgent: request.headers['user-agent'], route: '/api/auth/login-cpf', details: { cpf: body.cpf } });
+      return reply.status(401).send({ error: 'CPF ou senha incorretos', statusCode: 401 });
+    }
+
+    await emitirSessao(reply, { id: usuario.id, tipo: usuario.tipo }, false, request.ip, request.headers['user-agent'] || 'unknown');
+
+    logSecurityEvent({ event: 'LOGIN_OK', ip: request.ip, userAgent: request.headers['user-agent'], userId: usuario.id, userTipo: usuario.tipo, route: '/api/auth/login-cpf' });
+
+    await prisma.usuario.update({ where: { id: usuario.id }, data: { ultimoAcesso: new Date() } });
+
+    const { senha: _, colaboradorPdv, ...usuarioSemSenha } = usuario;
+    return reply.send({ success: true, usuario: { ...usuarioSemSenha, isColaboradorPdv: !!colaboradorPdv } });
+  });
+
   // ── GET /api/auth/me ───────────────────────────────────────────────────────
   app.get('/me', async (request: any, reply) => {
     try {

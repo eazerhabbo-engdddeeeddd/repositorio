@@ -140,10 +140,11 @@ function BeneficiarioStepInternal({
   const [erroForm, setErroForm] = useState<string | null>(null);
   const { buscarPorCpf, cpfStatus, resetCpfStatus } = useCpfLookup();
 
-  function validarEMontar(): { ok: true; beneficiario: BeneficiarioPayload; vincularCpf: boolean } | { ok: false; erro: string } {
-    if (!tipoDestino) return { ok: false, erro: "Selecione para quem é o ingresso" };
+  function validarEMontar(overrideTipoDestino?: "eu" | "outro"): { ok: true; beneficiario: BeneficiarioPayload; vincularCpf: boolean } | { ok: false; erro: string } {
+    const destino = overrideTipoDestino ?? tipoDestino;
+    if (!destino) return { ok: false, erro: "Selecione para quem é o ingresso" };
 
-    if (tipoDestino === "outro") {
+    if (destino === "outro") {
       if (!formBenef.nome.trim()) return { ok: false, erro: "Nome completo é obrigatório" };
       if (formBenef.nome.trim().length < 3) return { ok: false, erro: "Nome deve ter pelo menos 3 caracteres" };
       if (!formBenef.email.trim()) return { ok: false, erro: "Email é obrigatório" };
@@ -239,23 +240,32 @@ function BeneficiarioStepInternal({
     };
   }
 
-  async function handleAvancar() {
-    const r = validarEMontar();
+  async function handleAvancar(overrideTipoDestino?: "eu" | "outro") {
+    const r = validarEMontar(overrideTipoDestino);
     if (!r.ok) { setErroForm(r.erro); return; }
     setErroForm(null);
-    await onAdicionarInscricao({
-      beneficiario: r.beneficiario,
-      vincularCpf: r.vincularCpf,
-      tipoDestino: tipoDestino!,
-      cache: { formBenef, tipoDestino },
-    });
+    try {
+      await onAdicionarInscricao({
+        beneficiario: r.beneficiario,
+        vincularCpf: r.vincularCpf,
+        tipoDestino: overrideTipoDestino ?? tipoDestino!,
+        cache: { formBenef, tipoDestino: overrideTipoDestino ?? tipoDestino },
+      });
+    } catch (err) {
+      setErroForm(err instanceof Error ? err.message : "Erro ao adicionar inscrição");
+    }
+  }
+
+  function handleParaMim() {
+    setTipoDestino("eu");
+    setErroForm(null);
+    // Se o perfil está completo, submete imediatamente sem mostrar formulário
+    if (usuario && usuario.cpf && usuario.dataNascimento && usuario.telefone) {
+      handleAvancar("eu");
+    }
   }
 
   function handleEscolherOutro() {
-    if (!usuario) {
-      window.location.href = `/login?redirect=/eventos/${slug}/inscricao?categoria=${categoriaSelec.id}`;
-      return;
-    }
     setTipoDestino("outro");
     setErroForm(null);
   }
@@ -280,8 +290,9 @@ function BeneficiarioStepInternal({
         {/* Para mim — escondido quando o usuário logado não é ATLETA */}
         {!bloquearParaMim && (
           <button
-            onClick={() => { setTipoDestino("eu"); setErroForm(null); }}
-            className={`rounded-[2rem] border-2 p-6 sm:p-8 text-left transition-all duration-300 cursor-pointer relative overflow-hidden ${
+            onClick={handleParaMim}
+            disabled={salvando}
+            className={`rounded-[2rem] border-2 p-6 sm:p-8 text-left transition-all duration-300 cursor-pointer relative overflow-hidden disabled:opacity-60 ${
               tipoDestino === "eu"
                 ? "border-[#274BB5] bg-white shadow-[0_8px_30px_rgb(39,75,181,0.12)]"
                 : "border-slate-100 bg-white hover:border-slate-300 shadow-sm"
@@ -294,9 +305,7 @@ function BeneficiarioStepInternal({
               <User className="w-6 h-6" />
             </div>
             <p className="font-black text-xl text-slate-900">Para mim</p>
-            {usuario
-              ? <p className="text-sm font-semibold text-slate-500 mt-2">{usuario.nome}</p>
-              : <p className="text-sm font-medium text-slate-400 mt-2">Usar meus dados cadastrados</p>}
+            <p className="text-sm font-semibold text-slate-500 mt-2">{usuario?.nome ?? "Usar meus dados cadastrados"}</p>
           </button>
         )}
 
@@ -320,7 +329,8 @@ function BeneficiarioStepInternal({
         </button>
       </div>
 
-      {tipoDestino && (
+      {/* Só mostra o formulário quando necessário: "outro" sempre, "eu" só se perfil incompleto */}
+      {tipoDestino && !(tipoDestino === "eu" && usuario && usuario.cpf && usuario.dataNascimento && usuario.telefone) && (
         <div className="space-y-6 bg-white shadow-sm rounded-[2rem] p-6 sm:p-8 border border-slate-100 relative overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-[#274BB5] to-[#60A5FA]" />
 
@@ -333,7 +343,7 @@ function BeneficiarioStepInternal({
               buscarPorCpf={buscarPorCpf}
               resetCpfStatus={resetCpfStatus}
             />
-          ) : tipoDestino ? (
+          ) : tipoDestino === "outro" ? (
             <FormOutro
               formBenef={formBenef}
               setFormBenef={setFormBenef}
@@ -354,7 +364,7 @@ function BeneficiarioStepInternal({
 
       <div className="flex gap-4 pt-4">
         <button
-          onClick={handleAvancar}
+          onClick={() => handleAvancar()}
           disabled={salvando}
           className="flex-1 flex items-center justify-center gap-3 bg-[#274BB5] hover:bg-[#163FB8] disabled:opacity-50 text-white font-black text-lg rounded-2xl py-4 transition-all shadow-[0_8px_20px_rgb(39,75,181,0.25)] hover:shadow-[0_12px_25px_rgb(39,75,181,0.35)] active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed"
         >

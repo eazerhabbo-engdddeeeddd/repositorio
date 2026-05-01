@@ -165,7 +165,7 @@ export async function kitsRoutes(app: FastifyInstance) {
 
         if (minimal) {
           const kits = await prisma.kit.findMany({
-            where: { eventoId, ativo: true },
+            where: { eventoId, ativo: true, NOT: { habilitadoParaPdv: true } },
             select: { id: true, nome: true, ordem: true },
             orderBy: { ordem: 'asc' },
           });
@@ -176,12 +176,13 @@ export async function kitsRoutes(app: FastifyInstance) {
           ? {
               eventoId,
               ativo: true,
+              NOT: { habilitadoParaPdv: true },
               OR: [
                 { categoriaLinks: { some: { categoriaId } } },
                 { categoriaLinks: { none: {} } },
               ],
             }
-          : { eventoId, ativo: true };
+          : { eventoId, ativo: true, NOT: { habilitadoParaPdv: true } };
 
         const kits = await prisma.kit.findMany({
           where: whereKits,

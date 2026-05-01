@@ -25,6 +25,7 @@ import { PixPaymentView } from "./_components/PixPaymentView";
 import { ConfirmadoView } from "./_components/ConfirmadoView";
 import { OrderSummary } from "./_components/OrderSummary";
 import { usePixPolling } from "./_components/usePixPolling";
+import { AuthGate, type AuthUsuario } from "./_components/AuthGate";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -269,8 +270,7 @@ function InscricaoContent() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setErroForm(data.error ?? "Erro ao adicionar inscrição");
-        return;
+        throw new Error(data.error ?? "Erro ao adicionar inscrição");
       }
 
       setPedido(data);
@@ -469,7 +469,15 @@ function InscricaoContent() {
             )}
 
             <div className="bg-white rounded-[2rem] border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6 sm:p-10">
-              {fase === "carrinho" && step === "kit" && (
+              {fase === "carrinho" && !auth.user && (
+                <AuthGate
+                  onAuthenticated={(u: AuthUsuario) => {
+                    auth.setUser(u as Parameters<typeof auth.setUser>[0]);
+                  }}
+                />
+              )}
+
+              {fase === "carrinho" && auth.user && step === "kit" && (
                 <KitStep
                   kitsDisponiveis={kitsDisponiveis}
                   kitSelecionado={kitSelecionado}
@@ -484,7 +492,7 @@ function InscricaoContent() {
                 />
               )}
 
-              {fase === "carrinho" && step === "modalidade" && (
+              {fase === "carrinho" && auth.user && step === "modalidade" && (
                 <ModalidadeStep
                   modalidades={modalidadesDoKit}
                   selectedId={modalidadeSelecionada?.id}
@@ -496,7 +504,7 @@ function InscricaoContent() {
                 />
               )}
 
-              {fase === "carrinho" && step === "beneficiario" && modalidadeSelecionada && (
+              {fase === "carrinho" && auth.user && step === "beneficiario" && modalidadeSelecionada && (
                 <BeneficiarioStep
                   usuario={usuario}
                   categoriaSelec={{ id: modalidadeSelecionada.id, nome: modalidadeSelecionada.nome, tipo: modalidadeSelecionada.tipo }}

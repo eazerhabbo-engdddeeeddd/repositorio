@@ -14,13 +14,16 @@ interface PixPaymentViewProps {
   pagamento: PixPagamento;
   expiraEm: string | null;
   onExpire: () => void;
+  pixGerando?: boolean;
 }
 
 function formatarPreco(centavos: number): string {
   return `R$ ${(centavos / 100).toFixed(2).replace(".", ",")}`;
 }
 
-function PixPaymentViewInternal({ pagamento, expiraEm, onExpire }: PixPaymentViewProps) {
+function PixPaymentViewInternal({ pagamento, expiraEm, onExpire, pixGerando }: PixPaymentViewProps) {
+  const gerandoQr = pixGerando || (!pagamento.pixQrCodeBase64 && !pagamento.pixCopiaECola);
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-right-8 duration-500">
       <div className="text-center">
@@ -32,6 +35,14 @@ function PixPaymentViewInternal({ pagamento, expiraEm, onExpire }: PixPaymentVie
           Valor total: <span className="font-black text-slate-900">{formatarPreco(pagamento.valor)}</span>
         </p>
       </div>
+
+      {gerandoQr && (
+        <div className="flex flex-col items-center gap-3 py-8">
+          <Loader2 className="w-10 h-10 animate-spin text-[#274BB5]" />
+          <p className="text-sm font-semibold text-slate-600 text-center">Gerando seu QR Code PIX…</p>
+          <p className="text-xs text-slate-400 text-center">Isso pode levar alguns segundos</p>
+        </div>
+      )}
 
       {pagamento.pixQrCodeBase64 && (
         <div className="flex justify-center">
@@ -70,10 +81,12 @@ function PixPaymentViewInternal({ pagamento, expiraEm, onExpire }: PixPaymentVie
         </div>
       )}
 
-      <div className="flex items-center justify-center gap-3 text-slate-500 font-medium text-sm pt-4">
-        <Loader2 className="w-4 h-4 animate-spin text-[#274BB5]" />
-        Aguardando confirmação do pagamento...
-      </div>
+      {!gerandoQr && (
+        <div className="flex items-center justify-center gap-3 text-slate-500 font-medium text-sm pt-4">
+          <Loader2 className="w-4 h-4 animate-spin text-[#274BB5]" />
+          Aguardando confirmação do pagamento...
+        </div>
+      )}
     </div>
   );
 }

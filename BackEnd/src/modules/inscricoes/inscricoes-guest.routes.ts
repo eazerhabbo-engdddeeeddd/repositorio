@@ -470,14 +470,25 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
         }
 
         if (pixFalhou || !pixResult) {
-          // Inscrição permanece RESERVADA — worker a expirará se não houver retry
-          console.error(`[GuestInscricao] PIX falhou após 3 tentativas: inscricaoId=${inscricao.id}`);
-          return reply.status(500).send({
-            error: 'Não foi possível gerar o PIX no momento. Tente novamente.',
-            code: 'PIX_FALHOU',
+          // Gateway indisponível: criar pagamento pendente e deixar worker gerar o PIX assincronamente
+          console.error(`[GuestInscricao] PIX falhou após 3 tentativas — pagamento pendente criado: inscricaoId=${inscricao.id}`);
+          const pagamentoPendente = await prisma.pagamento.create({
+            data: {
+              inscricaoId: inscricao.id,
+              gatewaySource: env.PAYMENT_GATEWAY === 'asaas' ? 'ASAAS' : 'MERCADOPAGO',
+              valor: inscricao.valorFinal,
+              valorLiquido: inscricao.valorFinal,
+              metodoPagamento: 'PIX',
+              status: 'PENDENTE',
+              expiresEm: reservaExpiraEm,
+            },
+          });
+          return reply.status(202).send({
+            pixPendente: true,
             inscricaoId: inscricao.id,
+            pagamentoId: pagamentoPendente.id,
             reservaExpiraEm,
-            statusCode: 500,
+            statusCode: 202,
           });
         }
 

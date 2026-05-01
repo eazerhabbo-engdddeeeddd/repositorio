@@ -1051,14 +1051,26 @@ export async function pedidosRoutes(app: FastifyInstance) {
         }
 
         if (pixFalhou || !pixResult) {
-          // Reverter para RASCUNHO (e reverter cupom)
-          await prisma.$transaction(async (tx) => {
-            await tx.pedido.update({ where: { id: pedidoId }, data: { status: 'RASCUNHO', expiraEm: pedido.expiraEm } });
-            if (pedido.cupom) {
-              await tx.cupom.update({ where: { id: pedido.cupom.id }, data: { quantidadeUsada: { decrement: 1 } } });
-            }
+          // Gateway indisponível: criar pagamento pendente e deixar worker gerar o PIX assincronamente
+          console.error(`[Pedido] PIX falhou após 3 tentativas — pagamento pendente criado: pedidoId=${pedidoId}`);
+          const pagamentoPendente = await prisma.pagamento.create({
+            data: {
+              pedidoId,
+              gatewaySource: env.PAYMENT_GATEWAY === 'asaas' ? 'ASAAS' : 'MERCADOPAGO',
+              valor: pedido.valorFinal,
+              valorLiquido: pedido.valorFinal,
+              metodoPagamento: 'PIX',
+              status: 'PENDENTE',
+              expiresEm: pixExpiraEm,
+            },
           });
-          return reply.status(500).send({ error: 'Não foi possível gerar o PIX. Tente novamente.', code: 'PIX_FALHOU', statusCode: 500 });
+          return reply.status(202).send({
+            pixPendente: true,
+            pagamentoId: pagamentoPendente.id,
+            expiraEm: pixExpiraEm,
+            pix: null,
+            status: 'PENDENTE',
+          });
         }
 
         const pagamento = await prisma.pagamento.create({

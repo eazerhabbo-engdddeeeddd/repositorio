@@ -148,6 +148,7 @@ function InscricaoContent() {
   const [parcelas, setParcelas] = useState(1);
   const [checkout3dsUrl, setCheckout3dsUrl] = useState<string | null>(null);
   const [checkout3dsCreq, setCheckout3dsCreq] = useState<string | null>(null);
+  const [pixGerando, setPixGerando] = useState(false);
 
   // ── Carga inicial ────────────────────────────────────────────────────────
 
@@ -208,7 +209,7 @@ function InscricaoContent() {
     return kit.categoriaLinks.map(cl => cl.categoria);
   }, [kitsDisponiveis, kitSelecionado]);
 
-  // ── PIX polling ──────────────────────────────────────────────────────────
+  // ── PIX polling — confirmação de pagamento ───────────────────────────────
   usePixPolling({
     pedidoId: fase === "pagamento" && pedido?.pagamento?.metodoPagamento === "PIX" ? pedido.id : null,
     enabled: fase === "pagamento" && !!pedido?.pagamento && pedido.pagamento.metodoPagamento === "PIX",
@@ -218,6 +219,26 @@ function InscricaoContent() {
       clearCookiePedido(slug);
     }, [slug]),
   });
+
+  // ── PIX polling — geração assíncrona do QR code ──────────────────────────
+  useEffect(() => {
+    if (!pixGerando || fase !== "pagamento" || !pedido) return;
+    let cancelled = false;
+
+    const poll = async () => {
+      if (cancelled) return;
+      const data = await carregarPedido(pedido.id);
+      if (cancelled) return;
+      if (data?.pagamento?.pixQrCode || data?.pagamento?.pixCopiaECola) {
+        setPixGerando(false);
+        return;
+      }
+      if (!cancelled) setTimeout(poll, 5_000);
+    };
+
+    const timer = setTimeout(poll, 3_000);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [pixGerando, fase, pedido?.id, carregarPedido]);
 
   // ── Helpers de fluxo ─────────────────────────────────────────────────────
 
@@ -365,6 +386,7 @@ function InscricaoContent() {
             valor: data.pix?.valorCentavos ?? prev.valorFinal,
           },
         } : null);
+        if (data.pixPendente) setPixGerando(true);
         setFase("pagamento");
         return;
       }
@@ -546,6 +568,7 @@ function InscricaoContent() {
                   }}
                   expiraEm={pedido.expiraEm}
                   onExpire={handleTimerExpire}
+                  pixGerando={pixGerando}
                 />
               )}
 

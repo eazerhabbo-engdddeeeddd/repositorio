@@ -9,6 +9,7 @@ import { iniciarWebhookWorker, pararWebhookWorker } from './workers/webhook.work
 import { iniciarTransferWorker, pararTransferWorker } from './workers/transfer-status.worker.js';
 import { iniciarPixExecWorker, pararPixExecWorker } from './workers/pix-execution.worker.js';
 import { iniciarNotificacaoClaudeWorker, pararNotificacaoClaudeWorker } from './workers/notificacoes-claude.worker.js';
+import { iniciarPixGeradorWorker, pararPixGeradorWorker } from './workers/pix-gerador.worker.js';
 import { getEmailQueue, getWebhookQueue, getNotificacoesQueue, closeEmailQueue, closeWebhookQueue, closeNotificacoesQueue, closeAllSchedulerQueues } from './queues/index.js';
 
 
@@ -115,6 +116,7 @@ async function start() {
       iniciarNotificacaoClaudeWorker();
       await iniciarTransferWorker();
       await iniciarPixExecWorker();
+      iniciarPixGeradorWorker();
     }
 
     console.log(`🚀 Servidor rodando em http://localhost:${env.PORT}`);
@@ -137,6 +139,7 @@ process.on('SIGINT', async () => {
   await pararNotificacaoClaudeWorker();
   await pararTransferWorker();
   await pararPixExecWorker();
+  pararPixGeradorWorker();
 
   await Promise.all([closeEmailQueue(), closeWebhookQueue(), closeNotificacoesQueue(), closeAllSchedulerQueues()]);
   await disconnectDatabase();
@@ -153,6 +156,7 @@ process.on('SIGTERM', async () => {
   await pararNotificacaoClaudeWorker();
   await pararTransferWorker();
   await pararPixExecWorker();
+  pararPixGeradorWorker();
 
   await Promise.all([closeEmailQueue(), closeWebhookQueue(), closeNotificacoesQueue(), closeAllSchedulerQueues()]);
   await disconnectDatabase();

@@ -131,7 +131,7 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
       nome: '',
       descricao: '',
       temTamanhos: false,
-      isOpcional: false,
+      isOpcional: true,
       preco: null,
       quantidade: null,
       quantidadeExtra: 0,
@@ -536,18 +536,18 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
                                 )}
                               </div>
 
-                              <div className={`p-4 rounded-xl border transition-colors ${item.isOpcional ? 'bg-orange-50/50 border-[#ed7424]/30' : 'bg-slate-50 border-transparent'}`}>
+                              <div className={`p-4 rounded-xl border transition-colors ${!item.isOpcional ? 'bg-orange-50/50 border-[#ed7424]/30' : 'bg-slate-50 border-transparent'}`}>
                                 <div className="flex items-start justify-between">
                                   <div>
-                                    <p className="text-sm font-semibold text-slate-800">Escolha Opcional</p>
-                                    <p className="text-[11px] text-slate-500 leading-tight mt-0.5 pr-4">Atleta pode optar por não receber/adicionar na inscrição</p>
+                                    <p className="text-sm font-semibold text-slate-800">Item Obrigatório</p>
+                                    <p className="text-[11px] text-slate-500 leading-tight mt-0.5 pr-4">Atleta não pode optar por não receber/adicionar na inscrição</p>
                                   </div>
                                   <button
                                     type="button"
                                     onClick={() => atualizarItem(kit.id, item.id, 'isOpcional', !item.isOpcional)}
-                                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors mt-0.5 ${item.isOpcional ? 'bg-[#ed7424]' : 'bg-slate-300'}`}
+                                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors mt-0.5 ${!item.isOpcional ? 'bg-[#ed7424]' : 'bg-slate-300'}`}
                                   >
-                                    <span className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${item.isOpcional ? 'translate-x-6' : 'translate-x-1'}`} />
+                                    <span className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${!item.isOpcional ? 'translate-x-6' : 'translate-x-1'}`} />
                                   </button>
                                 </div>
                               </div>

@@ -139,6 +139,7 @@ model Evento {
   pedidos                    Pedido[]
   despesas                   Despesa[]
   asaasSubconta              AsaasSubconta?
+  itensEvento                ItemEvento[]
 
   @@index([slug])
   @@index([status])
@@ -436,6 +437,8 @@ model ItemKit {
   quantidadeExtra Int                @default(0) @map("quantidade_extra") // unidades extras produzidas individualmente
   quantidadeUsada Int                @default(0) @map("quantidade_usada")
   ordem           Int                @default(0)
+  itemEventoId    String?            @map("item_evento_id")
+  itemEvento      ItemEvento?        @relation(fields: [itemEventoId], references: [id])
   criadoEm        DateTime           @default(now()) @map("criado_em")
   atualizadoEm    DateTime           @updatedAt @map("atualizado_em")
   kit             Kit                @relation(fields: [kitId], references: [id], onDelete: Cascade)
@@ -474,6 +477,40 @@ model TamanhoItem {
 
   @@index([itemKitId])
   @@map("tamanhos_item")
+}
+
+model ItemEvento {
+  id              String              @id @default(cuid())
+  eventoId        String              @map("evento_id")
+  nome            String
+  descricao       String?
+  temTamanhos     Boolean             @default(false) @map("tem_tamanhos")
+  quantidadeTotal Int?                @map("quantidade_total")
+  quantidadeUsada Int                 @default(0) @map("quantidade_usada")
+  ordem           Int                 @default(0)
+  criadoEm        DateTime            @default(now()) @map("criado_em")
+  atualizadoEm    DateTime            @updatedAt @map("atualizado_em")
+  evento          Evento              @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  tamanhos        TamanhoItemEvento[]
+  kitsLinks       ItemKit[]
+
+  @@index([eventoId])
+  @@map("itens_evento")
+}
+
+model TamanhoItemEvento {
+  id              String     @id @default(cuid())
+  itemEventoId    String     @map("item_evento_id")
+  nome            String
+  ordem           Int        @default(0)
+  quantidadeTotal Int        @default(0) @map("quantidade_total")
+  quantidadeUsada Int        @default(0) @map("quantidade_usada")
+  criadoEm        DateTime   @default(now()) @map("criado_em")
+  atualizadoEm    DateTime   @updatedAt @map("atualizado_em")
+  itemEvento      ItemEvento @relation(fields: [itemEventoId], references: [id], onDelete: Cascade)
+
+  @@index([itemEventoId])
+  @@map("tamanhos_item_evento")
 }
 
 enum TipoUsuario {

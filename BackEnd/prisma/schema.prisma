@@ -438,7 +438,7 @@ model ItemKit {
   quantidadeUsada Int                @default(0) @map("quantidade_usada")
   ordem           Int                @default(0)
   itemEventoId    String?            @map("item_evento_id")
-  itemEvento      ItemEvento?        @relation(fields: [itemEventoId], references: [id])
+  itemEvento      ItemEvento?        @relation(fields: [itemEventoId], references: [id], onDelete: SetNull)
   criadoEm        DateTime           @default(now()) @map("criado_em")
   atualizadoEm    DateTime           @updatedAt @map("atualizado_em")
   kit             Kit                @relation(fields: [kitId], references: [id], onDelete: Cascade)
@@ -446,6 +446,7 @@ model ItemKit {
   inscricoes      InscricaoItemKit[]
 
   @@index([kitId])
+  @@index([itemEventoId])
   @@map("itens_kit")
 }
 

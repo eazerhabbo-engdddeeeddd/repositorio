@@ -207,8 +207,8 @@ model Inscricao {
   telefone            String
   dataNascimento      DateTime           @map("data_nascimento")
   sexo                String
-  cidade              String
-  estado              String
+  cidade              String?
+  estado              String?
   equipe              String?
   pcd                 Boolean            @default(false)
   tipoPcd             String?            @map("tipo_pcd")

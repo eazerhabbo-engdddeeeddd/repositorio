@@ -29,6 +29,8 @@ export interface BeneficiarioPayload {
   dataNascimento: string;
   telefone: string;
   sexo: string;
+  cidade?: string;
+  estado?: string;
 }
 
 interface BeneficiarioFormState {
@@ -236,6 +238,8 @@ function BeneficiarioStepInternal({
         dataNascimento: usuario.dataNascimento || formBenef.dataNascimento,
         telefone: usuario.telefone || formBenef.telefone,
         sexo: usuario.sexo || formBenef.sexo || "NAO_INFORMAR",
+        cidade: usuario.cidade ?? undefined,
+        estado: usuario.estado ?? undefined,
       },
     };
   }

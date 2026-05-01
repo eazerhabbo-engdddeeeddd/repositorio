@@ -425,7 +425,7 @@ export default function CadastroPage() {
                       <input id="cpf" name="cpf" type="text" required value={formData.cpf} onChange={handleCPFChange} maxLength={14} className={innerInputClass} placeholder="000.000.000-00" />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="telefone" className="block text-sm font-medium text-slate-700 mb-1.5">WhatsApp / Celular</label>
                       <div className={inputClass}>
@@ -470,7 +470,7 @@ export default function CadastroPage() {
                       {buscandoCep && <Loader2 className="h-4 w-4 text-slate-400 shrink-0 animate-spin" />}
                     </div>
                   </div>
-                  <div className="grid grid-cols-[2fr_1fr] gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-[2fr_1fr] gap-3">
                     <div>
                       <label htmlFor="logradouro" className="block text-sm font-medium text-slate-700 mb-1.5">Logradouro</label>
                       <div className={inputClass}>
@@ -497,7 +497,7 @@ export default function CadastroPage() {
                       <input id="bairro" name="bairro" type="text" value={formData.bairro} onChange={handleChange} className={innerInputClass} placeholder="Bairro" />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="cidade" className="block text-sm font-medium text-slate-700 mb-1.5">Cidade</label>
                       <div className={inputClass}>

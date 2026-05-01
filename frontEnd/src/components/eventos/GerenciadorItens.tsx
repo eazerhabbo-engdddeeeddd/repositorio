@@ -239,57 +239,69 @@ export function GerenciadorItens({ eventoId, itens, onChange }: Props) {
 
               {/* Tamanhos com quantidade individual */}
               {item.temTamanhos && (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wide">Tamanhos e Quantidades</label>
+                <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                    <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Tamanhos Disponíveis</p>
                     <button
                       type="button"
                       onClick={() => carregarTamanhosPadrao(item.id)}
-                      className="text-xs text-[#ed7424] hover:underline font-medium"
+                      className="text-xs font-semibold text-[#ed7424] hover:text-[#de5a1a] bg-orange-50 hover:bg-orange-100 px-3 py-1.5 rounded-lg transition-colors"
                     >
-                      + Carregar PP→XGG
+                      Carregar Grade Padrão (PP–XGG)
                     </button>
                   </div>
 
-                  {item.tamanhos.length > 0 && (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {item.tamanhos.map(t => (
-                        <div key={t.id} className="flex items-center gap-2 bg-slate-50 rounded-lg px-3 py-2">
-                          <span className="text-xs font-bold text-slate-700 w-8 shrink-0">{t.nome}</span>
-                          <input
-                            type="number"
-                            min={0}
-                            value={t.quantidadeTotal}
-                            onChange={e => atualizarTamanho(item.id, t.id, 'quantidadeTotal', parseInt(e.target.value) || 0)}
-                            onBlur={() => item.nome.trim() && salvarItem(item)}
-                            className="flex-1 text-xs text-right bg-transparent border-none outline-none text-slate-800 font-medium"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => removerTamanho(item.id, t.id)}
-                            className="text-slate-300 hover:text-red-400 transition-colors"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
+                  {item.tamanhos.length > 0 && (() => {
+                    const totalDistribuido = item.tamanhos.reduce((s, t) => s + (t.quantidadeTotal || 0), 0);
+                    return (
+                      <div className="mb-4 space-y-2">
+                        <div className="flex items-center justify-between text-xs mb-3">
+                          <span className="font-semibold text-slate-600 uppercase tracking-wide">Distribuição por Tamanho</span>
+                          <span className="font-bold text-slate-500">{totalDistribuido} un.</span>
                         </div>
-                      ))}
-                    </div>
-                  )}
+                        <div className="grid grid-cols-3 gap-3">
+                          {item.tamanhos.map(t => (
+                            <div key={t.id} className="flex flex-col gap-1 bg-white border border-slate-200 rounded-xl p-2.5">
+                              <span className="text-xs font-bold text-slate-700 truncate leading-tight">{t.nome}</span>
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  value={t.quantidadeTotal}
+                                  onChange={e => atualizarTamanho(item.id, t.id, 'quantidadeTotal', parseInt(e.target.value) || 0)}
+                                  onBlur={() => item.nome.trim() && salvarItem(item)}
+                                  className="flex-1 min-w-0 w-full px-2 py-1.5 text-sm border border-slate-200 rounded-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#ed7424]/30 focus:border-[#ed7424]"
+                                />
+                                <span className="text-[10px] text-slate-400 shrink-0">un.</span>
+                                <button
+                                  type="button"
+                                  onClick={() => removerTamanho(item.id, t.id)}
+                                  className="p-1 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors shrink-0"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
 
-                  <div className="flex gap-2">
+                  <div className="flex items-center shrink-0">
                     <input
                       value={novoTamanho[item.id] ?? ''}
                       onChange={e => setNovoTamanho(prev => ({ ...prev, [item.id]: e.target.value }))}
                       onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); adicionarTamanho(item.id, novoTamanho[item.id] ?? ''); } }}
-                      placeholder="Ex: ÚNICO"
-                      className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] transition-all"
+                      placeholder="Ex: G2..."
+                      className="w-24 px-3 py-1.5 bg-white border border-slate-200 rounded-l-lg text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#ed7424] focus:z-10 relative"
                     />
                     <button
                       type="button"
                       onClick={() => adicionarTamanho(item.id, novoTamanho[item.id] ?? '')}
-                      className="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-medium text-slate-700 transition-colors"
+                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 border border-slate-800 text-white text-sm font-semibold rounded-r-lg transition-colors z-0"
                     >
-                      Adicionar
+                      Add
                     </button>
                   </div>
                 </div>

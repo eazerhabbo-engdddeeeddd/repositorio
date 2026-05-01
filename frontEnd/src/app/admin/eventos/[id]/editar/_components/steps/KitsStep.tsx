@@ -3,6 +3,7 @@
 import type { FormData, Modalidade } from "../../page";
 import { GerenciadorKits, Kit } from "@/components/eventos/GerenciadorKits";
 import { Package } from "lucide-react";
+import type { ItemEvento } from "@/types/item-evento";
 
 interface Props {
     formData: FormData;
@@ -13,6 +14,7 @@ interface Props {
     modalidades: Modalidade[];
     kitCatLinks: Record<string, string[]>;
     onKitCatLinksChange: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
+    itensEvento: ItemEvento[];
 }
 
 const inputCls = "w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ed7424]/20 focus:border-[#ed7424] transition-all";
@@ -27,7 +29,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
     );
 }
 
-export function KitsStep({ formData, handleChange, kits, setKits, modalidades, kitCatLinks, onKitCatLinksChange }: Props) {
+export function KitsStep({ formData, handleChange, kits, setKits, modalidades, kitCatLinks, onKitCatLinksChange, itensEvento }: Props) {
     return (
         <div className="space-y-6">
             {/* Kits */}
@@ -55,6 +57,7 @@ export function KitsStep({ formData, handleChange, kits, setKits, modalidades, k
                         modalidades={modalidades}
                         kitCatLinks={kitCatLinks}
                         onKitCatLinksChange={onKitCatLinksChange}
+                        itensEvento={itensEvento}
                     />
                 </div>
             </div>

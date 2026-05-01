@@ -18,6 +18,7 @@ import {
   ChevronRight,
   ChevronLeft,
   Eye,
+  Box,
 } from "lucide-react";
 import { Kit } from "@/components/eventos/GerenciadorKits";
 import { apiFetch, API_BASE } from "@/lib/api";
@@ -98,6 +99,8 @@ import { KitsStep } from "./_components/steps/KitsStep";
 import { CouponsStep } from "./_components/steps/CouponsStep";
 import { MediaStep } from "./_components/steps/MediaStep";
 import { ConfigStep } from "./_components/steps/ConfigStep";
+import { ItensStep } from "./_components/steps/ItensStep";
+import type { ItemEvento } from "@/types/item-evento";
 
 // ─── STEPPER CONFIG ─────────────────────────────────────────────────────────
 const STEPS = [
@@ -105,10 +108,11 @@ const STEPS = [
   { id: 2, label: "Datas e Inscrições", icon: Users, short: "Datas" },
   { id: 3, label: "Localização", icon: MapPin, short: "Local" },
   { id: 4, label: "Modalidades", icon: ChevronRight, short: "Modal." },
-  { id: 5, label: "Kits e Retirada", icon: Package, short: "Kits" },
-  { id: 6, label: "Cupons", icon: Ticket, short: "Cupons" },
-  { id: 7, label: "Mídia e Imagens", icon: ImageIcon, short: "Mídia" },
-  { id: 8, label: "Configurações", icon: Settings, short: "Config" },
+  { id: 5, label: "Itens", icon: Box, short: "Itens" },
+  { id: 6, label: "Kits e Retirada", icon: Package, short: "Kits" },
+  { id: 7, label: "Cupons", icon: Ticket, short: "Cupons" },
+  { id: 8, label: "Mídia e Imagens", icon: ImageIcon, short: "Mídia" },
+  { id: 9, label: "Configurações", icon: Settings, short: "Config" },
 ];
 
 // ─── STATUS LABELS ───────────────────────────────────────────────────────────
@@ -154,6 +158,9 @@ export default function EditarEventoPage() {
   // ── Kits
   const [kits, setKits] = useState<Kit[]>([]);
   const [kitsOriginais, setKitsOriginais] = useState<Kit[]>([]);
+
+  // ── Itens do Evento
+  const [itensEvento, setItensEvento] = useState<ItemEvento[]>([]);
 
   // ── Kit↔Categoria links  (kitId → catIds[])
   const [kitCatLinks, setKitCatLinks] = useState<Record<string, string[]>>({});
@@ -270,12 +277,21 @@ export default function EditarEventoPage() {
                   temTamanhos: item.temTamanhos, isOpcional: item.isOpcional ?? false,
                   preco: item.preco ?? null, quantidade: item.quantidade ?? null,
                   quantidadeExtra: item.quantidadeExtra ?? 0, ordem: item.ordem,
+                  itemEventoId: item.itemEventoId ?? undefined,
                   tamanhos: item.tamanhos.map((t: any) => ({ id: t.id, nome: t.nome, ordem: t.ordem })),
                 })),
               }));
               setKits(loaded);
               setKitsOriginais(loaded);
             }
+          }
+        } catch { }
+
+        try {
+          const itensRes = await apiFetch(`/itens-evento/evento/${eventoId}`);
+          if (itensRes.ok) {
+            const itensData = await itensRes.json();
+            setItensEvento(itensData.itens ?? []);
           }
         } catch { }
 
@@ -953,7 +969,8 @@ export default function EditarEventoPage() {
                 handleChange={handleChange}
               />
             )}
-            {step === 5 && (
+            {step === 5 && <ItensStep eventoId={eventoId} itensEvento={itensEvento} setItensEvento={setItensEvento} />}
+            {step === 6 && (
               <KitsStep
                 formData={formData}
                 setFormData={setFormData}
@@ -965,7 +982,7 @@ export default function EditarEventoPage() {
                 onKitCatLinksChange={setKitCatLinks}
               />
             )}
-            {step === 6 && (
+            {step === 7 && (
               <CouponsStep
                 cupons={cupons}
                 setCupons={setCupons}
@@ -973,7 +990,7 @@ export default function EditarEventoPage() {
                 setCuponsParaDeletar={setCuponsParaDeletar}
               />
             )}
-            {step === 7 && (
+            {step === 8 && (
               <MediaStep
                 formData={formData}
                 setFormData={setFormData}
@@ -986,7 +1003,7 @@ export default function EditarEventoPage() {
                 uploadVideo={uploadVideo}
               />
             )}
-            {step === 8 && (
+            {step === 9 && (
               <ConfigStep
                 formData={formData}
                 setFormData={setFormData}

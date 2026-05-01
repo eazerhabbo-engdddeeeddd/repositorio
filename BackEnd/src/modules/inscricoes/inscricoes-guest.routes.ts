@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/database.js';
 import { reservationService } from '../../services/reservation.service.js';
 import { paymentGateway } from '../../services/gateway/index.js';
@@ -412,7 +413,7 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
                 await decrementarEstoqueItemEvento(
                   item.id,
                   item.temTamanhos ? (body.tamanhoKit ?? null) : null,
-                  tx
+                  tx as unknown as Prisma.TransactionClient
                 );
               }
             }
@@ -432,7 +433,7 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
                 where: { id: extra.itemId },
                 data: { quantidadeUsada: { increment: 1 } },
               });
-              await decrementarEstoqueItemEvento(extra.itemId, extra.tamanho ?? null, tx);
+              await decrementarEstoqueItemEvento(extra.itemId, extra.tamanho ?? null, tx as unknown as Prisma.TransactionClient);
             }
 
             return nova;

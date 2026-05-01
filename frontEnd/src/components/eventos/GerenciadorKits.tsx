@@ -137,6 +137,7 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
   const vincularItem = (kitId: string, itemEvento: ItemEvento) => {
     const kit = kits.find(k => k.id === kitId);
     if (!kit) return;
+    if (kit.itens.some(i => i.itemEventoId === itemEvento.id)) return;
     const novoItem: ItemKit = {
       id: Date.now().toString(),
       nome: itemEvento.nome,
@@ -503,8 +504,9 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
                                   type="text"
                                   placeholder="Opcional. Ex: 100% Poliamida"
                                   value={item.descricao}
-                                  onChange={e => atualizarItem(kit.id, item.id, 'descricao', e.target.value)}
-                                  className={inputClass}
+                                  onChange={e => !item.itemEventoId && atualizarItem(kit.id, item.id, 'descricao', e.target.value)}
+                                  readOnly={!!item.itemEventoId}
+                                  className={item.itemEventoId ? `${inputClass} cursor-default opacity-70` : inputClass}
                                 />
                               </div>
 
@@ -517,13 +519,15 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
                                     type="number"
                                     placeholder="Obrigatório"
                                     min="1"
-                                    required
+                                    required={!item.itemEventoId}
                                     value={item.quantidade ?? ''}
                                     onChange={e => {
+                                      if (item.itemEventoId) return;
                                       const val = parseInt(e.target.value);
                                       atualizarItem(kit.id, item.id, 'quantidade', isNaN(val) ? null : val);
                                     }}
-                                    className={inputClass}
+                                    readOnly={!!item.itemEventoId}
+                                    className={item.itemEventoId ? `${inputClass} cursor-default opacity-70` : inputClass}
                                   />
                                 </div>
                               )}

@@ -60,8 +60,10 @@ const atualizarKitSchema = z.object({
 // HELPERS
 // ============================================
 
+type PrismaTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
 async function sincronizarTamanhosDeItemEvento(
-  tx: any,
+  tx: PrismaTx,
   itemKitId: string,
   itemEventoId: string
 ): Promise<void> {
@@ -74,7 +76,7 @@ async function sincronizarTamanhosDeItemEvento(
   await tx.tamanhoItem.deleteMany({ where: { itemKitId } });
   if (itemEvento.tamanhos.length > 0) {
     await tx.tamanhoItem.createMany({
-      data: itemEvento.tamanhos.map((t: any) => ({
+      data: itemEvento.tamanhos.map((t) => ({
         itemKitId,
         nome: t.nome,
         ordem: t.ordem,
@@ -153,28 +155,38 @@ export async function kitsRoutes(app: FastifyInstance) {
       });
 
       // Sync tamanhos for items linked to ItemEvento
-      for (let i = 0; i < kit.itens.length; i++) {
-        const itemEvId = data.kit.itens[i]?.itemEventoId;
-        if (itemEvId) {
+      for (const itemCriado of kit.itens) {
+        if (itemCriado.itemEventoId) {
           const itemEvento = await prisma.itemEvento.findUnique({
-            where: { id: itemEvId },
+            where: { id: itemCriado.itemEventoId },
             select: { temTamanhos: true },
           });
           await prisma.$transaction(async (tx) => {
             if (itemEvento?.temTamanhos) {
-              await sincronizarTamanhosDeItemEvento(tx, kit.itens[i].id, itemEvId);
+              await sincronizarTamanhosDeItemEvento(tx, itemCriado.id, itemCriado.itemEventoId!);
             }
             await tx.itemKit.update({
-              where: { id: kit.itens[i].id },
+              where: { id: itemCriado.id },
               data: { temTamanhos: itemEvento?.temTamanhos ?? false },
             });
           });
         }
       }
 
+      // Re-fetch after sync to return correct temTamanhos
+      const kitAtualizado = await prisma.kit.findUniqueOrThrow({
+        where: { id: kit.id },
+        include: {
+          itens: {
+            include: { tamanhos: { orderBy: { ordem: 'asc' } } },
+            orderBy: { ordem: 'asc' },
+          },
+        },
+      });
+
       return reply.status(201).send({
         message: 'Kit criado com sucesso',
-        kit,
+        kit: kitAtualizado,
       });
     } catch (error) {
       if (error instanceof z.ZodError) {

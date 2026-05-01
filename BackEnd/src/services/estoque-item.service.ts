@@ -1,18 +1,20 @@
-import { PrismaClient } from '@prisma/client';
-
-type PrismaTx = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
+import { Prisma } from '@prisma/client';
 
 export async function decrementarEstoqueItemEvento(
   itemKitId: string,
   tamanho: string | null,
-  tx: PrismaTx
+  tx: Prisma.TransactionClient
 ): Promise<void> {
   const itemKit = await tx.itemKit.findUnique({
     where: { id: itemKitId },
     select: { itemEventoId: true, temTamanhos: true },
   });
 
-  if (!itemKit?.itemEventoId) return;
+  if (!itemKit) {
+    console.error(`[decrementarEstoqueItemEvento] itemKit não encontrado: ${itemKitId}`);
+    return;
+  }
+  if (!itemKit.itemEventoId) return;
 
   if (tamanho && itemKit.temTamanhos) {
     await tx.tamanhoItemEvento.updateMany({

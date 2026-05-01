@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Plus, Trash2, ChevronDown, ChevronUp, Package, Users, DollarSign, Check } from 'lucide-react';
 import type { Modalidade } from '@/app/admin/eventos/[id]/editar/page';
+import type { ItemEvento } from '@/types/item-evento';
 
 // Tipos
 export interface Tamanho {
@@ -43,6 +44,7 @@ interface GerenciadorKitsProps {
   modalidades?: Modalidade[];
   kitCatLinks?: Record<string, string[]>;
   onKitCatLinksChange?: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
+  itensEvento?: ItemEvento[];
 }
 
 const inputClass = "w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-[#ed7424]/10 focus:border-[#ed7424] transition-all";
@@ -70,9 +72,17 @@ function PriceInput({ value, onChange, className = "" }: { value: number; onChan
   );
 }
 
-export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks = {}, onKitCatLinksChange }: GerenciadorKitsProps) {
+export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks = {}, onKitCatLinksChange, itensEvento = [] }: GerenciadorKitsProps) {
   const [kitExpandido, setKitExpandido] = useState<string | null>(null);
   const [novoTamanho, setNovoTamanho] = useState<Record<string, string>>({});
+  const [vinculandoKitId, setVinculandoKitId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!vinculandoKitId) return;
+    const handler = () => setVinculandoKitId(null);
+    document.addEventListener('click', handler);
+    return () => document.removeEventListener('click', handler);
+  }, [vinculandoKitId]);
 
   // ── Kits ──────────────────────────────────────────────────────────────────
 
@@ -124,22 +134,29 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
 
   // ── Itens ─────────────────────────────────────────────────────────────────
 
-  const adicionarItem = (kitId: string) => {
+  const vincularItem = (kitId: string, itemEvento: ItemEvento) => {
     const kit = kits.find(k => k.id === kitId);
     if (!kit) return;
     const novoItem: ItemKit = {
       id: Date.now().toString(),
-      nome: '',
-      descricao: '',
-      temTamanhos: false,
+      nome: itemEvento.nome,
+      descricao: itemEvento.descricao ?? '',
+      temTamanhos: itemEvento.temTamanhos,
       isOpcional: true,
       preco: null,
       quantidade: null,
       quantidadeExtra: 0,
-      tamanhos: [],
+      tamanhos: itemEvento.tamanhos.map(t => ({
+        id: t.id,
+        nome: t.nome,
+        ordem: t.ordem,
+        quantidade: t.quantidadeTotal,
+      })),
       ordem: kit.itens.length,
+      itemEventoId: itemEvento.id,
     };
     onChange(kits.map(k => k.id === kitId ? { ...k, itens: [...k.itens, novoItem] } : k));
+    setVinculandoKitId(null);
   };
 
   const atualizarItem = (kitId: string, itemId: string, campo: keyof ItemKit, valor: any) => {
@@ -452,14 +469,20 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
 
                           {/* Item Header */}
                           <div className="px-4 py-3 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row sm:items-center gap-3">
-                            <div className="flex-1">
+                            <div className="flex-1 flex items-center gap-2">
                               <input
                                 type="text"
                                 placeholder={`Nome do item ${i + 1} (ex: Camiseta Técnica)`}
                                 value={item.nome}
-                                onChange={e => atualizarItem(kit.id, item.id, 'nome', e.target.value)}
-                                className="w-full bg-transparent border-0 border-b border-transparent hover:border-slate-300 focus:border-[#ed7424] font-semibold text-slate-800 placeholder-slate-400 text-sm focus:ring-0 focus:outline-none px-0 py-1 transition-colors"
+                                onChange={e => !item.itemEventoId && atualizarItem(kit.id, item.id, 'nome', e.target.value)}
+                                readOnly={!!item.itemEventoId}
+                                className={`w-full bg-transparent border-0 border-b border-transparent font-semibold text-sm focus:ring-0 focus:outline-none px-0 py-1 transition-colors ${item.itemEventoId ? 'text-slate-600 cursor-default' : 'text-slate-800 placeholder-slate-400 hover:border-slate-300 focus:border-[#ed7424]'}`}
                               />
+                              {item.itemEventoId && (
+                                <span className="text-[10px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full shrink-0 ml-2">
+                                  Vinculado
+                                </span>
+                              )}
                             </div>
                             <button
                               type="button"
@@ -553,21 +576,6 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
                                 </div>
                               </div>
 
-                              <div className={`p-4 rounded-xl border transition-colors ${item.temTamanhos ? 'bg-orange-50/50 border-[#ed7424]/30' : 'bg-slate-50 border-transparent'}`}>
-                                <div className="flex items-start justify-between">
-                                  <div>
-                                    <p className="text-sm font-semibold text-slate-800">Possui Tamanhos</p>
-                                    <p className="text-[11px] text-slate-500 leading-tight mt-0.5 pr-2">Roupas, calçados, luvas (PP, P, etc)</p>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => atualizarItem(kit.id, item.id, 'temTamanhos', !item.temTamanhos)}
-                                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors mt-0.5 ${item.temTamanhos ? 'bg-[#ed7424]' : 'bg-slate-300'}`}
-                                  >
-                                    <span className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${item.temTamanhos ? 'translate-x-6' : 'translate-x-1'}`} />
-                                  </button>
-                                </div>
-                              </div>
                             </div>
 
                             {/* Tamanhos */}
@@ -649,15 +657,48 @@ export function GerenciadorKits({ kits, onChange, modalidades = [], kitCatLinks 
                         </div>
                       ))}
 
-                      {/* Botão Adicionar Item */}
-                      <button
-                        type="button"
-                        onClick={() => adicionarItem(kit.id)}
-                        className="w-full py-3.5 border-2 border-dashed border-slate-200 hover:border-[#ed7424]/50 bg-white hover:bg-orange-50/30 rounded-xl text-slate-500 hover:text-[#ed7424] text-sm font-semibold flex items-center justify-center gap-2 transition-all mt-2"
-                      >
-                        <Plus className="w-4 h-4" />
-                        Adicionar novo item ao kit
-                      </button>
+                      {/* Botão Vincular Item */}
+                      <div className="relative mt-2" onClick={e => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); setVinculandoKitId(vinculandoKitId === kit.id ? null : kit.id); }}
+                          className="w-full py-3.5 border-2 border-dashed border-slate-200 hover:border-[#ed7424]/50 bg-white hover:bg-orange-50/30 rounded-xl text-slate-500 hover:text-[#ed7424] text-sm font-semibold flex items-center justify-center gap-2 transition-all"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Vincular Item
+                        </button>
+
+                        {vinculandoKitId === kit.id && (
+                          <div className="absolute bottom-full left-0 right-0 mb-2 bg-white border border-slate-200 rounded-xl shadow-lg z-20 overflow-hidden">
+                            {itensEvento.length === 0 ? (
+                              <div className="px-4 py-3 text-sm text-slate-500 text-center">
+                                Nenhum item cadastrado. Cadastre itens no step &quot;Itens&quot;.
+                              </div>
+                            ) : (
+                              <div className="max-h-48 overflow-y-auto">
+                                {itensEvento.map(ie => (
+                                  <button
+                                    key={ie.id}
+                                    type="button"
+                                    onClick={() => vincularItem(kit.id, ie)}
+                                    className="w-full px-4 py-3 text-left hover:bg-orange-50 transition-colors border-b border-slate-100 last:border-0"
+                                  >
+                                    <p className="text-sm font-semibold text-slate-800">{ie.nome}</p>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                      {ie.temTamanhos
+                                        ? `${ie.tamanhos.length} tamanho(s)`
+                                        : ie.quantidadeTotal != null
+                                          ? `${ie.quantidadeTotal} un. em estoque`
+                                          : 'Sem estoque definido'
+                                      }
+                                    </p>
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
 

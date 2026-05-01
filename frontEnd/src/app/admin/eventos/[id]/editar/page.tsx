@@ -389,6 +389,7 @@ export default function EditarEventoPage() {
               quantidade: item.quantidade ?? null,
               quantidadeExtra: item.quantidadeExtra ?? 0,
               ordem: item.ordem,
+              itemEventoId: item.itemEventoId ?? null,
               tamanhos: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem })),
             })),
           },
@@ -684,6 +685,7 @@ export default function EditarEventoPage() {
                 quantidade: item.quantidade ?? null,
                 quantidadeExtra: item.quantidadeExtra ?? 0,
                 ordem: item.ordem,
+                itemEventoId: item.itemEventoId ?? null,
                 tamanhos: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem })),
               })),
             },
@@ -980,6 +982,7 @@ export default function EditarEventoPage() {
                 modalidades={modalidades}
                 kitCatLinks={kitCatLinks}
                 onKitCatLinksChange={setKitCatLinks}
+                itensEvento={itensEvento}
               />
             )}
             {step === 7 && (

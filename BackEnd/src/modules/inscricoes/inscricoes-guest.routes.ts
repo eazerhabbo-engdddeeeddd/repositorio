@@ -397,7 +397,7 @@ export async function inscricoesGuestRoutes(app: FastifyInstance) {
               });
               const itensObrigatorios = await tx.itemKit.findMany({
                 where: { kitId: kitParaUsarId, isOpcional: false },
-                select: { id: true, temTamanhos: true, itemEventoId: true },
+                select: { id: true, temTamanhos: true },
               });
               for (const item of itensObrigatorios) {
                 await tx.inscricaoItemKit.upsert({

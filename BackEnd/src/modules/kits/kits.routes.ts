@@ -33,6 +33,7 @@ const itemKitSchema = z.object({
   quantidadeExtra: z.number().int().min(0).optional().default(0),
   tamanhos: z.array(tamanhoSchema).default([]),
   ordem: z.number().default(0),
+  itemEventoId: z.string().optional().nullable(),
 });
 
 const kitSchema = z.object({
@@ -54,6 +55,34 @@ const criarKitSchema = z.object({
 const atualizarKitSchema = z.object({
   kit: kitSchema,
 });
+
+// ============================================
+// HELPERS
+// ============================================
+
+async function sincronizarTamanhosDeItemEvento(
+  tx: any,
+  itemKitId: string,
+  itemEventoId: string
+): Promise<void> {
+  const itemEvento = await tx.itemEvento.findUnique({
+    where: { id: itemEventoId },
+    include: { tamanhos: { orderBy: { ordem: 'asc' } } },
+  });
+  if (!itemEvento) return;
+
+  await tx.tamanhoItem.deleteMany({ where: { itemKitId } });
+  if (itemEvento.tamanhos.length > 0) {
+    await tx.tamanhoItem.createMany({
+      data: itemEvento.tamanhos.map((t: any) => ({
+        itemKitId,
+        nome: t.nome,
+        ordem: t.ordem,
+        quantidade: t.quantidadeTotal,
+      })),
+    });
+  }
+}
 
 // ============================================
 // ROTAS
@@ -90,19 +119,24 @@ export async function kitsRoutes(app: FastifyInstance) {
           itens: {
             create: data.kit.itens.map((item) => ({
               nome: item.nome,
-              descricao: item.descricao,
-              temTamanhos: item.temTamanhos,
+              descricao: item.descricao ?? null,
+              temTamanhos: item.itemEventoId
+                ? false  // será sincronizado abaixo
+                : item.temTamanhos,
               isOpcional: item.isOpcional,
               preco: item.preco ?? null,
               quantidade: item.quantidade ?? data.kit.quantidade ?? null,
               quantidadeExtra: item.quantidadeExtra ?? 0,
               ordem: item.ordem,
-              tamanhos: {
-                create: item.tamanhos.map((tamanho) => ({
-                  nome: tamanho.nome,
-                  ordem: tamanho.ordem,
-                })),
-              },
+              itemEventoId: item.itemEventoId ?? null,
+              tamanhos: item.itemEventoId
+                ? undefined
+                : {
+                    create: item.tamanhos.map((tamanho) => ({
+                      nome: tamanho.nome,
+                      ordem: tamanho.ordem,
+                    })),
+                  },
             })),
           },
         },
@@ -117,6 +151,26 @@ export async function kitsRoutes(app: FastifyInstance) {
           },
         },
       });
+
+      // Sync tamanhos for items linked to ItemEvento
+      for (let i = 0; i < kit.itens.length; i++) {
+        const itemEvId = data.kit.itens[i]?.itemEventoId;
+        if (itemEvId) {
+          const itemEvento = await prisma.itemEvento.findUnique({
+            where: { id: itemEvId },
+            select: { temTamanhos: true },
+          });
+          await prisma.$transaction(async (tx) => {
+            if (itemEvento?.temTamanhos) {
+              await sincronizarTamanhosDeItemEvento(tx, kit.itens[i].id, itemEvId);
+            }
+            await tx.itemKit.update({
+              where: { id: kit.itens[i].id },
+              data: { temTamanhos: itemEvento?.temTamanhos ?? false },
+            });
+          });
+        }
+      }
 
       return reply.status(201).send({
         message: 'Kit criado com sucesso',
@@ -479,41 +533,88 @@ export async function kitsRoutes(app: FastifyInstance) {
           for (const item of data.kit.itens) {
             if (item.id && existingIds.has(item.id)) {
               // Item existente: atualizar preservando quantidadeUsada e InscricaoItemKit
-              await tx.tamanhoItem.deleteMany({ where: { itemKitId: item.id } });
               await tx.itemKit.update({
                 where: { id: item.id },
                 data: {
                   nome: item.nome,
-                  descricao: item.descricao,
+                  descricao: item.descricao ?? null,
                   temTamanhos: item.temTamanhos,
                   isOpcional: item.isOpcional,
                   preco: item.preco ?? null,
                   quantidade: item.quantidade ?? data.kit.quantidade ?? null,
                   quantidadeExtra: item.quantidadeExtra ?? 0,
                   ordem: item.ordem,
-                  tamanhos: {
-                    create: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem, quantidade: t.quantidade ?? 0 })),
-                  },
+                  itemEventoId: item.itemEventoId ?? null,
                 },
               });
+
+              if (item.itemEventoId) {
+                const itemEvento = await tx.itemEvento.findUnique({
+                  where: { id: item.itemEventoId },
+                  select: { temTamanhos: true },
+                });
+                if (itemEvento?.temTamanhos) {
+                  await sincronizarTamanhosDeItemEvento(tx, item.id!, item.itemEventoId);
+                } else {
+                  await tx.tamanhoItem.deleteMany({ where: { itemKitId: item.id! } });
+                }
+                await tx.itemKit.update({
+                  where: { id: item.id! },
+                  data: { temTamanhos: itemEvento?.temTamanhos ?? false },
+                });
+              } else {
+                // Existing logic: delete old tamanhos and recreate from payload
+                await tx.tamanhoItem.deleteMany({ where: { itemKitId: item.id! } });
+                if (item.tamanhos.length > 0) {
+                  await tx.tamanhoItem.createMany({
+                    data: item.tamanhos.map(t => ({
+                      itemKitId: item.id!,
+                      nome: t.nome,
+                      ordem: t.ordem,
+                      quantidade: t.quantidade ?? 0,
+                    })),
+                  });
+                }
+              }
             } else {
               // Novo item
-              await tx.itemKit.create({
+              const novoItem = await tx.itemKit.create({
                 data: {
                   kitId: id,
                   nome: item.nome,
-                  descricao: item.descricao,
+                  descricao: item.descricao ?? null,
                   temTamanhos: item.temTamanhos,
                   isOpcional: item.isOpcional,
                   preco: item.preco ?? null,
                   quantidade: item.quantidade ?? data.kit.quantidade ?? null,
                   quantidadeExtra: item.quantidadeExtra ?? 0,
                   ordem: item.ordem,
-                  tamanhos: {
-                    create: item.tamanhos.map(t => ({ nome: t.nome, ordem: t.ordem, quantidade: t.quantidade ?? 0 })),
-                  },
+                  itemEventoId: item.itemEventoId ?? null,
                 },
               });
+
+              if (item.itemEventoId) {
+                const itemEvento = await tx.itemEvento.findUnique({
+                  where: { id: item.itemEventoId },
+                  select: { temTamanhos: true },
+                });
+                if (itemEvento?.temTamanhos) {
+                  await sincronizarTamanhosDeItemEvento(tx, novoItem.id, item.itemEventoId);
+                }
+                await tx.itemKit.update({
+                  where: { id: novoItem.id },
+                  data: { temTamanhos: itemEvento?.temTamanhos ?? false },
+                });
+              } else {
+                await tx.tamanhoItem.createMany({
+                  data: item.tamanhos.map(t => ({
+                    itemKitId: novoItem.id,
+                    nome: t.nome,
+                    ordem: t.ordem,
+                    quantidade: t.quantidade ?? 0,
+                  })),
+                });
+              }
             }
           }
 

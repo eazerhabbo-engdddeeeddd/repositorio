@@ -1,7 +1,7 @@
 "use client";
 
-import { memo } from "react";
-import { Copy, Loader2, QrCode } from "lucide-react";
+import { memo, useState } from "react";
+import { Copy, Loader2, QrCode, CheckCircle2 } from "lucide-react";
 import { Timer } from "./Timer";
 
 interface PixPagamento {
@@ -23,6 +23,15 @@ function formatarPreco(centavos: number): string {
 
 function PixPaymentViewInternal({ pagamento, expiraEm, onExpire, pixGerando }: PixPaymentViewProps) {
   const gerandoQr = pixGerando || (!pagamento.pixQrCodeBase64 && !pagamento.pixCopiaECola);
+  const [copiado, setCopiado] = useState(false);
+
+  const handleCopiar = () => {
+    if (pagamento.pixCopiaECola) {
+      navigator.clipboard.writeText(pagamento.pixCopiaECola);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 5000);
+    }
+  };
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-right-8 duration-500">
@@ -58,20 +67,37 @@ function PixPaymentViewInternal({ pagamento, expiraEm, onExpire, pixGerando }: P
       )}
 
       {pagamento.pixCopiaECola && (
-        <div className="bg-slate-50 border border-slate-100 rounded-[2rem] p-6 shadow-sm relative overflow-hidden">
+        <div className="bg-slate-50 border border-slate-100 rounded-[2rem] p-6 shadow-sm relative overflow-hidden transition-all duration-300">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#274BB5] to-[#60A5FA]" />
           <p className="text-xs font-black text-[#274BB5] mb-3 uppercase tracking-widest text-center">Copia e Cola</p>
-          <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-2xl p-2 pl-4">
+          <div className={`flex items-center gap-3 bg-white border rounded-2xl p-2 pl-4 transition-colors duration-300 ${copiado ? 'border-emerald-200' : 'border-slate-200'}`}>
             <p className="text-xs font-medium text-slate-600 break-all flex-1 font-mono">
               {pagamento.pixCopiaECola.slice(0, 45)}...
             </p>
             <button
-              onClick={() => navigator.clipboard.writeText(pagamento.pixCopiaECola!)}
-              className="shrink-0 flex items-center justify-center gap-2 px-4 py-3 bg-[#274BB5] hover:bg-[#163FB8] text-white rounded-xl transition-colors shadow-md shadow-[#274BB5]/20 font-bold text-xs uppercase tracking-wider cursor-pointer"
+              onClick={handleCopiar}
+              className={`shrink-0 flex items-center justify-center gap-2 px-4 py-3 text-white rounded-xl transition-all duration-300 font-bold text-xs uppercase tracking-wider cursor-pointer shadow-md ${
+                copiado 
+                  ? 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/20' 
+                  : 'bg-[#274BB5] hover:bg-[#163FB8] shadow-[#274BB5]/20'
+              }`}
             >
-              <Copy className="w-4 h-4" /> Copiar
+              {copiado ? <CheckCircle2 className="w-4 h-4 animate-in zoom-in duration-300" /> : <Copy className="w-4 h-4" />} 
+              {copiado ? "Copiado" : "Copiar"}
             </button>
           </div>
+          
+          {copiado && (
+            <div className="mt-4 p-4 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-start gap-3 animate-in slide-in-from-top-4 fade-in duration-300">
+              <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-bold text-emerald-800">Pix copiado com sucesso!</p>
+                <p className="text-xs text-emerald-600 mt-1">
+                  Abra o aplicativo do seu banco e escolha a opção <span className="font-semibold text-emerald-700">Pix Copia e Cola</span> para finalizar o pagamento.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
